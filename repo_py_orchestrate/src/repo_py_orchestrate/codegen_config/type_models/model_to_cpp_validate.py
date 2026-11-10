@@ -4,7 +4,7 @@ from typing import Sequence
 
 import hstd_py_codegen.lang_build.astbuilder_cpp as cpp
 from beartype import beartype
-from beartype.typing import Dict, List, Optional, Tuple
+from beartype.typing import Dict, List, Optional
 from hstd_py_codegen.gen_cpp.codegen_ir import (
     GenTuFunction,
     GenTuIdent,
@@ -209,15 +209,11 @@ class CheckGen:
             Stmt=True,
         )
 
-    def _expr_context_gen(self, expr: ExprNode) -> BlockId:
-        return self._expression_call(
-            "get_context",
-            args=[
-                self.ast.string("ctx"),
-                self.ast.StringLiteral(Path(expr.loc.file).name),
-                self.ast.Literal(expr.loc.line),
-            ],
-        )
+    def _expr_context_gen_comp(self, expr: ExprNode) -> list[QualType]:
+        return [
+            QualType.ForExpr(f'"{Path(expr.loc.file).name}"'),
+            QualType.ForExpr(str(expr.loc.line)),
+        ]
 
     def _expression_native_type(
         self,
@@ -262,45 +258,26 @@ class CheckGen:
             args=[self._expression_call("get_stored_as_bool", [slot])],
         )
 
-    def _expression_args(
-        self,
-        args: Sequence[ExprNode],
-        this_expr: BlockId,
-        bindings: dict[str, BlockId],
-    ) -> Tuple[List[BlockId], List[BlockId]]:
-        statements: List[BlockId] = []
-        values: List[BlockId] = []
-
-        for arg in args:
-            lowered = self._gen_expression_eval(arg, this_expr, bindings)
-            statements.extend(lowered.statements)
-            values.append(lowered.value)
-
-        return statements, values
-
     def _gen_expression_eval(
         self,
         expr: ExprNode,
         this_expr: BlockId,
         bindings: Optional[dict[str, BlockId]] = None,
-    ) -> ExpressionEvaluation:
+    ) -> BlockId:
         bindings = {} if bindings is None else bindings
 
         def from_const(value: BlockId, expr_str: str):
-            return self._expression_local(
-                self.ast.CallStatic(
-                    typ=self._expression_result_type(expr),
-                    opc="FromConst",
-                    Args=[
-                        self.ast.XCall(
-                            "static_cast",
-                            args=[value],
-                            Params=[self._expression_native_type(expr.typed_as)],
-                        ),
-                        self.ast.StringLiteral(expr_str),
-                    ],
-                ),
-                expr=expr,
+            return self.ast.CallStatic(
+                typ=self._expression_result_type(expr),
+                opc="FromConst",
+                Args=[
+                    self.ast.XCall(
+                        "static_cast",
+                        args=[value],
+                        Params=[self._expression_native_type(expr.typed_as)],
+                    ),
+                    self.ast.StringLiteral(expr_str),
+                ],
             )
 
         match expr.op:
@@ -334,22 +311,16 @@ class CheckGen:
                 )
 
             case _:
-                statements, args = self._expression_args(
-                    expr.args,
-                    this_expr,
-                    bindings,
-                )
-
-                args.insert(0, self.ast.string("expression_runtime"))
-                args.insert(0, self._expr_context_gen(expr))
-
-                value = self._op_call(
+                argl = [
+                    self._gen_expression_eval(arg, this_expr, bindings)
+                    for arg in expr.args
+                ]
+                return self._op_call(
                     expr.op,
-                    args=args,
-                    params=[self._expression_result_type(expr)],
+                    args=argl,
+                    params=self._expr_context_gen_comp(expr),
+                    Line=len(argl) == 0,
                 )
-
-        return self._expression_local(value, statements, expr=expr)
 
     def _expression_needs_runtime(self, expr: ExprNode) -> bool:
         return expr.op in RUNTIME_DEPENDANT_KINDS or any(
@@ -398,7 +369,11 @@ class CheckGen:
             ],
             IsStatic=True,
             ParentClass=parentClass,
-            Body=self.ast.stack(self._gen_expression_runtime_registrations()),
+            Body=self.ast.string(""),
+            # self.ast.stack(
+            #     []
+            #     # self._gen_expression_runtime_registrations()
+            # ),
         )
 
     def _gen_expression_runtime_registrations(self) -> List[BlockId]:
@@ -480,13 +455,18 @@ class CheckGen:
         root = self._expression_local(self.ast.pars(this_expr))
         statements.extend(root.statements)
 
-        condition = self._gen_expression_eval(
-            check.cond,
-            root.value,
+        condition = self._expression_local(
+            self._gen_expression_eval(
+                check.cond,
+                root.value,
+            )
         )
-        message = self._gen_expression_eval(
-            check.message,
-            root.value,
+
+        message = self._expression_local(
+            self._gen_expression_eval(
+                check.message,
+                root.value,
+            )
         )
 
         statements.extend(condition.statements)

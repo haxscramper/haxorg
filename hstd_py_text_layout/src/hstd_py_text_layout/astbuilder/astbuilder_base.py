@@ -129,8 +129,11 @@ class AstbuilderBase:
 
     def stack(self, *args: BlockId | List[BlockId]) -> BlockId:
         if any(isinstance(arg, list) for arg in args):
-            return self.b.stack(list(itertools.chain(*args)))
+            alist = list(itertools.chain(*args))
+            # assert 0 < len(alist)
+            return self.b.stack(alist)
         else:
+            # assert 0 < len(args)
             return self.b.stack(args)
 
     def line(self, *args: BlockId | List[BlockId]) -> BlockId:

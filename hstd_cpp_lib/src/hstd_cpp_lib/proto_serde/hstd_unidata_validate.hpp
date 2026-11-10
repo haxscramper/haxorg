@@ -998,7 +998,15 @@ struct Expr {
     std::optional<UniValue> literal;
 };
 
-template <OpId Kind>
+template <std::size_t N>
+struct template_arg_str {
+    char buf[N];
+
+    // The constructor must be constexpr
+    constexpr template_arg_str(const char (&str)[N]) { std::copy_n(str, N, buf); }
+};
+
+template <OpId Kind, template_arg_str File, int Pos>
 Expr eval_op(
     std::vector<Expr>    args    = {},
     ExprOptions          options = {},
