@@ -18,6 +18,7 @@ find_package(cctz CONFIG REQUIRED QUIET)
 find_package(fmt CONFIG REQUIRED QUIET)
 find_package(Boost CONFIG REQUIRED QUIET)
 find_package(cpptrace CONFIG REQUIRED QUIET)
+find_package(EnTT CONFIG REQUIRED REQUIRED)
 
 if(HSTD_CPP_BUILD_WITH_PROTOBUF)
     find_package(Protobuf CONFIG REQUIRED QUIET)
@@ -142,6 +143,7 @@ target_link_libraries(
         cctz::cctz
         fmt::fmt
         Boost::headers
+        EnTT::EnTT
 )
 
 if(NOT ORG_BUILD_EMCC)

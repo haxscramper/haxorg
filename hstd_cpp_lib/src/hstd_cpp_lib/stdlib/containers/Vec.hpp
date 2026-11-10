@@ -498,7 +498,9 @@ struct SmallVec
 #else
     using Base = boost::container::small_vector<T, StartSize>;
 #endif
-    using API = IndexedBase<T, SmallVec<T, StartSize>>;
+    using ThisType = SmallVec<T, StartSize>;
+
+    using API = IndexedBase<T, ThisType>;
 
     using API::operator[];
     using API::append;
@@ -523,7 +525,7 @@ struct SmallVec
     using Base::push_back;
 
     SmallVec(std::initializer_list<T> init) : Base(init) {}
-    SmallVec(SmallVec<T, StartSize> const& init) : Base(init) {}
+    SmallVec(ThisType const& init) : Base(init) {}
     SmallVec(int size, T const& value) : Base(size, value) {}
     SmallVec() {}
     explicit SmallVec(int size) : Base(size) {}
