@@ -4,17 +4,9 @@
 namespace ud = hstd::ext::unidata;
 
 
-void hstd::unidata_dsl::test::TrivialText::__populate_expression_runtime(hstd::ext::unidata::EvalRuntime& expression_runtime) {
-
-}
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::TrivialText::__check_text_text_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::TrivialText const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::TrivialText>::RootValue(this_obj_ptr, ctx->getPath());
-  // lt typed_as='bool'
-  //     const_int typed_as='int64' int_val=0
-  //     str_size typed_as='int64'
-  //         this typed_as='string'
-  //
   auto const& expr0 = (this_obj.Field(&this_obj.get()->text, "text"));
   auto const& expr1 = ud::eval_op<ud::OpId::LT, "hstd_test_model.py", 42>(
                         ud::S<int64_t>::FromConst(static_cast<int64_t>(0), "0"),
@@ -37,17 +29,9 @@ hstd::ext::unidata::VerifyCheckCollection const* hstd::unidata_dsl::test::Trivia
         }}}};
   return &checks;
 }
-void hstd::unidata_dsl::test::Base::__populate_expression_runtime(hstd::ext::unidata::EvalRuntime& expression_runtime) {
-
-}
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::Base::__check_record_base_positive_id(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::Base const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::Base>::RootValue(this_obj_ptr, ctx->getPath());
-  // lt typed_as='bool'
-  //     const_int typed_as='int64' int_val=0
-  //     get_field typed_as='int64' str_val='id'
-  //         this typed_as='Base'
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::LT, "hstd_test_model.py", 120>(
                         ud::S<int64_t>::FromConst(static_cast<int64_t>(0), "0"),
@@ -70,17 +54,9 @@ hstd::ext::unidata::VerifyCheckCollection const* hstd::unidata_dsl::test::Base::
         }}}};
   return &checks;
 }
-void hstd::unidata_dsl::test::Derived::__populate_expression_runtime(hstd::ext::unidata::EvalRuntime& expression_runtime) {
-
-}
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::Derived::__check_record_derived_positive_weight(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::Derived const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::Derived>::RootValue(this_obj_ptr, ctx->getPath());
-  // lt typed_as='bool'
-  //     const_int typed_as='int64' int_val=0
-  //     get_field typed_as='int64' str_val='weight'
-  //         this typed_as='Derived'
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::LT, "hstd_test_model.py", 130>(
                         ud::S<int64_t>::FromConst(static_cast<int64_t>(0), "0"),
@@ -136,22 +112,9 @@ hstd::unidata_dsl::test::Choice::Data const& hstd::unidata_dsl::test::Choice::su
 hstd::unidata_dsl::test::Choice::Kind hstd::unidata_dsl::test::Choice::sub_variant_get_kind() const {
   return getKind();
 }
-void hstd::unidata_dsl::test::OperationChecks::__populate_expression_runtime(hstd::ext::unidata::EvalRuntime& expression_runtime) {
-
-}
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Eq(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='Eq'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     eq typed_as='bool'
-  //         get_field typed_as='int64' str_val='number'
-  //             this typed_as='OperationChecks'
-  //         const_int typed_as='int64' int_val=6
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -178,16 +141,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Ne(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='Ne'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     ne typed_as='bool'
-  //         get_field typed_as='int64' str_val='number'
-  //             this typed_as='OperationChecks'
-  //         const_int typed_as='int64' int_val=8
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -214,16 +167,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Lt(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='Lt'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     lt typed_as='bool'
-  //         get_field typed_as='int64' str_val='number'
-  //             this typed_as='OperationChecks'
-  //         const_int typed_as='int64' int_val=7
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -250,16 +193,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Le(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='Le'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     le typed_as='bool'
-  //         get_field typed_as='int64' str_val='number'
-  //             this typed_as='OperationChecks'
-  //         const_int typed_as='int64' int_val=6
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -286,18 +219,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Add(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='Add'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     eq typed_as='bool'
-  //         add typed_as='int64'
-  //             get_field typed_as='int64' str_val='number'
-  //                 this typed_as='OperationChecks'
-  //             const_int typed_as='int64' int_val=3
-  //         const_int typed_as='int64' int_val=9
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -327,18 +248,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Sub(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='Sub'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     eq typed_as='bool'
-  //         sub typed_as='int64'
-  //             get_field typed_as='int64' str_val='number'
-  //                 this typed_as='OperationChecks'
-  //             const_int typed_as='int64' int_val=3
-  //         const_int typed_as='int64' int_val=3
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -368,18 +277,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Mul(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='Mul'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     eq typed_as='bool'
-  //         mul typed_as='int64'
-  //             get_field typed_as='int64' str_val='number'
-  //                 this typed_as='OperationChecks'
-  //             const_int typed_as='int64' int_val=3
-  //         const_int typed_as='int64' int_val=18
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -409,18 +306,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Div(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='Div'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     eq typed_as='bool'
-  //         div typed_as='int64'
-  //             get_field typed_as='int64' str_val='number'
-  //                 this typed_as='OperationChecks'
-  //             const_int typed_as='int64' int_val=3
-  //         const_int typed_as='int64' int_val=2
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -450,41 +335,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_ConstFloat(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='ConstFloat'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     and typed_as='bool'
-  //         eq typed_as='bool'
-  //             get_field typed_as='float64' str_val='real'
-  //                 this typed_as='OperationChecks'
-  //             const_float typed_as='float64' float_val=2.5
-  //         eq typed_as='bool'
-  //             div typed_as='float64'
-  //                 get_field typed_as='float64' str_val='real'
-  //                     this typed_as='OperationChecks'
-  //                 const_float typed_as='float64' float_val=2.0
-  //             const_float typed_as='float64' float_val=1.25
-  //         eq typed_as='bool'
-  //             mul typed_as='float64'
-  //                 get_field typed_as='float64' str_val='real'
-  //                     this typed_as='OperationChecks'
-  //                 const_float typed_as='float64' float_val=2.0
-  //             const_float typed_as='float64' float_val=5.0
-  //         eq typed_as='bool'
-  //             sub typed_as='float64'
-  //                 get_field typed_as='float64' str_val='real'
-  //                     this typed_as='OperationChecks'
-  //                 const_float typed_as='float64' float_val=0.5
-  //             const_float typed_as='float64' float_val=2.0
-  //         eq typed_as='bool'
-  //             add typed_as='float64'
-  //                 get_field typed_as='float64' str_val='real'
-  //                     this typed_as='OperationChecks'
-  //                 const_float typed_as='float64' float_val=0.5
-  //             const_float typed_as='float64' float_val=3.0
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -549,16 +399,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_ConstBool(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='ConstBool'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     eq typed_as='bool'
-  //         get_field typed_as='bool' str_val='flag'
-  //             this typed_as='OperationChecks'
-  //         const_bool typed_as='bool' bool_val=True
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -585,25 +425,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_And(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='And'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     and typed_as='bool'
-  //         get_field typed_as='bool' str_val='flag'
-  //             this typed_as='OperationChecks'
-  //         eq typed_as='bool'
-  //             get_field typed_as='int64' str_val='number'
-  //                 this typed_as='OperationChecks'
-  //             const_int typed_as='int64' int_val=6
-  //         eq typed_as='bool'
-  //             map_get typed_as='int64'
-  //                 get_field typed_as='map<string, int64>' str_val='mapping'
-  //                     this typed_as='OperationChecks'
-  //                 const_str typed_as='string' str_val='a'
-  //             const_int typed_as='int64' int_val=1
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -644,24 +465,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Or(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='Or'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     or typed_as='bool'
-  //         const_bool typed_as='bool' bool_val=False
-  //         eq typed_as='bool'
-  //             get_field typed_as='int64' str_val='number'
-  //                 this typed_as='OperationChecks'
-  //             const_int typed_as='int64' int_val=6
-  //         eq typed_as='bool'
-  //             map_get typed_as='int64'
-  //                 get_field typed_as='map<string, int64>' str_val='mapping'
-  //                     this typed_as='OperationChecks'
-  //                 const_str typed_as='string' str_val='a'
-  //             const_int typed_as='int64' int_val=99
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -700,17 +503,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Not(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='Not'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     not typed_as='bool'
-  //         ne typed_as='bool'
-  //             get_field typed_as='int64' str_val='number'
-  //                 this typed_as='OperationChecks'
-  //             const_int typed_as='int64' int_val=6
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -739,24 +531,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Cond(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='Cond'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     eq typed_as='bool'
-  //         cond typed_as='string'
-  //             eq typed_as='bool'
-  //                 get_field typed_as='int64' str_val='number'
-  //                     this typed_as='OperationChecks'
-  //                 const_int typed_as='int64' int_val=6
-  //             get_field typed_as='string' str_val='text'
-  //                 this typed_as='OperationChecks'
-  //             str_format typed_as='string' str_val='other-{}'
-  //                 get_field typed_as='int64' str_val='number'
-  //                     this typed_as='OperationChecks'
-  //         const_str typed_as='string' str_val='six'
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -796,25 +570,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_CondLazy(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='CondLazy'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     eq typed_as='bool'
-  //         cond typed_as='int64'
-  //             get_field typed_as='bool' str_val='flag'
-  //                 this typed_as='OperationChecks'
-  //             map_get typed_as='int64'
-  //                 get_field typed_as='map<string, int64>' str_val='mapping'
-  //                     this typed_as='OperationChecks'
-  //                 const_str typed_as='string' str_val='a'
-  //             map_get typed_as='int64'
-  //                 get_field typed_as='map<string, int64>' str_val='mapping'
-  //                     this typed_as='OperationChecks'
-  //                 const_str typed_as='string' str_val='absent'
-  //         const_int typed_as='int64' int_val=1
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -855,22 +610,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Let(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='Let'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     eq typed_as='bool'
-  //         let typed_as='int64' binders='bound'[int64]
-  //             get_field typed_as='int64' str_val='number'
-  //                 this typed_as='OperationChecks'
-  //             let typed_as='int64' binders='bound2'[int64]
-  //                 add typed_as='int64'
-  //                     var typed_as='int64' str_val='bound'
-  //                     const_int typed_as='int64' int_val=1
-  //                 var typed_as='int64' str_val='bound2'
-  //         const_int typed_as='int64' int_val=7
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -906,18 +645,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_All(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='All'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     all typed_as='bool' binders='number'[int64]
-  //         get_field typed_as='list<int64>' str_val='numbers'
-  //             this typed_as='OperationChecks'
-  //         lt typed_as='bool'
-  //             var typed_as='int64' str_val='number'
-  //             const_int typed_as='int64' int_val=4
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -947,18 +674,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Exists(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='Exists'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     exists typed_as='bool' binders='number'[int64]
-  //         get_field typed_as='list<int64>' str_val='numbers'
-  //             this typed_as='OperationChecks'
-  //         eq typed_as='bool'
-  //             var typed_as='int64' str_val='number'
-  //             const_int typed_as='int64' int_val=3
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -988,18 +703,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_ExistsOne(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='ExistsOne'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     exists_one typed_as='bool' binders='number'[int64]
-  //         get_field typed_as='list<int64>' str_val='numbers'
-  //             this typed_as='OperationChecks'
-  //         eq typed_as='bool'
-  //             var typed_as='int64' str_val='number'
-  //             const_int typed_as='int64' int_val=3
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -1029,22 +732,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Map(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='Map'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     eq typed_as='bool'
-  //         list_at typed_as='int64'
-  //             map typed_as='list<int64>' binders='number'[int64]
-  //                 get_field typed_as='list<int64>' str_val='numbers'
-  //                     this typed_as='OperationChecks'
-  //                 mul typed_as='int64'
-  //                     var typed_as='int64' str_val='number'
-  //                     const_int typed_as='int64' int_val=2
-  //             const_int typed_as='int64' int_val=2
-  //         const_int typed_as='int64' int_val=6
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -1080,21 +767,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Filter(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='Filter'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     eq typed_as='bool'
-  //         list_size typed_as='int64'
-  //             filter typed_as='list<int64>' binders='number'[int64]
-  //                 get_field typed_as='list<int64>' str_val='numbers'
-  //                     this typed_as='OperationChecks'
-  //                 lt typed_as='bool'
-  //                     const_int typed_as='int64' int_val=1
-  //                     var typed_as='int64' str_val='number'
-  //         const_int typed_as='int64' int_val=2
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -1129,32 +801,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_FilterMap(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='FilterMap'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     let typed_as='bool' binders='present'[list<int64>]
-  //         filter_map typed_as='list<int64>' binders='optional'[optional<int64>]
-  //             get_field typed_as='list<optional<int64>>' str_val='optionals'
-  //                 this typed_as='OperationChecks'
-  //             var typed_as='optional<int64>' str_val='optional'
-  //         and typed_as='bool'
-  //             eq typed_as='bool'
-  //                 list_size typed_as='int64'
-  //                     var typed_as='list<int64>' str_val='present'
-  //                 const_int typed_as='int64' int_val=2
-  //             eq typed_as='bool'
-  //                 list_at typed_as='int64'
-  //                     var typed_as='list<int64>' str_val='present'
-  //                     const_int typed_as='int64' int_val=0
-  //                 const_int typed_as='int64' int_val=1
-  //             eq typed_as='bool'
-  //                 list_at typed_as='int64'
-  //                     var typed_as='list<int64>' str_val='present'
-  //                     const_int typed_as='int64' int_val=1
-  //                 const_int typed_as='int64' int_val=3
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -1205,21 +851,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_TakeWhile(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='TakeWhile'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     eq typed_as='bool'
-  //         list_size typed_as='int64'
-  //             take_while typed_as='list<int64>' binders='number'[int64]
-  //                 get_field typed_as='list<int64>' str_val='numbers'
-  //                     this typed_as='OperationChecks'
-  //                 lt typed_as='bool'
-  //                     var typed_as='int64' str_val='number'
-  //                     const_int typed_as='int64' int_val=3
-  //         const_int typed_as='int64' int_val=2
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -1254,35 +885,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_GroupBy(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='GroupBy'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     let typed_as='bool' binders='groups'[map<bool, list<int64>>]
-  //         group_by typed_as='map<bool, list<int64>>' binders='number'[int64]
-  //             get_field typed_as='list<int64>' str_val='numbers'
-  //                 this typed_as='OperationChecks'
-  //             lt typed_as='bool'
-  //                 var typed_as='int64' str_val='number'
-  //                 const_int typed_as='int64' int_val=3
-  //         and typed_as='bool'
-  //             eq typed_as='bool'
-  //                 map_size typed_as='int64'
-  //                     var typed_as='map<bool, list<int64>>' str_val='groups'
-  //                 const_int typed_as='int64' int_val=2
-  //             eq typed_as='bool'
-  //                 list_at typed_as='int64'
-  //                     list_at typed_as='list<int64>'
-  //                         map_values typed_as='list<list<int64>>'
-  //                             var typed_as='map<bool, list<int64>>' str_val='groups'
-  //                         const_int typed_as='int64' int_val=0
-  //                     const_int typed_as='int64' int_val=0
-  //                 list_at typed_as='int64'
-  //                     get_field typed_as='list<int64>' str_val='numbers'
-  //                         this typed_as='OperationChecks'
-  //                     const_int typed_as='int64' int_val=0
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -1339,21 +941,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Fold(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='Fold'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     eq typed_as='bool'
-  //         fold typed_as='int64' binders='acc'[int64], 'number'[int64]
-  //             get_field typed_as='list<int64>' str_val='numbers'
-  //                 this typed_as='OperationChecks'
-  //             const_int typed_as='int64' int_val=0
-  //             add typed_as='int64'
-  //                 var typed_as='int64' str_val='acc'
-  //                 var typed_as='int64' str_val='number'
-  //         const_int typed_as='int64' int_val=6
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -1387,32 +974,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Walk(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='Walk'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     let typed_as='bool' binders='ids'[list<int64>]
-  //         filter_map typed_as='list<int64>' binders='walk_value'[dyn<Derived>]
-  //             walk typed_as='list<dyn<Derived>>'
-  //                 get_field typed_as='Derived' str_val='derived'
-  //                     this typed_as='OperationChecks'
-  //             type_cond typed_as='optional<int64>' bool_val=True
-  //                 var typed_as='dyn<Derived>' str_val='walk_value'
-  //                 type_case typed_as='int64' type_val='Derived' binders='derived'[Derived]
-  //                     get_field typed_as='int64' str_val='id'
-  //                         var typed_as='Derived' str_val='derived'
-  //         and typed_as='bool'
-  //             eq typed_as='bool'
-  //                 list_size typed_as='int64'
-  //                     var typed_as='list<int64>' str_val='ids'
-  //                 const_int typed_as='int64' int_val=1
-  //             eq typed_as='bool'
-  //                 list_at typed_as='int64'
-  //                     var typed_as='list<int64>' str_val='ids'
-  //                     const_int typed_as='int64' int_val=0
-  //                 const_int typed_as='int64' int_val=6
-  //
   hstd::ext::unidata::EvalRuntime expression_runtime = hstd::ext::unidata::EvalRuntime{ctx};
   __populate_expression_runtime(expression_runtime);
   auto const& expr0 = (this_obj);
@@ -1467,17 +1028,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Sum(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='Sum'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     eq typed_as='bool'
-  //         sum typed_as='int64'
-  //             get_field typed_as='list<int64>' str_val='numbers'
-  //                 this typed_as='OperationChecks'
-  //         const_int typed_as='int64' int_val=6
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -1506,17 +1056,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Min(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='Min'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     eq typed_as='bool'
-  //         min typed_as='int64'
-  //             get_field typed_as='list<int64>' str_val='numbers'
-  //                 this typed_as='OperationChecks'
-  //         const_int typed_as='int64' int_val=1
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -1545,17 +1084,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Max(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='Max'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     eq typed_as='bool'
-  //         max typed_as='int64'
-  //             get_field typed_as='list<int64>' str_val='numbers'
-  //                 this typed_as='OperationChecks'
-  //         const_int typed_as='int64' int_val=3
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -1584,17 +1112,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_StrSize(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='StrSize'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     eq typed_as='bool'
-  //         str_size typed_as='int64'
-  //             get_field typed_as='string' str_val='text'
-  //                 this typed_as='OperationChecks'
-  //         const_int typed_as='int64' int_val=3
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -1623,15 +1140,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_StrMatches(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='StrMatches'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     str_matches typed_as='bool' str_val='^s[a-z]{2}$'
-  //         get_field typed_as='string' str_val='text'
-  //             this typed_as='OperationChecks'
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -1657,19 +1165,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_StrFormat(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='StrFormat'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     eq typed_as='bool'
-  //         str_format typed_as='string' str_val='{}:{}'
-  //             get_field typed_as='string' str_val='text'
-  //                 this typed_as='OperationChecks'
-  //             get_field typed_as='int64' str_val='number'
-  //                 this typed_as='OperationChecks'
-  //         const_str typed_as='string' str_val='six:6'
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -1701,17 +1196,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_ListSize(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='ListSize'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     eq typed_as='bool'
-  //         list_size typed_as='int64'
-  //             get_field typed_as='list<int64>' str_val='numbers'
-  //                 this typed_as='OperationChecks'
-  //         const_int typed_as='int64' int_val=3
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -1740,16 +1224,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_ListContains(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='ListContains'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     list_contains typed_as='bool'
-  //         get_field typed_as='list<int64>' str_val='numbers'
-  //             this typed_as='OperationChecks'
-  //         const_int typed_as='int64' int_val=3
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -1776,18 +1250,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_ListAt(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='ListAt'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     eq typed_as='bool'
-  //         list_at typed_as='int64'
-  //             get_field typed_as='list<int64>' str_val='numbers'
-  //                 this typed_as='OperationChecks'
-  //             const_int typed_as='int64' int_val=2
-  //         const_int typed_as='int64' int_val=3
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -1817,33 +1279,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_ListSlice(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='ListSlice'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     let typed_as='bool' binders='slice'[list<int64>]
-  //         list_slice typed_as='list<int64>'
-  //             get_field typed_as='list<int64>' str_val='numbers'
-  //                 this typed_as='OperationChecks'
-  //             const_int typed_as='int64' int_val=1
-  //             const_int typed_as='int64' int_val=3
-  //         and typed_as='bool'
-  //             eq typed_as='bool'
-  //                 list_size typed_as='int64'
-  //                     var typed_as='list<int64>' str_val='slice'
-  //                 const_int typed_as='int64' int_val=2
-  //             eq typed_as='bool'
-  //                 list_at typed_as='int64'
-  //                     var typed_as='list<int64>' str_val='slice'
-  //                     const_int typed_as='int64' int_val=0
-  //                 const_int typed_as='int64' int_val=2
-  //             eq typed_as='bool'
-  //                 list_at typed_as='int64'
-  //                     var typed_as='list<int64>' str_val='slice'
-  //                     const_int typed_as='int64' int_val=1
-  //                 const_int typed_as='int64' int_val=3
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -1895,33 +1330,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_ListSliceBounds(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='ListSliceBounds'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     let typed_as='bool' binders='slice'[list<int64>]
-  //         list_slice typed_as='list<int64>'
-  //             get_field typed_as='list<int64>' str_val='numbers'
-  //                 this typed_as='OperationChecks'
-  //             const_int typed_as='int64' int_val=-2
-  //             const_int typed_as='int64' int_val=100
-  //         and typed_as='bool'
-  //             eq typed_as='bool'
-  //                 list_size typed_as='int64'
-  //                     var typed_as='list<int64>' str_val='slice'
-  //                 const_int typed_as='int64' int_val=2
-  //             eq typed_as='bool'
-  //                 list_at typed_as='int64'
-  //                     var typed_as='list<int64>' str_val='slice'
-  //                     const_int typed_as='int64' int_val=0
-  //                 const_int typed_as='int64' int_val=2
-  //             eq typed_as='bool'
-  //                 list_at typed_as='int64'
-  //                     var typed_as='list<int64>' str_val='slice'
-  //                     const_int typed_as='int64' int_val=1
-  //                 const_int typed_as='int64' int_val=3
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -1973,31 +1381,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_ListConcat(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='ListConcat'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     let typed_as='bool' binders='joined'[list<int64>]
-  //         list_concat typed_as='list<int64>'
-  //             get_field typed_as='list<int64>' str_val='numbers'
-  //                 this typed_as='OperationChecks'
-  //             get_field typed_as='list<int64>' str_val='numbers'
-  //                 this typed_as='OperationChecks'
-  //         and typed_as='bool'
-  //             eq typed_as='bool'
-  //                 list_size typed_as='int64'
-  //                     var typed_as='list<int64>' str_val='joined'
-  //                 const_int typed_as='int64' int_val=6
-  //             eq typed_as='bool'
-  //                 list_at typed_as='int64'
-  //                     var typed_as='list<int64>' str_val='joined'
-  //                     const_int typed_as='int64' int_val=3
-  //                 list_at typed_as='int64'
-  //                     get_field typed_as='list<int64>' str_val='numbers'
-  //                         this typed_as='OperationChecks'
-  //                     const_int typed_as='int64' int_val=0
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -2048,16 +1431,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_ListEmpty(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='ListEmpty'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     eq typed_as='bool'
-  //         list_size typed_as='int64'
-  //             list_empty typed_as='list<int64>' type_val='list<int64>'
-  //         const_int typed_as='int64' int_val=0
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -2084,17 +1457,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_MapSize(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='MapSize'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     eq typed_as='bool'
-  //         map_size typed_as='int64'
-  //             get_field typed_as='map<string, int64>' str_val='mapping'
-  //                 this typed_as='OperationChecks'
-  //         const_int typed_as='int64' int_val=2
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -2123,16 +1485,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_MapContains(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='MapContains'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     map_contains typed_as='bool'
-  //         get_field typed_as='map<string, int64>' str_val='mapping'
-  //             this typed_as='OperationChecks'
-  //         const_str typed_as='string' str_val='a'
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -2159,18 +1511,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_MapGet(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='MapGet'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     eq typed_as='bool'
-  //         map_get typed_as='int64'
-  //             get_field typed_as='map<string, int64>' str_val='mapping'
-  //                 this typed_as='OperationChecks'
-  //             const_str typed_as='string' str_val='a'
-  //         const_int typed_as='int64' int_val=1
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -2200,33 +1540,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_MapInsert(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='MapInsert'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     let typed_as='bool' binders='updated'[map<string, int64>]
-  //         map_insert typed_as='map<string, int64>'
-  //             get_field typed_as='map<string, int64>' str_val='mapping'
-  //                 this typed_as='OperationChecks'
-  //             const_str typed_as='string' str_val='c'
-  //             const_int typed_as='int64' int_val=3
-  //         and typed_as='bool'
-  //             eq typed_as='bool'
-  //                 map_size typed_as='int64'
-  //                     var typed_as='map<string, int64>' str_val='updated'
-  //                 const_int typed_as='int64' int_val=3
-  //             eq typed_as='bool'
-  //                 map_get typed_as='int64'
-  //                     var typed_as='map<string, int64>' str_val='updated'
-  //                     const_str typed_as='string' str_val='c'
-  //                 const_int typed_as='int64' int_val=3
-  //             not typed_as='bool'
-  //                 map_contains typed_as='bool'
-  //                     get_field typed_as='map<string, int64>' str_val='mapping'
-  //                         this typed_as='OperationChecks'
-  //                     const_str typed_as='string' str_val='c'
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -2279,36 +1592,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_MapReplace(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='MapReplace'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     let typed_as='bool' binders='updated'[map<string, int64>]
-  //         map_insert typed_as='map<string, int64>'
-  //             get_field typed_as='map<string, int64>' str_val='mapping'
-  //                 this typed_as='OperationChecks'
-  //             const_str typed_as='string' str_val='a'
-  //             const_int typed_as='int64' int_val=9
-  //         and typed_as='bool'
-  //             eq typed_as='bool'
-  //                 map_size typed_as='int64'
-  //                     var typed_as='map<string, int64>' str_val='updated'
-  //                 map_size typed_as='int64'
-  //                     get_field typed_as='map<string, int64>' str_val='mapping'
-  //                         this typed_as='OperationChecks'
-  //             eq typed_as='bool'
-  //                 map_get typed_as='int64'
-  //                     var typed_as='map<string, int64>' str_val='updated'
-  //                     const_str typed_as='string' str_val='a'
-  //                 const_int typed_as='int64' int_val=9
-  //             eq typed_as='bool'
-  //                 map_get typed_as='int64'
-  //                     get_field typed_as='map<string, int64>' str_val='mapping'
-  //                         this typed_as='OperationChecks'
-  //                     const_str typed_as='string' str_val='a'
-  //                 const_int typed_as='int64' int_val=1
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -2366,27 +1649,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_MapKeys(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='MapKeys'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     let typed_as='bool' binders='keys'[list<string>]
-  //         map_keys typed_as='list<string>'
-  //             get_field typed_as='map<string, int64>' str_val='mapping'
-  //                 this typed_as='OperationChecks'
-  //         and typed_as='bool'
-  //             eq typed_as='bool'
-  //                 list_size typed_as='int64'
-  //                     var typed_as='list<string>' str_val='keys'
-  //                 const_int typed_as='int64' int_val=2
-  //             list_contains typed_as='bool'
-  //                 var typed_as='list<string>' str_val='keys'
-  //                 const_str typed_as='string' str_val='a'
-  //             list_contains typed_as='bool'
-  //                 var typed_as='list<string>' str_val='keys'
-  //                 const_str typed_as='string' str_val='b'
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -2430,27 +1692,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_MapValues(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='MapValues'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     let typed_as='bool' binders='values'[list<int64>]
-  //         map_values typed_as='list<int64>'
-  //             get_field typed_as='map<string, int64>' str_val='mapping'
-  //                 this typed_as='OperationChecks'
-  //         and typed_as='bool'
-  //             eq typed_as='bool'
-  //                 list_size typed_as='int64'
-  //                     var typed_as='list<int64>' str_val='values'
-  //                 const_int typed_as='int64' int_val=2
-  //             list_contains typed_as='bool'
-  //                 var typed_as='list<int64>' str_val='values'
-  //                 const_int typed_as='int64' int_val=1
-  //             list_contains typed_as='bool'
-  //                 var typed_as='list<int64>' str_val='values'
-  //                 const_int typed_as='int64' int_val=2
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -2494,16 +1735,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_MapEmpty(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='MapEmpty'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     eq typed_as='bool'
-  //         map_size typed_as='int64'
-  //             map_empty typed_as='map<string, int64>' type_val='map<string, int64>'
-  //         const_int typed_as='int64' int_val=0
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -2530,15 +1761,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_OptHasValue(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='OptHasValue'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     opt_has_value typed_as='bool'
-  //         get_field typed_as='optional<int64>' str_val='optional'
-  //             this typed_as='OperationChecks'
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -2564,21 +1786,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_OptValue(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='OptValue'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     and typed_as='bool'
-  //         opt_has_value typed_as='bool'
-  //             get_field typed_as='optional<int64>' str_val='optional'
-  //                 this typed_as='OperationChecks'
-  //         eq typed_as='bool'
-  //             opt_value typed_as='int64'
-  //                 get_field typed_as='optional<int64>' str_val='optional'
-  //                     this typed_as='OperationChecks'
-  //             const_int typed_as='int64' int_val=3
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -2614,16 +1821,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_CaseIs(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='CaseIs'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     case_is typed_as='bool' str_val='First'
-  //         get_field typed_as='variant<Choice.data>' str_val='data'
-  //             get_field typed_as='Choice' str_val='choice'
-  //                 this typed_as='OperationChecks'
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -2651,17 +1848,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_CaseWhich(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='CaseWhich'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     enum_is typed_as='bool' str_val='First'
-  //         case_which typed_as='Choice::Kind'
-  //             get_field typed_as='variant<Choice.data>' str_val='data'
-  //                 get_field typed_as='Choice' str_val='choice'
-  //                     this typed_as='OperationChecks'
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -2691,24 +1877,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_CaseField(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='CaseField'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     eq typed_as='bool'
-  //         cond typed_as='int64'
-  //             case_is typed_as='bool' str_val='First'
-  //                 get_field typed_as='variant<Choice.data>' str_val='data'
-  //                     get_field typed_as='Choice' str_val='choice'
-  //                         this typed_as='OperationChecks'
-  //             get_field typed_as='int64' str_val='value'
-  //                 get_field typed_as='variant<Choice.data>' str_val='data'
-  //                     get_field typed_as='Choice' str_val='choice'
-  //                         this typed_as='OperationChecks'
-  //             const_int typed_as='int64' int_val=-1
-  //         const_int typed_as='int64' int_val=6
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -2749,15 +1917,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_EnumIs(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='EnumIs'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     enum_is typed_as='bool' str_val='Ready'
-  //         get_field typed_as='Status' str_val='status'
-  //             this typed_as='OperationChecks'
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -2783,23 +1942,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_NthGet(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='NthGet'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     and typed_as='bool'
-  //         eq typed_as='bool'
-  //             nth_get typed_as='int64' int_val=0
-  //                 get_field typed_as='tuple<int64, string>' str_val='coords'
-  //                     this typed_as='OperationChecks'
-  //             const_int typed_as='int64' int_val=6
-  //         eq typed_as='bool'
-  //             nth_get typed_as='string' int_val=1
-  //                 get_field typed_as='tuple<int64, string>' str_val='coords'
-  //                     this typed_as='OperationChecks'
-  //             const_str typed_as='string' str_val='six'
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -2838,20 +1980,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_IsDerived(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='IsDerived'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     and typed_as='bool'
-  //         is_derived typed_as='bool' type_val='Base'
-  //             get_field typed_as='Derived' str_val='derived'
-  //                 this typed_as='OperationChecks'
-  //         not typed_as='bool'
-  //             is_derived typed_as='bool' type_val='Derived'
-  //                 get_field typed_as='Base' str_val='base'
-  //                     this typed_as='OperationChecks'
-  //
   hstd::ext::unidata::EvalRuntime expression_runtime = hstd::ext::unidata::EvalRuntime{ctx};
   __populate_expression_runtime(expression_runtime);
   auto const& expr0 = (this_obj);
@@ -2888,25 +2016,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_TypeCond(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='TypeCond'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     eq typed_as='bool'
-  //         type_cond typed_as='int64' bool_val=False
-  //             list_at typed_as='dyn<Derived>'
-  //                 walk typed_as='list<dyn<Derived>>'
-  //                     get_field typed_as='Derived' str_val='derived'
-  //                         this typed_as='OperationChecks'
-  //                 const_int typed_as='int64' int_val=0
-  //             type_case typed_as='int64' type_val='Base' binders='record'[Base]
-  //                 get_field typed_as='int64' str_val='id'
-  //                     var typed_as='Base' str_val='record'
-  //             type_case typed_as='int64' type_val='Derived' binders='record'[Derived]
-  //                 const_int typed_as='int64' int_val=-1
-  //         const_int typed_as='int64' int_val=6
-  //
   hstd::ext::unidata::EvalRuntime expression_runtime = hstd::ext::unidata::EvalRuntime{ctx};
   __populate_expression_runtime(expression_runtime);
   auto const& expr0 = (this_obj);
@@ -2950,36 +2059,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_TypeCondOptional(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='TypeCondOptional'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     and typed_as='bool'
-  //         not typed_as='bool'
-  //             opt_has_value typed_as='bool'
-  //                 type_cond typed_as='optional<int64>' bool_val=True
-  //                     list_at typed_as='dyn<Base>'
-  //                         walk typed_as='list<dyn<Base>>'
-  //                             get_field typed_as='Base' str_val='base'
-  //                                 this typed_as='OperationChecks'
-  //                         const_int typed_as='int64' int_val=0
-  //                     type_case typed_as='int64' type_val='Derived' binders='record'[Derived]
-  //                         get_field typed_as='int64' str_val='id'
-  //                             var typed_as='Derived' str_val='record'
-  //         eq typed_as='bool'
-  //             opt_value typed_as='int64'
-  //                 type_cond typed_as='optional<int64>' bool_val=True
-  //                     list_at typed_as='dyn<Derived>'
-  //                         walk typed_as='list<dyn<Derived>>'
-  //                             get_field typed_as='Derived' str_val='derived'
-  //                                 this typed_as='OperationChecks'
-  //                         const_int typed_as='int64' int_val=0
-  //                     type_case typed_as='int64' type_val='Derived' binders='record'[Derived]
-  //                         get_field typed_as='int64' str_val='id'
-  //                             var typed_as='Derived' str_val='record'
-  //             const_int typed_as='int64' int_val=6
-  //
   hstd::ext::unidata::EvalRuntime expression_runtime = hstd::ext::unidata::EvalRuntime{ctx};
   __populate_expression_runtime(expression_runtime);
   auto const& expr0 = (this_obj);
@@ -3043,24 +2122,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_TypeOf(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='TypeOf'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     eq typed_as='bool'
-  //         type_cond typed_as='string' bool_val=False
-  //             list_at typed_as='dyn<Derived>'
-  //                 walk typed_as='list<dyn<Derived>>'
-  //                     get_field typed_as='Derived' str_val='derived'
-  //                         this typed_as='OperationChecks'
-  //                 const_int typed_as='int64' int_val=0
-  //             type_case typed_as='string' type_val='Base' binders='record'[Base]
-  //                 type_text typed_as='string'
-  //                     type_of typed_as='run_type'
-  //                         var typed_as='Base' str_val='record'
-  //         const_str typed_as='string' str_val='Derived'
-  //
   hstd::ext::unidata::EvalRuntime expression_runtime = hstd::ext::unidata::EvalRuntime{ctx};
   __populate_expression_runtime(expression_runtime);
   auto const& expr0 = (this_obj);
@@ -3103,41 +2164,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_PathOf(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='PathOf'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     and typed_as='bool'
-  //         eq typed_as='bool'
-  //             str_format typed_as='string' str_val='{}'
-  //                 path_of typed_as='path'
-  //                     get_field typed_as='int64' str_val='number'
-  //                         this typed_as='OperationChecks'
-  //             const_str typed_as='string' str_val='/number'
-  //         eq typed_as='bool'
-  //             list_at typed_as='string'
-  //                 map typed_as='list<string>' binders='number'[int64]
-  //                     get_field typed_as='list<int64>' str_val='numbers'
-  //                         this typed_as='OperationChecks'
-  //                     str_format typed_as='string' str_val='{}'
-  //                         path_of typed_as='path'
-  //                             var typed_as='int64' str_val='number'
-  //                 const_int typed_as='int64' int_val=0
-  //             const_str typed_as='string' str_val='/numbers/0'
-  //         eq typed_as='bool'
-  //             type_cond typed_as='string' bool_val=False
-  //                 list_at typed_as='dyn<Derived>'
-  //                     walk typed_as='list<dyn<Derived>>'
-  //                         get_field typed_as='Derived' str_val='derived'
-  //                             this typed_as='OperationChecks'
-  //                     const_int typed_as='int64' int_val=0
-  //                 type_case typed_as='string' type_val='Base' binders='record'[Base]
-  //                     str_format typed_as='string' str_val='{}'
-  //                         path_of typed_as='path'
-  //                             var typed_as='Base' str_val='record'
-  //             const_str typed_as='string' str_val='/derived'
-  //
   hstd::ext::unidata::EvalRuntime expression_runtime = hstd::ext::unidata::EvalRuntime{ctx};
   __populate_expression_runtime(expression_runtime);
   auto const& expr0 = (this_obj);
@@ -3208,108 +2234,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__che
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_EmptyCollections(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::OperationChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // or typed_as='bool'
-  //     not typed_as='bool'
-  //         enum_is typed_as='bool' str_val='EmptyCollections'
-  //             get_field typed_as='CheckKind' str_val='operation'
-  //                 this typed_as='OperationChecks'
-  //     and typed_as='bool'
-  //         all typed_as='bool' binders='number'[int64]
-  //             list_empty typed_as='list<int64>' type_val='list<int64>'
-  //             lt typed_as='bool'
-  //                 const_int typed_as='int64' int_val=0
-  //                 var typed_as='int64' str_val='number'
-  //         not typed_as='bool'
-  //             exists typed_as='bool' binders='number'[int64]
-  //                 list_empty typed_as='list<int64>' type_val='list<int64>'
-  //                 lt typed_as='bool'
-  //                     const_int typed_as='int64' int_val=0
-  //                     var typed_as='int64' str_val='number'
-  //         not typed_as='bool'
-  //             exists_one typed_as='bool' binders='number'[int64]
-  //                 list_empty typed_as='list<int64>' type_val='list<int64>'
-  //                 lt typed_as='bool'
-  //                     const_int typed_as='int64' int_val=0
-  //                     var typed_as='int64' str_val='number'
-  //         eq typed_as='bool'
-  //             sum typed_as='int64'
-  //                 list_empty typed_as='list<int64>' type_val='list<int64>'
-  //             const_int typed_as='int64' int_val=0
-  //         eq typed_as='bool'
-  //             list_size typed_as='int64'
-  //                 map typed_as='list<int64>' binders='unused'[int64]
-  //                     list_empty typed_as='list<int64>' type_val='list<int64>'
-  //                     map_get typed_as='int64'
-  //                         get_field typed_as='map<string, int64>' str_val='mapping'
-  //                             this typed_as='OperationChecks'
-  //                         const_str typed_as='string' str_val='absent'
-  //             const_int typed_as='int64' int_val=0
-  //         eq typed_as='bool'
-  //             list_size typed_as='int64'
-  //                 filter typed_as='list<int64>' binders='unused'[int64]
-  //                     list_empty typed_as='list<int64>' type_val='list<int64>'
-  //                     eq typed_as='bool'
-  //                         opt_value typed_as='int64'
-  //                             get_field typed_as='optional<int64>' str_val='optional'
-  //                                 this typed_as='OperationChecks'
-  //                         const_int typed_as='int64' int_val=0
-  //             const_int typed_as='int64' int_val=0
-  //         eq typed_as='bool'
-  //             list_size typed_as='int64'
-  //                 filter_map typed_as='list<int64>' binders='unused'[int64]
-  //                     list_empty typed_as='list<int64>' type_val='list<int64>'
-  //                     get_field typed_as='optional<int64>' str_val='optional'
-  //                         this typed_as='OperationChecks'
-  //             const_int typed_as='int64' int_val=0
-  //         eq typed_as='bool'
-  //             list_size typed_as='int64'
-  //                 take_while typed_as='list<int64>' binders='unused'[int64]
-  //                     list_empty typed_as='list<int64>' type_val='list<int64>'
-  //                     eq typed_as='bool'
-  //                         opt_value typed_as='int64'
-  //                             get_field typed_as='optional<int64>' str_val='optional'
-  //                                 this typed_as='OperationChecks'
-  //                         const_int typed_as='int64' int_val=0
-  //             const_int typed_as='int64' int_val=0
-  //         eq typed_as='bool'
-  //             map_size typed_as='int64'
-  //                 group_by typed_as='map<int64, list<int64>>' binders='unused'[int64]
-  //                     list_empty typed_as='list<int64>' type_val='list<int64>'
-  //                     map_get typed_as='int64'
-  //                         get_field typed_as='map<string, int64>' str_val='mapping'
-  //                             this typed_as='OperationChecks'
-  //                         const_str typed_as='string' str_val='absent'
-  //             const_int typed_as='int64' int_val=0
-  //         eq typed_as='bool'
-  //             fold typed_as='int64' binders='acc'[int64], 'unused'[int64]
-  //                 list_empty typed_as='list<int64>' type_val='list<int64>'
-  //                 const_int typed_as='int64' int_val=9
-  //                 map_get typed_as='int64'
-  //                     get_field typed_as='map<string, int64>' str_val='mapping'
-  //                         this typed_as='OperationChecks'
-  //                     const_str typed_as='string' str_val='absent'
-  //             const_int typed_as='int64' int_val=9
-  //         eq typed_as='bool'
-  //             list_size typed_as='int64'
-  //                 list_concat typed_as='list<int64>'
-  //                     list_empty typed_as='list<int64>' type_val='list<int64>'
-  //                     list_empty typed_as='list<int64>' type_val='list<int64>'
-  //             const_int typed_as='int64' int_val=0
-  //         eq typed_as='bool'
-  //             cond typed_as='int64'
-  //                 const_bool typed_as='bool' bool_val=True
-  //                 const_int typed_as='int64' int_val=42
-  //                 min typed_as='int64'
-  //                     list_empty typed_as='list<int64>' type_val='list<int64>'
-  //             const_int typed_as='int64' int_val=42
-  //         eq typed_as='bool'
-  //             cond typed_as='int64'
-  //                 const_bool typed_as='bool' bool_val=True
-  //                 const_int typed_as='int64' int_val=42
-  //                 max typed_as='int64'
-  //                     list_empty typed_as='list<int64>' type_val='list<int64>'
-  //             const_int typed_as='int64' int_val=42
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::OR, "hstd_test_model.py", 147>(
                         ud::eval_op<ud::OpId::NOT, "hstd_test_model.py", 148>(
@@ -3540,17 +2464,9 @@ hstd::ext::unidata::VerifyCheckCollection const* hstd::unidata_dsl::test::Operat
         }}}};
   return &checks;
 }
-void hstd::unidata_dsl::test::FieldChecks::__populate_expression_runtime(hstd::ext::unidata::EvalRuntime& expression_runtime) {
-
-}
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::FieldChecks::__check_text_text_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::FieldChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::FieldChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // lt typed_as='bool'
-  //     const_int typed_as='int64' int_val=0
-  //     str_size typed_as='int64'
-  //         this typed_as='string'
-  //
   auto const& expr0 = (this_obj.Field(&this_obj.get()->text, "text"));
   auto const& expr1 = ud::eval_op<ud::OpId::LT, "hstd_test_model.py", 635>(
                         ud::S<int64_t>::FromConst(static_cast<int64_t>(0), "0"),
@@ -3572,12 +2488,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::FieldChecks::__check_t
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::FieldChecks::__check_numbers_numbers_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::FieldChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::FieldChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // all typed_as='bool' binders='number'[int64]
-  //     this typed_as='list<int64>'
-  //     lt typed_as='bool'
-  //         const_int typed_as='int64' int_val=0
-  //         var typed_as='int64' str_val='number'
-  //
   auto const& expr0 = (this_obj.Field(&this_obj.get()->numbers, "numbers"));
   auto const& expr1 = ud::eval_op<ud::OpId::ALL, "hstd_test_model.py", 639>(
                         ud::eval_op<ud::OpId::THIS, "hstd_test_model.py", 639>(),
@@ -3607,17 +2517,9 @@ hstd::ext::unidata::VerifyCheckCollection const* hstd::unidata_dsl::test::FieldC
         }}}};
   return &checks;
 }
-void hstd::unidata_dsl::test::MessageChecks::__populate_expression_runtime(hstd::ext::unidata::EvalRuntime& expression_runtime) {
-
-}
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::MessageChecks::__check_record_format_message(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::MessageChecks const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::MessageChecks>::RootValue(this_obj_ptr, ctx->getPath());
-  // eq typed_as='bool'
-  //     get_field typed_as='int64' str_val='number'
-  //         this typed_as='MessageChecks'
-  //     const_int typed_as='int64' int_val=6
-  //
   auto const& expr0 = (this_obj);
   auto const& expr1 = ud::eval_op<ud::OpId::EQ, "hstd_test_model.py", 654>(
                         ud::eval_op<ud::OpId::GET_FIELD, "hstd_test_model.py", 654>(
@@ -3671,29 +2573,9 @@ hstd::ext::unidata::VerifyCheckCollection const* hstd::unidata_dsl::test::Messag
         }}}};
   return &checks;
 }
-void hstd::unidata_dsl::test::Graph::__populate_expression_runtime(hstd::ext::unidata::EvalRuntime& expression_runtime) {
-
-}
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::Graph::__check_record_graph_unique_node_ids(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::Graph const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::Graph>::RootValue(this_obj_ptr, ctx->getPath());
-  // all typed_as='bool' binders='group'[list<Node>]
-  //     map_values typed_as='list<list<Node>>'
-  //         group_by typed_as='map<string, list<Node>>' binders='node'[Node]
-  //             filter_map typed_as='list<Node>' binders='node_any'[dyn<Graph>]
-  //                 walk typed_as='list<dyn<Graph>>'
-  //                     this typed_as='Graph'
-  //                 type_cond typed_as='optional<Node>' bool_val=True
-  //                     var typed_as='dyn<Graph>' str_val='node_any'
-  //                     type_case typed_as='Node' type_val='Node' binders='node'[Node]
-  //                         var typed_as='Node' str_val='node'
-  //             get_field typed_as='string' str_val='id'
-  //                 var typed_as='Node' str_val='node'
-  //     le typed_as='bool'
-  //         list_size typed_as='int64'
-  //             var typed_as='list<Node>' str_val='group'
-  //         const_int typed_as='int64' int_val=1
-  //
   hstd::ext::unidata::EvalRuntime expression_runtime = hstd::ext::unidata::EvalRuntime{ctx};
   __populate_expression_runtime(expression_runtime);
   auto const& expr0 = (this_obj);
@@ -3768,30 +2650,6 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::Graph::__check_record_
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::Graph::__check_record_graph_no_dangling_edges(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::Graph const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::Graph>::RootValue(this_obj_ptr, ctx->getPath());
-  // let typed_as='bool' binders='ids'[list<string>]
-  //     map typed_as='list<string>' binders='node'[Node]
-  //         filter_map typed_as='list<Node>' binders='node_any'[dyn<Graph>]
-  //             walk typed_as='list<dyn<Graph>>'
-  //                 this typed_as='Graph'
-  //             type_cond typed_as='optional<Node>' bool_val=True
-  //                 var typed_as='dyn<Graph>' str_val='node_any'
-  //                 type_case typed_as='Node' type_val='Node' binders='node'[Node]
-  //                     var typed_as='Node' str_val='node'
-  //         get_field typed_as='string' str_val='id'
-  //             var typed_as='Node' str_val='node'
-  //     all typed_as='bool' binders='edge'[Edge]
-  //         get_field typed_as='list<Edge>' str_val='edges'
-  //             this typed_as='Graph'
-  //         and typed_as='bool'
-  //             list_contains typed_as='bool'
-  //                 var typed_as='list<string>' str_val='ids'
-  //                 get_field typed_as='string' str_val='source'
-  //                     var typed_as='Edge' str_val='edge'
-  //             list_contains typed_as='bool'
-  //                 var typed_as='list<string>' str_val='ids'
-  //                 get_field typed_as='string' str_val='target'
-  //                     var typed_as='Edge' str_val='edge'
-  //
   hstd::ext::unidata::EvalRuntime expression_runtime = hstd::ext::unidata::EvalRuntime{ctx};
   __populate_expression_runtime(expression_runtime);
   auto const& expr0 = (this_obj);
@@ -3893,24 +2751,9 @@ hstd::ext::unidata::VerifyCheckCollection const* hstd::unidata_dsl::test::Graph:
         }}}};
   return &checks;
 }
-void hstd::unidata_dsl::test::MultiValueCond::__populate_expression_runtime(hstd::ext::unidata::EvalRuntime& expression_runtime) {
-
-}
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::MultiValueCond::__check_field_field_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto const* this_obj_ptr = static_cast<hstd::unidata_dsl::test::MultiValueCond const*>(value);
   auto this_obj = ud::S<hstd::unidata_dsl::test::MultiValueCond>::RootValue(this_obj_ptr, ctx->getPath());
-  // cond typed_as='bool'
-  //     eq typed_as='bool'
-  //         this typed_as='int64'
-  //         const_int typed_as='int64' int_val=1
-  //     const_bool typed_as='bool' bool_val=True
-  //     cond typed_as='bool'
-  //         ne typed_as='bool'
-  //             this typed_as='int64'
-  //             const_int typed_as='int64' int_val=1
-  //         const_bool typed_as='bool' bool_val=False
-  //         const_bool typed_as='bool' bool_val=True
-  //
   auto const& expr0 = (this_obj.Field(&this_obj.get()->field, "field"));
   auto const& expr1 = ud::eval_op<ud::OpId::COND, "hstd_test_model.py", 784>(
                         ud::eval_op<ud::OpId::EQ, "hstd_test_model.py", 785>(

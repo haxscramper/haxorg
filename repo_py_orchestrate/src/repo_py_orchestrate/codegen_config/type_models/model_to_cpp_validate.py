@@ -36,7 +36,6 @@ from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import
     ExpressionEvaluation,
     TypeTranslation,
     cpp_config,
-    format_expr_repr,
     normalize_ident,
 )
 
@@ -143,17 +142,6 @@ class CheckGen:
         )
 
         result_statements = list(statements)
-
-        if expr is not None:
-            if GEN_EXPRESSION_COMMENTS:
-                result_statements.append(
-                    self.ast.Comment(
-                        format_expr_repr(expr).splitlines(),
-                        Inline=False,
-                    )
-                )
-            elif GEN_EXPRESSION_OP_NAME:
-                result_statements.append(self.ast.Comment(str(expr.op), Inline=False))
 
         result_statements.append(declaration)
 
@@ -351,101 +339,10 @@ class CheckGen:
             ),
         ]
 
-    def gen_populate_expression_runtime(
-        self,
-        parentClass: QualType,
-    ) -> GenTuFunction:
-        return GenTuFunction(
-            Name="__populate_expression_runtime",
-            ReturnType=QualType(Name="void"),
-            Args=[
-                GenTuIdent(
-                    Type=QualType(
-                        Name="EvalRuntime",
-                        Spaces=[CPP_SPACE_T],
-                    ).asRef(),
-                    Name="expression_runtime",
-                )
-            ],
-            IsStatic=True,
-            ParentClass=parentClass,
-            Body=self.ast.string(""),
-            # self.ast.stack(
-            #     []
-            #     # self._gen_expression_runtime_registrations()
-            # ),
-        )
-
-    def _gen_expression_runtime_registrations(self) -> List[BlockId]:
-        runtime = self.ast.string("expression_runtime")
-
-        statements: List[BlockId] = []
-
-        gen_registration = True
-
-        if gen_registration:
-            for package, model in self.type_map.models.items():
-                for declaration in (*model.records, *model.enums):
-                    statements.append(
-                        self.ast.XCallRef(
-                            runtime,
-                            "register_type",
-                            args=[self.ast.StringLiteral(declaration.qname.to_id())],
-                            Params=[
-                                self.type_map.declaration_type(
-                                    package,
-                                    declaration.qname,
-                                )
-                            ],
-                            Stmt=True,
-                        )
-                    )
-
-                index = self.indexes[package]
-
-                for record in model.records:
-                    for base in model.records:
-                        if record.qname != base.qname and index.derived_from(
-                            record.qname,
-                            base.qname,
-                        ):
-                            statements.append(
-                                self.ast.XCallRef(
-                                    runtime,
-                                    "register_base",
-                                    Params=[
-                                        self.type_map.declaration_type(
-                                            package,
-                                            record.qname,
-                                        ),
-                                        self.type_map.declaration_type(
-                                            package,
-                                            base.qname,
-                                        ),
-                                    ],
-                                    Stmt=True,
-                                )
-                            )
-
-        return statements
-
-    def _gen_expr_comment_tree(self, expr: ExprNode) -> BlockId:
-        return self.ast.Comment(
-            render_rich(
-                expr_tree_repr(
-                    expr,
-                    with_expr_id=False,
-                )
-            ),
-            Inline=False,
-        )
-
     def _gen_check_eval(self, check: CheckDef, this_expr: BlockId) -> BlockId:
         self.expression_counter = 0
 
         statements: List[BlockId] = []
-
-        statements.append(self._gen_expr_comment_tree(check.cond))
 
         if self._expression_needs_runtime(check.cond) or self._expression_needs_runtime(
             check.message

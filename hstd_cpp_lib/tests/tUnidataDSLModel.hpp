@@ -79,7 +79,6 @@ struct TrivialText {
   BOOST_DESCRIBE_CLASS(TrivialText, (), (), (), (unidata_id, text));
   static constexpr std::string const unidata_id = "TrivialText";
   hstd::Str text;
-  static void __populate_expression_runtime(hstd::ext::unidata::EvalRuntime& expression_runtime);
   static hstd::ext::unidata::VerifyResult __check_text_text_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
   static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
 };
@@ -88,7 +87,6 @@ struct Base {
   BOOST_DESCRIBE_CLASS(Base, (), (), (), (unidata_id, id));
   static constexpr std::string const unidata_id = "Base";
   int64_t id;
-  static void __populate_expression_runtime(hstd::ext::unidata::EvalRuntime& expression_runtime);
   static hstd::ext::unidata::VerifyResult __check_record_base_positive_id(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
   static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
 };
@@ -97,7 +95,6 @@ struct Derived : public hstd::unidata_dsl::test::Base {
   BOOST_DESCRIBE_CLASS(Derived, (Base), (), (), (unidata_id, weight));
   static constexpr std::string const unidata_id = "Derived";
   int64_t weight;
-  static void __populate_expression_runtime(hstd::ext::unidata::EvalRuntime& expression_runtime);
   static hstd::ext::unidata::VerifyResult __check_record_derived_positive_weight(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
   static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
 };
@@ -167,7 +164,6 @@ struct OperationChecks {
   hstd::unidata_dsl::test::Base base;
   hstd::unidata_dsl::test::Derived derived;
   hstd::unidata_dsl::test::Choice choice;
-  static void __populate_expression_runtime(hstd::ext::unidata::EvalRuntime& expression_runtime);
   static hstd::ext::unidata::VerifyResult __check_record_poc_Eq(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
   static hstd::ext::unidata::VerifyResult __check_record_poc_Ne(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
   static hstd::ext::unidata::VerifyResult __check_record_poc_Lt(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
@@ -237,7 +233,6 @@ struct FieldChecks {
   int64_t padding;
   hstd::Str text;
   hstd::Vec<int64_t> numbers;
-  static void __populate_expression_runtime(hstd::ext::unidata::EvalRuntime& expression_runtime);
   static hstd::ext::unidata::VerifyResult __check_text_text_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
   static hstd::ext::unidata::VerifyResult __check_numbers_numbers_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
   static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
@@ -258,7 +253,6 @@ struct MessageChecks {
   hstd::Str text;
   hstd::Vec<int64_t> numbers;
   hstd::UnorderedMap<hstd::Str, int64_t> details;
-  static void __populate_expression_runtime(hstd::ext::unidata::EvalRuntime& expression_runtime);
   static hstd::ext::unidata::VerifyResult __check_record_format_message(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
   static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
 };
@@ -281,7 +275,6 @@ struct Graph {
   static constexpr std::string const unidata_id = "Graph";
   hstd::Vec<hstd::unidata_dsl::test::Node> nodes;
   hstd::Vec<hstd::unidata_dsl::test::Edge> edges;
-  static void __populate_expression_runtime(hstd::ext::unidata::EvalRuntime& expression_runtime);
   static hstd::ext::unidata::VerifyResult __check_record_graph_unique_node_ids(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
   static hstd::ext::unidata::VerifyResult __check_record_graph_no_dangling_edges(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
   static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
@@ -291,7 +284,6 @@ struct MultiValueCond {
   BOOST_DESCRIBE_CLASS(MultiValueCond, (), (), (), (unidata_id, field));
   static constexpr std::string const unidata_id = "MultiValueCond";
   int64_t field;
-  static void __populate_expression_runtime(hstd::ext::unidata::EvalRuntime& expression_runtime);
   static hstd::ext::unidata::VerifyResult __check_field_field_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
   static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
 };

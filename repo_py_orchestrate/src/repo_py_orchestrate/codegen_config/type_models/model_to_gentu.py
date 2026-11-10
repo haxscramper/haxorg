@@ -381,12 +381,6 @@ class ModelToGenTu:
             return list()
 
         impl_functions = list()
-        impl_functions.append(
-            self.check_gen.gen_populate_expression_runtime(
-                parentClass=DeclClass,
-            )
-        )
-
         assign_stack = list()
 
         for check in check_functions:
