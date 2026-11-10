@@ -1,797 +1,594 @@
 #pragma once
 
-#include "hstd_cpp_lib/stdlib/formatting/Formatter.hpp"
-#include <hstd_cpp_lib/logger/TraceBase.hpp>
 #include <hstd_cpp_lib/proto_serde/hstd_unidata_validate.hpp>
-#include <hstd_cpp_lib/stdlib/formatting/specializations/MapFormatter.hpp>
-#include <hstd_cpp_lib/stdlib/formatting/specializations/OptFormatter.hpp>
-#include <hstd_cpp_lib/stdlib/formatting/specializations/VariantFormatter.hpp>
-#include <hstd_cpp_lib/stdlib/formatting/specializations/VecFormatter.hpp>
-#include <hstd_cpp_lib/system/macros.hpp>
+
+#include <algorithm>
+#include <fmt/args.h>
+#include <regex>
 
 namespace hstd::ext::unidata {
 
-DECL_DESCRIBED_ENUM_STANDALONE(
-    OpId,
-    THIS,
-    VAR,
-    CONST_INT,
-    CONST_FLOAT,
-    CONST_STR,
-    CONST_BOOL,
-    GET_FIELD,
-    EQ,
-    NE,
-    LT,
-    LE,
-    ADD,
-    SUB,
-    MUL,
-    DIV,
-    AND,
-    OR,
-    NOT,
-    COND,
-    LET,
-    ALL,
-    EXISTS,
-    EXISTS_ONE,
-    MAP,
-    FILTER,
-    FILTER_MAP,
-    TAKE_WHILE,
-    GROUP_BY,
-    FOLD,
-    WALK,
-    SUM,
-    MIN,
-    MAX,
-    STR_SIZE,
-    STR_MATCHES,
-    STR_FORMAT,
-    LIST_SIZE,
-    LIST_CONTAINS,
-    LIST_AT,
-    LIST_SLICE,
-    LIST_CONCAT,
-    LIST_EMPTY,
-    MAP_SIZE,
-    MAP_CONTAINS,
-    MAP_GET,
-    MAP_INSERT,
-    MAP_KEYS,
-    MAP_VALUES,
-    MAP_EMPTY,
-    OPT_HAS_VALUE,
-    OPT_VALUE,
-    CASE_IS,
-    CASE_WHICH,
-    ENUM_IS,
-    NTH_GET,
-    IS_DERIVED,
-    TYPE_COND,
-    TYPE_CASE,
-    PATH_OF,
-    TYPE_OF,
-    TYPE_TEXT,
-    //
-);
+namespace detail {
+
+inline void arity(Expr const& expression, int minimum, int maximum) {
+    int const count = static_cast<int>(expression.args.size());
+    if (count < minimum || maximum < count) {
+        throw std::invalid_argument{fmt::format(
+            "{} expects {}..{} operands, got {}",
+            op_name(expression.op),
+            minimum,
+            maximum,
+            count)};
+    }
+}
+
+inline void binders(Expr const& expression, int expected) {
+    int const count = static_cast<int>(expression.options.binders.size());
+
+    if (count != expected) {
+        throw std::invalid_argument{fmt::format(
+            "{} expects {} binders, got {}", op_name(expression.op), expected, count)};
+    }
+}
+
+inline UniValue arg(Expr const& expression, EvalContext const& context, int index) {
+    return evaluate(expression.args.at(index), context);
+}
+
+inline UniValueAccessPath path(std::string const& operation) {
+    return UniValueAccessPath{UniAccessStep::FromFieldName(operation)};
+}
+
+inline UniType required_result(Expr const& expression, TypeKind kind) {
+    if (!expression.options.result_type || expression.options.result_type->kind != kind) {
+        throw std::invalid_argument{fmt::format(
+            "{} requires a {} result_type annotation",
+            op_name(expression.op),
+            kind_name(kind))};
+    }
+
+    return expression.options.result_type.value();
+}
+
+inline UniType list_element(Expr const& expression, Values const& values) {
+    if (expression.options.result_type) {
+        return required_result(expression, TypeKind::List).params.at(0);
+    }
+
+    if (values.empty()) {
+        throw std::invalid_argument{fmt::format(
+            "{} produced an empty list without a result_type annotation",
+            op_name(expression.op))};
+    }
+
+    return values.at(0).type;
+}
+
+inline bool predicate(
+    Expr const&        expression,
+    EvalContext const& context,
+    UniValue const&    item) {
+    return boolean(evaluate(
+        expression.args.at(1), context.Bind(expression.options.binders.at(0), item)));
+}
+
+inline UniValue map_find(
+    Runtime const&  runtime,
+    UniValue const& map,
+    UniValue const& key) {
+    if (!accepts(runtime, map.type.params.at(0), key.type)) {
+        throw std::invalid_argument{fmt::format(
+            "Map key has type {}, expected {}",
+            format_type(key.type),
+            format_type(map.type.params.at(0)))};
+    }
+
+    for (auto const& [candidate, value] : map_entries(runtime, map)) {
+        if (value_equal(runtime, candidate, key)) { return value; }
+    }
+
+    throw std::out_of_range{
+        fmt::format("Map at {} has no key {}", map.path, format_value(runtime, key))};
+}
+
+inline bool map_contains(
+    Runtime const&  runtime,
+    UniValue const& map,
+    UniValue const& key) {
+    if (!accepts(runtime, map.type.params.at(0), key.type)) {
+        throw std::invalid_argument{fmt::format(
+            "Map key has type {}, expected {}",
+            format_type(key.type),
+            format_type(map.type.params.at(0)))};
+    }
+
+    for (auto const& [candidate, value] : map_entries(runtime, map)) {
+        if (value_equal(runtime, candidate, key)) { return true; }
+    }
+
+    return false;
+}
+
+inline UniValue at(
+    Runtime const&  runtime,
+    UniValue const& collection,
+    std::int64_t    index,
+    bool            tuple = false) {
+    auto values = tuple ? tuple_values(runtime, collection)
+                        : sequence(runtime, collection);
+
+    int const size = static_cast<int>(values.size());
+    if (index < 0 || size <= index) {
+        throw std::out_of_range{fmt::format(
+            "Index {} is outside [0, {}) at {}", index, size, collection.path)};
+    }
+
+    return values.at(static_cast<int>(index));
+}
+
+} // namespace detail
 
 template <OpId Kind>
-struct OpImpl {
-    HSTD_BASE_TEMPLATE_CLASS_ERR();
-};
-
-template <typename T>
-using S = UniStatic<T>;
-
-#define UNIDATA_SCOPE(__ctx, __file, __line, __expr_kind)                                \
-    OP_TRACER_MESSAGE_SCOPE(__ctx, "{} {}:{}", __file, __line, __expr_kind);
-
-template <OpId Kind, typename Res, typename Eval, typename... Args>
-Res eval_op_traced(ExprContext const& expr_ctx, Eval&& eval, Args&&... args) {
-    OP_TRACER_MESSAGE_SCOPE(
-        expr_ctx.ctx,
-        "Eval {} at {}:{} via {}:{}",
-        Kind,
-        expr_ctx.file_basename,
-        expr_ctx.file_line,
-        expr_ctx.call_function,
-        expr_ctx.call_line);
-
-    {
-        int  index     = 0;
-        auto trace_arg = [&](auto&& arg) {
-            OP_TRACER_MESSAGE(
-                expr_ctx.ctx,
-                "[{}] @ {} = {}",
-                index++,
-                get_path(arg),
-                hstd::fmt1_maybe(get_unpack(arg)));
-        };
-        (trace_arg(args), ...);
-    }
-
-    try {
-        auto result = std::forward<Eval>(eval)();
-
-        OP_TRACER_MESSAGE(expr_ctx.ctx, "-> {}", get_unpack(result));
-
-        return result;
-    } catch (std::exception const& err) {
-        hstd::Str buf;
-        int       index     = 0;
-        auto      trace_arg = [&](auto&& arg) {
-            buf.append(
-                hstd::fmt(
-                    "\n[{}] @ {} = {}",
-                    index++,
-                    get_path(arg),
-                    hstd::fmt1_maybe(get_unpack(arg))));
-        };
-        (trace_arg(args), ...);
-
-
-        throw fatal_expression_error::init(
-            hstd::fmt(
-                "Evaluation of operation {0} at {1}:{2} (codegen location {3}:{4}) "
-                "failed with internal error {5} "
-                "on provided arguments. This is a fatal error, validation was "
-                "terminated, no model diagnostics provided. This is an issue with the "
-                "structure of the validation checks; update the validation expression to "
-                "perform guard check against malformed data in the `cond` validation. "
-                "Args:{6}",
-                /*1=*/Kind,
-                /*2=*/expr_ctx.file_basename,
-                /*3=*/expr_ctx.file_line,
-                /*4=*/expr_ctx.call_function,
-                /*5=*/expr_ctx.call_line,
-                /*6=*/err.what(),
-                /*7=*/buf //
-                ));
-    }
-}
-
-template <OpId Kind, typename Res, typename... TemplateArgs, typename... Args>
-Res eval_op(ExprContext const& expr_ctx, Args&&... args) {
-    return eval_op_traced<Kind, Res>(
-        expr_ctx,
-        [&]() {
-            return OpImpl<Kind>::template eval<Res, TemplateArgs...>(
-                std::forward<Args>(args)...);
-        },
-        args...);
-}
-
-template <OpId Kind, typename Res, int Index, typename... Args>
-Res eval_op(ExprContext const& expr_ctx, Args&&... args) {
-    return eval_op_traced<Kind, Res>(
-        expr_ctx,
-        [&]() {
-            return OpImpl<Kind>::template eval<Res, Index>(std::forward<Args>(args)...);
-        },
-        args...);
-}
-
+struct OpImpl;
 
 template <>
-struct OpImpl<OpId::WALK> {
-    template <typename Res, typename T>
-    static UniStatic<UniVec<UniDynamic>> eval(
-        EvalRuntime const&,
-        UniStatic<T> const& data) {
-        UniVec<UniDynamic> result;
-
-        ReflRecursiveVisitContext ctx;
-
-        reflVisitAll<T, UnidataTag>(
-            *data.get(),
-            {},
-            ctx,
-            [&]<typename FieldType>(
-                ReflValueAccessPath<UnidataTag>::VisitCtx const& path,
-                FieldType const&                                 field) {
-                result.push_back(
-                    UniDynamic{
-                        DynamicT::FromValue(field, data.owner()),
-                        data.path.add(path.toPath()),
-                    });
-            });
-
-        return UniStatic<UniVec<UniDynamic>>::SubExprNoContext(result, "walk");
+struct OpImpl<OpId::THIS> {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 0, 0);
+        return context.root;
     }
 };
 
 template <>
-struct OpImpl<OpId::CASE_IS> {
-    template <typename Res, typename T, typename... Args>
-    static UniStatic<bool> eval(UniStatic<UniVariant<Args...>> const& values) {
-        return UniStatic<bool>::SubExprNoContext(
-            std::holds_alternative<T>(*values.get()), "holds_alternative");
+struct OpImpl<OpId::VAR> {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 0, 0);
+
+        auto const* value = context.bindings.find(expression.options.name);
+        if (value == nullptr) {
+            throw std::invalid_argument{
+                fmt::format("Variable '{}' is not bound", expression.options.name)};
+        }
+
+        return *value;
+    }
+};
+
+template <OpId Kind>
+struct ConstantOp {
+    static UniValue eval(Expr const& expression, EvalContext const&) {
+        detail::arity(expression, 0, 0);
+
+        if (!expression.literal) {
+            throw std::invalid_argument{
+                fmt::format("{} has no literal payload", op_name(Kind))};
+        }
+
+        auto const& value = expression.literal.value();
+
+        if constexpr (Kind != OpId::CONST_VALUE) {
+            constexpr auto expected = Kind == OpId::CONST_INT   ? TypeKind::Int
+                                    : Kind == OpId::CONST_FLOAT ? TypeKind::Float
+                                    : Kind == OpId::CONST_STR   ? TypeKind::String
+                                                                : TypeKind::Bool;
+
+            if (value.type.kind != expected) {
+                throw std::invalid_argument{fmt::format(
+                    "{} contains {}, expected {}",
+                    op_name(Kind),
+                    format_type(value.type),
+                    kind_name(expected))};
+            }
+        }
+
+        return value;
     }
 };
 
 template <>
-struct OpImpl<OpId::CASE_WHICH> {
-    template <typename Res, typename... Args>
-    static Res eval(UniStatic<UniVariant<Args...>> const& values) {
-        // TODO: variant enums are always generated to match the index -- for now,
-        // but in the future this part of the code might need reworking. See
-        // [[unidata/direct-variant-data-field-access]] in the test model.
-        return values.CallResult(
-            static_cast<typename Res::value_type>(values.get()->index()), "index");
+struct OpImpl<OpId::CONST_VALUE> : ConstantOp<OpId::CONST_VALUE> {};
+
+template <>
+struct OpImpl<OpId::CONST_INT> : ConstantOp<OpId::CONST_INT> {};
+
+template <>
+struct OpImpl<OpId::CONST_FLOAT> : ConstantOp<OpId::CONST_FLOAT> {};
+
+template <>
+struct OpImpl<OpId::CONST_STR> : ConstantOp<OpId::CONST_STR> {};
+
+template <>
+struct OpImpl<OpId::CONST_BOOL> : ConstantOp<OpId::CONST_BOOL> {};
+
+template <>
+struct OpImpl<OpId::GET_FIELD> {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 1, 1);
+        return get_field(
+            context.runtime,
+            detail::arg(expression, context, 0),
+            expression.options.name);
     }
 };
 
-template <>
-struct OpImpl<OpId::STR_SIZE> {
-    template <typename Res>
-    static Res eval(UniStatic<UniStr> const& value) {
-        return Res::SubExprNoContext(
-            static_cast<typename Res::value_type>(value.get()->size()), "str_size");
-    }
-};
+template <OpId Kind>
+struct BinaryOp {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 2, 2);
+        auto        lhs     = detail::arg(expression, context, 0);
+        auto        rhs     = detail::arg(expression, context, 1);
+        auto const& runtime = context.runtime;
 
-template <>
-struct OpImpl<OpId::PATH_OF> {
-    template <typename Res, typename T>
-    static UniStatic<UniPath> eval(EvalRuntime const&, UniValue<T> const& value) {
-        return UniStatic<UniPath>::SubExprNoContext(value.path, "path");
-    }
-};
-
-
-template <>
-struct OpImpl<OpId::TYPE_OF> {
-    template <typename Res, typename T>
-    static Res eval(EvalRuntime const& runtime, UniStatic<T> const& value) {
-        return Res::SubExprNoContext(TypeText<T>::get_type_text(*value.get()), "type_of");
-    }
-
-    template <typename Res>
-    static Res eval(EvalRuntime const& runtime, UniDynamic const& value) {
-        return Res::SubExprNoContext(value.value.type, "type_of");
-    }
-};
-
-template <>
-struct OpImpl<OpId::TYPE_TEXT> {
-    template <typename Res>
-    static Res eval(UniStatic<UniType> const& value) {
-        return Res::SubExprNoContext(get_stored_value(value).format(), "type_text");
-    }
-};
-
-
-template <>
-struct OpImpl<OpId::EQ> {
-    template <typename Res, typename T1, typename T2>
-    static Res eval(UniStatic<T1> const& lhs, UniStatic<T2> const& rhs) {
-        return UniStatic<bool>::SubExprNoContext(*lhs.get() == *rhs.get(), "==");
-    }
-
-    template <typename Res, typename T1, typename T2>
-    static Res eval(UniStatic<T1> const& lhs, T2 const& rhs) {
-        return UniStatic<bool>::SubExprNoContext(*lhs.get() == rhs, "==");
-    }
-};
-
-template <>
-struct OpImpl<OpId::LT> {
-    template <typename Res, typename T1, typename T2>
-    static Res eval(UniStatic<T1> const& lhs, UniStatic<T2> const& rhs) {
-        return UniStatic<bool>::SubExprNoContext(*lhs.get() < *rhs.get(), "<");
-    }
-};
-
-template <>
-struct OpImpl<OpId::LE> {
-    template <typename Res, typename T1, typename T2>
-    static Res eval(UniStatic<T1> const& lhs, UniStatic<T2> const& rhs) {
-        return UniStatic<bool>::SubExprNoContext(*lhs.get() <= *rhs.get(), "<=");
-    }
-};
-
-template <>
-struct OpImpl<OpId::NE> {
-    template <typename Res, typename T1, typename T2>
-    static Res eval(UniStatic<T1> const& lhs, UniStatic<T2> const& rhs) {
-        return UniStatic<bool>::SubExprNoContext(!(*lhs.get() == *rhs.get()), "!=");
-    }
-};
-
-template <>
-struct OpImpl<OpId::COND> {
-    template <typename Res, typename CondFunc, typename ThenFunc, typename ElseFunc>
-    static Res eval(
-        CondFunc const& cond_func,
-        ThenFunc const& then_func,
-        ElseFunc const& else_func) {
-        if (get_stored_as_bool(cond_func())) {
-            return then_func();
+        if constexpr (Kind == OpId::EQ || Kind == OpId::ENUM_IS) {
+            if constexpr (Kind == OpId::ENUM_IS) {
+                if (lhs.type.kind != TypeKind::Enum || rhs.type.kind != TypeKind::Enum) {
+                    throw std::invalid_argument{"ENUM_IS requires two enum values"};
+                }
+            }
+            return runtime.Own(value_equal(runtime, lhs, rhs));
+        } else if constexpr (Kind == OpId::NE) {
+            return runtime.Own(!value_equal(runtime, lhs, rhs));
+        } else if constexpr (Kind == OpId::LT) {
+            return runtime.Own(value_less(runtime, lhs, rhs));
+        } else if constexpr (Kind == OpId::LE) {
+            return runtime.Own(
+                value_less(runtime, lhs, rhs) || value_equal(runtime, lhs, rhs));
         } else {
-            return else_func();
+            return numeric_binary(runtime, Kind, lhs, rhs);
         }
     }
 };
 
+#define HSTD_UNIDATA_BINARY(Name)                                                        \
+    template <>                                                                          \
+    struct OpImpl<OpId::Name> : BinaryOp<OpId::Name> {};
+
+HSTD_UNIDATA_BINARY(EQ)
+HSTD_UNIDATA_BINARY(NE)
+HSTD_UNIDATA_BINARY(LT)
+HSTD_UNIDATA_BINARY(LE)
+HSTD_UNIDATA_BINARY(ADD)
+HSTD_UNIDATA_BINARY(SUB)
+HSTD_UNIDATA_BINARY(MUL)
+HSTD_UNIDATA_BINARY(DIV)
+HSTD_UNIDATA_BINARY(ENUM_IS)
+
+#undef HSTD_UNIDATA_BINARY
+
 template <>
 struct OpImpl<OpId::AND> {
-    template <typename Res, typename... ArgFuncs>
-    static Res eval(ArgFuncs&&... args) {
-        return Res::SubExprNoContext((get_stored_as_bool(args()) && ...), "and");
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        for (auto const& operand : expression.args) {
+            if (!boolean(evaluate(operand, context))) {
+                return context.runtime.Own(false);
+            }
+        }
+        return context.runtime.Own(true);
     }
 };
 
 template <>
 struct OpImpl<OpId::OR> {
-    template <typename Res, typename... ArgFuncs>
-    static Res eval(ArgFuncs&&... args) {
-        return Res::SubExprNoContext((get_stored_as_bool(args()) || ...), "or");
-    }
-};
-
-
-template <>
-struct OpImpl<OpId::ADD> {
-    template <typename Res, typename T1, typename T2>
-    static Res eval(UniStatic<T1> const& lhs, UniStatic<T2> const& rhs) {
-        return Res::SubExprNoContext(
-            static_cast<typename Res::value_type>(*lhs.get())
-                + static_cast<typename Res::value_type>(*rhs.get()),
-            "+");
-    }
-};
-
-template <>
-struct OpImpl<OpId::SUB> {
-    template <typename Res, typename T1, typename T2>
-    static Res eval(UniStatic<T1> const& lhs, UniStatic<T2> const& rhs) {
-        return Res::SubExprNoContext(
-            static_cast<typename Res::value_type>(*lhs.get())
-                - static_cast<typename Res::value_type>(*rhs.get()),
-            "-");
-    }
-};
-
-template <>
-struct OpImpl<OpId::DIV> {
-    template <typename Res, typename T1, typename T2>
-    static Res eval(UniStatic<T1> const& lhs, UniStatic<T2> const& rhs) {
-        return Res::SubExprNoContext(
-            static_cast<typename Res::value_type>(*lhs.get())
-                / static_cast<typename Res::value_type>(*rhs.get()),
-            "/");
-    }
-};
-
-template <>
-struct OpImpl<OpId::MUL> {
-    template <typename Res, typename T1, typename T2>
-    static Res eval(UniStatic<T1> const& lhs, UniStatic<T2> const& rhs) {
-        return Res::SubExprNoContext(
-            static_cast<typename Res::value_type>(*lhs.get())
-                * static_cast<typename Res::value_type>(*rhs.get()),
-            "*");
-    }
-};
-
-template <>
-struct OpImpl<OpId::LIST_SIZE> {
-    template <typename Res, typename T>
-    static Res eval(UniStatic<T> const& lhs) {
-        return Res::SubExprNoContext(
-            static_cast<typename Res::value_type>(lhs.get()->size()), "list_size");
-    }
-};
-
-template <>
-struct OpImpl<OpId::MAP_SIZE> {
-    template <typename Res, typename T>
-    static Res eval(UniStatic<T> const& lhs) {
-        return Res::SubExprNoContext(
-            static_cast<typename Res::value_type>(lhs.get()->size()), "map_size");
-    }
-};
-
-template <>
-struct OpImpl<OpId::MAP_EMPTY> {
-    template <typename Res>
-    static Res eval() {
-        typename Res::value_type res{};
-        return Res::SubExprNoContext(res, "map_empty");
-    }
-};
-
-template <>
-struct OpImpl<OpId::LIST_EMPTY> {
-    template <typename Res>
-    static Res eval() {
-        typename Res::value_type res{};
-        return Res::SubExprNoContext(res, "list_empty");
-    }
-};
-
-template <>
-struct OpImpl<OpId::MAP_CONTAINS> {
-    template <typename Res, typename K, typename V>
-    static Res eval(UniStatic<UniMap<K, V>> const& lhs, K const& rhs) {
-        return Res::SubExprNoContext(lhs.get()->contains(rhs), "contains");
-    }
-};
-
-template <>
-struct OpImpl<OpId::MAP_GET> {
-    template <typename Res, typename K, typename V>
-    static Res eval(UniStatic<UniMap<K, V>> const& lhs, K const& rhs) {
-        return lhs.get()->at(rhs);
-    }
-};
-
-template <>
-struct OpImpl<OpId::NTH_GET> {
-    template <typename Res, int index, typename... Args>
-    static Res eval(UniStatic<UniTuple<Args...>> const& lhs) {
-        return lhs.AtIndex(&std::get<index>(*lhs.get()), index);
-    }
-};
-
-template <>
-struct OpImpl<OpId::OPT_HAS_VALUE> {
-    template <typename Res, typename T>
-    static Res eval(UniStatic<T> const& lhs) {
-        return Res::SubExprNoContext(lhs.get()->has_value(), "opt_has_value");
-    }
-};
-
-template <>
-struct OpImpl<OpId::OPT_VALUE> {
-    template <typename Res, typename T>
-    static Res eval(UniStatic<UniOpt<T>> const& lhs) {
-        return lift_expression_value(
-            lhs, &lhs.get()->value(), lhs.path.add(UniAccessStep::FromDeref()));
-    }
-};
-
-template <>
-struct OpImpl<OpId::IS_DERIVED> {
-    template <typename Res, typename Target, typename Source>
-    static Res eval(EvalRuntime const& runtime, Source const& source) {
-        return Res::SubExprNoContext(
-            runtime.template try_as<Target>(source).has_value(), "is_derived");
-    }
-};
-
-template <>
-struct OpImpl<OpId::LIST_AT> {
-    template <typename Res, typename T, typename IntType>
-    static Res eval(UniStatic<UniVec<T>> const& lhs, UniStatic<IntType> const& rhs) {
-        return lhs.AtIndex(&lhs.get()->at(*rhs.get()), *rhs.get());
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        for (auto const& operand : expression.args) {
+            if (boolean(evaluate(operand, context))) { return context.runtime.Own(true); }
+        }
+        return context.runtime.Own(false);
     }
 };
 
 template <>
 struct OpImpl<OpId::NOT> {
-    template <typename Res>
-    static UniStatic<bool> eval(UniStatic<bool> const& lhs) {
-        return UniStatic<bool>::SubExprNoContext(!(*lhs.get()), "!");
-    }
-};
-
-// Formatting expressions used in the DSL are a subset of C++ fmt expressions,
-// so this backend can pass them through as a reference implementation.
-#define eval_str_pattern(arg) ([]() constexpr { return fmt::string_view{arg}; })
-
-template <>
-struct OpImpl<OpId::STR_FORMAT> {
-    template <typename Res, typename Pattern, typename... Args>
-    [[nodiscard]] static Res eval(Pattern, Args&&... args) {
-        constexpr auto
-            format = fmt::format_string<decltype(get_unpack(std::declval<Args&>()))...>{
-                Pattern{}()};
-
-        auto unpacked = std::make_tuple(get_unpack(args)...);
-
-        return std::apply(
-            [&](auto&... values) {
-                return Res::SubExprNoContext(
-                    UniStr{fmt::vformat(format.get(), fmt::make_format_args(values...))},
-                    "format");
-            },
-            unpacked);
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 1, 1);
+        return context.runtime.Own(!boolean(detail::arg(expression, context, 0)));
     }
 };
 
 template <>
-struct OpImpl<OpId::GET_FIELD> {
-    template <typename Result, typename Value>
-    static Result eval(UniStatic<Value> const& value, char const* field_name) {
-        hstd::Opt<Result> result;
-
-        using Fields = boost::describe::describe_members<
-            Value,
-            boost::describe::mod_any_access | boost::describe::mod_inherited>;
-
-        boost::mp11::mp_for_each<Fields>([&](auto const& field) {
-            using F = std::remove_cvref_t<decltype((*value.get()).*field.pointer)>;
-            // FIXME: Not very efficient, but good enough for the initial POC.
-            if constexpr (std::same_as<ExpressionStorageT<F>, Result>) {
-                if (std::strcmp(field.name, field_name) == 0) {
-                    result = value.Field(&((*value.get()).*field.pointer), field_name);
-                }
-            }
-        });
-
-        if (!result.has_value()) {
-            throw std::runtime_error{
-                std::string{"Cannot access reflected field: "} + field_name};
-        }
-
-        return *result;
-    }
-
-    template <typename Result, typename... Args>
-    static Result eval(UniStatic<UniVariant<Args...>> const& variant, char const* field) {
-        return std::visit(
-            [&](auto const& item) -> Result {
-                auto wrapped = lift_expression_value(variant, &item, variant.path);
-                return OpImpl<OpId::GET_FIELD>::template eval<Result>(wrapped, field);
-            },
-            *variant.get());
-    }
-};
-
-template <typename T>
-hstd::generator<ExpressionStorageT<T>> iterate_list(
-    UniStatic<UniVec<T>> const& collection) {
-    for (int i = 0; i < collection.get()->size(); ++i) {
-        co_yield collection.AtIndex(&collection.get()->at(i), i);
-    }
-}
-
-template <>
-struct OpImpl<OpId::ALL> {
-    template <typename Res, typename Collection, typename Callback>
-    static UniStatic<bool> eval(
-        UniStatic<Collection> const& collection,
-        Callback const&              callback) {
-        for (auto const& it : iterate_list(collection)) {
-            auto cb_res = callback(it);
-            if (!(*cb_res.get())) { return collection.CallResult(false, "all"); }
-        }
-
-        return collection.CallResult(true, "all");
+struct OpImpl<OpId::COND> {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 3, 3);
+        bool const condition = boolean(detail::arg(expression, context, 0));
+        return detail::arg(expression, context, condition ? 1 : 2);
     }
 };
 
 template <>
-struct OpImpl<OpId::EXISTS> {
-    template <typename Res, typename Collection, typename Callback>
-    static UniStatic<bool> eval(Collection const& collection, Callback const& callback) {
-        for (auto const& it : iterate_list(collection)) {
-            auto cb_res = callback(it);
-            if (*cb_res.get()) { return collection.CallResult(true, "exists"); }
-        }
+struct OpImpl<OpId::LET> {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 2, 2);
+        detail::binders(expression, 1);
 
-        return collection.CallResult(false, "exists");
+        auto value = detail::arg(expression, context, 0);
+        return evaluate(
+            expression.args.at(1),
+            context.Bind(expression.options.binders.at(0), std::move(value)));
     }
 };
 
-template <>
-struct OpImpl<OpId::EXISTS_ONE> {
-    template <typename Res, typename Collection, typename Callback>
-    static UniStatic<bool> eval(Collection const& collection, Callback const& callback) {
-        int counter = 0;
-        for (auto const& it : iterate_list(collection)) {
-            auto cb_res = callback(it);
-            if (*cb_res.get()) { ++counter; }
-            if (1 < counter) { return collection.CallResult(false, "exists_one"); }
-        }
+template <OpId Kind>
+struct QuantifierOp {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 2, 2);
+        detail::binders(expression, 1);
 
-        return collection.CallResult(counter == 1, "exists_one");
-    }
-};
+        auto source  = detail::arg(expression, context, 0);
+        int  matches = 0;
 
-template <>
-struct OpImpl<OpId::MAP> {
-    template <typename ResultType, typename T, typename Callback>
-    static ResultType eval(
-        UniStatic<hstd::Vec<T>> const& collection,
-        Callback const&                callback) {
-        typename ResultType::value_type res;
-        for (auto const& it : iterate_list(collection)) { res.push_back(callback(it)); }
-        return ResultType::SubExprNoContext(res, "map");
-    }
-};
+        for (auto const& item : sequence(context.runtime, source)) {
+            bool const matched = detail::predicate(expression, context, item);
 
-template <>
-struct OpImpl<OpId::FILTER> {
-    template <typename ResultType, typename T, typename Callback>
-    static ResultType eval(
-        UniStatic<hstd::Vec<T>> const& collection,
-        Callback const&                callback) {
-        typename ResultType::value_type res;
-        for (auto const& it : iterate_list(collection)) {
-            auto cb_res = callback(it);
-            if (*cb_res.get()) { res.push_back(it); }
-        }
-
-        return ResultType::SubExprNoContext(res, "filter");
-    }
-};
-
-template <>
-struct OpImpl<OpId::STR_MATCHES> {
-    template <typename Result>
-    static Result eval(UniStatic<UniStr> const& value, std::string const& pattern) {
-        return Result::SubExprNoContext(
-            std::regex_search(*value.get(), std::regex{pattern}), "str_matches");
-    }
-};
-
-template <>
-struct OpImpl<OpId::LIST_CONTAINS> {
-    template <typename Result, typename Collection, typename T>
-    static Result eval(UniStatic<Collection> const& collection, T const& value) {
-        for (auto const& item : iterate_list(collection)) {
-            if (item == value) { return Result::SubExprNoContext(true, "list_contains"); }
-        }
-
-        return Result::SubExprNoContext(false, "list_contains");
-    }
-};
-
-template <>
-struct OpImpl<OpId::LIST_CONCAT> {
-    template <typename Result, typename First, typename Second>
-    static Result eval(First const& first, Second const& second) {
-        typename Result::value_type result;
-        for (auto const& item : iterate_list(first)) { result.push_back(item); }
-        for (auto const& item : iterate_list(second)) { result.push_back(item); }
-        return Result::SubExprNoContext(result, "list_concat");
-    }
-};
-
-template <>
-struct OpImpl<OpId::MAP_INSERT> {
-    template <typename Result, typename Map, typename Key, typename Value>
-    static Result eval(Map const& map, Key const& key, Value const& value) {
-        // FIXME: This performs a full copy of the map on each insert. Using it
-        // while collecting results can lead to O(N^2) copies. This is sufficient
-        // for the POC/tests; persistent immer types should replace it later.
-        // No operation/expression mutates the input values.
-        typename Result::value_type result{*map.get()};
-        result.insert_or_assign(key, value);
-        return Result::SubExprNoContext(result, "map_insert");
-    }
-};
-
-template <>
-struct OpImpl<OpId::MAP_KEYS> {
-    template <typename Result, typename K, typename V>
-    static Result eval(UniStatic<UniMap<K, V>> const& map) {
-        typename Result::value_type result;
-        for (auto const& [key, value] : *map.get()) { result.push_back(key); }
-        return Result::SubExprNoContext(result, "map_keys");
-    }
-};
-
-template <>
-struct OpImpl<OpId::MAP_VALUES> {
-    template <typename Result, typename K, typename V>
-    static Result eval(UniStatic<UniMap<K, V>> const& map) {
-        typename Result::value_type result;
-        for (auto const& [key, value] : *map.get()) { result.push_back(value); }
-        return Result::SubExprNoContext(result, "map_values");
-    }
-};
-
-template <>
-struct OpImpl<OpId::FILTER_MAP> {
-    template <typename Result, typename Collection, typename Callback>
-    static Result eval(Collection const& collection, Callback const& callback) {
-        typename Result::value_type res;
-        for (auto const& item : iterate_list(collection)) {
-            auto mapped = callback(item);
-            if (get_stored_as_bool(mapped)) {
-                // Unpack optional value.
-                res.push_back(get_value_ref(mapped));
+            if constexpr (Kind == OpId::ALL) {
+                if (!matched) { return context.runtime.Own(false); }
+            } else if constexpr (Kind == OpId::EXISTS) {
+                if (matched) { return context.runtime.Own(true); }
+            } else {
+                if (matched) { ++matches; }
+                if (1 < matches) { return context.runtime.Own(false); }
             }
         }
 
-        return Result::SubExprNoContext(res, "filter_map");
+        if constexpr (Kind == OpId::ALL) {
+            return context.runtime.Own(true);
+        } else if constexpr (Kind == OpId::EXISTS) {
+            return context.runtime.Own(false);
+        } else {
+            return context.runtime.Own(matches == 1);
+        }
     }
 };
 
 template <>
-struct OpImpl<OpId::TAKE_WHILE> {
-    template <typename Result, typename Collection, typename Callback>
-    static Result eval(Collection const& collection, Callback const& callback) {
-        typename Result::value_type result;
-        for (auto const& item : iterate_list(collection)) {
-            if (!get_stored_as_bool(callback(item))) { break; }
-            result.push_back(item);
+struct OpImpl<OpId::ALL> : QuantifierOp<OpId::ALL> {};
+
+template <>
+struct OpImpl<OpId::EXISTS> : QuantifierOp<OpId::EXISTS> {};
+
+template <>
+struct OpImpl<OpId::EXISTS_ONE> : QuantifierOp<OpId::EXISTS_ONE> {};
+
+template <OpId Kind>
+struct TransformOp {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 2, 2);
+        detail::binders(expression, 1);
+
+        auto const&            runtime = context.runtime;
+        auto                   source  = detail::arg(expression, context, 0);
+        Values                 result;
+        std::optional<UniType> mapped_element;
+
+        for (auto const& item : sequence(runtime, source)) {
+            auto mapped = evaluate(
+                expression.args.at(1),
+                context.Bind(expression.options.binders.at(0), item));
+
+            if constexpr (Kind == OpId::MAP) {
+                result.push_back(std::move(mapped));
+            } else if constexpr (Kind == OpId::FILTER_MAP) {
+                auto value     = optional_value(runtime, mapped);
+                mapped_element = mapped.type.params.at(0);
+                if (value) { result.push_back(value.value()); }
+            } else if constexpr (Kind == OpId::FILTER) {
+                if (boolean(mapped)) { result.push_back(item); }
+            } else {
+                if (!boolean(mapped)) { break; }
+                result.push_back(item);
+            }
         }
 
-        return Result::SubExprNoContext(result, "take_while");
+        UniType element;
+        if constexpr (Kind == OpId::FILTER || Kind == OpId::TAKE_WHILE) {
+            element = source.type.params.at(0);
+        } else if constexpr (Kind == OpId::FILTER_MAP) {
+            if (expression.options.result_type) {
+                element = detail::required_result(expression, TypeKind::List)
+                              .params.at(0);
+            } else if (mapped_element) {
+                element = mapped_element.value();
+            } else {
+                element = detail::list_element(expression, result);
+            }
+        } else {
+            element = detail::list_element(expression, result);
+        }
+
+        return make_list(
+            runtime, std::move(result), std::move(element), detail::path(op_name(Kind)));
     }
 };
+
+template <>
+struct OpImpl<OpId::MAP> : TransformOp<OpId::MAP> {};
+
+template <>
+struct OpImpl<OpId::FILTER> : TransformOp<OpId::FILTER> {};
+
+template <>
+struct OpImpl<OpId::FILTER_MAP> : TransformOp<OpId::FILTER_MAP> {};
+
+template <>
+struct OpImpl<OpId::TAKE_WHILE> : TransformOp<OpId::TAKE_WHILE> {};
 
 template <>
 struct OpImpl<OpId::GROUP_BY> {
-    template <typename Result, typename Collection, typename Callback>
-    static Result eval(Collection const& collection, Callback const& callback) {
-        using Map    = typename Result::value_type;
-        using Key    = typename Map::key_type;
-        using Bucket = typename Map::mapped_type;
-        using Items  = typename Bucket::value_type;
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 2, 2);
+        detail::binders(expression, 1);
 
-        // Build mutable buckets locally; expression values remain immutable.
-        UniMap<Key, Items> groups;
+        auto const& runtime = context.runtime;
+        auto        source  = detail::arg(expression, context, 0);
 
-        for (auto const& item : iterate_list(collection)) {
-            auto key = callback(item);
-            groups[key].push_back(item);
+        struct Group {
+            UniValue key;
+            Values   values;
+        };
+
+        std::vector<Group> groups;
+
+        for (auto const& item : sequence(runtime, source)) {
+            auto key = evaluate(
+                expression.args.at(1),
+                context.Bind(expression.options.binders.at(0), item));
+
+            bool      assigned = false;
+            int const size     = static_cast<int>(groups.size());
+
+            for (int index = 0; index < size; ++index) {
+                auto& group = groups.at(index);
+                if (value_equal(runtime, group.key, key)) {
+                    group.values.push_back(item);
+                    assigned = true;
+                    break;
+                }
+            }
+
+            if (!assigned) {
+                groups.push_back(
+                    Group{
+                        .key    = std::move(key),
+                        .values = {item},
+                    });
+            }
         }
 
-        Map result;
+        UniType key_type;
+        UniType element = source.type.params.at(0);
 
-        for (auto const& [key, items] : groups) {
-            result.emplace(key, Bucket::SubExprNoContext(items, "group"));
+        if (expression.options.result_type) {
+            auto type          = detail::required_result(expression, TypeKind::Map);
+            key_type           = type.params.at(0);
+            auto const& bucket = type.params.at(1);
+            if (bucket.kind != TypeKind::List) {
+                throw std::invalid_argument{
+                    "GROUP_BY result_type must be map<Key, list<Element>>"};
+            }
+            element = bucket.params.at(0);
+        } else if (!groups.empty()) {
+            key_type = groups.at(0).key.type;
+        } else {
+            throw std::invalid_argument{
+                "GROUP_BY on an empty collection requires result_type"};
         }
 
-        return Result::SubExprNoContext(result, "map");
+        Entries entries;
+        for (auto& group : groups) {
+            entries.emplace_back(
+                group.key,
+                make_list(
+                    runtime, std::move(group.values), element, detail::path("group")));
+        }
+
+        return make_map(
+            runtime,
+            std::move(entries),
+            key_type,
+            UniType::List(element),
+            detail::path("group_by"));
     }
 };
 
 template <>
 struct OpImpl<OpId::FOLD> {
-    template <typename Result, typename Collection, typename Callback>
-    static Result eval(
-        Collection const& collection,
-        Result            initial,
-        Callback const&   callback) {
-        Result result = std::move(initial);
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 3, 3);
+        detail::binders(expression, 2);
 
-        for (auto const& item : iterate_list(collection)) {
-            result = callback(result, item);
+        auto       source           = detail::arg(expression, context, 0);
+        auto       result           = detail::arg(expression, context, 1);
+        auto const accumulator_type = result.type;
+
+        for (auto const& item : sequence(context.runtime, source)) {
+            auto state = context.Bind(expression.options.binders.at(0), result)
+                             .Bind(expression.options.binders.at(1), item);
+
+            result = evaluate(expression.args.at(2), state);
+
+            if (!accepts(context.runtime, accumulator_type, result.type)) {
+                throw std::invalid_argument{fmt::format(
+                    "FOLD accumulator changed from {} to {}",
+                    format_type(accumulator_type),
+                    format_type(result.type))};
+            }
         }
 
         return result;
+    }
+};
+
+template <>
+struct OpImpl<OpId::WALK> {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 1, 1);
+        auto source = detail::arg(expression, context, 0);
+
+        UniType dynamic{
+            .kind   = TypeKind::Dyn,
+            .name   = "dyn",
+            .params = {source.type},
+        };
+
+        auto values = walk(context.runtime, source);
+
+        // Runtime elements retain their concrete types; dyn is the list annotation.
+        return UniValue::Make(
+            entt::meta_any{ListValue{.values = std::move(values)}},
+            UniType::List(std::move(dynamic)),
+            detail::path("walk"));
     }
 };
 
 template <>
 struct OpImpl<OpId::SUM> {
-    template <typename Result, typename Collection>
-    static Result eval(Collection const& collection) {
-        using Value = typename Result::value_type;
-        Value result{};
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 1, 1);
+        auto        source  = detail::arg(expression, context, 0);
+        auto const& element = source.type.params.at(0);
 
-        for (auto const& item : iterate_list(collection)) {
-            result += static_cast<Value>(*item.get());
+        UniValue result = element.kind == TypeKind::Float
+                            ? context.runtime.Own(0.0)
+                            : context.runtime.Own(std::int64_t{0});
+
+        if (element.kind != TypeKind::Int && element.kind != TypeKind::Float) {
+            throw std::invalid_argument{fmt::format(
+                "SUM requires numeric elements, got {}", format_type(element))};
         }
 
-        return Result::SubExprNoContext(result, "sum");
+        for (auto const& item : sequence(context.runtime, source)) {
+            result = numeric_binary(context.runtime, OpId::ADD, result, item);
+        }
+
+        return result;
     }
 };
 
-template <>
-struct OpImpl<OpId::MIN> {
-    template <typename Result, typename Collection>
-    static Result eval(UniStatic<Collection> const& collection) {
-        auto values = iterate_list(collection);
-        auto it     = values.begin();
-        auto end    = values.end();
-        if (it == end) {
-            throw std::invalid_argument{"eval_min requires a nonempty collection"};
+template <OpId Kind>
+struct ExtremumOp {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 1, 1);
+        auto source = detail::arg(expression, context, 0);
+        auto values = sequence(context.runtime, source);
+
+        if (values.empty()) {
+            throw std::invalid_argument{fmt::format(
+                "{} requires a nonempty collection at {}", op_name(Kind), source.path)};
         }
 
-        Result result = *it;
+        auto      result = values.at(0);
+        int const size   = static_cast<int>(values.size());
 
-        for (++it; it != end; ++it) {
-            auto const& candidate = *it;
-            if (*candidate.get() < *result.get()) { result = candidate; }
+        for (int index = 1; index < size; ++index) {
+            auto const& candidate = values.at(index);
+            bool        replace;
+
+            if constexpr (Kind == OpId::MIN) {
+                replace = value_less(context.runtime, candidate, result);
+            } else {
+                replace = value_less(context.runtime, result, candidate);
+            }
+
+            if (replace) { result = candidate; }
         }
 
         return result;
@@ -799,65 +596,460 @@ struct OpImpl<OpId::MIN> {
 };
 
 template <>
-struct OpImpl<OpId::MAX> {
-    template <typename Result, typename Collection>
-    static Result eval(UniStatic<Collection> const& collection) {
-        auto values = iterate_list(collection);
-        auto it     = values.begin();
-        auto end    = values.end();
-        if (it == end) {
-            throw std::invalid_argument{"eval_max requires a nonempty collection"};
+struct OpImpl<OpId::MIN> : ExtremumOp<OpId::MIN> {};
+
+template <>
+struct OpImpl<OpId::MAX> : ExtremumOp<OpId::MAX> {};
+
+template <>
+struct OpImpl<OpId::STR_SIZE> {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 1, 1);
+        auto text = string(context.runtime, detail::arg(expression, context, 0));
+        return context.runtime.Own(static_cast<std::int64_t>(text.size()));
+    }
+};
+
+template <>
+struct OpImpl<OpId::STR_MATCHES> {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 2, 2);
+        auto text    = string(context.runtime, detail::arg(expression, context, 0));
+        auto pattern = string(context.runtime, detail::arg(expression, context, 1));
+        return context.runtime.Own(std::regex_search(text, std::regex{pattern}));
+    }
+};
+
+template <>
+struct OpImpl<OpId::STR_FORMAT> {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 1, static_cast<int>(expression.args.size()));
+
+        auto const& runtime = context.runtime;
+        auto        pattern = string(runtime, detail::arg(expression, context, 0));
+
+        fmt::dynamic_format_arg_store<fmt::format_context> arguments;
+
+        int const size = static_cast<int>(expression.args.size());
+        for (int index = 1; index < size; ++index) {
+            auto value = detail::arg(expression, context, index);
+
+            switch (value.type.kind) {
+                case TypeKind::Bool: arguments.push_back(boolean(value)); break;
+                case TypeKind::Int: arguments.push_back(integer(runtime, value)); break;
+                case TypeKind::Float: arguments.push_back(real(runtime, value)); break;
+                default: arguments.push_back(format_value(runtime, value)); break;
+            }
         }
 
-        Result result = *it;
+        return runtime.Own(fmt::vformat(pattern, arguments));
+    }
+};
 
-        for (++it; it != end; ++it) {
-            auto const& candidate = *it;
-            if (*result.get() < *candidate.get()) { result = candidate; }
+template <>
+struct OpImpl<OpId::LIST_SIZE> {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 1, 1);
+        auto values = sequence(context.runtime, detail::arg(expression, context, 0));
+        return context.runtime.Own(static_cast<std::int64_t>(values.size()));
+    }
+};
+
+template <>
+struct OpImpl<OpId::LIST_CONTAINS> {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 2, 2);
+        auto source = detail::arg(expression, context, 0);
+        auto target = detail::arg(expression, context, 1);
+
+        if (!accepts(context.runtime, source.type.params.at(0), target.type)) {
+            throw std::invalid_argument{fmt::format(
+                "LIST_CONTAINS expected {}, got {}",
+                format_type(source.type.params.at(0)),
+                format_type(target.type))};
         }
 
-        return result;
+        for (auto const& value : sequence(context.runtime, source)) {
+            if (value_equal(context.runtime, value, target)) {
+                return context.runtime.Own(true);
+            }
+        }
+
+        return context.runtime.Own(false);
+    }
+};
+
+template <>
+struct OpImpl<OpId::LIST_AT> {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 2, 2);
+        auto source = detail::arg(expression, context, 0);
+        auto index  = integer(context.runtime, detail::arg(expression, context, 1));
+        return detail::at(context.runtime, source, index);
     }
 };
 
 template <>
 struct OpImpl<OpId::LIST_SLICE> {
     /// Return the half-open slice [start, end), using Python slice bounds.
-    template <typename Result, typename Collection, typename I1, typename I2>
-    static Result eval(
-        UniStatic<Collection> const& collection,
-        UniStatic<I1>                start,
-        UniStatic<I2>                end) {
-        auto const size = collection.get()->size();
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 3, 3);
 
-        auto normalize = [size](auto bound) -> std::size_t {
-            if (std::cmp_less(bound, 0)) {
-                // Avoid overflowing when bound is the minimum signed value.
-                auto const offset = -(bound + 1);
-                if (std::cmp_greater_equal(offset, size)) { return 0; }
-                return size - static_cast<std::size_t>(offset) - 1;
+        auto      source = detail::arg(expression, context, 0);
+        auto      start  = integer(context.runtime, detail::arg(expression, context, 1));
+        auto      end    = integer(context.runtime, detail::arg(expression, context, 2));
+        auto      values = sequence(context.runtime, source);
+        int const size   = static_cast<int>(values.size());
+
+        auto normalize = [size](std::int64_t bound) {
+            if (bound < 0) {
+                if (bound < -static_cast<std::int64_t>(size)) { return 0; }
+                return static_cast<int>(size + bound);
             }
-
-            if (std::cmp_greater_equal(bound, size)) { return size; }
-            return static_cast<std::size_t>(bound);
+            return static_cast<int>(std::min(bound, static_cast<std::int64_t>(size)));
         };
 
-        auto const first = normalize(*start.get());
-        auto const last  = normalize(*end.get());
+        int const first = normalize(start);
+        int const last  = normalize(end);
+        Values    result;
 
-        typename Result::value_type result;
-        if (first < last) {
-            std::size_t index = 0;
-            for (auto const& value : iterate_list(collection)) {
-                if (index == last) { break; }
-                if (first <= index) { result.push_back(value); }
-                ++index;
-            }
+        for (int index = first; index < last; ++index) {
+            result.push_back(values.at(index));
         }
 
-        return Result::SubExprNoContext(result, "list_slice");
+        return make_list(
+            context.runtime,
+            std::move(result),
+            source.type.params.at(0),
+            detail::path("list_slice"));
     }
 };
 
+template <>
+struct OpImpl<OpId::LIST_CONCAT> {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 2, 2);
+        auto first  = detail::arg(expression, context, 0);
+        auto second = detail::arg(expression, context, 1);
+        auto result = sequence(context.runtime, first);
+        auto rest   = sequence(context.runtime, second);
+
+        result.insert(result.end(), rest.begin(), rest.end());
+
+        UniType element = expression.options.result_type
+                            ? detail::required_result(expression, TypeKind::List)
+                                  .params.at(0)
+                            : first.type.params.at(0);
+
+        return make_list(
+            context.runtime,
+            std::move(result),
+            std::move(element),
+            detail::path("list_concat"));
+    }
+};
+
+template <>
+struct OpImpl<OpId::LIST_EMPTY> {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 0, 0);
+        auto type = detail::required_result(expression, TypeKind::List);
+        return make_list(
+            context.runtime, {}, type.params.at(0), detail::path("list_empty"));
+    }
+};
+
+template <>
+struct OpImpl<OpId::MAP_SIZE> {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 1, 1);
+        auto entries = map_entries(context.runtime, detail::arg(expression, context, 0));
+        return context.runtime.Own(static_cast<std::int64_t>(entries.size()));
+    }
+};
+
+template <>
+struct OpImpl<OpId::MAP_CONTAINS> {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 2, 2);
+        auto map = detail::arg(expression, context, 0);
+        auto key = detail::arg(expression, context, 1);
+        return context.runtime.Own(detail::map_contains(context.runtime, map, key));
+    }
+};
+
+template <>
+struct OpImpl<OpId::MAP_GET> {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 2, 2);
+        auto map = detail::arg(expression, context, 0);
+        auto key = detail::arg(expression, context, 1);
+        return detail::map_find(context.runtime, map, key);
+    }
+};
+
+template <>
+struct OpImpl<OpId::MAP_INSERT> {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 3, 3);
+        auto map   = detail::arg(expression, context, 0);
+        auto key   = detail::arg(expression, context, 1);
+        auto value = detail::arg(expression, context, 2);
+
+        // Build a new map; no operation mutates its input values.
+        auto entries = map_entries(context.runtime, map);
+        entries.emplace_back(std::move(key), std::move(value));
+
+        return make_map(
+            context.runtime,
+            std::move(entries),
+            map.type.params.at(0),
+            map.type.params.at(1),
+            detail::path("map_insert"));
+    }
+};
+
+template <OpId Kind>
+struct MapProjectionOp {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 1, 1);
+        auto   map = detail::arg(expression, context, 0);
+        Values result;
+
+        for (auto const& [key, value] : map_entries(context.runtime, map)) {
+            if constexpr (Kind == OpId::MAP_KEYS) {
+                result.push_back(key);
+            } else {
+                result.push_back(value);
+            }
+        }
+
+        constexpr int parameter = Kind == OpId::MAP_KEYS ? 0 : 1;
+
+        return make_list(
+            context.runtime,
+            std::move(result),
+            map.type.params.at(parameter),
+            detail::path(op_name(Kind)));
+    }
+};
+
+template <>
+struct OpImpl<OpId::MAP_KEYS> : MapProjectionOp<OpId::MAP_KEYS> {};
+
+template <>
+struct OpImpl<OpId::MAP_VALUES> : MapProjectionOp<OpId::MAP_VALUES> {};
+
+template <>
+struct OpImpl<OpId::MAP_EMPTY> {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 0, 0);
+        auto type = detail::required_result(expression, TypeKind::Map);
+
+        return make_map(
+            context.runtime,
+            {},
+            type.params.at(0),
+            type.params.at(1),
+            detail::path("map_empty"));
+    }
+};
+
+template <>
+struct OpImpl<OpId::OPT_HAS_VALUE> {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 1, 1);
+        return context.runtime.Own(
+            optional_value(context.runtime, detail::arg(expression, context, 0))
+                .has_value());
+    }
+};
+
+template <>
+struct OpImpl<OpId::OPT_VALUE> {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 1, 1);
+        auto source = detail::arg(expression, context, 0);
+        auto value  = optional_value(context.runtime, source);
+
+        if (!value) {
+            throw std::invalid_argument{fmt::format(
+                "Cannot unwrap empty {} at {}", format_type(source.type), source.path)};
+        }
+
+        return value.value();
+    }
+};
+
+template <>
+struct OpImpl<OpId::CASE_IS> {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 1, 1);
+        auto variant = variant_value(
+            context.runtime, detail::arg(expression, context, 0));
+
+        if (expression.options.match_type) {
+            return context.runtime.Own(
+                same_type(expression.options.match_type.value(), variant.value.type));
+        }
+
+        if (expression.options.index < 0) {
+            throw std::invalid_argument{
+                "CASE_IS requires match_type or a nonnegative index"};
+        }
+
+        return context.runtime.Own(expression.options.index == variant.index);
+    }
+};
+
+template <>
+struct OpImpl<OpId::CASE_WHICH> {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 1, 1);
+        auto variant = variant_value(
+            context.runtime, detail::arg(expression, context, 0));
+
+        if (expression.options.result_type
+            && expression.options.result_type->kind == TypeKind::Enum) {
+            auto const& type = expression.options.result_type.value();
+            auto const& info = context.runtime.native.at(type.identity);
+            return UniValue::Make(
+                info.from_index(variant.index), type, detail::path("case_which"));
+        }
+
+        return context.runtime.Own(static_cast<std::int64_t>(variant.index));
+    }
+};
+
+template <>
+struct OpImpl<OpId::NTH_GET> {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 1, 1);
+        return detail::at(
+            context.runtime,
+            detail::arg(expression, context, 0),
+            expression.options.index,
+            true);
+    }
+};
+
+template <>
+struct OpImpl<OpId::IS_DERIVED> {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 1, 1);
+
+        if (!expression.options.match_type) {
+            throw std::invalid_argument{"IS_DERIVED requires match_type"};
+        }
+
+        auto value = detail::arg(expression, context, 0);
+        return context.runtime.Own(
+            accepts(context.runtime, expression.options.match_type.value(), value.type));
+    }
+};
+
+template <>
+struct OpImpl<OpId::TYPE_CASE> {
+    static UniValue eval(Expr const&, EvalContext const&) {
+        throw std::invalid_argument{"TYPE_CASE can only be evaluated by TYPE_COND"};
+    }
+};
+
+template <>
+struct OpImpl<OpId::TYPE_COND> {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 2, static_cast<int>(expression.args.size()));
+
+        auto subject = detail::arg(expression, context, 0);
+
+        std::optional<UniType> optional_element;
+        if (expression.options.unhandled_ignore) {
+            optional_element = detail::required_result(expression, TypeKind::Optional)
+                                   .params.at(0);
+        }
+
+        int const size = static_cast<int>(expression.args.size());
+
+        for (int index = 1; index < size; ++index) {
+            auto const& branch = expression.args.at(index);
+
+            if (branch.op != OpId::TYPE_CASE) {
+                throw std::invalid_argument{fmt::format(
+                    "TYPE_COND branch {} is {}, expected TYPE_CASE",
+                    index,
+                    op_name(branch.op))};
+            }
+
+            detail::arity(branch, 1, 1);
+            detail::binders(branch, 1);
+
+            if (!branch.options.match_type) {
+                throw std::invalid_argument{
+                    fmt::format("TYPE_COND branch {} has no match_type", index)};
+            }
+
+            if (accepts(
+                    context.runtime, branch.options.match_type.value(), subject.type)) {
+                auto result = evaluate(
+                    branch.args.at(0),
+                    context.Bind(branch.options.binders.at(0), subject));
+
+                if (optional_element) {
+                    return make_optional(
+                        context.runtime,
+                        std::move(result),
+                        optional_element.value(),
+                        detail::path("type_cond"));
+                }
+
+                return result;
+            }
+        }
+
+        if (optional_element) {
+            return make_optional(
+                context.runtime,
+                std::nullopt,
+                optional_element.value(),
+                detail::path("type_cond"));
+        }
+
+        throw std::invalid_argument{fmt::format(
+            "TYPE_COND has no branch accepting {} at {}",
+            format_type(subject.type),
+            subject.path)};
+    }
+};
+
+template <>
+struct OpImpl<OpId::PATH_OF> {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 1, 1);
+        return context.runtime.Own(detail::arg(expression, context, 0).path);
+    }
+};
+
+template <>
+struct OpImpl<OpId::TYPE_OF> {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 1, 1);
+        return context.runtime.Own(detail::arg(expression, context, 0).type);
+    }
+};
+
+template <>
+struct OpImpl<OpId::TYPE_TEXT> {
+    static UniValue eval(Expr const& expression, EvalContext const& context) {
+        detail::arity(expression, 1, 1);
+        auto type = detail::arg(expression, context, 0);
+
+        if (type.type.kind != TypeKind::Type) {
+            throw std::invalid_argument{
+                fmt::format("TYPE_TEXT requires type, got {}", format_type(type.type))};
+        }
+
+        return context.runtime.Own(format_type(type.get_as<UniType>()));
+    }
+};
 
 } // namespace hstd::ext::unidata

@@ -59,6 +59,7 @@ class HstdConan(HstdBase):
         self.haxorg_requires("fmt/[>=11 <17]", components=("_fmt",), **th)
         self.haxorg_requires("boost/[>=1.86.0 <2]", components=("headers", "log"), **th)
         self.haxorg_requires("cpptrace/[>=0.8.0 <2]", components=("cpptrace",), **th)
+        self.haxorg_requires("entt/3.16.0", components=("EnTT",), **th)
 
         if self.options.with_protobuf:
             self.haxorg_requires("protobuf/[>=5 <6]", components=("libprotobuf",))
