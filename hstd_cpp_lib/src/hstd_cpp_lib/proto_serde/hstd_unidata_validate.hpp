@@ -1,5 +1,6 @@
 #pragma once
 
+#include "hstd_cpp_lib/system/macros.hpp"
 #include <hstd_cpp_lib/logger/TraceBase.hpp>
 #include <hstd_cpp_lib/stdlib/Func.hpp>
 #include <hstd_cpp_lib/stdlib/Str.hpp>
@@ -373,8 +374,8 @@ enum class OpId
     COUNT,
 };
 
-enum class TypeKind
-{
+DECL_DESCRIBED_ENUM_STANDALONE(
+    TypeKind,
     Bool,
     Int,
     Float,
@@ -390,8 +391,7 @@ enum class TypeKind
     Optional,
     Tuple,
     Variant,
-    Dyn,
-};
+    Dyn);
 
 struct UniType {
     TypeKind             kind = TypeKind::External;
@@ -423,6 +423,18 @@ struct UniType {
             .params = {std::move(key), std::move(value)},
         };
     }
+
+    bool operator==(UniType const& other) const {
+        return                                      //
+            kind == other.kind &&                   //
+            extent == other.extent &&               //
+            identity == other.identity &&           //
+            params.size() == other.params.size() && //
+            name == other.name &&                   //
+            params == other.params;
+    }
+
+    DESC_FIELDS(UniType, (kind, name, params, extent, identity));
 };
 
 std::string op_name(OpId op);
@@ -762,7 +774,9 @@ struct Runtime {
             };
         }
 
-        if constexpr (boost::describe::has_describe_members<Value>::value) {
+        if constexpr (
+            boost::describe::has_describe_members<Value>::value
+            && Shape::kind != TypeKind::Path) {
             auto factory = entt::meta_factory<Value>{};
             factory.type(identity);
 
@@ -777,7 +791,13 @@ struct Runtime {
 
                 auto const field_id = entt::hashed_string::value(Field::name);
 
-                factory.template data<Field::pointer, entt::as_cref_t>(field_id);
+                // get-only for the fields.
+                factory.template data<
+                    nullptr,
+                    +[](Value const& object) -> Item const& {
+                        return object.*Field::pointer;
+                    },
+                    entt::as_cref_t>(field_id);
 
                 info.fields.insert_or_assign(
                     Field::name,
@@ -1006,7 +1026,7 @@ struct template_arg_str {
     constexpr template_arg_str(const char (&str)[N]) { std::copy_n(str, N, buf); }
 };
 
-template <OpId Kind, template_arg_str File, int Pos>
+template <OpId Kind>
 Expr eval_op(
     std::vector<Expr>    args    = {},
     ExprOptions          options = {},

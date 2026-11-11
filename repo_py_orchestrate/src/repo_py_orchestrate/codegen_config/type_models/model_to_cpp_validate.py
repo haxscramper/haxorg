@@ -32,7 +32,6 @@ from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import
     CPP_AUTO_T,
     CPP_CONTEXT_T,
     CPP_RESULT_T,
-    CPP_SPACE_T,
     ExpressionEvaluation,
     TypeTranslation,
     cpp_config,
@@ -173,6 +172,7 @@ class CheckGen:
         args: Sequence[BlockId] = (),
         params: Sequence[QualType] = (),
         is_stmt: bool = False,
+        line: bool = True,
     ) -> BlockId:
         return self.ast.CallStatic(
             CPP_SHORT_SPACE_T,
@@ -180,6 +180,7 @@ class CheckGen:
             Args=list(args),
             Params=list(params) if params else None,
             Stmt=is_stmt,
+            Line=line,
         )
 
     def _gen_op_id(self, op: OpId) -> QualType:
@@ -299,15 +300,12 @@ class CheckGen:
                 )
 
             case _:
-                argl = [
-                    self._gen_expression_eval(arg, this_expr, bindings)
-                    for arg in expr.args
-                ]
                 return self._op_call(
                     expr.op,
-                    args=argl,
-                    params=self._expr_context_gen_comp(expr),
-                    Line=len(argl) == 0,
+                    args=[
+                        self._gen_expression_eval(arg, this_expr, bindings)
+                        for arg in expr.args
+                    ],
                 )
 
     def _expression_needs_runtime(self, expr: ExprNode) -> bool:
@@ -315,87 +313,21 @@ class CheckGen:
             self._expression_needs_runtime(arg) for arg in expr.args
         )
 
-    def _gen_expression_runtime(self) -> List[BlockId]:
-        runtime_type = QualType(
-            Name="EvalRuntime",
-            Spaces=[CPP_SPACE_T],
-        )
-
-        return [
-            self.ast.VarDecl(
-                cpp.ParmVarParams(
-                    type=runtime_type,
-                    name="expression_runtime",
-                    defArg=self.ast.XConstructObj(
-                        runtime_type,
-                        Args=[self.ast.string("ctx")],
-                    ),
-                )
-            ),
-            self.ast.XCall(
-                "__populate_expression_runtime",
-                args=[self.ast.string("expression_runtime")],
-                Stmt=True,
-            ),
-        ]
-
     def _gen_check_eval(self, check: CheckDef, this_expr: BlockId) -> BlockId:
         self.expression_counter = 0
-
         statements: List[BlockId] = []
-
-        if self._expression_needs_runtime(check.cond) or self._expression_needs_runtime(
-            check.message
-        ):
-            statements.extend(self._gen_expression_runtime())
-
         root = self._expression_local(self.ast.pars(this_expr))
         statements.extend(root.statements)
 
-        condition = self._expression_local(
-            self._gen_expression_eval(
-                check.cond,
-                root.value,
-            )
-        )
-
-        message = self._expression_local(
-            self._gen_expression_eval(
-                check.message,
-                root.value,
-            )
-        )
-
-        statements.extend(condition.statements)
-
         statements.append(
-            self.ast.IfStmt(
-                cpp.IfStmtParams(
-                    Branches=[
-                        cpp.IfStmtParams.Branch(
-                            Cond=self._get_uni_value_ref(condition.value),
-                            Then=self.ast.Return(
-                                self.ast.CallStatic(
-                                    CPP_RESULT_T(CPP_SHORT_SPACE_T),
-                                    "Ok",
-                                )
-                            ),
-                        ),
-                        cpp.IfStmtParams.Branch(
-                            Then=self.ast.stack(
-                                [
-                                    *message.statements,
-                                    self.ast.Return(
-                                        self.ast.CallStatic(
-                                            CPP_RESULT_T(CPP_SHORT_SPACE_T),
-                                            "Error",
-                                            Args=[self._get_uni_value_ref(message.value)],
-                                        )
-                                    ),
-                                ]
-                            )
-                        ),
-                    ]
+            self.ast.Return(
+                self._expression_call(
+                    "eval_check",
+                    args=[
+                        self._gen_expression_eval(check.cond, root.value),
+                        self._gen_expression_eval(check.message, root.value),
+                    ],
+                    line=False,
                 )
             )
         )

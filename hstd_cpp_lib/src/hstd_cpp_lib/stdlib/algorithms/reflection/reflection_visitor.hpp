@@ -404,9 +404,7 @@ struct ReflValueAccessPath {
 
     bool empty() const { return path.empty(); }
 
-    bool operator==(ReflValueAccessPath const& other) const {
-        return path.operator==(other.path);
-    }
+    bool operator==(ReflValueAccessPath const& other) const { return path == other.path; }
 
     template <typename Cmp>
     bool lessThan(ReflValueAccessPath const& other, Cmp const& cmp) const {
@@ -692,6 +690,11 @@ struct ReflVisitor<Vec<T>, Tag> : ReflVisitorIndexed<T, Vec<T>, Tag> {};
 
 template <typename T, typename Tag>
 struct ReflVisitor<std::vector<T>, Tag> : ReflVisitorIndexed<T, std::vector<T>, Tag> {};
+
+template <typename T, int Size, typename Tag>
+struct ReflVisitor<SmallVec<T, Size>, Tag>
+    : ReflVisitorIndexed<T, SmallVec<T, Size>, Tag> {};
+
 
 template <typename K, typename V, typename Tag>
 struct ReflVisitor<UnorderedMap<K, V>, Tag>
