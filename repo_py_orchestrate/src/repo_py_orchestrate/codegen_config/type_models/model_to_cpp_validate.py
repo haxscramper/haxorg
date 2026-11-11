@@ -34,7 +34,6 @@ from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import
     CPP_RESULT_T,
     ExpressionEvaluation,
     TypeTranslation,
-    cpp_config,
     normalize_ident,
 )
 
@@ -49,6 +48,9 @@ RUNTIME_DEPENDANT_KINDS = [
 ]
 
 CPP_SHORT_SPACE_T = QualType(Name="ud", IsNamespace=True)
+_ARG_CTX_NAME = "ctx"
+_ARG_VALUE_NAME = "value"
+_ARG_THIS_OBJ_NAME = "this_obj"
 
 
 @beartype
@@ -152,18 +154,21 @@ class CheckGen:
     def _op_call(
         self,
         op: OpId,
-        args: Sequence[BlockId] = (),
-        params: Sequence[QualType] = (),
+        op_args: Sequence[BlockId] = (),
+        op_template: Sequence[QualType] = (),
+        op_options: Optional[BlockId] = None,
+        op_context: Optional[BlockId] = None,
         is_stmt: bool = False,
-        Line: bool = True,
+        op_line: bool = True,
     ) -> BlockId:
         return self.ast.CallStatic(
             CPP_SHORT_SPACE_T,
             "eval_op",
-            Args=list(args),
-            Params=[self._gen_op_id(op)] + (list(params) if params else []),
+            Args=[self.ast.init_list(list(op_args))]
+            + [it for it in [op_options, op_context] if it is not None],
+            Params=[self._gen_op_id(op)] + (list(op_template) if op_template else []),
             Stmt=is_stmt,
-            Line=Line,
+            Line=op_line,
         )
 
     def _expression_call(
@@ -190,7 +195,7 @@ class CheckGen:
         return self.ast.XCall(
             "UNIDATA_SCOPE",
             args=[
-                self.ast.string("ctx"),
+                self.ast.string(_ARG_CTX_NAME),
                 self.ast.StringLiteral(Path(expr.loc.file).name),
                 self.ast.Literal(expr.loc.line),
                 self.ast.Type(self._gen_op_id(expr.op)),
@@ -250,22 +255,20 @@ class CheckGen:
     def _gen_expression_eval(
         self,
         expr: ExprNode,
-        this_expr: BlockId,
         bindings: Optional[dict[str, BlockId]] = None,
     ) -> BlockId:
         bindings = {} if bindings is None else bindings
 
         def from_const(value: BlockId, expr_str: str):
-            return self.ast.CallStatic(
-                typ=self._expression_result_type(expr),
-                opc="FromConst",
-                Args=[
+            return self.ast.XCallPtr(
+                self.ast.string(_ARG_CTX_NAME),
+                "constant",
+                args=[
                     self.ast.XCall(
                         "static_cast",
                         args=[value],
                         Params=[self._expression_native_type(expr.typed_as)],
                     ),
-                    self.ast.StringLiteral(expr_str),
                 ],
             )
 
@@ -302,9 +305,8 @@ class CheckGen:
             case _:
                 return self._op_call(
                     expr.op,
-                    args=[
-                        self._gen_expression_eval(arg, this_expr, bindings)
-                        for arg in expr.args
+                    op_args=[
+                        self._gen_expression_eval(arg, bindings) for arg in expr.args
                     ],
                 )
 
@@ -313,21 +315,19 @@ class CheckGen:
             self._expression_needs_runtime(arg) for arg in expr.args
         )
 
-    def _gen_check_eval(self, check: CheckDef, this_expr: BlockId) -> BlockId:
+    def _gen_check_eval(self, check: CheckDef) -> BlockId:
         self.expression_counter = 0
         statements: List[BlockId] = []
-        root = self._expression_local(self.ast.pars(this_expr))
-        statements.extend(root.statements)
-
         statements.append(
             self.ast.Return(
-                self._expression_call(
+                self.ast.XCallPtr(
+                    self.ast.string(_ARG_CTX_NAME),
                     "eval_check",
                     args=[
-                        self._gen_expression_eval(check.cond, root.value),
-                        self._gen_expression_eval(check.message, root.value),
+                        self._gen_expression_eval(check.cond),
+                        self._gen_expression_eval(check.message),
                     ],
-                    line=False,
+                    Line=False,
                 )
             )
         )
@@ -336,42 +336,30 @@ class CheckGen:
 
     def _get_check_args(self) -> List[GenTuIdent]:
         return [
-            GenTuIdent(Type=CPP_CONTEXT_T().asConstPtr(), Name="ctx"),
-            GenTuIdent(Type=QualType(Name="void").asConstPtr(), Name="value"),
+            GenTuIdent(Type=CPP_CONTEXT_T().asConstPtr(), Name=_ARG_CTX_NAME),
+            GenTuIdent(Type=QualType(Name="void").asConstPtr(), Name=_ARG_VALUE_NAME),
         ]
 
     def _decl_this_object(self, owner: RecordDef) -> List[BlockId]:
         return [
             self.ast.VarDecl(
                 cpp.ParmVarParams(
-                    type=CPP_AUTO_T().asConstPtr(),
-                    name="this_obj_ptr",
-                    defArg=self.ast.XCall(
-                        "static_cast",
-                        args=[self.ast.string("value")],
-                        Params=[
-                            self.type_map.declaration_type(
-                                self.model.package,
-                                owner.qname,
-                            ).asConstPtr()
-                        ],
-                    ),
-                )
-            ),
-            self.ast.VarDecl(
-                cpp.ParmVarParams(
                     type=CPP_AUTO_T(),
-                    name="this_obj",
-                    defArg=self.ast.CallStatic(
-                        typ=self._wrap_uni_static(
-                            self.type_map.declaration_type(
-                                self.model.package, owner.qname
-                            )
-                        ),
-                        opc="RootValue",
-                        Args=[
-                            self.ast.string("this_obj_ptr"),
-                            self.ast.XCallPtr(self.ast.string("ctx"), "getPath"),
+                    name=_ARG_THIS_OBJ_NAME,
+                    defArg=self.ast.XCallPtr(
+                        self.ast.string(_ARG_CTX_NAME),
+                        "init_eval_ctx",
+                        args=[
+                            self.ast.XCall(
+                                "static_cast",
+                                args=[self.ast.string(_ARG_VALUE_NAME)],
+                                Params=[
+                                    self.type_map.declaration_type(
+                                        self.model.package,
+                                        owner.qname,
+                                    ).asConstPtr()
+                                ],
+                            ),
                         ],
                     ),
                 )
@@ -393,10 +381,7 @@ class CheckGen:
             Body=self.ast.stack(
                 [
                     *self._decl_this_object(owner),
-                    self._gen_check_eval(
-                        check,
-                        this_expr=self.ast.string("this_obj"),
-                    ),
+                    self._gen_check_eval(check),
                 ]
             ),
         )
@@ -410,29 +395,6 @@ class CheckGen:
     ) -> GenTuFunction:
         "Generate a single static function used to perform the runtime check on the field state"
 
-        cpp_name = (
-            cpp_config(owner)
-            .get("field_names", {})
-            .get(
-                field.name,
-                field.name,
-            )
-        )
-
-        this_expr = self.ast.XCallRef(
-            self.ast.string("this_obj"),
-            opc="Field",
-            args=[
-                self.ast.Addr(
-                    self.ast.Arrow(
-                        self._get_uni_value_ptr(self.ast.string("this_obj")),
-                        self.ast.string(cpp_name),
-                    )
-                ),
-                self.ast.StringLiteral(cpp_name),
-            ],
-        )
-
         return GenTuFunction(
             Name=f"__check_{field.name}_{normalize_ident(check.id)}",
             ReturnType=CPP_RESULT_T(),
@@ -442,7 +404,7 @@ class CheckGen:
             Body=self.ast.stack(
                 [
                     *self._decl_this_object(owner),
-                    self._gen_check_eval(check, this_expr=this_expr),
+                    self._gen_check_eval(check),
                 ]
             ),
         )

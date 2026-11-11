@@ -1,3 +1,4 @@
+#include "hstd_cpp_lib/proto_serde/hstd_unidata_validate.hpp"
 #include <hstd_cpp_lib/proto_serde/hstd_unidata_ops.hpp>
 
 #include <algorithm>
@@ -653,5 +654,7 @@ UniValue evaluate(Expr const& expression, EvalContext const& context) {
                 expression.context.call_function));
     }
 }
+
+VerifyResult VerifyContext::eval_check(Expr const& cond, Expr const& message) const {}
 
 } // namespace hstd::ext::unidata
