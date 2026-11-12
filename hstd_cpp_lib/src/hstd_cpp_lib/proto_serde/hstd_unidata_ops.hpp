@@ -22,18 +22,14 @@ inline void arity(Expr const& expression, int minimum, int maximum) {
     }
 }
 
-inline void binders(Expr const& expression, int expected) {
-    int const count = static_cast<int>(expression.options.binders.size());
-
-    if (count != expected) {
-        throw std::invalid_argument{fmt::format(
-            "{} expects {} binders, got {}", op_name(expression.op), expected, count)};
-    }
-}
-
 inline UniValue arg(Expr const& expression, EvalContext const& context, int index) {
     return evaluate(expression.args.at(index), context);
 }
+
+inline UniStr str_arg(Expr const& expression, EvalContext const& context, int index) {
+    return evaluate(expression.args.at(index), context).get_as<UniStr>();
+}
+
 
 inline UniValueAccessPath path(std::string const& operation) {
     return UniValueAccessPath{UniAccessStep::FromFieldName(operation)};
@@ -67,9 +63,9 @@ inline UniType list_element(Expr const& expression, Values const& values) {
 inline bool predicate(
     Expr const&        expression,
     EvalContext const& context,
-    UniValue const&    item) {
-    return boolean(evaluate(
-        expression.args.at(1), context.Bind(expression.options.binders.at(0), item)));
+    UniValue const&    item,
+    UniStr const&      binder) {
+    return boolean(evaluate(expression.args.at(1), context.Bind(binder, item)));
 }
 
 inline UniValue map_find(
@@ -305,26 +301,26 @@ template <>
 struct OpImpl<OpId::LET> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
         detail::arity(expression, 2, 2);
-        detail::binders(expression, 1);
 
         auto value = detail::arg(expression, context, 0);
         return evaluate(
             expression.args.at(1),
-            context.Bind(expression.options.binders.at(0), std::move(value)));
+            context.Bind(detail::str_arg(expression, context, 0), std::move(value)));
     }
 };
 
 template <OpId Kind>
 struct QuantifierOp {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
-        detail::arity(expression, 2, 2);
-        detail::binders(expression, 1);
+        // (collection, binder, expression)
+        detail::arity(expression, 3, 3);
+        auto source = detail::arg(expression, context, 0);
 
-        auto source  = detail::arg(expression, context, 0);
-        int  matches = 0;
+        int matches = 0;
 
         for (auto const& item : sequence(context.runtime, source)) {
-            bool const matched = detail::predicate(expression, context, item);
+            bool const matched = detail::predicate(
+                expression, context, item, detail::str_arg(expression, context, 1));
 
             if constexpr (Kind == OpId::ALL) {
                 if (!matched) { return context.runtime.Own(false); }
@@ -358,8 +354,7 @@ struct OpImpl<OpId::EXISTS_ONE> : QuantifierOp<OpId::EXISTS_ONE> {};
 template <OpId Kind>
 struct TransformOp {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
-        detail::arity(expression, 2, 2);
-        detail::binders(expression, 1);
+        detail::arity(expression, 3, 3);
 
         auto const&            runtime = context.runtime;
         auto                   source  = detail::arg(expression, context, 0);
@@ -369,7 +364,7 @@ struct TransformOp {
         for (auto const& item : sequence(runtime, source)) {
             auto mapped = evaluate(
                 expression.args.at(1),
-                context.Bind(expression.options.binders.at(0), item));
+                context.Bind(detail::str_arg(expression, context, 1), item));
 
             if constexpr (Kind == OpId::MAP) {
                 result.push_back(std::move(mapped));
@@ -422,9 +417,7 @@ struct OpImpl<OpId::TAKE_WHILE> : TransformOp<OpId::TAKE_WHILE> {};
 template <>
 struct OpImpl<OpId::GROUP_BY> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
-        detail::arity(expression, 2, 2);
-        detail::binders(expression, 1);
-
+        detail::arity(expression, 3, 3);
         auto const& runtime = context.runtime;
         auto        source  = detail::arg(expression, context, 0);
 
@@ -437,8 +430,8 @@ struct OpImpl<OpId::GROUP_BY> {
 
         for (auto const& item : sequence(runtime, source)) {
             auto key = evaluate(
-                expression.args.at(1),
-                context.Bind(expression.options.binders.at(0), item));
+                expression.args.at(2),
+                context.Bind(detail::str_arg(expression, context, 1), item));
 
             bool      assigned = false;
             int const size     = static_cast<int>(groups.size());
@@ -503,16 +496,15 @@ struct OpImpl<OpId::GROUP_BY> {
 template <>
 struct OpImpl<OpId::FOLD> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
-        detail::arity(expression, 3, 3);
-        detail::binders(expression, 2);
-
+        // (collection, init, accumulator-item, binder-item, body-expression)
+        detail::arity(expression, 4, 4);
         auto       source           = detail::arg(expression, context, 0);
         auto       result           = detail::arg(expression, context, 1);
         auto const accumulator_type = result.type;
 
         for (auto const& item : sequence(context.runtime, source)) {
-            auto state = context.Bind(expression.options.binders.at(0), result)
-                             .Bind(expression.options.binders.at(1), item);
+            auto state = context.Bind(detail::str_arg(expression, context, 2), result)
+                             .Bind(detail::str_arg(expression, context, 3), item);
 
             result = evaluate(expression.args.at(2), state);
 
@@ -1016,8 +1008,7 @@ struct OpImpl<OpId::TYPE_COND> {
                     op_name(branch.op))};
             }
 
-            detail::arity(branch, 1, 1);
-            detail::binders(branch, 1);
+            detail::arity(branch, 2, 2);
 
             if (!branch.options.match_type) {
                 throw std::invalid_argument{
@@ -1028,7 +1019,7 @@ struct OpImpl<OpId::TYPE_COND> {
                     context.runtime, branch.options.match_type.value(), subject.type)) {
                 auto result = evaluate(
                     branch.args.at(0),
-                    context.Bind(branch.options.binders.at(0), subject));
+                    context.Bind(detail::str_arg(expression, context, 1), subject));
 
                 if (optional_element) {
                     return make_optional(

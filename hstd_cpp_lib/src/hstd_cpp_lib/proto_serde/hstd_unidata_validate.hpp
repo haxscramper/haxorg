@@ -682,11 +682,10 @@ inline ExprContext get_context(
 }
 
 struct ExprOptions {
-    std::vector<std::string> binders;
-    std::optional<UniType>   match_type;
-    std::optional<UniType>   result_type;
-    bool                     unhandled_ignore = false;
-    int                      index            = -1;
+    std::optional<UniType> match_type;
+    std::optional<UniType> result_type;
+    bool                   unhandled_ignore = false;
+    int                    index            = -1;
 };
 
 struct Expr {

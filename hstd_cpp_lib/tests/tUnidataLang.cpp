@@ -161,12 +161,10 @@ TEST(UnidataLang, PersistentBindingsAndShadowing) {
         {
             constant(runtime, 10),
             ud::eval_op<ud::OpId::ADD>({
-                ud::eval_op<ud::OpId::LET>(
-                    {
-                        constant(runtime, 20),
-                        variable(runtime, "value"),
-                    },
-                    {.binders = {"value"}}),
+                ud::eval_op<ud::OpId::LET>({
+                    variable(runtime, "value"),
+                    constant(runtime, 20),
+                }),
                 variable(runtime, "value"),
             }),
         },
@@ -222,24 +220,22 @@ TEST(UnidataLang, TransformationsPreserveElementPaths) {
         .bindings = {},
     };
 
-    auto filtered = ud::eval_op<ud::OpId::FILTER>(
-        {
-            field(runtime, root(), "nodes"),
-            ud::eval_op<ud::OpId::EQ>({
-                field(runtime, variable(runtime, "node"), "id"),
-                constant(runtime, std::string{"b"}),
-            }),
-        },
-        {.binders = {"node"}});
+    auto filtered = ud::eval_op<ud::OpId::FILTER>({
+        variable(runtime, "value"),
+        field(runtime, root(), "nodes"),
+        ud::eval_op<ud::OpId::EQ>({
+            field(runtime, variable(runtime, "node"), "id"),
+            constant(runtime, std::string{"b"}),
+        }),
+    });
 
-    auto mapped = ud::eval_op<ud::OpId::MAP>(
-        {
-            filtered,
-            ud::eval_op<ud::OpId::PATH_OF>({
-                variable(runtime, "node"),
-            }),
-        },
-        {.binders = {"node"}});
+    auto mapped = ud::eval_op<ud::OpId::MAP>({
+        variable(runtime, "node"),
+        filtered,
+        ud::eval_op<ud::OpId::PATH_OF>({
+            variable(runtime, "node"),
+        }),
+    });
 
     auto values = ud::sequence(runtime, ud::evaluate(mapped, state));
 
@@ -269,28 +265,27 @@ TEST(UnidataLang, ListOperationsAndAggregates) {
     EXPECT_EQ(
         ud::integer(runtime, execute(runtime, ud::eval_op<ud::OpId::MAX>({values}))), 4);
 
-    auto folded = ud::eval_op<ud::OpId::FOLD>(
-        {
-            values,
-            constant(runtime, std::int64_t{0}),
-            ud::eval_op<ud::OpId::ADD>({
-                variable(runtime, "sum"),
-                variable(runtime, "item"),
-            }),
-        },
-        {.binders = {"sum", "item"}});
+    auto folded = ud::eval_op<ud::OpId::FOLD>({
+        variable(runtime, "sum"),
+        variable(runtime, "item"),
+        values,
+        constant(runtime, std::int64_t{0}),
+        ud::eval_op<ud::OpId::ADD>({
+            variable(runtime, "sum"),
+            variable(runtime, "item"),
+        }),
+    });
 
     EXPECT_EQ(ud::integer(runtime, execute(runtime, folded)), 10);
 
-    auto exists_one = ud::eval_op<ud::OpId::EXISTS_ONE>(
-        {
-            values,
-            ud::eval_op<ud::OpId::EQ>({
-                variable(runtime, "item"),
-                constant(runtime, 3),
-            }),
-        },
-        {.binders = {"item"}});
+    auto exists_one = ud::eval_op<ud::OpId::EXISTS_ONE>({
+        variable(runtime, "item"),
+        values,
+        ud::eval_op<ud::OpId::EQ>({
+            variable(runtime, "item"),
+            constant(runtime, 3),
+        }),
+    });
 
     EXPECT_TRUE(ud::boolean(execute(runtime, exists_one)));
 }
@@ -300,11 +295,11 @@ TEST(UnidataLang, EmptyComputedListsAreTyped) {
 
     auto expression = ud::eval_op<ud::OpId::MAP>(
         {
+            variable(runtime, "item"),
             constant(runtime, ud::UniVec<int>{}),
             variable(runtime, "item"),
         },
         {
-            .binders     = {"item"},
             .result_type = ud::UniType::List(runtime.Type<int>()),
         });
 
@@ -361,8 +356,11 @@ TEST(UnidataLang, OptionalAndFilterMap) {
             ud::UniOpt<int>{3},
         });
 
-    auto expression = ud::eval_op<ud::OpId::FILTER_MAP>(
-        {values, variable(runtime, "item")}, {.binders = {"item"}});
+    auto expression = ud::eval_op<ud::OpId::FILTER_MAP>({
+        variable(runtime, "item"),
+        values,
+        variable(runtime, "item"),
+    });
 
     EXPECT_EQ(ud::format_value(runtime, execute(runtime, expression)), "[1, 3]");
 
@@ -384,15 +382,19 @@ TEST(UnidataLang, FirstCompatibleTypeCaseWins) {
     auto expression = ud::eval_op<ud::OpId::TYPE_COND>({
         constant(runtime, value),
         ud::eval_op<ud::OpId::TYPE_CASE>(
-            {field(runtime, variable(runtime, "record"), "id")},
             {
-                .binders    = {"record"},
+                variable(runtime, "record"),
+                field(runtime, variable(runtime, "record"), "id"),
+            },
+            {
                 .match_type = runtime.Type<Base>(),
             }),
         ud::eval_op<ud::OpId::TYPE_CASE>(
-            {constant(runtime, -1)},
             {
-                .binders    = {"record"},
+                variable(runtime, "record"),
+                constant(runtime, -1),
+            },
+            {
                 .match_type = runtime.Type<Derived>(),
             }),
     });
@@ -412,9 +414,11 @@ TEST(UnidataLang, GenericTypeMatchingIsCovariant) {
     auto expression = ud::eval_op<ud::OpId::TYPE_COND>({
         constant(runtime, ud::UniVec<Derived>{}),
         ud::eval_op<ud::OpId::TYPE_CASE>(
-            {constant(runtime, true)},
             {
-                .binders    = {"records"},
+                variable(runtime, "records"),
+                constant(runtime, true),
+            },
+            {
                 .match_type = expected,
             }),
     });
@@ -429,9 +433,11 @@ TEST(UnidataLang, UnmatchedTypeConditionProducesOptional) {
         {
             constant(runtime, std::string{"text"}),
             ud::eval_op<ud::OpId::TYPE_CASE>(
-                {constant(runtime, 1)},
                 {
-                    .binders    = {"number"},
+                    variable(runtime, "number"),
+                    constant(runtime, 1),
+                },
+                {
                     .match_type = runtime.Type<int>(),
                 }),
         },
@@ -540,9 +546,8 @@ TEST(UnidataLang, WalkSupportsGraphValidation) {
                 {
                     variable(runtime, "value"),
                     ud::eval_op<ud::OpId::TYPE_CASE>(
-                        {variable(runtime, "node")},
+                        {variable(runtime, "node"), variable(runtime, "node")},
                         {
-                            .binders    = {"node"},
                             .match_type = runtime.Type<Node>(),
                         }),
                 },
@@ -566,26 +571,24 @@ TEST(UnidataLang, WalkSupportsGraphValidation) {
             .result_type = ud::UniType::List(runtime.Type<std::string>()),
         });
 
-    auto expression = ud::eval_op<ud::OpId::LET>(
-        {
-            ids,
-            ud::eval_op<ud::OpId::ALL>(
-                {
-                    field(runtime, root(), "edges"),
-                    ud::eval_op<ud::OpId::AND>({
-                        ud::eval_op<ud::OpId::LIST_CONTAINS>({
-                            variable(runtime, "ids"),
-                            field(runtime, variable(runtime, "edge"), "source"),
-                        }),
-                        ud::eval_op<ud::OpId::LIST_CONTAINS>({
-                            variable(runtime, "ids"),
-                            field(runtime, variable(runtime, "edge"), "target"),
-                        }),
-                    }),
-                },
-                {.binders = {"edge"}}),
-        },
-        {.binders = {"ids"}});
+    auto expression = ud::eval_op<ud::OpId::LET>({
+        variable(runtime, "ids"),
+        ids,
+        ud::eval_op<ud::OpId::ALL>({
+            variable(runtime, "edge"),
+            field(runtime, root(), "edges"),
+            ud::eval_op<ud::OpId::AND>({
+                ud::eval_op<ud::OpId::LIST_CONTAINS>({
+                    variable(runtime, "ids"),
+                    field(runtime, variable(runtime, "edge"), "source"),
+                }),
+                ud::eval_op<ud::OpId::LIST_CONTAINS>({
+                    variable(runtime, "ids"),
+                    field(runtime, variable(runtime, "edge"), "target"),
+                }),
+            }),
+        }),
+    });
 
     EXPECT_FALSE(ud::boolean(ud::evaluate(expression, state)));
 }
