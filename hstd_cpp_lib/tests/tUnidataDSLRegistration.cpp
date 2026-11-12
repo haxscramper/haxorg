@@ -7,154 +7,17 @@
 #include <utility>
 #include <variant>
 
+#include <hstd_cpp_lib/proto_serde/hstd_unidata_register.hpp>
 
 namespace hstd::ext::unidata {
-
-template <typename T>
-UniType registered_type() {
-    auto type = entt::resolve(entt::type_hash<T>::value());
-
-    if (!type) {
-        throw std::invalid_argument{fmt::format(
-            "Cannot describe a type referencing {}: "
-            "register that dependency before constructing its UniType metadata",
-            typeid(T).name())};
-    }
-
-    return type_metadata(type).type;
-}
 
 namespace {
 
 namespace model = hstd::unidata_dsl::test;
 
-template <typename T>
-entt::meta_factory<T> describe_type(
-    TypeKind             kind,
-    std::string          name,
-    std::vector<UniType> params = {},
-    int                  extent = -1) {
-    entt::id_type identity = 0;
-
-    if (kind == TypeKind::Named || kind == TypeKind::Enum || kind == TypeKind::External
-        || kind == TypeKind::Variant) {
-        identity = entt::type_hash<T>::value();
-    }
-
-    auto factory = entt::meta_factory<T>{};
-    factory.type(entt::type_hash<T>::value());
-    factory.template custom<UniTypeMeta>(UniTypeMeta{
-        .type = UniType{
-            .kind     = kind,
-            .name     = std::move(name),
-            .params   = std::move(params),
-            .extent   = extent,
-            .identity = identity,
-        },
-        .cpp_type  = std::type_index{typeid(T)},
-        .has_equal = std::is_enum_v<T>,
-    });
-
-    return factory;
-}
-
-template <typename Object, auto Member>
-void describe_field(entt::meta_factory<Object>& factory, char const* name, int index) {
-    using Item = std::remove_cvref_t<decltype(std::declval<Object const&>().*Member)>;
-
-    // get-only for the fields.
-    factory.template data<
-        nullptr,
-        +[](Object const& object) -> Item const& { return object.*Member; },
-        entt::as_cref_t>(entt::hashed_string::value(name));
-
-    factory.template custom<UniFieldMeta>(UniFieldMeta{
-        .name  = name,
-        .index = index,
-    });
-}
-
-template <typename T>
-std::int64_t checked_integer(UniValue const& value) {
-    auto const& number = value.get_as<T>();
-
-    if (!std::in_range<std::int64_t>(number)) {
-        throw std::out_of_range{fmt::format(
-            "Native integer {} of type {} does not fit the DSL int64 domain",
-            number,
-            typeid(T).name())};
-    }
-
-    return static_cast<std::int64_t>(number);
-}
-
-template <typename T>
-void describe_integer() {
-    auto factory = describe_type<T>(TypeKind::Int, "int");
-    factory.template func<&checked_integer<T>>(meta_ids::integer);
-}
-
-template <typename T>
-double native_real(UniValue const& value) {
-    return static_cast<double>(value.get_as<T>());
-}
-
-template <typename T>
-void describe_real() {
-    auto factory = describe_type<T>(TypeKind::Float, "float");
-    factory.template func<&native_real<T>>(meta_ids::real);
-}
-
-template <typename T>
-std::string native_string(UniValue const& value) {
-    auto const& text = value.get_as<T>();
-
-    return std::string{
-        text.data(),
-        static_cast<std::string::size_type>(text.size()),
-    };
-}
-
-template <typename T>
-void describe_string() {
-    auto factory = describe_type<T>(TypeKind::String, "string");
-    factory.template func<&native_string<T>>(meta_ids::string);
-}
-
-template <typename T>
-T enum_from_integer(int index) {
-    return static_cast<T>(index);
-}
-
-template <typename T>
-bool enum_less(UniValue const& lhs, UniValue const& rhs) {
-    return lhs.get_as<T>() < rhs.get_as<T>();
-}
-
-template <typename T>
-void describe_enum(std::string name) {
-    auto factory = describe_type<T>(TypeKind::Enum, std::move(name));
-    factory.template ctor<&enum_from_integer<T>>();
-    factory.template func<&enum_less<T>>(meta_ids::less);
-}
-
-Values coords_elements(Runtime const& runtime, UniValue const& value) {
-    Values result;
-    int    index = 0;
-
-    std::apply(
-        [&](auto const&... item) {
-            (result.push_back(runtime.Ref(
-                 item, &value, value.path.add(UniAccessStep::FromIndex(index++)))),
-             ...);
-        },
-        value.get_as<hstd::Tuple<std::int64_t, hstd::Str>>());
-
-    return result;
-}
-
-VariantValue choice_data(Runtime const& runtime, UniValue const& value) {
-    auto const& data = value.get_as<model::Choice::Data>();
+template <typename Dat>
+VariantValue variant_getter(Runtime const& runtime, UniValue const& value) {
+    auto const& data = value.get_as<Dat>();
 
     return std::visit(
         [&](auto const& item) {
@@ -170,7 +33,7 @@ VariantValue choice_value(Runtime const& runtime, UniValue const& value) {
     auto const& choice = value.get_as<model::Choice>();
 
     auto data = runtime.Ref(choice.data, &value, value.path);
-    return choice_data(runtime, data);
+    return variant_getter<model::Choice::Data>(runtime, data);
 }
 
 void describe_builtins() {
@@ -205,35 +68,29 @@ void describe_enums() {
 
 void describe_records() {
     {
-        auto factory = describe_type<model::Base>(
-            TypeKind::Named, model::Base::unidata_id);
+        using T      = model::Base;
+        auto factory = describe_type<T>(TypeKind::Named, T::unidata_id);
 
-        describe_field<model::Base, &model::Base::id>(factory, "id", 0);
+        describe_field<T, &T::id>(factory, "id", 0);
     }
 
     {
-        auto factory = describe_type<model::Derived>(
-            TypeKind::Named, model::Derived::unidata_id);
-
+        using T      = model::Derived;
+        auto factory = describe_type<T>(TypeKind::Named, T::unidata_id);
         factory.base<model::Base>();
-
-        describe_field<model::Derived, &model::Derived::weight>(factory, "weight", 0);
+        describe_field<T, &T::weight>(factory, "weight", 0);
     }
 
     {
-        auto factory = describe_type<model::Choice::First>(
-            TypeKind::Named, model::Choice::First::unidata_id);
-
-        describe_field<model::Choice::First, &model::Choice::First::value>(
-            factory, "value", 0);
+        using T      = model::Choice::First;
+        auto factory = describe_type<T>(TypeKind::Named, T::unidata_id);
+        describe_field<T, &T::value>(factory, "value", 0);
     }
 
     {
-        auto factory = describe_type<model::Choice::Second>(
-            TypeKind::Named, model::Choice::Second::unidata_id);
-
-        describe_field<model::Choice::Second, &model::Choice::Second::label>(
-            factory, "label", 0);
+        using T      = model::Choice::Second;
+        auto factory = describe_type<T>(TypeKind::Named, T::unidata_id);
+        describe_field<T, &T::label>(factory, "label", 0);
     }
 }
 
@@ -322,7 +179,7 @@ void describe_variants() {
         auto factory = describe_type<model::Choice::Data>(
             TypeKind::Variant, "Choice::Data", alternatives);
 
-        factory.func<&choice_data>(meta_ids::variant);
+        factory.func<&variant_getter<model::Choice::Data>>(meta_ids::variant);
     }
 
     {
@@ -330,6 +187,7 @@ void describe_variants() {
             TypeKind::Variant, model::Choice::unidata_id, alternatives);
 
         factory.func<&choice_value>(meta_ids::variant);
+        describe_field<model::Choice, &model::Choice::data>(factory, "data", 0);
     }
 }
 
@@ -372,6 +230,32 @@ void register_unidata_meta() {
         describe_field<T, &T::padding>(factory, "padding", 0);
         describe_field<T, &T::text>(factory, "text", 1);
         describe_field<T, &T::numbers>(factory, "numbers", 2);
+    }
+    {
+        using T      = model::Graph;
+        auto factory = describe_type<T>(TypeKind::Named, T::unidata_id);
+        describe_field<T, &T::nodes>(factory, "nodes", 0);
+        describe_field<T, &T::edges>(factory, "edges", 1);
+    }
+    {
+        using T      = model::Base;
+        auto factory = describe_type<T>(TypeKind::Named, T::unidata_id);
+        describe_field<T, &T::id>(factory, "id", 0);
+    }
+    {
+        using T      = model::Derived;
+        auto factory = describe_type<T>(TypeKind::Named, T::unidata_id);
+        describe_field<T, &T::weight>(factory, "weight", 0);
+    }
+    {
+        using T      = model::MessageChecks;
+        auto factory = describe_type<T>(TypeKind::Named, T::unidata_id);
+        describe_field<T, &T::number>(factory, "number", 0);
+        describe_field<T, &T::real>(factory, "real", 0);
+        describe_field<T, &T::flag>(factory, "flag", 0);
+        describe_field<T, &T::text>(factory, "text", 0);
+        describe_field<T, &T::numbers>(factory, "numbers", 0);
+        describe_field<T, &T::details>(factory, "details", 0);
     }
 }
 

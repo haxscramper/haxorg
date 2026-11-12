@@ -685,7 +685,6 @@ inline ExprContext get_context(
 }
 
 struct ExprOptions {
-    std::optional<UniType> match_type;
     std::optional<UniType> result_type;
     bool                   unhandled_ignore = false;
     int                    index            = -1;

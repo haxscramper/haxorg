@@ -990,7 +990,8 @@ struct OpImpl<OpId::TYPE_COND> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
         detail::arity(expression, 2, static_cast<int>(expression.args.size()));
 
-        auto subject = detail::arg(expression, context, 0);
+        auto subject    = detail::arg(expression, context, 0);
+        auto match_type = detail::arg(expression, context, 1).get_as<UniType>();
 
         std::optional<UniType> optional_element;
         if (expression.options.unhandled_ignore) {
@@ -1012,13 +1013,7 @@ struct OpImpl<OpId::TYPE_COND> {
 
             detail::arity(branch, 2, 2);
 
-            if (!branch.options.match_type) {
-                throw std::invalid_argument{
-                    fmt::format("TYPE_COND branch {} has no match_type", index)};
-            }
-
-            if (accepts(
-                    context.runtime, branch.options.match_type.value(), subject.type)) {
+            if (accepts(context.runtime, match_type, subject.type)) {
                 auto result = evaluate(
                     branch.args.at(1),
                     context.Bind(detail::str_arg(branch, context, 0), subject));

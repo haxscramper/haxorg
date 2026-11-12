@@ -41,17 +41,9 @@ from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import
     normalize_ident,
 )
 
-GEN_EXPRESSION_COMMENTS = False
-GEN_EXPRESSION_OP_NAME = False
-RUNTIME_DEPENDANT_KINDS = [
-    OpId.WALK,
-    OpId.TYPE_COND,
-    OpId.IS_DERIVED,
-    OpId.PATH_OF,
-    OpId.TYPE_OF,
-]
-
-CPP_SHORT_SPACE_T = QualType(Name="ud", IsNamespace=True)
+_GEN_EXPRESSION_COMMENTS = False
+_GEN_EXPRESSION_OP_NAME = False
+_CPP_SHORT_SPACE_T = QualType(Name="ud", IsNamespace=True)
 _ARG_CTX_NAME = "ctx"
 _ARG_VALUE_NAME = "value"
 _ARG_INIT_CONTEXT = "this_obj"
@@ -84,7 +76,7 @@ class CheckGen:
         return result
 
     def _wrap_uni_static(self, type: QualType) -> QualType:
-        return QualType(Name="S", Spaces=[CPP_SHORT_SPACE_T], Params=[type])
+        return QualType(Name="S", Spaces=[_CPP_SHORT_SPACE_T], Params=[type])
 
     def _map_model_type(self, type: TypeRef) -> QualType:
         """
@@ -166,9 +158,9 @@ class CheckGen:
         op_line: bool = True,
     ) -> BlockId:
         return self.ast.CallStatic(
-            CPP_SHORT_SPACE_T,
+            _CPP_SHORT_SPACE_T,
             "eval_op",
-            Args=[self.ast.init_list(list(op_args))]
+            Args=[self.ast.init_list(list(op_args), isLine=op_line)]
             + [it for it in [op_options, op_context] if it is not None],
             Params=[self._gen_op_id(op)] + (list(op_template) if op_template else []),
             Stmt=is_stmt,
@@ -184,7 +176,7 @@ class CheckGen:
         line: bool = True,
     ) -> BlockId:
         return self.ast.CallStatic(
-            CPP_SHORT_SPACE_T,
+            _CPP_SHORT_SPACE_T,
             name,
             Args=list(args),
             Params=list(params) if params else None,
@@ -193,7 +185,7 @@ class CheckGen:
         )
 
     def _gen_op_id(self, op: OpId) -> QualType:
-        return QualType(Name=f"OpId::{op.name}", Spaces=[CPP_SHORT_SPACE_T])
+        return QualType(Name=f"OpId::{op.name}", Spaces=[_CPP_SHORT_SPACE_T])
 
     def _expr_scope(self, expr: ExprNode) -> BlockId:
         return self.ast.XCall(
@@ -217,7 +209,7 @@ class CheckGen:
         self,
         typ: TypeRef,
         package: Optional[str] = None,
-        space: QualType = CPP_SHORT_SPACE_T,
+        space: QualType = _CPP_SHORT_SPACE_T,
     ) -> QualType:
         """
         Given a model type, map it directly to the C++ type, without adding
@@ -228,7 +220,7 @@ class CheckGen:
         return self.type_map.type(typ, package, space=space)
 
     def _expression_result_type(
-        self, expr: ExprNode, space: QualType = CPP_SHORT_SPACE_T
+        self, expr: ExprNode, space: QualType = _CPP_SHORT_SPACE_T
     ) -> QualType:
         """
         Given an expression `expr`, what is the full C++ type that the
@@ -311,6 +303,7 @@ class CheckGen:
         bindings: Optional[dict[str, BlockId]] = None,
     ) -> BlockId:
         bindings = {} if bindings is None else bindings
+        use_line = False
 
         def from_extra_arg(value: BlockId) -> BlockId:
             return self.ast.XCallPtr(
@@ -400,6 +393,7 @@ class CheckGen:
                 return self._op_call(
                     expr.op,
                     op_args=map_args([*binder_args(), *expr.args]),
+                    op_line=use_line,
                 )
 
             case (
@@ -415,24 +409,28 @@ class CheckGen:
                 return self._op_call(
                     expr.op,
                     op_args=map_args([expr.args[0], *binder_args(), *expr.args[1:]]),
+                    op_line=use_line,
                 )
 
             case OpId.FOLD:
                 return self._op_call(
                     expr.op,
                     op_args=map_args([*expr.args[:2], *binder_args(), *expr.args[2:]]),
+                    op_line=use_line,
                 )
 
             case OpId.STR_MATCHES:
                 return self._op_call(
                     expr.op,
                     op_args=map_args([*expr.args, str_val_arg()]),
+                    op_line=use_line,
                 )
 
             case OpId.STR_FORMAT:
                 return self._op_call(
                     expr.op,
                     op_args=map_args([str_val_arg(), *expr.args]),
+                    op_line=use_line,
                 )
 
             case _:
@@ -449,12 +447,8 @@ class CheckGen:
                         self._gen_expression_eval(arg, bindings) for arg in expr.args
                     ]
                     + extra_args,
+                    op_line=use_line,
                 )
-
-    def _expression_needs_runtime(self, expr: ExprNode) -> bool:
-        return expr.op in RUNTIME_DEPENDANT_KINDS or any(
-            self._expression_needs_runtime(arg) for arg in expr.args
-        )
 
     def _gen_check_eval(self, check: CheckDef) -> BlockId:
         return self.ast.stack(

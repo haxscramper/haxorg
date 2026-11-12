@@ -1,4 +1,5 @@
 #include <hstd_cpp_lib/proto_serde/hstd_unidata_ops.hpp>
+#include <hstd_cpp_lib/proto_serde/hstd_unidata_register.hpp>
 
 #include <gtest/gtest.h>
 #include <limits>
@@ -70,7 +71,44 @@ ud::UniValue execute(ud::Runtime const& runtime, ud::Expr expression) {
     return ud::evaluate(expression, context(runtime));
 }
 
+void register_test_metadata() {
+    {
+        using T      = Graph;
+        auto factory = ud::describe_type<T>(ud::TypeKind::Named, "Graph");
+        ud::describe_field<T, &T::nodes>(factory, "nodes", 0);
+        ud::describe_field<T, &T::edges>(factory, "edges", 0);
+    }
+    {
+        using T      = Edge;
+        auto factory = ud::describe_type<T>(ud::TypeKind::Named, "Edge");
+        ud::describe_field<T, &T::source>(factory, "source", 0);
+        ud::describe_field<T, &T::target>(factory, "target", 0);
+    }
+    {
+        using T      = Node;
+        auto factory = ud::describe_type<T>(ud::TypeKind::Named, "Graph");
+        ud::describe_field<T, &T::id>(factory, "id", 0);
+    }
+    {
+        using T      = Base;
+        auto factory = ud::describe_type<T>(ud::TypeKind::Named, "Base");
+        ud::describe_field<T, &T::id>(factory, "id", 0);
+    }
+    {
+        using T      = Derived;
+        auto factory = ud::describe_type<T>(ud::TypeKind::Named, "Derived");
+        ud::describe_field<T, &T::label>(factory, "label", 0);
+    }
+}
+
 } // namespace
+
+class UnidataLang : public ::testing::Test {
+    void SetUp() override {
+        static std::once_flag once;
+        std::call_once(once, register_test_metadata);
+    }
+};
 
 TEST(UnidataLang, ArithmeticAndComparisons) {
     ud::Runtime runtime;
