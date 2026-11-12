@@ -328,6 +328,44 @@ class CheckGen:
                 )
             )
 
+        def str_val_arg() -> BlockId:
+            assert expr.str_val is not None
+            return from_extra_arg(
+                static_cast(
+                    QualType.ForName("hstd::ext::unidata::UniStr"),
+                    self.ast.StringLiteral(expr.str_val),
+                )
+            )
+
+        def binder_args() -> list[BlockId]:
+            return [
+                from_extra_arg(
+                    static_cast(
+                        QualType.ForName("hstd::ext::unidata::UniStr"),
+                        self.ast.StringLiteral(b),
+                    )
+                )
+                for b in expr.binders
+            ]
+
+        def enum_val_arg() -> BlockId:
+            source_type = expr.args[0].typed_as
+            assert source_type is not None
+            assert expr.str_val is not None
+            return from_extra_arg(self._expression_enum_value(source_type, expr.str_val))
+
+        def map_args(values) -> list[BlockId]:
+            result = list()
+            for it in values:
+                match it:
+                    case ExprNode():
+                        result.append(self._gen_expression_eval(it, bindings))
+
+                    case _:
+                        result.append(it)
+
+            return result
+
         match expr.op:
             case OpId.CONST_INT:
                 assert expr.int_val is not None
@@ -358,28 +396,52 @@ class CheckGen:
                     expr_str=expr.str_val,
                 )
 
+            case OpId.LET | OpId.TYPE_CASE:
+                return self._op_call(
+                    expr.op,
+                    op_args=map_args([*binder_args(), *expr.args]),
+                )
+
+            case (
+                OpId.ALL
+                | OpId.EXISTS
+                | OpId.EXISTS_ONE
+                | OpId.MAP
+                | OpId.FILTER
+                | OpId.FILTER_MAP
+                | OpId.TAKE_WHILE
+                | OpId.GROUP_BY
+            ):
+                return self._op_call(
+                    expr.op,
+                    op_args=map_args([expr.args[0], *binder_args(), *expr.args[1:]]),
+                )
+
+            case OpId.FOLD:
+                return self._op_call(
+                    expr.op,
+                    op_args=map_args([*expr.args[:2], *binder_args(), *expr.args[2:]]),
+                )
+
+            case OpId.STR_MATCHES:
+                return self._op_call(
+                    expr.op,
+                    op_args=map_args([*expr.args, str_val_arg()]),
+                )
+
+            case OpId.STR_FORMAT:
+                return self._op_call(
+                    expr.op,
+                    op_args=map_args([str_val_arg(), *expr.args]),
+                )
+
             case _:
                 extra_args = []
                 if expr.op == OpId.ENUM_IS:
-                    source_type = expr.args[0].typed_as
-                    assert source_type is not None
-                    assert expr.str_val is not None
-                    extra_args.append(
-                        from_extra_arg(
-                            self._expression_enum_value(source_type, expr.str_val)
-                        )
-                    )
+                    extra_args.append(enum_val_arg())
 
                 elif expr.op in [OpId.GET_FIELD, OpId.VAR]:
-                    assert expr.str_val
-                    extra_args.append(
-                        from_extra_arg(
-                            static_cast(
-                                QualType.ForName("hstd::ext::unidata::UniStr"),
-                                self.ast.StringLiteral(expr.str_val),
-                            )
-                        )
-                    )
+                    extra_args.append(str_val_arg())
 
                 return self._op_call(
                     expr.op,

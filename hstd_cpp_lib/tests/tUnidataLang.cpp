@@ -157,18 +157,17 @@ TEST(UnidataLang, BooleanAndConditionalShortCircuit) {
 TEST(UnidataLang, PersistentBindingsAndShadowing) {
     ud::Runtime runtime;
 
-    auto expression = ud::eval_op<ud::OpId::LET>(
-        {
-            constant(runtime, 10),
-            ud::eval_op<ud::OpId::ADD>({
-                ud::eval_op<ud::OpId::LET>({
-                    variable(runtime, "value"),
-                    constant(runtime, 20),
-                }),
+    auto expression = ud::eval_op<ud::OpId::LET>({
+        variable(runtime, "value"),
+        constant(runtime, 10),
+        ud::eval_op<ud::OpId::ADD>({
+            ud::eval_op<ud::OpId::LET>({
                 variable(runtime, "value"),
+                constant(runtime, 20),
             }),
-        },
-        {.binders = {"value"}});
+            variable(runtime, "value"),
+        }),
+    });
 
     auto initial = context(runtime);
 
@@ -541,6 +540,7 @@ TEST(UnidataLang, WalkSupportsGraphValidation) {
 
     auto nodes = ud::eval_op<ud::OpId::FILTER_MAP>(
         {
+            variable(runtime, "value"),
             ud::eval_op<ud::OpId::WALK>({root()}),
             ud::eval_op<ud::OpId::TYPE_COND>(
                 {
@@ -557,17 +557,16 @@ TEST(UnidataLang, WalkSupportsGraphValidation) {
                 }),
         },
         {
-            .binders     = {"value"},
             .result_type = ud::UniType::List(runtime.Type<Node>()),
         });
 
     auto ids = ud::eval_op<ud::OpId::MAP>(
         {
+            variable(runtime, "node"),
             nodes,
             field(runtime, variable(runtime, "node"), "id"),
         },
         {
-            .binders     = {"node"},
             .result_type = ud::UniType::List(runtime.Type<std::string>()),
         });
 
