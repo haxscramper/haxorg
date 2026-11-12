@@ -356,12 +356,24 @@ struct OpImpl<OpId::EXISTS_ONE> : QuantifierOp<OpId::EXISTS_ONE> {};
 template <OpId Kind>
 struct TransformOp {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
-        detail::arity(expression, 3, 3);
+        constexpr bool has_result_type = Kind == OpId::MAP || Kind == OpId::FILTER_MAP;
+        detail::arity(expression, has_result_type ? 4 : 3, has_result_type ? 4 : 3);
 
-        auto const&            runtime = context.runtime;
-        auto                   source  = detail::arg(expression, context, 0);
-        Values                 result;
-        std::optional<UniType> mapped_element;
+        auto const& runtime = context.runtime;
+        auto        source  = detail::arg(expression, context, 0);
+        Values      result;
+
+        std::optional<UniType> result_element;
+        if constexpr (has_result_type) {
+            auto type = detail::arg(expression, context, 3).get_as<UniType>();
+            if (type.kind != TypeKind::List) {
+                throw std::invalid_argument{fmt::format(
+                    "{} requires a list result type, got {}",
+                    op_name(Kind),
+                    format_type(type))};
+            }
+            result_element = type.params.at(0);
+        }
 
         for (auto const& item : sequence(runtime, source)) {
             auto mapped = evaluate(
@@ -371,8 +383,7 @@ struct TransformOp {
             if constexpr (Kind == OpId::MAP) {
                 result.push_back(std::move(mapped));
             } else if constexpr (Kind == OpId::FILTER_MAP) {
-                auto value     = optional_value(runtime, mapped);
-                mapped_element = mapped.type.params.at(0);
+                auto value = optional_value(runtime, mapped);
                 if (value) { result.push_back(value.value()); }
             } else if constexpr (Kind == OpId::FILTER) {
                 if (boolean(mapped)) { result.push_back(item); }
@@ -386,17 +397,8 @@ struct TransformOp {
 
         if constexpr (Kind == OpId::FILTER || Kind == OpId::TAKE_WHILE) {
             element = source.type.params.at(0);
-        } else if constexpr (Kind == OpId::FILTER_MAP) {
-            if (expression.options.result_type) {
-                element = detail::required_result(expression, TypeKind::List)
-                              .params.at(0);
-            } else if (mapped_element) {
-                element = mapped_element.value();
-            } else {
-                element = detail::list_element(expression, result);
-            }
         } else {
-            element = detail::list_element(expression, result);
+            element = result_element.value();
         }
 
         return make_list(
@@ -419,7 +421,7 @@ struct OpImpl<OpId::TAKE_WHILE> : TransformOp<OpId::TAKE_WHILE> {};
 template <>
 struct OpImpl<OpId::GROUP_BY> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
-        detail::arity(expression, 3, 3);
+        detail::arity(expression, 4, 4);
         auto const& runtime = context.runtime;
         auto        source  = detail::arg(expression, context, 0);
 
@@ -456,27 +458,21 @@ struct OpImpl<OpId::GROUP_BY> {
             }
         }
 
-        UniType key_type;
-        UniType element = source.type.params.at(0);
-
-        if (expression.options.result_type) {
-            auto type = detail::required_result(expression, TypeKind::Map);
-            key_type  = type.params.at(0);
-
-            auto const& bucket = type.params.at(1);
-            if (bucket.kind != TypeKind::List) {
-                throw std::invalid_argument{fmt::format(
-                    "GROUP_BY result_type must be map<Key, list<Element>>, got {}",
-                    format_type(type))};
-            }
-
-            element = bucket.params.at(0);
-        } else if (!groups.empty()) {
-            key_type = groups.at(0).key.type;
-        } else {
-            throw std::invalid_argument{
-                "GROUP_BY on an empty collection requires result_type"};
+        auto type = detail::arg(expression, context, 3).get_as<UniType>();
+        if (type.kind != TypeKind::Map) {
+            throw std::invalid_argument{fmt::format(
+                "GROUP_BY requires a map result type, got {}", format_type(type))};
         }
+
+        auto const& bucket = type.params.at(1);
+        if (bucket.kind != TypeKind::List) {
+            throw std::invalid_argument{fmt::format(
+                "GROUP_BY result type must be map<Key, list<Element>>, got {}",
+                format_type(type))};
+        }
+
+        UniType key_type = type.params.at(0);
+        UniType element  = bucket.params.at(0);
 
         Entries entries;
         for (auto& group : groups) {
@@ -931,20 +927,24 @@ struct OpImpl<OpId::CASE_IS> {
 template <>
 struct OpImpl<OpId::CASE_WHICH> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
-        detail::arity(expression, 1, 1);
+        detail::arity(expression, 2, 2);
 
         auto variant = variant_value(
             context.runtime, detail::arg(expression, context, 0));
+        auto result_type = detail::arg(expression, context, 1).get_as<UniType>();
 
-        if (expression.options.result_type
-            && expression.options.result_type->kind == TypeKind::Enum) {
+        if (result_type.kind == TypeKind::Enum) {
             return enum_from_index(
-                expression.options.result_type.value(),
-                variant.index,
-                detail::path("case_which"));
+                result_type, variant.index, detail::path("case_which"));
         }
 
-        return context.runtime.Own(static_cast<std::int64_t>(variant.index));
+        if (result_type.kind == TypeKind::Int) {
+            return context.runtime.Own(static_cast<std::int64_t>(variant.index));
+        }
+
+        throw std::invalid_argument{fmt::format(
+            "CASE_WHICH requires an enum or int result type, got {}",
+            format_type(result_type))};
     }
 };
 

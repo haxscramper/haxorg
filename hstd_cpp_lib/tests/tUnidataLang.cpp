@@ -198,12 +198,13 @@ TEST_F(UnidataLang, PersistentBindingsAndShadowing) {
     ud::Runtime runtime;
 
     auto expression = ud::eval_op<ud::OpId::LET>({
-        variable(runtime, "value"),
+        constant(runtime, std::string{"value"}),
         constant(runtime, 10),
         ud::eval_op<ud::OpId::ADD>({
             ud::eval_op<ud::OpId::LET>({
-                variable(runtime, "value"),
+                constant(runtime, std::string{"value"}),
                 constant(runtime, 20),
+                variable(runtime, "value"),
             }),
             variable(runtime, "value"),
         }),
@@ -464,6 +465,7 @@ TEST_F(UnidataLang, UnmatchedTypeConditionProducesOptional) {
     auto expression = ud::eval_op<ud::OpId::TYPE_COND>(
         {
             constant(runtime, std::string{"text"}),
+            constant(runtime, true),
             ud::eval_op<ud::OpId::TYPE_CASE>({
                 constant(
                     runtime, ud::make_type(runtime, runtime.Type<int>(), ud::UniPath{})),
@@ -472,8 +474,7 @@ TEST_F(UnidataLang, UnmatchedTypeConditionProducesOptional) {
             }),
         },
         {
-            .result_type      = ud::UniType::Optional(runtime.Type<int>()),
-            .unhandled_ignore = true,
+            .result_type = ud::UniType::Optional(runtime.Type<int>()),
         });
 
     EXPECT_FALSE(ud::optional_value(runtime, execute(runtime, expression)).has_value());
@@ -580,6 +581,7 @@ TEST_F(UnidataLang, WalkSupportsGraphValidation) {
             ud::eval_op<ud::OpId::TYPE_COND>(
                 {
                     variable(runtime, "value"),
+                    constant(runtime, true),
                     ud::eval_op<ud::OpId::TYPE_CASE>({
                         constant(
                             runtime,
@@ -589,8 +591,7 @@ TEST_F(UnidataLang, WalkSupportsGraphValidation) {
                     }),
                 },
                 {
-                    .result_type      = ud::UniType::Optional(runtime.Type<Node>()),
-                    .unhandled_ignore = true,
+                    .result_type = ud::UniType::Optional(runtime.Type<Node>()),
                 }),
         },
         {

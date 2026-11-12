@@ -14,6 +14,7 @@ from hstd_py_lib.external_packages.rich_utils import render_rich
 from hstd_py_text_layout.base.wrap import BlockId
 from hstd_py_unidata.model_index import ModelIndex
 from hstd_py_unidata.model_ir import (
+    ArrayT,
     CheckDef,
     DynT,
     ExprNode,
@@ -49,6 +50,9 @@ _CPP_SHORT_SPACE_T = QualType(Name="ud", IsNamespace=True)
 _ARG_CTX_NAME = "ctx"
 _ARG_VALUE_NAME = "value"
 _ARG_INIT_CONTEXT = "this_obj"
+
+if False:
+    logger.debug("?")
 
 
 @beartype
@@ -333,11 +337,51 @@ class CheckGen:
             )
 
         def from_type(t: TypeRef) -> BlockId:
-            return self.ast.XCallPtr(
-                self.ast.string(_ARG_CTX_NAME),
-                "TypeValue",
-                Params=[self._expression_native_type(t)],
-            )
+            def constructed(
+                kind: str,
+                parameters: Sequence[TypeRef],
+                extent: int = -1,
+            ) -> BlockId:
+                return self.ast.XCallPtr(
+                    self.ast.string(_ARG_CTX_NAME),
+                    "ConstructType",
+                    args=[
+                        self.ast.Type(
+                            QualType(
+                                Name=f"TypeKind::{kind}",
+                                Spaces=[_CPP_SHORT_SPACE_T],
+                            )
+                        ),
+                        self.ast.init_list([from_type(p) for p in parameters]),
+                        self.ast.Literal(extent),
+                    ],
+                )
+
+            match t:
+                case ListT():
+                    return constructed("List", [t.elem])
+
+                case ArrayT():
+                    return constructed("Array", [t.elem], t.size)
+
+                case MapT():
+                    return constructed("Map", [t.key, t.value])
+
+                case OptT():
+                    return constructed("Optional", [t.elem])
+
+                case TupleT():
+                    return constructed("Tuple", t.elems)
+
+                case DynT():
+                    return constructed("Dyn", [t.root])
+
+                case _:
+                    return self.ast.XCallPtr(
+                        self.ast.string(_ARG_CTX_NAME),
+                        "TypeValue",
+                        Params=[self._expression_native_type(t)],
+                    )
 
         def str_val_arg() -> BlockId:
             assert expr.str_val is not None
@@ -451,23 +495,24 @@ class CheckGen:
                 return ret([*args, *expr.args[1:]])
 
             case OpId.TYPE_CASE:
-                logger.info(f"{render_rich(expr_tree_repr(expr))}")
                 assert expr.type_val
                 return ret([from_type(expr.type_val), *binder_args(), *expr.args])
 
             case OpId.LET:
                 return ret([*binder_args(), *expr.args])
 
-            case (
-                OpId.ALL
-                | OpId.EXISTS
-                | OpId.EXISTS_ONE
-                | OpId.MAP
-                | OpId.FILTER
-                | OpId.FILTER_MAP
-                | OpId.TAKE_WHILE
-                | OpId.GROUP_BY
-            ):
+            case OpId.MAP | OpId.FILTER_MAP | OpId.GROUP_BY:
+                assert expr.typed_as is not None
+                return ret(
+                    [
+                        expr.args[0],
+                        *binder_args(),
+                        *expr.args[1:],
+                        from_type(expr.typed_as),
+                    ]
+                )
+
+            case OpId.ALL | OpId.EXISTS | OpId.EXISTS_ONE | OpId.FILTER | OpId.TAKE_WHILE:
                 return ret([expr.args[0], *binder_args(), *expr.args[1:]])
 
             case OpId.FOLD:
@@ -488,10 +533,15 @@ class CheckGen:
             case OpId.CASE_IS:
                 return ret([*expr.args, str_val_arg()])
 
-            case _:
-                # if expr.op == OpId.TYPE_COND:
-                #     logger.info(f"{render_rich(expr_tree_repr(expr))}")
+            case OpId.IS_DERIVED:
+                assert expr.type_val is not None
+                return ret([*expr.args, from_type(expr.type_val)])
 
+            case OpId.CASE_WHICH:
+                assert expr.typed_as is not None
+                return ret([*expr.args, from_type(expr.typed_as)])
+
+            case _:
                 return ret(expr.args)
 
     def _gen_check_eval(self, check: CheckDef) -> BlockId:

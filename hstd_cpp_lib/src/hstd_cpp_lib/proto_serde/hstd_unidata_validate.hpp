@@ -699,8 +699,7 @@ inline ExprContext get_context(
 /// \brief Additional common parameters for the expression evaluation
 struct ExprOptions {
     std::optional<UniType> result_type;
-    bool                   unhandled_ignore = false;
-    int                    index            = -1;
+    int                    index = -1;
 };
 
 struct Expr {
@@ -797,6 +796,32 @@ struct VerifyContext : OperationsTracer {
     Expr constant(T value) const {
         return literal(runtime, std::move(value));
     }
+
+    Expr ConstructType(TypeKind kind, std::vector<Expr> parameters, int extent = -1)
+        const {
+        std::vector<UniType> types;
+        types.reserve(parameters.size());
+
+        for (auto const& parameter : parameters) {
+            if (!parameter.literal) {
+                throw std::invalid_argument{
+                    "ConstructType requires literal type parameters"};
+            }
+
+            types.push_back(parameter.literal->get_as<UniType>());
+        }
+
+        return literal(make_type(
+            runtime,
+            UniType{
+                .kind   = kind,
+                .name   = kind_name(kind),
+                .params = std::move(types),
+                .extent = extent,
+            },
+            UniPath{}));
+    }
+
 
     template <typename T>
     Expr TypeValue() const {
