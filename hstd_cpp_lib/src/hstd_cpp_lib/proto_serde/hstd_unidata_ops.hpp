@@ -26,8 +26,11 @@ inline UniValue arg(Expr const& expression, EvalContext const& context, int inde
     return evaluate(expression.args.at(index), context);
 }
 
-inline UniStr str_arg(Expr const& expression, EvalContext const& context, int index) {
-    return evaluate(expression.args.at(index), context).get_as<UniStr>();
+inline std::string str_arg(
+    Expr const&        expression,
+    EvalContext const& context,
+    int                index) {
+    return string(context.runtime, evaluate(expression.args.at(index), context));
 }
 
 
@@ -64,7 +67,7 @@ inline bool predicate(
     Expr const&        expression,
     EvalContext const& context,
     UniValue const&    item,
-    UniStr const&      binder) {
+    std::string const& binder) {
     return boolean(evaluate(expression.args.at(2), context.Bind(binder, item)));
 }
 
@@ -140,7 +143,7 @@ struct OpImpl<OpId::VAR> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
         detail::arity(expression, 1, 1);
 
-        auto const name = detail::arg(expression, context, 0).get_as<UniStr>();
+        auto const name = detail::str_arg(expression, context, 0);
 
         auto const* value = context.bindings.find(name);
         if (value == nullptr) {
@@ -204,7 +207,7 @@ struct OpImpl<OpId::GET_FIELD> {
         return get_field(
             context.runtime,
             detail::arg(expression, context, 0),
-            detail::arg(expression, context, 1).get_as<UniStr>());
+            detail::str_arg(expression, context, 1));
     }
 };
 

@@ -436,18 +436,19 @@ bool boolean(UniValue const& value) {
 std::int64_t integer(Runtime const&, UniValue const& value) {
     require_kind(value, TypeKind::Int);
     return invoke_adapter<std::int64_t>(
-        value, meta_ids::integer, "__integer", value.get().as_ref());
+        value, meta_ids::integer, "__integer", entt::forward_as_meta(value));
 }
 
 double real(Runtime const&, UniValue const& value) {
     require_kind(value, TypeKind::Float);
-    return invoke_adapter<double>(value, meta_ids::real, "__real", value.get().as_ref());
+    return invoke_adapter<double>(
+        value, meta_ids::real, "__real", entt::forward_as_meta(value));
 }
 
 std::string string(Runtime const&, UniValue const& value) {
     require_kind(value, TypeKind::String);
     return invoke_adapter<std::string>(
-        value, meta_ids::string, "__string", value.get().as_ref());
+        value, meta_ids::string, "__string", entt::forward_as_meta(value));
 }
 
 Values sequence(Runtime const& runtime, UniValue const& value) {
@@ -462,12 +463,12 @@ Values sequence(Runtime const& runtime, UniValue const& value) {
     auto container = reference.as_sequence_container();
 
     if (!container) {
-        throw std::invalid_argument{fmt::format(
-            "Cannot iterate {} at {}: native type {} "
-            "has no EnTT sequence-container traits",
-            format_type(value.type),
-            value.path,
-            value.get().type().info().name())};
+        return invoke_adapter<Values>(
+            value,
+            meta_ids::sequence,
+            "__sequence",
+            entt::forward_as_meta(runtime),
+            entt::forward_as_meta(value));
     }
 
     Values result;
@@ -502,13 +503,14 @@ Entries map_entries(Runtime const& runtime, UniValue const& value) {
     auto container = reference.as_associative_container();
 
     if (!container || !container.mapped_type()) {
-        throw std::invalid_argument{fmt::format(
-            "Cannot iterate {} at {}: native type {} "
-            "must have EnTT key/value associative-container traits",
-            format_type(value.type),
-            value.path,
-            value.get().type().info().name())};
+        return invoke_adapter<Entries>(
+            value,
+            meta_ids::map,
+            "__map",
+            entt::forward_as_meta(runtime),
+            entt::forward_as_meta(value));
     }
+
 
     Entries result;
 
@@ -532,12 +534,12 @@ std::optional<UniValue> optional_value(Runtime const& runtime, UniValue const& v
     }
 
     if (!value.get().type().is_pointer_like()) {
-        throw std::invalid_argument{fmt::format(
-            "Cannot unwrap {} at {}: native type {} "
-            "has no EnTT pointer-like traits",
-            format_type(value.type),
-            value.path,
-            value.get().type().info().name())};
+        return invoke_adapter<std::optional<UniValue>>(
+            value,
+            meta_ids::optional,
+            "__optional",
+            entt::forward_as_meta(runtime),
+            entt::forward_as_meta(value));
     }
 
     auto item = *value.get();
@@ -733,7 +735,11 @@ bool value_less(Runtime const& runtime, UniValue const& lhs, UniValue const& rhs
         case TypeKind::String: return string(runtime, lhs) < string(runtime, rhs);
         default:
             return invoke_adapter<bool>(
-                lhs, meta_ids::less, "__less", lhs.get().as_ref(), rhs.get().as_ref());
+                lhs,
+                meta_ids::less,
+                "__less",
+                entt::forward_as_meta(lhs),
+                entt::forward_as_meta(rhs));
     }
 }
 

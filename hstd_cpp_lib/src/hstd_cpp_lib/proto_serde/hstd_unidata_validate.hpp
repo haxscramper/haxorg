@@ -424,17 +424,20 @@ struct UniFieldMeta {
 
 namespace meta_ids {
 
-// Static adapters: int64_t(T const&), double(T const&), string(T const&).
+// Static adapters taking UniValue const& and returning the corresponding scalar.
 inline constexpr entt::id_type integer = entt::hashed_string::value("__integer");
 inline constexpr entt::id_type real    = entt::hashed_string::value("__real");
 inline constexpr entt::id_type string  = entt::hashed_string::value("__string");
 
-// Static adapter: bool(T const&, T const&).
+// Static adapter: bool(UniValue const&, UniValue const&).
 inline constexpr entt::id_type less = entt::hashed_string::value("__less");
 
-// Static adapters: Values(Runtime const&, UniValue const&) and VariantValue(...).
-inline constexpr entt::id_type tuple   = entt::hashed_string::value("__tuple");
-inline constexpr entt::id_type variant = entt::hashed_string::value("__variant");
+// Static adapters taking Runtime const& and UniValue const&.
+inline constexpr entt::id_type sequence = entt::hashed_string::value("__sequence");
+inline constexpr entt::id_type map      = entt::hashed_string::value("__map");
+inline constexpr entt::id_type optional = entt::hashed_string::value("__optional");
+inline constexpr entt::id_type tuple    = entt::hashed_string::value("__tuple");
+inline constexpr entt::id_type variant  = entt::hashed_string::value("__variant");
 
 } // namespace meta_ids
 

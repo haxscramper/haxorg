@@ -75,7 +75,9 @@ void describe_field(entt::meta_factory<Object>& factory, char const* name, int i
 }
 
 template <typename T>
-std::int64_t checked_integer(T const& number) {
+std::int64_t checked_integer(UniValue const& value) {
+    auto const& number = value.get_as<T>();
+
     if (!std::in_range<std::int64_t>(number)) {
         throw std::out_of_range{fmt::format(
             "Native integer {} of type {} does not fit the DSL int64 domain",
@@ -93,8 +95,8 @@ void describe_integer() {
 }
 
 template <typename T>
-double native_real(T const& number) {
-    return static_cast<double>(number);
+double native_real(UniValue const& value) {
+    return static_cast<double>(value.get_as<T>());
 }
 
 template <typename T>
@@ -104,7 +106,9 @@ void describe_real() {
 }
 
 template <typename T>
-std::string native_string(T const& text) {
+std::string native_string(UniValue const& value) {
+    auto const& text = value.get_as<T>();
+
     return std::string{
         text.data(),
         static_cast<std::string::size_type>(text.size()),
@@ -123,8 +127,8 @@ T enum_from_integer(int index) {
 }
 
 template <typename T>
-bool enum_less(T const& lhs, T const& rhs) {
-    return lhs < rhs;
+bool enum_less(UniValue const& lhs, UniValue const& rhs) {
+    return lhs.get_as<T>() < rhs.get_as<T>();
 }
 
 template <typename T>
@@ -233,26 +237,80 @@ void describe_records() {
     }
 }
 
+template <typename T>
+Values native_sequence(Runtime const& runtime, UniValue const& value) {
+    Values result;
+    int    index = 0;
+
+    for (auto const& item : value.get_as<T>()) {
+        result.push_back(
+            runtime.Ref(item, &value, value.path.add(UniAccessStep::FromIndex(index))));
+        ++index;
+    }
+
+    return result;
+}
+
+template <typename T>
+Entries native_map(Runtime const& runtime, UniValue const& value) {
+    Entries result;
+
+    for (auto const& [key, item] : value.get_as<T>()) {
+        auto key_value = runtime.Ref(key, &value, value.path);
+        auto path      = value.path.add(map_key_step(runtime, key_value));
+
+        result.emplace_back(
+            runtime.Ref(key, &value, path), runtime.Ref(item, &value, path));
+    }
+
+    return result;
+}
+
+template <typename T>
+std::optional<UniValue> native_optional(Runtime const& runtime, UniValue const& value) {
+    auto const& optional = value.get_as<T>();
+    if (!optional.has_value()) { return std::nullopt; }
+
+    return runtime.Ref(*optional, &value, value.path.add(UniAccessStep::FromDeref()));
+}
+
+
 void describe_containers() {
     auto const integer_type = registered_type<std::int64_t>();
     auto const string_type  = registered_type<hstd::Str>();
 
-    describe_type<hstd::Vec<std::int64_t>>(TypeKind::List, "list", {integer_type});
+    {
+        using T      = hstd::Vec<std::int64_t>;
+        auto factory = describe_type<T>(TypeKind::List, "list", {integer_type});
+        factory.func<&native_sequence<T>>(meta_ids::sequence);
+    }
 
-    describe_type<hstd::Opt<std::int64_t>>(
-        TypeKind::Optional, "optional", {integer_type});
+    {
+        using T      = hstd::Opt<std::int64_t>;
+        auto factory = describe_type<T>(TypeKind::Optional, "optional", {integer_type});
+        factory.func<&native_optional<T>>(meta_ids::optional);
+    }
 
-    describe_type<hstd::Vec<hstd::Opt<std::int64_t>>>(
-        TypeKind::List, "list", {registered_type<hstd::Opt<std::int64_t>>()});
+    {
+        using T      = hstd::Vec<hstd::Opt<std::int64_t>>;
+        auto factory = describe_type<T>(
+            TypeKind::List, "list", {registered_type<hstd::Opt<std::int64_t>>()});
+        factory.func<&native_sequence<T>>(meta_ids::sequence);
+    }
 
-    describe_type<hstd::UnorderedMap<hstd::Str, std::int64_t>>(
-        TypeKind::Map, "map", {string_type, integer_type});
+    {
+        using T      = hstd::UnorderedMap<hstd::Str, std::int64_t>;
+        auto factory = describe_type<T>(
+            TypeKind::Map, "map", {string_type, integer_type});
+        factory.func<&native_map<T>>(meta_ids::map);
+    }
 
     auto factory = describe_type<hstd::Tuple<std::int64_t, hstd::Str>>(
         TypeKind::Tuple, "tuple", {integer_type, string_type});
 
     factory.func<&coords_elements>(meta_ids::tuple);
 }
+
 
 void describe_variants() {
     std::vector<UniType> alternatives{
