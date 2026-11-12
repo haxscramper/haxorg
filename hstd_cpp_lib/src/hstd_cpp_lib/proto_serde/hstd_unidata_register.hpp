@@ -1,3 +1,4 @@
+#include "hstd_cpp_lib/system/basic_templates.hpp"
 #include <hstd_cpp_lib/proto_serde/hstd_unidata_validate.hpp>
 
 namespace hstd::ext::unidata {
@@ -112,7 +113,85 @@ void describe_enum(std::string name) {
     factory.template func<&enum_less<T>>(meta_ids::less);
 }
 
-inline Values coords_elements(Runtime const& runtime, UniValue const& value) {
+
+template <typename T>
+UniType registered_type() {
+    auto type = entt::resolve(entt::type_hash<T>::value());
+
+    if (!type) {
+        throw hstd::invalid_argument::init(
+            fmt::format(
+                "Cannot describe a type referencing {}: "
+                "register that dependency before constructing its UniType metadata",
+                value_metadata<T>::typeName()));
+    }
+
+    return type_metadata(type).type;
+}
+
+template <typename T>
+Entries native_map(Runtime const& runtime, UniValue const& value) {
+    Entries result;
+
+    for (auto const& [key, item] : value.get_as<T>()) {
+        auto key_value = runtime.Ref(key, &value, value.path);
+        auto path      = value.path.add(map_key_step(runtime, key_value));
+
+        result.emplace_back(
+            runtime.Ref(key, &value, path), runtime.Ref(item, &value, path));
+    }
+
+    return result;
+}
+
+template <typename K, typename V>
+void describe_map() {
+    using T      = UniMap<K, V>;
+    auto factory = describe_type<T>(
+        TypeKind::Map, "map", {registered_type<K>(), registered_type<V>()});
+    factory.template func<&native_map<T>>(meta_ids::map);
+}
+
+template <typename T>
+Values native_sequence(Runtime const& runtime, UniValue const& value) {
+    Values result;
+    int    index = 0;
+
+    for (auto const& item : value.get_as<T>()) {
+        result.push_back(
+            runtime.Ref(item, &value, value.path.add(UniAccessStep::FromIndex(index))));
+        ++index;
+    }
+
+    return result;
+}
+
+template <typename V>
+void describe_vec() {
+    using T      = UniVec<V>;
+    auto factory = describe_type<T>(TypeKind::List, "list", {registered_type<V>()});
+    factory.template func<&native_sequence<T>>(meta_ids::sequence);
+}
+
+template <typename T>
+std::optional<UniValue> native_optional(Runtime const& runtime, UniValue const& value) {
+    auto const& optional = value.get_as<T>();
+    if (!optional.has_value()) { return std::nullopt; }
+
+    return runtime.Ref(*optional, &value, value.path.add(UniAccessStep::FromDeref()));
+}
+
+template <typename V>
+void describe_opt() {
+    using T      = UniOpt<V>;
+    auto factory = describe_type<T>(
+        TypeKind::Optional, "optional", {registered_type<V>()});
+    factory.template func<&native_optional<T>>(meta_ids::optional);
+}
+
+
+template <typename... Args>
+inline Values tuple_get(Runtime const& runtime, UniValue const& value) {
     Values result;
     int    index = 0;
 
@@ -122,24 +201,18 @@ inline Values coords_elements(Runtime const& runtime, UniValue const& value) {
                  item, &value, value.path.add(UniAccessStep::FromIndex(index++)))),
              ...);
         },
-        value.get_as<hstd::Tuple<std::int64_t, hstd::Str>>());
+        value.get_as<UniTuple<Args...>>());
 
     return result;
 }
 
 
-template <typename T>
-UniType registered_type() {
-    auto type = entt::resolve(entt::type_hash<T>::value());
-
-    if (!type) {
-        throw std::invalid_argument{fmt::format(
-            "Cannot describe a type referencing {}: "
-            "register that dependency before constructing its UniType metadata",
-            typeid(T).name())};
-    }
-
-    return type_metadata(type).type;
+template <typename... Args>
+void native_tuple() {
+    using T      = UniTuple<Args...>;
+    auto factory = describe_type<T>(
+        TypeKind::Tuple, "tuple", {registered_type<Args>()...});
+    factory.template func<&tuple_get<Args...>>(meta_ids::tuple);
 }
 
 
