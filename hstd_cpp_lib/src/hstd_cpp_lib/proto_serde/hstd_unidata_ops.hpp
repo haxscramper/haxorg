@@ -33,34 +33,13 @@ inline std::string str_arg(
     return string(context.runtime, evaluate(expression.args.at(index), context));
 }
 
+inline UniType type_arg(Expr const& expression, EvalContext const& context, int index) {
+    return detail::arg(expression, context, index).get_as<UniType>();
+}
+
 
 inline UniValueAccessPath path(std::string const& operation) {
     return UniValueAccessPath{UniAccessStep::FromFieldName(operation)};
-}
-
-inline UniType required_result(Expr const& expression, TypeKind kind) {
-    if (!expression.options.result_type || expression.options.result_type->kind != kind) {
-        throw std::invalid_argument{fmt::format(
-            "{} requires a {} result_type annotation",
-            op_name(expression.op),
-            kind_name(kind))};
-    }
-
-    return expression.options.result_type.value();
-}
-
-inline UniType list_element(Expr const& expression, Values const& values) {
-    if (expression.options.result_type) {
-        return required_result(expression, TypeKind::List).params.at(0);
-    }
-
-    if (values.empty()) {
-        throw std::invalid_argument{fmt::format(
-            "{} produced an empty list without a result_type annotation",
-            op_name(expression.op))};
-    }
-
-    return values.at(0).type;
 }
 
 inline bool predicate(
@@ -738,23 +717,19 @@ struct OpImpl<OpId::LIST_SLICE> {
 
 template <>
 struct OpImpl<OpId::LIST_CONCAT> {
-    static UniValue eval(Expr const& expression, EvalContext const& context) {
-        detail::arity(expression, 2, 2);
+    static UniValue eval(Expr const& expr, EvalContext const& ctx) {
+        detail::arity(expr, 3, 3);
 
-        auto first  = detail::arg(expression, context, 0);
-        auto second = detail::arg(expression, context, 1);
-        auto result = sequence(context.runtime, first);
-        auto rest   = sequence(context.runtime, second);
+        auto    first   = detail::arg(expr, ctx, 0);
+        auto    second  = detail::arg(expr, ctx, 1);
+        UniType element = detail::type_arg(expr, ctx, 2).params.at(0);
+        auto    result  = sequence(ctx.runtime, first);
+        auto    rest    = sequence(ctx.runtime, second);
 
         result.insert(result.end(), rest.begin(), rest.end());
 
-        UniType element = expression.options.result_type
-                            ? detail::required_result(expression, TypeKind::List)
-                                  .params.at(0)
-                            : first.type.params.at(0);
-
         return make_list(
-            context.runtime,
+            ctx.runtime,
             std::move(result),
             std::move(element),
             detail::path("list_concat"));

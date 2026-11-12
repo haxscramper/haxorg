@@ -45,10 +45,16 @@ BOOST_DESCRIBE_STRUCT(Graph, (), (nodes, edges))
 BOOST_DESCRIBE_STRUCT(Base, (), (id))
 BOOST_DESCRIBE_STRUCT(Derived, (Base), (label))
 
+
 template <typename T>
 ud::Expr constant(ud::Runtime const& runtime, T value) {
     return ud::literal(runtime, std::move(value));
 }
+
+ud::Expr type_constant(ud::Runtime const& runtime, ud::UniType const& type) {
+    return constant(runtime, ud::make_type(runtime, type, ud::UniPath{}));
+}
+
 
 ud::Expr variable(ud::Runtime const& runtime, std::string name) {
     return ud::eval_op<ud::OpId::VAR>({constant(runtime, name)});
@@ -333,15 +339,12 @@ TEST_F(UnidataLang, ListOperationsAndAggregates) {
 TEST_F(UnidataLang, EmptyComputedListsAreTyped) {
     ud::Runtime runtime;
 
-    auto expression = ud::eval_op<ud::OpId::MAP>(
-        {
-            variable(runtime, "item"),
-            constant(runtime, ud::UniVec<int>{}),
-            variable(runtime, "item"),
-        },
-        {
-            .result_type = ud::UniType::List(runtime.Type<int>()),
-        });
+    auto expression = ud::eval_op<ud::OpId::MAP>({
+        variable(runtime, "item"),
+        constant(runtime, ud::UniVec<int>{}),
+        variable(runtime, "item"),
+        type_constant(runtime, ud::UniType::List(runtime.Type<int>())),
+    });
 
     auto result = execute(runtime, expression);
 
@@ -356,12 +359,10 @@ TEST_F(UnidataLang, EmptyComputedListsAreTyped) {
 TEST_F(UnidataLang, MapInsertionIsImmutable) {
     ud::Runtime runtime;
 
-    auto empty = ud::eval_op<ud::OpId::MAP_EMPTY>(
-        {},
-        {
-            .result_type = ud::UniType::Map(
-                runtime.Type<std::string>(), runtime.Type<int>()),
-        });
+    auto empty = ud::eval_op<ud::OpId::MAP_EMPTY>({
+        type_constant(
+            runtime, ud::UniType::Map(runtime.Type<std::string>(), runtime.Type<int>())),
+    });
 
     auto inserted = ud::eval_op<ud::OpId::MAP_INSERT>({
         empty,
@@ -462,20 +463,16 @@ TEST_F(UnidataLang, GenericTypeMatchingIsCovariant) {
 TEST_F(UnidataLang, UnmatchedTypeConditionProducesOptional) {
     ud::Runtime runtime;
 
-    auto expression = ud::eval_op<ud::OpId::TYPE_COND>(
-        {
-            constant(runtime, std::string{"text"}),
-            constant(runtime, true),
-            ud::eval_op<ud::OpId::TYPE_CASE>({
-                constant(
-                    runtime, ud::make_type(runtime, runtime.Type<int>(), ud::UniPath{})),
-                variable(runtime, "number"),
-                constant(runtime, 1),
-            }),
-        },
-        {
-            .result_type = ud::UniType::Optional(runtime.Type<int>()),
-        });
+    auto expression = ud::eval_op<ud::OpId::TYPE_COND>({
+        constant(runtime, std::string{"text"}),
+        constant(runtime, true),
+        ud::eval_op<ud::OpId::TYPE_CASE>({
+            constant(runtime, ud::make_type(runtime, runtime.Type<int>(), ud::UniPath{})),
+            variable(runtime, "number"),
+            constant(runtime, 1),
+        }),
+        type_constant(runtime, ud::UniType::Optional(runtime.Type<int>())),
+    });
 
     EXPECT_FALSE(ud::optional_value(runtime, execute(runtime, expression)).has_value());
 }
@@ -574,39 +571,29 @@ TEST_F(UnidataLang, WalkSupportsGraphValidation) {
         .bindings = {},
     };
 
-    auto nodes = ud::eval_op<ud::OpId::FILTER_MAP>(
-        {
+    auto nodes = ud::eval_op<ud::OpId::FILTER_MAP>({
+        variable(runtime, "value"),
+        ud::eval_op<ud::OpId::WALK>({root()}),
+        ud::eval_op<ud::OpId::TYPE_COND>({
             variable(runtime, "value"),
-            ud::eval_op<ud::OpId::WALK>({root()}),
-            ud::eval_op<ud::OpId::TYPE_COND>(
-                {
-                    variable(runtime, "value"),
-                    constant(runtime, true),
-                    ud::eval_op<ud::OpId::TYPE_CASE>({
-                        constant(
-                            runtime,
-                            ud::make_type(runtime, runtime.Type<Node>(), ud::UniPath{})),
-                        variable(runtime, "node"),
-                        variable(runtime, "node"),
-                    }),
-                },
-                {
-                    .result_type = ud::UniType::Optional(runtime.Type<Node>()),
-                }),
-        },
-        {
-            .result_type = ud::UniType::List(runtime.Type<Node>()),
-        });
+            constant(runtime, true),
+            ud::eval_op<ud::OpId::TYPE_CASE>({
+                constant(
+                    runtime, ud::make_type(runtime, runtime.Type<Node>(), ud::UniPath{})),
+                variable(runtime, "node"),
+                variable(runtime, "node"),
+            }),
+            type_constant(runtime, ud::UniType::Optional(runtime.Type<Node>())),
+        }),
+        type_constant(runtime, ud::UniType::List(runtime.Type<Node>())),
+    });
 
-    auto ids = ud::eval_op<ud::OpId::MAP>(
-        {
-            variable(runtime, "node"),
-            nodes,
-            field(runtime, variable(runtime, "node"), "id"),
-        },
-        {
-            .result_type = ud::UniType::List(runtime.Type<std::string>()),
-        });
+    auto ids = ud::eval_op<ud::OpId::MAP>({
+        variable(runtime, "node"),
+        nodes,
+        field(runtime, variable(runtime, "node"), "id"),
+        type_constant(runtime, ud::UniType::List(runtime.Type<std::string>())),
+    });
 
     auto expression = ud::eval_op<ud::OpId::LET>({
         variable(runtime, "ids"),

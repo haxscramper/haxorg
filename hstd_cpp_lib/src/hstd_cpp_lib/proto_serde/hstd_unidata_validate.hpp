@@ -698,8 +698,7 @@ inline ExprContext get_context(
 
 /// \brief Additional common parameters for the expression evaluation
 struct ExprOptions {
-    std::optional<UniType> result_type;
-    int                    index = -1;
+    int index = -1;
 };
 
 struct Expr {

@@ -537,6 +537,9 @@ class CheckGen:
                 assert expr.type_val is not None
                 return ret([*expr.args, from_type(expr.type_val)])
 
+            case OpId.LIST_CONCAT:
+                return ret([*expr.args, from_type(expr.typed_as)])
+
             case OpId.CASE_WHICH:
                 assert expr.typed_as is not None
                 return ret([*expr.args, from_type(expr.typed_as)])

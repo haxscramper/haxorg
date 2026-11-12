@@ -966,18 +966,19 @@ UniValue evaluate(Expr const& expression, EvalContext const& context) {
     };
 
     auto dispatch = [&]() {
-        auto result = operations.at(static_cast<int>(expression.op))(expression, context);
+        return operations.at(static_cast<int>(expression.op))(expression, context);
 
-        if (expression.options.result_type
-            && !accepts(
-                context.runtime, expression.options.result_type.value(), result.type)) {
-            throw std::invalid_argument{fmt::format(
-                "Result type is {}, expected {}",
-                format_type(result.type),
-                format_type(expression.options.result_type.value()))};
-        }
-
-        return result;
+        // if (expression.options.result_type
+        //     && !accepts(
+        //         context.runtime, expression.options.result_type.value(), result.type))
+        //         {
+        //     throw std::invalid_argument{fmt::format(
+        //         "Result type is {}, expected {}",
+        //         format_type(result.type),
+        //         format_type(expression.options.result_type.value()))};
+        // }
+        //
+        // return result;
     };
 
     try {
