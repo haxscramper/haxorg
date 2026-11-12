@@ -768,9 +768,13 @@ struct OpImpl<OpId::LIST_CONCAT> {
 template <>
 struct OpImpl<OpId::LIST_EMPTY> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
-        detail::arity(expression, 0, 0);
+        detail::arity(expression, 1, 1);
 
-        auto type = detail::required_result(expression, TypeKind::List);
+        auto type = detail::arg(expression, context, 0).get_as<UniType>();
+        if (type.kind != TypeKind::List) {
+            throw std::invalid_argument{"LIST_EMPTY requires a list type"};
+        }
+
         return make_list(
             context.runtime, {}, type.params.at(0), detail::path("list_empty"));
     }
@@ -867,9 +871,13 @@ struct OpImpl<OpId::MAP_VALUES> : MapProjectionOp<OpId::MAP_VALUES> {};
 template <>
 struct OpImpl<OpId::MAP_EMPTY> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
-        detail::arity(expression, 0, 0);
+        detail::arity(expression, 1, 1);
 
-        auto type = detail::required_result(expression, TypeKind::Map);
+        auto type = detail::arg(expression, context, 0).get_as<UniType>();
+        if (type.kind != TypeKind::Map) {
+            throw std::invalid_argument{"MAP_EMPTY requires a map type"};
+        }
+
         return make_map(
             context.runtime,
             {},
@@ -943,12 +951,12 @@ struct OpImpl<OpId::CASE_WHICH> {
 template <>
 struct OpImpl<OpId::NTH_GET> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
-        detail::arity(expression, 1, 1);
+        detail::arity(expression, 2, 2);
 
         return detail::at(
             context.runtime,
             detail::arg(expression, context, 0),
-            expression.options.index,
+            integer(context.runtime, detail::arg(expression, context, 1)),
             true);
     }
 };
@@ -973,19 +981,23 @@ struct OpImpl<OpId::TYPE_CASE> {
 template <>
 struct OpImpl<OpId::TYPE_COND> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
-        detail::arity(expression, 2, static_cast<int>(expression.args.size()));
+        detail::arity(expression, 3, static_cast<int>(expression.args.size()));
 
-        auto subject = detail::arg(expression, context, 0);
+        auto       subject          = detail::arg(expression, context, 0);
+        bool const ignore_unhandled = boolean(detail::arg(expression, context, 1));
 
         std::optional<UniType> optional_element;
-        if (expression.options.unhandled_ignore) {
-            optional_element = detail::required_result(expression, TypeKind::Optional)
-                                   .params.at(0);
+        int                    first_case = 2;
+
+        if (ignore_unhandled) {
+            detail::arity(expression, 4, static_cast<int>(expression.args.size()));
+            optional_element = detail::arg(expression, context, 2).get_as<UniType>();
+            first_case       = 3;
         }
 
         int const size = static_cast<int>(expression.args.size());
 
-        for (int index = 1; index < size; ++index) {
+        for (int index = first_case; index < size; ++index) {
             auto const& branch = expression.args.at(index);
 
             if (branch.op != OpId::TYPE_CASE) {

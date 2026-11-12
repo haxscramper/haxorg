@@ -566,13 +566,13 @@ UniValue get_field(
     Runtime const&     runtime,
     UniValue const&    value,
     std::string const& name) {
-    if (value.type.kind == TypeKind::Variant) {
-        return get_field(runtime, variant_value(runtime, value).value, name);
-    }
-
     auto const type = value.get().type();
     auto const id   = entt::hashed_string::value(name.c_str());
     auto const data = type.data(id);
+
+    if (!data && value.type.kind == TypeKind::Variant) {
+        return get_field(runtime, variant_value(runtime, value).value, name);
+    }
 
     if (!data) {
         std::vector<std::string> names;

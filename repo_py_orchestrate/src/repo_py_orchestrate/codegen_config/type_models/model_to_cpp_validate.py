@@ -31,6 +31,7 @@ from hstd_py_unidata.model_ir import (
     expr_tree_repr,
     type_text,
 )
+from loguru import logger
 from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import (
     CPP_AUTO_T,
     CPP_CONTEXT_T,
@@ -417,7 +418,40 @@ class CheckGen:
                     expr_str=expr.str_val,
                 )
 
+            case OpId.LIST_EMPTY | OpId.MAP_EMPTY:
+                assert expr.type_val is not None
+                return ret([from_type(expr.type_val)])
+
+            case OpId.NTH_GET:
+                assert expr.int_val is not None
+                return ret(
+                    [
+                        *expr.args,
+                        from_extra_arg(self.ast.Literal(expr.int_val)),
+                    ]
+                )
+
+            case OpId.TYPE_COND:
+                ignore_unhandled = expr.bool_val is True
+                args = [
+                    expr.args[0],
+                    from_extra_arg(
+                        self.ast.string("true" if ignore_unhandled else "false")
+                    ),
+                ]
+
+                if ignore_unhandled:
+                    if not isinstance(expr.typed_as, OptT):
+                        raise ValueError(
+                            "TYPE_COND with ignored unhandled cases requires "
+                            f"an optional result, got {expr.typed_as!r}"
+                        )
+                    args.append(from_type(expr.typed_as.elem))
+
+                return ret([*args, *expr.args[1:]])
+
             case OpId.TYPE_CASE:
+                logger.info(f"{render_rich(expr_tree_repr(expr))}")
                 assert expr.type_val
                 return ret([from_type(expr.type_val), *binder_args(), *expr.args])
 
