@@ -1,4 +1,5 @@
 #include "hstd_cpp_lib/proto_serde/hstd_unidata_validate.hpp"
+#include "hstd_cpp_lib/system/basic_templates.hpp"
 #include <hstd_cpp_lib/proto_serde/hstd_unidata_ops.hpp>
 
 #include <algorithm>
@@ -167,7 +168,7 @@ Result invoke_adapter(
             "has no registered '{}' adapter",
             format_type(value.type),
             value.path,
-            type.info().name(),
+            demangle(type.info().name().data()),
             name)};
     }
 

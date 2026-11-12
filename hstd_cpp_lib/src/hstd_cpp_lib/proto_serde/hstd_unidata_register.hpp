@@ -208,11 +208,45 @@ inline Values tuple_get(Runtime const& runtime, UniValue const& value) {
 
 
 template <typename... Args>
-void native_tuple() {
+void describe_tuple() {
     using T      = UniTuple<Args...>;
     auto factory = describe_type<T>(
         TypeKind::Tuple, "tuple", {registered_type<Args>()...});
     factory.template func<&tuple_get<Args...>>(meta_ids::tuple);
+}
+
+
+template <typename Dat>
+VariantValue variant_getter(Runtime const& runtime, UniValue const& value) {
+    auto const& data = value.get_as<Dat>();
+
+    return std::visit(
+        [&](auto const& item) {
+            return VariantValue{
+                .index = static_cast<int>(data.index()),
+                .value = runtime.Ref(item, &value, value.path),
+            };
+        },
+        data);
+}
+
+
+/// \brief Callback for accessing the stored value in the variant object
+/// wraps around the variant getter to access the specific `.Member`
+/// active value.
+template <typename BaseClass, typename DataTypedef, auto Member>
+VariantValue choice_value(Runtime const& runtime, UniValue const& value) {
+    using Item = std::remove_cvref_t<decltype(std::declval<BaseClass const&>().*Member)>;
+    auto const& choice = value.get_as<BaseClass>();
+    auto        data   = runtime.Ref(choice.*Member, &value, value.path);
+    return variant_getter<DataTypedef>(runtime, data);
+}
+
+
+template <typename DataTypedef>
+void describe_named_variant(char const* name, std::vector<UniType> const& alternatives) {
+    auto factory = describe_type<DataTypedef>(TypeKind::Variant, name, alternatives);
+    factory.template func<&variant_getter<DataTypedef>>(meta_ids::variant);
 }
 
 

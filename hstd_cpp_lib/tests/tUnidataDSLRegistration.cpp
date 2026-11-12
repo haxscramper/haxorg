@@ -15,27 +15,6 @@ namespace {
 
 namespace model = hstd::unidata_dsl::test;
 
-template <typename Dat>
-VariantValue variant_getter(Runtime const& runtime, UniValue const& value) {
-    auto const& data = value.get_as<Dat>();
-
-    return std::visit(
-        [&](auto const& item) {
-            return VariantValue{
-                .index = static_cast<int>(data.index()),
-                .value = runtime.Ref(item, &value, value.path),
-            };
-        },
-        data);
-}
-
-VariantValue choice_value(Runtime const& runtime, UniValue const& value) {
-    auto const& choice = value.get_as<model::Choice>();
-
-    auto data = runtime.Ref(choice.data, &value, value.path);
-    return variant_getter<model::Choice::Data>(runtime, data);
-}
-
 void describe_builtins() {
     describe_type<bool>(TypeKind::Bool, "bool");
 
@@ -122,28 +101,24 @@ void describe_containers() {
     describe_vec<UniOpt<int>>();
     describe_vec<hstd::Opt<std::int64_t>>();
 
-    native_tuple<std::int64_t, UniStr>();
+    describe_tuple<std::int64_t, UniStr>();
 }
 
 
 void describe_variants() {
-    std::vector<UniType> alternatives{
-        registered_type<model::Choice::First>(),
-        registered_type<model::Choice::Second>(),
-    };
-
-    {
-        auto factory = describe_type<model::Choice::Data>(
-            TypeKind::Variant, "Choice::Data", alternatives);
-
-        factory.func<&variant_getter<model::Choice::Data>>(meta_ids::variant);
-    }
+    describe_named_variant<model::Choice::Data>(
+        "Choice::Data",
+        {
+            registered_type<model::Choice::First>(),
+            registered_type<model::Choice::Second>(),
+        });
 
     {
         auto factory = describe_type<model::Choice>(
-            TypeKind::Variant, model::Choice::unidata_id, alternatives);
-
-        factory.func<&choice_value>(meta_ids::variant);
+            TypeKind::Named, model::Choice::unidata_id);
+        factory.func<
+            &choice_value<model::Choice, model::Choice::Data, &model::Choice::data>>(
+            meta_ids::variant);
         describe_field<model::Choice, &model::Choice::data>(factory, "data", 0);
     }
 }
