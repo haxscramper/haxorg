@@ -8,12 +8,14 @@ from pathlib import Path
 from beartype.typing import Annotated, Dict, List, Optional, cast
 from hstd_py_unidata.model_dsl import (
     EnFieldAnnotation,
-    Float64,
     GenConfig,
     Severity,
     __check__,
     __variant__,
     get_dsl_model,
+)
+from hstd_py_unidata.model_expr import (
+    Expr,
     op_all,
     op_concat,
     op_cond,
@@ -29,7 +31,7 @@ from hstd_py_unidata.model_dsl import (
     type_case,
     type_cond,
 )
-from hstd_py_unidata.model_expr import Expr
+from hstd_py_unidata.model_frontend import Float64
 from hstd_py_unidata.model_gen import GenContext
 from hstd_py_unidata.model_ir import NamedT
 from hstd_py_unidata.model_value import (

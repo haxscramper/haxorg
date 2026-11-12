@@ -1,17 +1,16 @@
 import pytest
-import test_example_dia as test_example_dia
+import test_example_dia
 from beartype.typing import List
-from hstd_py_unidata.model_dsl import GenConfig, __check__, get_dsl_model, op_all
+from hstd_py_unidata.model_dsl import GenConfig, __check__, get_dsl_model
 from hstd_py_unidata.model_eval import errors_only
+from hstd_py_unidata.model_expr import op_all
 from hstd_py_unidata.model_gen import GenerationError
 
 
 @pytest.mark.parametrize("seed", range(5))
 def test_generated_diagrams_are_valid(seed: int) -> None:
     value = test_example_dia.generate_diagram(seed)
-    assert (
-        errors_only(test_example_dia.M.validate(test_example_dia.Diagram, value)) == []
-    )
+    assert errors_only(test_example_dia.M.validate(test_example_dia.Diagram, value)) == []
 
 
 def test_generation_is_deterministic_for_a_seed() -> None:

@@ -1,12 +1,12 @@
 import pytest
 from beartype.typing import List, Optional
 from hstd_py_unidata.model_dsl import (
-    Int32,
     __check__,
     __variant__,
     get_dsl_model,
-    op_all,
 )
+from hstd_py_unidata.model_expr import op_all
+from hstd_py_unidata.model_frontend import Int32
 from hstd_py_unidata.model_ir import NamedT, RecordKind, VariantT
 from hstd_py_unidata.model_resolve import DslModelError
 

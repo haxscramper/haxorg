@@ -645,7 +645,7 @@ TEST_F(UnidataLang, ErrorsContainOperationAndSourceLocation) {
             constant(runtime, 1),
             constant(runtime, std::string{"wrong"}),
         },
-        z ud::get_context(nullptr, "test_model.py", 42));
+        ud::get_context(nullptr, "test_model.py", 42));
 
     try {
         execute(runtime, expression);

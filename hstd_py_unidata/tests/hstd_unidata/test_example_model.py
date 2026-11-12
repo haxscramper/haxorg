@@ -7,10 +7,17 @@ from hstd_py_lib.pydantic_utils import format_json_with_fjson
 from hstd_py_lib.script_logging import to_debug_json
 from hstd_py_unidata.model_dsl import (
     EnFieldAnnotation,
+    GenConfig,
+    __check__,
+    __config__,
+    __variant__,
+    get_dsl_model,
+)
+from hstd_py_unidata.model_expr import op_and, op_not, op_or
+from hstd_py_unidata.model_frontend import (
     FixedArray,
     Float32,
     Float64,
-    GenConfig,
     Int8,
     Int16,
     Int32,
@@ -19,13 +26,6 @@ from hstd_py_unidata.model_dsl import (
     UInt16,
     UInt32,
     UInt64,
-    __check__,
-    __config__,
-    __variant__,
-    get_dsl_model,
-    op_and,
-    op_not,
-    op_or,
 )
 from hstd_py_unidata.model_gen import GenContext
 from hstd_py_unidata.model_ir import ExternalT, model_tree_repr

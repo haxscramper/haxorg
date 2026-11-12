@@ -1,8 +1,9 @@
 import pytest
-import test_example_dia as test_example_dia
+import test_example_dia
 from beartype.typing import List
-from hstd_py_unidata.model_dsl import __check__, get_dsl_model, op_all
+from hstd_py_unidata.model_dsl import __check__, get_dsl_model
 from hstd_py_unidata.model_eval import errors_only
+from hstd_py_unidata.model_expr import op_all
 from hstd_py_unidata.model_reduce import ReductionInputError
 from hstd_py_unidata.model_value import ListValue, RecordValue, ScalarValue, Value
 
@@ -44,9 +45,7 @@ def test_rejects_invalid_input() -> None:
 
 def test_rejects_input_failing_the_predicate() -> None:
     M, Numbers = make_model()
-    with pytest.raises(
-        ReductionInputError, match="predicate rejects the initial value"
-    ):
+    with pytest.raises(ReductionInputError, match="predicate rejects the initial value"):
         M.reduce(Numbers, M.decode(Numbers, {"values": [1]}), has_large)
 
 

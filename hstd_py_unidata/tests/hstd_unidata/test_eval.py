@@ -3,6 +3,8 @@ from beartype.typing import Dict, List, Optional
 from hstd_py_unidata.model_dsl import (
     __check__,
     get_dsl_model,
+)
+from hstd_py_unidata.model_expr import (
     op_all,
     op_filter,
     op_format,

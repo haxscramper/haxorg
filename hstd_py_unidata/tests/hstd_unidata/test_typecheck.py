@@ -5,16 +5,18 @@ import pytest
 from beartype.typing import List
 from hstd_py_unidata.model_diagnostics import DiagCode, DslTypeError
 from hstd_py_unidata.model_dsl import (
-    Int8,
     __check__,
     __variant__,
     get_dsl_model,
+)
+from hstd_py_unidata.model_expr import (
     op_filter_map,
     op_map,
     op_walk,
     type_case,
     type_cond,
 )
+from hstd_py_unidata.model_frontend import Int8
 
 pytestmark = pytest.mark.skipif(
     shutil.which("souffle") is None, reason="souffle is not installed"
