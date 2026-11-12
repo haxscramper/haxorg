@@ -848,6 +848,12 @@ UniValue make_optional(
         std::move(path));
 }
 
+UniValue make_type(Runtime const& runtime, UniType value, UniValueAccessPath path) {
+    return UniValue::Make(
+        entt::meta_any{std::move(value)}, UniType::Type(), std::move(path));
+}
+
+
 UniValue enum_from_index(UniType const& type, int index, UniValueAccessPath path) {
     if (type.kind != TypeKind::Enum) {
         throw std::invalid_argument{fmt::format(

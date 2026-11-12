@@ -82,6 +82,19 @@ void describe_records() {
     }
 
     {
+        using T      = model::Node;
+        auto factory = describe_type<T>(TypeKind::Named, T::unidata_id);
+        describe_field<T, &T::id>(factory, "id", 0);
+    }
+
+    {
+        using T      = model::Edge;
+        auto factory = describe_type<T>(TypeKind::Named, T::unidata_id);
+        describe_field<T, &T::source>(factory, "source", 0);
+        describe_field<T, &T::target>(factory, "target", 1);
+    }
+
+    {
         using T      = model::Choice::First;
         auto factory = describe_type<T>(TypeKind::Named, T::unidata_id);
         describe_field<T, &T::value>(factory, "value", 0);
@@ -160,6 +173,20 @@ void describe_containers() {
         auto factory = describe_type<T>(
             TypeKind::Map, "map", {string_type, integer_type});
         factory.func<&native_map<T>>(meta_ids::map);
+    }
+
+    {
+        using T      = hstd::Vec<model::Node>;
+        auto factory = describe_type<T>(
+            TypeKind::List, "list", {registered_type<model::Node>()});
+        factory.func<&native_sequence<T>>(meta_ids::sequence);
+    }
+
+    {
+        using T      = hstd::Vec<model::Edge>;
+        auto factory = describe_type<T>(
+            TypeKind::List, "list", {registered_type<model::Edge>()});
+        factory.func<&native_sequence<T>>(meta_ids::sequence);
     }
 
     auto factory = describe_type<hstd::Tuple<std::int64_t, hstd::Str>>(
@@ -248,14 +275,19 @@ void register_unidata_meta() {
         describe_field<T, &T::weight>(factory, "weight", 0);
     }
     {
+        using T      = model::MultiValueCond;
+        auto factory = describe_type<T>(TypeKind::Named, T::unidata_id);
+        describe_field<T, &T::field>(factory, "field", 0);
+    }
+    {
         using T      = model::MessageChecks;
         auto factory = describe_type<T>(TypeKind::Named, T::unidata_id);
         describe_field<T, &T::number>(factory, "number", 0);
-        describe_field<T, &T::real>(factory, "real", 0);
-        describe_field<T, &T::flag>(factory, "flag", 0);
-        describe_field<T, &T::text>(factory, "text", 0);
-        describe_field<T, &T::numbers>(factory, "numbers", 0);
-        describe_field<T, &T::details>(factory, "details", 0);
+        describe_field<T, &T::real>(factory, "real", 1);
+        describe_field<T, &T::flag>(factory, "flag", 2);
+        describe_field<T, &T::text>(factory, "text", 3);
+        describe_field<T, &T::numbers>(factory, "numbers", 4);
+        describe_field<T, &T::details>(factory, "details", 5);
     }
 }
 

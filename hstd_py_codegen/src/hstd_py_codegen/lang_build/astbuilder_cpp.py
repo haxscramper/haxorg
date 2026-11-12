@@ -1,5 +1,6 @@
 import inspect
 import os
+from collections.abc import Sequence
 from copy import copy
 from dataclasses import dataclass, field, replace
 from enum import Enum
@@ -364,6 +365,19 @@ class ASTBuilder(base.AstbuilderBase):
             Stmt=Stmt,
             Line=Line,
             Params=Params,
+        )
+
+    def XConstructAggregate(
+        self,
+        obj: QualType | BlockId,
+        Args: Sequence[tuple[str, BlockId]] = [],
+        Line: bool = True,
+    ) -> BlockId:
+        """Create aggregate object constructor call"""
+        return self.XConstructObj(
+            obj,
+            [self.line([self.string(f".{name} = "), value]) for name, value in Args],
+            Line=Line,
         )
 
     def XConstructObj(

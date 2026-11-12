@@ -1,8 +1,10 @@
+#include "hstd_cpp_lib/proto_serde/hstd_unidata_validate.hpp"
 #include <hstd_cpp_lib/proto_serde/hstd_unidata_ops.hpp>
 #include <hstd_cpp_lib/proto_serde/hstd_unidata_register.hpp>
 
 #include <gtest/gtest.h>
 #include <limits>
+#include <string>
 
 namespace ud = hstd::ext::unidata;
 
@@ -110,7 +112,7 @@ class UnidataLang : public ::testing::Test {
     }
 };
 
-TEST(UnidataLang, ArithmeticAndComparisons) {
+TEST_F(UnidataLang, ArithmeticAndComparisons) {
     ud::Runtime runtime;
 
     auto expression = ud::eval_op<ud::OpId::MUL>({
@@ -159,7 +161,7 @@ TEST(UnidataLang, ArithmeticAndComparisons) {
         ud::fatal_expression_error);
 }
 
-TEST(UnidataLang, BooleanAndConditionalShortCircuit) {
+TEST_F(UnidataLang, BooleanAndConditionalShortCircuit) {
     ud::Runtime runtime;
     auto        missing = variable(runtime, "must_not_be_evaluated");
 
@@ -192,7 +194,7 @@ TEST(UnidataLang, BooleanAndConditionalShortCircuit) {
         42);
 }
 
-TEST(UnidataLang, PersistentBindingsAndShadowing) {
+TEST_F(UnidataLang, PersistentBindingsAndShadowing) {
     ud::Runtime runtime;
 
     auto expression = ud::eval_op<ud::OpId::LET>({
@@ -213,7 +215,7 @@ TEST(UnidataLang, PersistentBindingsAndShadowing) {
     EXPECT_EQ(initial.bindings.find("value"), nullptr);
 }
 
-TEST(UnidataLang, FieldAliasesRetainOwningRoot) {
+TEST_F(UnidataLang, FieldAliasesRetainOwningRoot) {
     ud::UniValue result = [] {
         ud::Runtime runtime;
 
@@ -242,7 +244,7 @@ TEST(UnidataLang, FieldAliasesRetainOwningRoot) {
     EXPECT_EQ(fmt::format("{}", result.path), "/nodes/0/id");
 }
 
-TEST(UnidataLang, TransformationsPreserveElementPaths) {
+TEST_F(UnidataLang, TransformationsPreserveElementPaths) {
     ud::Runtime runtime;
 
     auto state = ud::EvalContext{
@@ -280,7 +282,7 @@ TEST(UnidataLang, TransformationsPreserveElementPaths) {
     EXPECT_EQ(fmt::format("{}", values.at(0).get_as<ud::UniPath>()), "/nodes/1");
 }
 
-TEST(UnidataLang, ListOperationsAndAggregates) {
+TEST_F(UnidataLang, ListOperationsAndAggregates) {
     ud::Runtime runtime;
 
     auto values = constant(runtime, ud::UniVec<std::int64_t>{1, 2, 3, 4});
@@ -327,7 +329,7 @@ TEST(UnidataLang, ListOperationsAndAggregates) {
     EXPECT_TRUE(ud::boolean(execute(runtime, exists_one)));
 }
 
-TEST(UnidataLang, EmptyComputedListsAreTyped) {
+TEST_F(UnidataLang, EmptyComputedListsAreTyped) {
     ud::Runtime runtime;
 
     auto expression = ud::eval_op<ud::OpId::MAP>(
@@ -350,7 +352,7 @@ TEST(UnidataLang, EmptyComputedListsAreTyped) {
         ud::fatal_expression_error);
 }
 
-TEST(UnidataLang, MapInsertionIsImmutable) {
+TEST_F(UnidataLang, MapInsertionIsImmutable) {
     ud::Runtime runtime;
 
     auto empty = ud::eval_op<ud::OpId::MAP_EMPTY>(
@@ -382,7 +384,7 @@ TEST(UnidataLang, MapInsertionIsImmutable) {
         0);
 }
 
-TEST(UnidataLang, OptionalAndFilterMap) {
+TEST_F(UnidataLang, OptionalAndFilterMap) {
     ud::Runtime runtime;
 
     auto values = constant(
@@ -410,7 +412,7 @@ TEST(UnidataLang, OptionalAndFilterMap) {
         ud::fatal_expression_error);
 }
 
-TEST(UnidataLang, FirstCompatibleTypeCaseWins) {
+TEST_F(UnidataLang, FirstCompatibleTypeCaseWins) {
     ud::Runtime runtime;
     Derived     value;
     value.id    = 17;
@@ -418,28 +420,24 @@ TEST(UnidataLang, FirstCompatibleTypeCaseWins) {
 
     auto expression = ud::eval_op<ud::OpId::TYPE_COND>({
         constant(runtime, value),
-        ud::eval_op<ud::OpId::TYPE_CASE>(
-            {
-                variable(runtime, "record"),
-                field(runtime, variable(runtime, "record"), "id"),
-            },
-            {
-                .match_type = runtime.Type<Base>(),
-            }),
-        ud::eval_op<ud::OpId::TYPE_CASE>(
-            {
-                variable(runtime, "record"),
-                constant(runtime, -1),
-            },
-            {
-                .match_type = runtime.Type<Derived>(),
-            }),
+        ud::eval_op<ud::OpId::TYPE_CASE>({
+            constant(
+                runtime, ud::make_type(runtime, runtime.Type<Base>(), ud::UniPath{})),
+            variable(runtime, "record"),
+            field(runtime, variable(runtime, "record"), "id"),
+        }),
+        ud::eval_op<ud::OpId::TYPE_CASE>({
+            constant(
+                runtime, ud::make_type(runtime, runtime.Type<Derived>(), ud::UniPath{})),
+            variable(runtime, "record"),
+            constant(runtime, -1),
+        }),
     });
 
     EXPECT_EQ(ud::integer(runtime, execute(runtime, expression)), 17);
 }
 
-TEST(UnidataLang, GenericTypeMatchingIsCovariant) {
+TEST_F(UnidataLang, GenericTypeMatchingIsCovariant) {
     ud::Runtime runtime;
     auto        expected = ud::UniType::List(runtime.Type<Base>());
     auto        actual   = ud::UniType::List(runtime.Type<Derived>());
@@ -450,33 +448,28 @@ TEST(UnidataLang, GenericTypeMatchingIsCovariant) {
 
     auto expression = ud::eval_op<ud::OpId::TYPE_COND>({
         constant(runtime, ud::UniVec<Derived>{}),
-        ud::eval_op<ud::OpId::TYPE_CASE>(
-            {
-                variable(runtime, "records"),
-                constant(runtime, true),
-            },
-            {
-                .match_type = expected,
-            }),
+        ud::eval_op<ud::OpId::TYPE_CASE>({
+            constant(runtime, ud::make_type(runtime, expected, ud::UniPath{})),
+            variable(runtime, "records"),
+            constant(runtime, true),
+        }),
     });
 
     EXPECT_TRUE(ud::boolean(execute(runtime, expression)));
 }
 
-TEST(UnidataLang, UnmatchedTypeConditionProducesOptional) {
+TEST_F(UnidataLang, UnmatchedTypeConditionProducesOptional) {
     ud::Runtime runtime;
 
     auto expression = ud::eval_op<ud::OpId::TYPE_COND>(
         {
             constant(runtime, std::string{"text"}),
-            ud::eval_op<ud::OpId::TYPE_CASE>(
-                {
-                    variable(runtime, "number"),
-                    constant(runtime, 1),
-                },
-                {
-                    .match_type = runtime.Type<int>(),
-                }),
+            ud::eval_op<ud::OpId::TYPE_CASE>({
+                constant(
+                    runtime, ud::make_type(runtime, runtime.Type<int>(), ud::UniPath{})),
+                variable(runtime, "number"),
+                constant(runtime, 1),
+            }),
         },
         {
             .result_type      = ud::UniType::Optional(runtime.Type<int>()),
@@ -486,7 +479,7 @@ TEST(UnidataLang, UnmatchedTypeConditionProducesOptional) {
     EXPECT_FALSE(ud::optional_value(runtime, execute(runtime, expression)).has_value());
 }
 
-TEST(UnidataLang, VariantTupleAndEnumOperations) {
+TEST_F(UnidataLang, VariantTupleAndEnumOperations) {
     ud::Runtime runtime;
 
     auto variant = constant(
@@ -499,8 +492,12 @@ TEST(UnidataLang, VariantTupleAndEnumOperations) {
     EXPECT_TRUE(
         ud::boolean(execute(
             runtime,
-            ud::eval_op<ud::OpId::CASE_IS>(
-                {variant}, {.match_type = runtime.Type<std::string>()}))));
+            ud::eval_op<ud::OpId::CASE_IS>({
+                constant(
+                    runtime,
+                    ud::make_type(runtime, runtime.Type<std::string>(), ud::UniPath{})),
+                variant,
+            }))));
 
     EXPECT_EQ(
         ud::integer(
@@ -524,7 +521,7 @@ TEST(UnidataLang, VariantTupleAndEnumOperations) {
             }))));
 }
 
-TEST(UnidataLang, StringsAndRuntimeTypeValues) {
+TEST_F(UnidataLang, StringsAndRuntimeTypeValues) {
     ud::Runtime runtime;
 
     EXPECT_EQ(
@@ -559,7 +556,7 @@ TEST(UnidataLang, StringsAndRuntimeTypeValues) {
         "list<int>");
 }
 
-TEST(UnidataLang, WalkSupportsGraphValidation) {
+TEST_F(UnidataLang, WalkSupportsGraphValidation) {
     ud::Runtime runtime;
 
     auto state = ud::EvalContext{
@@ -583,11 +580,13 @@ TEST(UnidataLang, WalkSupportsGraphValidation) {
             ud::eval_op<ud::OpId::TYPE_COND>(
                 {
                     variable(runtime, "value"),
-                    ud::eval_op<ud::OpId::TYPE_CASE>(
-                        {variable(runtime, "node"), variable(runtime, "node")},
-                        {
-                            .match_type = runtime.Type<Node>(),
-                        }),
+                    ud::eval_op<ud::OpId::TYPE_CASE>({
+                        constant(
+                            runtime,
+                            ud::make_type(runtime, runtime.Type<Node>(), ud::UniPath{})),
+                        variable(runtime, "node"),
+                        variable(runtime, "node"),
+                    }),
                 },
                 {
                     .result_type      = ud::UniType::Optional(runtime.Type<Node>()),
@@ -630,7 +629,7 @@ TEST(UnidataLang, WalkSupportsGraphValidation) {
     EXPECT_FALSE(ud::boolean(ud::evaluate(expression, state)));
 }
 
-TEST(UnidataLang, ErrorsContainOperationAndSourceLocation) {
+TEST_F(UnidataLang, ErrorsContainOperationAndSourceLocation) {
     ud::Runtime runtime;
 
     auto expression = ud::eval_op<ud::OpId::ADD>(

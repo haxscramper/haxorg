@@ -29,6 +29,7 @@ from hstd_py_unidata.model_ir import (
     TupleT,
     TypeRef,
     expr_tree_repr,
+    type_text,
 )
 from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import (
     CPP_AUTO_T,
@@ -152,16 +153,25 @@ class CheckGen:
         op: OpId,
         op_args: Sequence[BlockId] = (),
         op_template: Sequence[QualType] = (),
-        op_options: Optional[BlockId] = None,
+        op_options: list[tuple[str, BlockId]] = list(),
         op_context: Optional[BlockId] = None,
         is_stmt: bool = False,
         op_line: bool = True,
     ) -> BlockId:
+        args = [self.ast.init_list(list(op_args), isLine=op_line)]
+
+        if op_options:
+            args.append(
+                self.ast.XConstructAggregate(
+                    QualType.ForName("ExprOptions", Spaces=[_CPP_SHORT_SPACE_T]),
+                    Args=op_options,
+                )
+            )
+
         return self.ast.CallStatic(
             _CPP_SHORT_SPACE_T,
             "eval_op",
-            Args=[self.ast.init_list(list(op_args), isLine=op_line)]
-            + [it for it in [op_options, op_context] if it is not None],
+            Args=args,
             Params=[self._gen_op_id(op)] + (list(op_template) if op_template else []),
             Stmt=is_stmt,
             Line=op_line,
@@ -321,6 +331,13 @@ class CheckGen:
                 )
             )
 
+        def from_type(t: TypeRef) -> BlockId:
+            return self.ast.XCallPtr(
+                self.ast.string(_ARG_CTX_NAME),
+                "TypeValue",
+                Params=[self._expression_native_type(t)],
+            )
+
         def str_val_arg() -> BlockId:
             assert expr.str_val is not None
             return from_extra_arg(
@@ -359,6 +376,17 @@ class CheckGen:
 
             return result
 
+        def ret(
+            args: Sequence[ExprNode | BlockId],
+            op_options: list[tuple[str, BlockId]] = list(),
+        ) -> BlockId:
+            return self._op_call(
+                expr.op,
+                op_args=map_args(args),
+                op_line=use_line,
+                op_options=op_options,
+            )
+
         match expr.op:
             case OpId.CONST_INT:
                 assert expr.int_val is not None
@@ -389,12 +417,12 @@ class CheckGen:
                     expr_str=expr.str_val,
                 )
 
-            case OpId.LET | OpId.TYPE_CASE:
-                return self._op_call(
-                    expr.op,
-                    op_args=map_args([*binder_args(), *expr.args]),
-                    op_line=use_line,
-                )
+            case OpId.TYPE_CASE:
+                assert expr.type_val
+                return ret([from_type(expr.type_val), *binder_args(), *expr.args])
+
+            case OpId.LET:
+                return ret([*binder_args(), *expr.args])
 
             case (
                 OpId.ALL
@@ -406,57 +434,39 @@ class CheckGen:
                 | OpId.TAKE_WHILE
                 | OpId.GROUP_BY
             ):
-                return self._op_call(
-                    expr.op,
-                    op_args=map_args([expr.args[0], *binder_args(), *expr.args[1:]]),
-                    op_line=use_line,
-                )
+                return ret([expr.args[0], *binder_args(), *expr.args[1:]])
 
             case OpId.FOLD:
-                return self._op_call(
-                    expr.op,
-                    op_args=map_args([*expr.args[:2], *binder_args(), *expr.args[2:]]),
-                    op_line=use_line,
-                )
+                return ret([*expr.args[:2], *binder_args(), *expr.args[2:]])
 
             case OpId.STR_MATCHES:
-                return self._op_call(
-                    expr.op,
-                    op_args=map_args([*expr.args, str_val_arg()]),
-                    op_line=use_line,
-                )
+                return ret([*expr.args, str_val_arg()])
 
             case OpId.STR_FORMAT:
-                return self._op_call(
-                    expr.op,
-                    op_args=map_args([str_val_arg(), *expr.args]),
-                    op_line=use_line,
-                )
+                return ret([str_val_arg(), *expr.args])
+
+            case OpId.ENUM_IS:
+                return ret([*expr.args, enum_val_arg()])
+
+            case OpId.GET_FIELD | OpId.VAR:
+                return ret([*expr.args, str_val_arg()])
+
+            case OpId.CASE_IS:
+                return ret([*expr.args, str_val_arg()])
 
             case _:
-                extra_args = []
-                if expr.op == OpId.ENUM_IS:
-                    extra_args.append(enum_val_arg())
+                # if expr.op == OpId.TYPE_COND:
+                #     logger.info(f"{render_rich(expr_tree_repr(expr))}")
 
-                elif expr.op in [OpId.GET_FIELD, OpId.VAR]:
-                    extra_args.append(str_val_arg())
-
-                return self._op_call(
-                    expr.op,
-                    op_args=[
-                        self._gen_expression_eval(arg, bindings) for arg in expr.args
-                    ]
-                    + extra_args,
-                    op_line=use_line,
-                )
+                return ret(expr.args)
 
     def _gen_check_eval(self, check: CheckDef) -> BlockId:
         return self.ast.stack(
             [
-                # self.ast.Comment(
-                #     render_rich(expr_tree_repr(check.cond)),
-                #     Inline=False,
-                # ),
+                self.ast.Comment(
+                    render_rich(expr_tree_repr(check.cond)),
+                    Inline=False,
+                ),
                 self.ast.Return(
                     self.ast.XCallPtr(
                         self.ast.string(_ARG_CTX_NAME),

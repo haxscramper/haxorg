@@ -910,22 +910,13 @@ struct OpImpl<OpId::OPT_VALUE> {
 template <>
 struct OpImpl<OpId::CASE_IS> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
-        detail::arity(expression, 1, 1);
+        detail::arity(expression, 2, 2);
 
         auto variant = variant_value(
             context.runtime, detail::arg(expression, context, 0));
+        auto match_type = detail::arg(expression, context, 1).get_as<UniType>();
 
-        if (expression.options.match_type) {
-            return context.runtime.Own(
-                same_type(expression.options.match_type.value(), variant.value.type));
-        }
-
-        if (expression.options.index < 0) {
-            throw std::invalid_argument{
-                "CASE_IS requires match_type or a nonnegative index"};
-        }
-
-        return context.runtime.Own(expression.options.index == variant.index);
+        return context.runtime.Own(same_type(match_type, variant.value.type));
     }
 };
 
@@ -965,16 +956,10 @@ struct OpImpl<OpId::NTH_GET> {
 template <>
 struct OpImpl<OpId::IS_DERIVED> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
-        detail::arity(expression, 1, 1);
-
-        if (!expression.options.match_type) {
-            throw std::invalid_argument{"IS_DERIVED requires match_type"};
-        }
-
-        auto value = detail::arg(expression, context, 0);
-
-        return context.runtime.Own(
-            accepts(context.runtime, expression.options.match_type.value(), value.type));
+        detail::arity(expression, 2, 2);
+        auto match_type = detail::arg(expression, context, 1).get_as<UniType>();
+        auto value      = detail::arg(expression, context, 0);
+        return context.runtime.Own(accepts(context.runtime, match_type, value.type));
     }
 };
 
@@ -990,8 +975,7 @@ struct OpImpl<OpId::TYPE_COND> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
         detail::arity(expression, 2, static_cast<int>(expression.args.size()));
 
-        auto subject    = detail::arg(expression, context, 0);
-        auto match_type = detail::arg(expression, context, 1).get_as<UniType>();
+        auto subject = detail::arg(expression, context, 0);
 
         std::optional<UniType> optional_element;
         if (expression.options.unhandled_ignore) {
@@ -1011,12 +995,13 @@ struct OpImpl<OpId::TYPE_COND> {
                     op_name(branch.op))};
             }
 
-            detail::arity(branch, 2, 2);
+            detail::arity(branch, 3, 3);
+            auto match_type = detail::arg(branch, context, 0).get_as<UniType>();
 
             if (accepts(context.runtime, match_type, subject.type)) {
                 auto result = evaluate(
-                    branch.args.at(1),
-                    context.Bind(detail::str_arg(branch, context, 0), subject));
+                    branch.args.at(2),
+                    context.Bind(detail::str_arg(branch, context, 1), subject));
 
                 if (optional_element) {
                     return make_optional(

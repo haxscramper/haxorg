@@ -388,6 +388,14 @@ struct UniType {
         };
     }
 
+    static UniType Type() {
+        return UniType{
+            .kind   = TypeKind::Type,
+            .name   = "type",
+            .params = {},
+        };
+    }
+
     static UniType Map(UniType key, UniType value) {
         return UniType{
             .kind   = TypeKind::Map,
@@ -656,6 +664,10 @@ UniValue make_optional(
     UniType            element,
     UniValueAccessPath path = {});
 
+
+UniValue make_type(Runtime const& runtime, UniType value, UniValueAccessPath path);
+
+
 UniValue enum_from_index(UniType const&, int, UniValueAccessPath path = {});
 
 UniValue numeric_binary(Runtime const&, OpId, UniValue const&, UniValue const&);
@@ -684,6 +696,7 @@ inline ExprContext get_context(
     };
 }
 
+/// \brief Additional common parameters for the expression evaluation
 struct ExprOptions {
     std::optional<UniType> result_type;
     bool                   unhandled_ignore = false;
@@ -741,8 +754,13 @@ Expr literal(
     T                    value,
     ExprContext          context = {},
     std::source_location origin  = std::source_location::current()) {
-    return literal(runtime.Own(std::move(value)), std::move(context), origin);
+    if constexpr (std::same_as<std::remove_cvref_t<T>, UniValue>) {
+        return literal(std::move(value), std::move(context), origin);
+    } else {
+        return literal(runtime.Own(std::move(value)), std::move(context), origin);
+    }
 }
+
 
 struct EvalContext {
     Runtime const&                    runtime;
@@ -778,6 +796,11 @@ struct VerifyContext : OperationsTracer {
     template <typename T>
     Expr constant(T value) const {
         return literal(runtime, std::move(value));
+    }
+
+    template <typename T>
+    Expr TypeValue() const {
+        return constant(make_type(this->runtime, runtime.Type<T>(), UniPath()));
     }
 };
 
