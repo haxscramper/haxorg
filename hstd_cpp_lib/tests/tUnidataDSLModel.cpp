@@ -5,7 +5,7 @@ namespace ud = hstd::ext::unidata;
 
 
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::TrivialText::__check_text_text_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
-  auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::TrivialText const*>(value));
+  auto this_obj = ctx->init_eval_ctx(&static_cast<hstd::unidata_dsl::test::TrivialText const*>(value)->text);
   return ctx->eval_check(
            ud::eval_op<ud::OpId::LT>({ctx->constant(static_cast<int64_t>(0)), ud::eval_op<ud::OpId::STR_SIZE>({ud::eval_op<ud::OpId::THIS>({})})}),
            ctx->constant(static_cast<hstd::ext::unidata::UniStr>("text must not be empty")),
@@ -633,7 +633,7 @@ hstd::ext::unidata::VerifyCheckCollection const* hstd::unidata_dsl::test::Operat
   return &checks;
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::FieldChecks::__check_text_text_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
-  auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::FieldChecks const*>(value));
+  auto this_obj = ctx->init_eval_ctx(&static_cast<hstd::unidata_dsl::test::FieldChecks const*>(value)->text);
   return ctx->eval_check(
            ud::eval_op<ud::OpId::LT>({ctx->constant(static_cast<int64_t>(0)), ud::eval_op<ud::OpId::STR_SIZE>({ud::eval_op<ud::OpId::THIS>({})})}),
            ud::eval_op<ud::OpId::STR_FORMAT>({ud::eval_op<ud::OpId::STR_SIZE>({ud::eval_op<ud::OpId::THIS>({})})}),
@@ -641,7 +641,7 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::FieldChecks::__check_t
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::FieldChecks::__check_numbers_numbers_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
-  auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::FieldChecks const*>(value));
+  auto this_obj = ctx->init_eval_ctx(&static_cast<hstd::unidata_dsl::test::FieldChecks const*>(value)->numbers);
   return ctx->eval_check(
            ud::eval_op<ud::OpId::ALL>({ud::eval_op<ud::OpId::THIS>({}), ud::eval_op<ud::OpId::LT>({ctx->constant(static_cast<int64_t>(0)), ud::eval_op<ud::OpId::VAR>({ctx->constant(static_cast<hstd::ext::unidata::UniStr>("number"))})})}),
            ud::eval_op<ud::OpId::STR_FORMAT>({ud::eval_op<ud::OpId::THIS>({})}),
@@ -702,7 +702,7 @@ hstd::ext::unidata::VerifyCheckCollection const* hstd::unidata_dsl::test::Graph:
   return &checks;
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::MultiValueCond::__check_field_field_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
-  auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::MultiValueCond const*>(value));
+  auto this_obj = ctx->init_eval_ctx(&static_cast<hstd::unidata_dsl::test::MultiValueCond const*>(value)->field);
   return ctx->eval_check(
            ud::eval_op<ud::OpId::COND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::THIS>({}), ctx->constant(static_cast<int64_t>(1))}), ctx->constant(static_cast<bool>(true)), ud::eval_op<ud::OpId::COND>({ud::eval_op<ud::OpId::NE>({ud::eval_op<ud::OpId::THIS>({}), ctx->constant(static_cast<int64_t>(1))}), ctx->constant(static_cast<bool>(false)), ctx->constant(static_cast<bool>(true))})}),
            ud::eval_op<ud::OpId::COND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::THIS>({}), ctx->constant(static_cast<int64_t>(2))}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("field bad: value two")), ud::eval_op<ud::OpId::COND>({ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::LT>({ctx->constant(static_cast<int64_t>(2)), ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::LT>({ud::eval_op<ud::OpId::THIS>({}), ctx->constant(static_cast<int64_t>(10))})}), ud::eval_op<ud::OpId::STR_FORMAT>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::COND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::THIS>({}), ctx->constant(static_cast<int64_t>(10))}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("10, special-case number")), ud::eval_op<ud::OpId::COND>({ud::eval_op<ud::OpId::LT>({ctx->constant(static_cast<int64_t>(10)), ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::STR_FORMAT>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::STR_FORMAT>({ud::eval_op<ud::OpId::THIS>({})})})})})}),

@@ -395,7 +395,6 @@ class CheckGen:
         )
 
     def _gen_check_eval(self, check: CheckDef) -> BlockId:
-
         return self.ast.stack(
             [
                 # self.ast.Comment(
@@ -423,7 +422,26 @@ class CheckGen:
             GenTuIdent(Type=QualType(Name="void").asConstPtr(), Name=_ARG_VALUE_NAME),
         ]
 
-    def _decl_this_object(self, owner: RecordDef) -> List[BlockId]:
+    def _decl_this_object(self, owner: RecordDef, field: Optional[str]) -> List[BlockId]:
+        object_ptr_expr = self.ast.XCall(
+            "static_cast",
+            args=[self.ast.string(_ARG_VALUE_NAME)],
+            Params=[
+                self.type_map.declaration_type(
+                    self.model.package,
+                    owner.qname,
+                ).asConstPtr()
+            ],
+        )
+
+        if field is None:
+            value_access = object_ptr_expr
+
+        else:
+            value_access = self.ast.Addr(
+                self.ast.Arrow(object_ptr_expr, self.ast.string(field))
+            )
+
         return [
             self.ast.VarDecl(
                 cpp.ParmVarParams(
@@ -432,18 +450,7 @@ class CheckGen:
                     defArg=self.ast.XCallPtr(
                         self.ast.string(_ARG_CTX_NAME),
                         "init_eval_ctx",
-                        args=[
-                            self.ast.XCall(
-                                "static_cast",
-                                args=[self.ast.string(_ARG_VALUE_NAME)],
-                                Params=[
-                                    self.type_map.declaration_type(
-                                        self.model.package,
-                                        owner.qname,
-                                    ).asConstPtr()
-                                ],
-                            ),
-                        ],
+                        args=[value_access],
                     ),
                 )
             ),
@@ -463,7 +470,7 @@ class CheckGen:
             ParentClass=parentClass,
             Body=self.ast.stack(
                 [
-                    *self._decl_this_object(owner),
+                    *self._decl_this_object(owner, None),
                     self._gen_check_eval(check),
                 ]
             ),
@@ -486,7 +493,7 @@ class CheckGen:
             ParentClass=parentClass,
             Body=self.ast.stack(
                 [
-                    *self._decl_this_object(owner),
+                    *self._decl_this_object(owner, field.name),
                     self._gen_check_eval(check),
                 ]
             ),
