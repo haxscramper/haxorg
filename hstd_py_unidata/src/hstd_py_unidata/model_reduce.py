@@ -192,7 +192,7 @@ class Reducer:
             match pos.type, inner.value:
                 case NamedT(), RecordValue() if not self.index.is_enum(
                     pos.type.qname
-                ) and self.index.derived_from(inner.value.qname, pos.type.qname):
+                ) and self.index.derived_from(inner.value.name, pos.type.qname):
                     yield self.place(root, pos, inner.value)
                 case ListT(), ListValue() if inner.type == pos.type:
                     yield self.place(root, pos, inner.value)
@@ -218,16 +218,16 @@ class Reducer:
             case RecordValue() if (
                 isinstance(pos.type, NamedT)
                 and not pos.is_case_record
-                and pos.value.qname != pos.type.qname
+                and pos.value.name != pos.type.qname
             ):
-                for anc in self.index.ancestors(pos.value.qname)[1:]:
+                for anc in self.index.ancestors(pos.value.name)[1:]:
                     if not self.index.derived_from(anc, pos.type.qname):
                         continue
                     shared = {
                         f.name: pos.value.fields[f.name]
                         for f in self.index.effective_fields(anc)
                     }
-                    yield self.place(root, pos, RecordValue(qname=anc, fields=shared))
+                    yield self.place(root, pos, RecordValue(name=anc, fields=shared))
             case _:
                 pass
 

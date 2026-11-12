@@ -29,7 +29,6 @@ from hstd_py_unidata.model_ir import (
     CheckDef,
     DynT,
     ExprNode,
-    ExternalT,
     ListT,
     MapT,
     ModelDef,
@@ -69,7 +68,7 @@ class CheckPart(enum.StrEnum):
 class CheckRoot:
     """Check expression root that a lowered occurrence belongs to."""
 
-    record: QName
+    record: NamedT
     check: CheckDef
     part: CheckPart
 
@@ -207,7 +206,7 @@ class Lowering:
             self.lower_record(record)
 
         for enum_def in self.index.model.enums:
-            qname = self.lower_qname(enum_def.qname)
+            qname = self.lower_qname(enum_def.name)
             self.database.execute(
                 insert(db.InputRecord),
                 {"qname": qname, "kind": "enum"},
@@ -223,7 +222,7 @@ class Lowering:
                 self.lower_check(
                     record,
                     check,
-                    NamedT(qname=record.qname),
+                    record.name,
                 )
 
             for field_def in record.fields:
@@ -301,7 +300,7 @@ class Lowering:
                 )
 
     def lower_record(self, record: RecordDef) -> None:
-        qname = self.lower_qname(record.qname)
+        qname = self.lower_qname(record.name.qname)
         self.database.execute(
             insert(db.InputRecord),
             {"qname": qname, "kind": record.kind.value},
@@ -356,7 +355,7 @@ class Lowering:
             (CheckPart.COND, check.cond, BOOL_T),
             (CheckPart.MESSAGE, check.message, STRING_T),
         ):
-            root = CheckRoot(record=record.qname, check=check, part=part)
+            root = CheckRoot(record=record.name, check=check, part=part)
             identity = self.lower_expr(
                 node,
                 None,
@@ -709,7 +708,7 @@ def run_type_check(
             )
 
     arguments: dict[int, dict[int, int]] = {}
-    roots: dict[QName, dict[str, dict[CheckPart, int]]] = {}
+    roots: dict[NamedT, dict[str, dict[CheckPart, int]]] = {}
 
     for identity, occurrence in program.occurrences.items():
         if occurrence.parent is None:
@@ -777,10 +776,10 @@ def run_type_check(
         for argument in expr.args:
             warn_untyped(argument)
 
-    checks: dict[QName, dict[str, CheckDef]] = {}
+    checks: dict[NamedT, dict[str, CheckDef]] = {}
     records: list[RecordDef] = []
 
-    def rewrite_check(record: QName, check: CheckDef) -> CheckDef:
+    def rewrite_check(record: NamedT, check: CheckDef) -> CheckDef:
         parts = roots[record][check.id]
         updated = check.model_copy(
             update={
@@ -799,13 +798,13 @@ def run_type_check(
             record.model_copy(
                 update={
                     "checks": tuple(
-                        rewrite_check(record.qname, check) for check in record.checks
+                        rewrite_check(record.name, check) for check in record.checks
                     ),
                     "fields": tuple(
                         field_def.model_copy(
                             update={
                                 "checks": [
-                                    rewrite_check(record.qname, check)
+                                    rewrite_check(record.name, check)
                                     for check in field_def.checks
                                 ]
                             }

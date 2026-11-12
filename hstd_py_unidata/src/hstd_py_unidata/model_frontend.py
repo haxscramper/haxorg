@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from hstd_py_unidata.model_ir import (
     EnumValueDef,
     ExprNode,
-    ExternalT,
+    NamedT,
     QName,
     RecordKind,
     Severity,
@@ -113,12 +113,12 @@ class ExternalTypeLookup:
     def __init__(self, package: str) -> None:
         self.package = package
 
-    def __getitem__(self, type_path: str) -> ExternalT:
+    def __getitem__(self, type_path: str) -> NamedT:
         qname: Optional[QName] = None
         for part in type_path.split("."):
             qname = QName(name=part, scope=qname)
         assert qname is not None
-        return ExternalT(package=self.package, qname=qname)
+        return NamedT(package=self.package, qname=qname, is_external=True)
 
 
 @beartype

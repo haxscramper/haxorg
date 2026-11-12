@@ -168,19 +168,21 @@ class TupleT(BaseType):
 
 @beartype
 class NamedT(BaseType):
-    """Reference to a record or enum declared in the model."""
+    """
+    Reference to a record or enum declared in the model,
+    plus additional package information.
+
+    If `is_external` set, then the type is treated as an opaque
+    type provided by another package, the model never inspects its content.
+    """
 
     kind: Literal["named"] = "named"  # noqa
-    qname: QName
-
-
-@beartype
-class ExternalT(BaseType):
-    """Opaque type provided by another package, the model never inspects its content."""
-
-    kind: Literal["external"] = "external"  # noqa
     package: str
     qname: QName
+    is_external: bool
+
+    def to_id(self) -> str:
+        return f"{self.package}:{self.to_id()}"
 
 
 @beartype
@@ -223,7 +225,6 @@ type TypeRef = Annotated[
         OptT,
         TupleT,
         NamedT,
-        ExternalT,
         VariantT,
         DynT,
         TypeParamT,
@@ -250,9 +251,11 @@ def type_text(t: TypeRef) -> str:
         case TupleT():
             return f"tuple<{', '.join(type_text(e) for e in t.elems)}>"
         case NamedT():
-            return t.qname.to_id()
-        case ExternalT():
-            return f"@{t.package}:{t.qname.to_id()}"
+            if t.is_external:
+                return f"external<@{t.package}:{t.qname.to_id()}>"
+            else:
+                return f"@{t.package}:{t.qname.to_id()}"
+
         case VariantT():
             # return f"tuple<{', '.join(type_text(e) for e in t.elems)}>"
             return f"variant<{t.owner.to_id()}.{t.field}>"
@@ -416,7 +419,7 @@ class VariantCaseDef(FrozenModel):
     """Stable case tag, equal to the short name of the case record."""
 
     tag: str
-    case: QName
+    case: NamedT
 
 
 @beartype
@@ -424,7 +427,7 @@ class VariantDef(FrozenModel):
     """Variant data field with the generated kind enum listing the case tags."""
 
     field: str
-    kind_enum: QName
+    kind_enum: NamedT
     cases: Tuple[VariantCaseDef, ...]
     loc: SourceLoc
 
@@ -472,7 +475,7 @@ class CheckDef(FrozenModel):
 
 @beartype
 class EnumDef(FrozenModel):
-    qname: QName
+    name: NamedT
     kind: Literal[RecordKind.ENUM] = RecordKind.ENUM
     doc: str = ""
     enum_values: Tuple[EnumValueDef, ...] = ()
@@ -483,7 +486,7 @@ class EnumDef(FrozenModel):
 @beartype
 class RecordDef(FrozenModel):
     kind: Literal[RecordKind.CLASS, RecordKind.CASE]
-    qname: QName
+    name: NamedT
     doc: str = ""
     bases: Tuple[QName, ...] = ()
     fields: Tuple[FieldDef, ...] = ()
@@ -501,7 +504,7 @@ class RecordDef(FrozenModel):
 class ModelDef(FrozenModel):
     """Finalized, backend-independent model with every name and type resolved."""
 
-    package: str
+    defined_package: str
     records: Tuple[RecordDef, ...]
     enums: Tuple[EnumDef, ...] = ()
 
@@ -664,7 +667,7 @@ def add_check_tree(tree: Tree, check: CheckDef) -> None:
 
 @beartype
 def enum_tree_repr(value: EnumDef) -> IndentedTree:
-    tree = IndentedTree(Text(f"{value.kind} {value.qname}"))
+    tree = IndentedTree(Text(f"{value.kind} {value.name}"))
     add_tree_doc(tree, value.doc)
 
     for item in value.enum_values:
@@ -682,7 +685,7 @@ def enum_tree_repr(value: EnumDef) -> IndentedTree:
 
 @beartype
 def record_tree_repr(value: RecordDef) -> IndentedTree:
-    tree = IndentedTree(Text(f"{value.kind} {value.qname}"))
+    tree = IndentedTree(Text(f"{value.kind} {value.name}"))
     add_tree_doc(tree, value.doc)
 
     for base in value.bases:
@@ -761,7 +764,7 @@ def record_tree_repr(value: RecordDef) -> IndentedTree:
 
 @beartype
 def model_tree_repr(value: ModelDef) -> IndentedTree:
-    tree = IndentedTree(Text(f"model {value.package!r}"))
+    tree = IndentedTree(Text("model"))
 
     for enum_def in value.enums:
         tree.add(enum_tree_repr(enum_def))
@@ -810,12 +813,6 @@ def type_ast_repr(t: TypeRef) -> ast.expr:
             return generic("tuple", *(type_ast_repr(elem) for elem in t.elems))
         case NamedT():
             return qname_to_ast(t.qname)
-        case ExternalT():
-            return generic(
-                "ExternalT",
-                ast.Constant(value=t.package),
-                qname_to_ast(t.qname),
-            )
         case VariantT():
             return generic(
                 "variant",

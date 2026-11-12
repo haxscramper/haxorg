@@ -76,7 +76,7 @@ class Evaluator(EvalHost):
     def matches_type(self, value: Value, t: TypeRef) -> bool:
         match value, t:
             case RecordValue(), NamedT():
-                return self.index.derived_from(value.qname, t.qname)
+                return self.index.derived_from(value.name, t.qname)
             case EnumValue(), NamedT():
                 return value.enum == t.qname
             case ScalarValue(), PrimT():
@@ -118,7 +118,7 @@ def validate(
     for pos in positions(index, root_type, located):
         if not isinstance(pos.value, RecordValue):
             continue
-        for owner, check in index.checks_for(pos.value.qname):
+        for owner, check in index.checks_for(pos.value.name):
             match check.context:
                 case CheckContext.RECORD:
                     this = pos.value

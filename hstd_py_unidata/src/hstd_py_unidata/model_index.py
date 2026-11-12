@@ -10,7 +10,6 @@ from hstd_py_unidata.model_ir import (
     DynT,
     EnumDef,
     EnumValueDef,
-    ExternalT,
     FieldDef,
     ListT,
     MapT,
@@ -37,26 +36,26 @@ class ModelIndex:
 
     def __init__(self, model: ModelDef) -> None:
         self.model = model
-        self.records: Dict[QName, RecordDef] = {r.qname: r for r in model.records}
-        self.enums: Dict[QName, EnumDef] = {e.qname: e for e in model.enums}
+        self.records: Dict[NamedT, RecordDef] = {r.name: r for r in model.records}
+        self.enums: Dict[NamedT, EnumDef] = {e.name: e for e in model.enums}
         declarations = model.records + model.enums
-        self.by_id: Dict[str, QName] = {
-            declaration.qname.to_id(): declaration.qname for declaration in declarations
+        self.by_id: Dict[str, NamedT] = {
+            declaration.name.to_id(): declaration.name for declaration in declarations
         }
-        self.order: Dict[QName, int] = {
-            declaration.qname: i for i, declaration in enumerate(declarations)
+        self.order: Dict[NamedT, int] = {
+            declaration.name: i for i, declaration in enumerate(declarations)
         }
-        self.field_cache: Dict[QName, Tuple[FieldDef, ...]] = {}
-        self.ancestor_cache: Dict[QName, Tuple[QName, ...]] = {}
+        self.field_cache: Dict[NamedT, Tuple[FieldDef, ...]] = {}
+        self.ancestor_cache: Dict[NamedT, Tuple[NamedT, ...]] = {}
 
-    def has_record(self, qname: QName) -> bool:
+    def has_record(self, qname: NamedT) -> bool:
         return qname in self.records
 
-    def record(self, qname: QName) -> RecordDef:
+    def record(self, qname: NamedT) -> RecordDef:
         if qname not in self.records:
             known = ", ".join(sorted(self.by_id)[:30])
             raise KeyError(
-                f"Record '{qname.to_id()}' is not declared in model '{self.model.package}'; known records: {known}"
+                f"Record '{qname.to_id()}' is not declared in the indexed models; known records: {known}"
             )
         return self.records[qname]
 
@@ -65,7 +64,7 @@ class ModelIndex:
         if qname is None or qname not in self.records:
             known = ", ".join(sorted(q.to_id() for q in self.records)[:30])
             raise KeyError(
-                f"Record id '{text}' is not a record in model '{self.model.package}'; known records: {known}"
+                f"Record id '{text}' is not a record in indexed models; known records: {known}"
             )
         return self.records[qname]
 
@@ -74,20 +73,20 @@ class ModelIndex:
         if qname is None or qname not in self.enums:
             known = ", ".join(sorted(q.to_id() for q in self.enums)[:30])
             raise KeyError(
-                f"Enum id '{text}' is not a enum in model '{self.model.package}'; known enums: {known}"
+                f"Enum id '{text}' is not a enum in indexed models; known enums: {known}"
             )
         return self.enums[qname]
 
     def is_enum(self, qname: QName) -> bool:
         return qname in self.enums
 
-    def is_root_class(self, qname: QName) -> bool:
+    def is_root_class(self, qname: NamedT) -> bool:
         return len(self.record(qname).bases) == 0
 
-    def ancestors(self, qname: QName) -> Tuple[QName, ...]:
+    def ancestors(self, qname: NamedT) -> Tuple[NamedT, ...]:
         """The record itself followed by all transitive bases, each listed once."""
         if qname not in self.ancestor_cache:
-            result: List[QName] = []
+            result: List[NamedT] = []
             pending = [qname]
             while pending:
                 cur = pending.pop(0)
@@ -107,18 +106,18 @@ class ModelIndex:
 
         return tuple(res)
 
-    def derived_from(self, sub: QName, sup: QName) -> bool:
+    def derived_from(self, sub: NamedT, sup: NamedT) -> bool:
         return sup in self.ancestors(sub)
 
-    def descendants(self, qname: QName) -> List[QName]:
+    def descendants(self, qname: NamedT) -> List[NamedT]:
         """Every non-enum record deriving from the given one, including itself, in declaration order."""
         return [
-            r.qname
+            r.name
             for r in self.model.records
-            if r.kind != RecordKind.ENUM and self.derived_from(r.qname, qname)
+            if r.kind != RecordKind.ENUM and self.derived_from(r.name, qname)
         ]
 
-    def effective_fields(self, qname: QName) -> Tuple[FieldDef, ...]:
+    def effective_fields(self, qname: NamedT) -> Tuple[FieldDef, ...]:
         """Fields of all bases first, followed by the own fields of the record."""
         if qname not in self.field_cache:
             result: List[FieldDef] = []
@@ -131,7 +130,7 @@ class ModelIndex:
             self.field_cache[qname] = tuple(result)
         return self.field_cache[qname]
 
-    def field(self, qname: QName, name: str) -> Optional[FieldDef]:
+    def field(self, qname: NamedT, name: str) -> Optional[FieldDef]:
         for f in self.effective_fields(qname):
             if f.name == name:
                 return f
@@ -156,15 +155,15 @@ class ModelIndex:
             f"Variant '{vt.owner.to_id()}.{vt.field}' has no case '{tag}'; expected one of: {tags}"
         )
 
-    def enum_values(self, qname: QName) -> Tuple[EnumValueDef, ...]:
+    def enum_values(self, qname: NamedT) -> Tuple[EnumValueDef, ...]:
         if qname not in self.enums:
             known = ", ".join(sorted(q.to_id() for q in self.enums)[:30])
             raise KeyError(
-                f"Enum '{qname.to_id()}' is not declared in model '{self.model.package}'; known enums: {known}"
+                f"Enum '{qname.to_id()}' is not declared in indexed models; known enums: {known}"
             )
         return self.enums[qname].enum_values
 
-    def checks_for(self, qname: QName) -> List[Tuple[QName, CheckDef]]:
+    def checks_for(self, qname: NamedT) -> List[Tuple[QName, CheckDef]]:
         """Checks that apply to an instance of the record, inherited checks first."""
         result: List[Tuple[QName, CheckDef]] = []
         for anc in reversed(self.ancestors(qname)):

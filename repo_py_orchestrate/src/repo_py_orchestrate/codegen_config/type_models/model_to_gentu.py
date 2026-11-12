@@ -29,7 +29,6 @@ from hstd_py_text_layout.base.wrap import TextLayout
 from hstd_py_unidata.model_index import ModelIndex
 from hstd_py_unidata.model_ir import (
     EnumDef,
-    ExternalT,
     FieldDef,
     MethodDef,
     ModelDef,
@@ -141,7 +140,7 @@ class ModelToGenTu:
                 )
 
             check_functions = CheckFunction(
-                class_type_name=owner.qname.to_id(),
+                class_type_name=owner.name.to_id(),
                 impl=impl_cb,
                 class_field=item.name,
             )
@@ -193,7 +192,7 @@ class ModelToGenTu:
         for arg in item.args:
             if arg.is_vararg or arg.is_kwarg:
                 raise NotImplementedError(
-                    f"Variadic model method: {owner.qname.to_id()}.{item.name}",
+                    f"Variadic model method: {owner.name.to_id()}.{item.name}",
                 )
 
             arg_options = options.get("args", {}).get(arg.name, {})
@@ -235,7 +234,7 @@ class ModelToGenTu:
 
         is_constructor = item.is_constructor
         return GenTuFunction(
-            Name=(owner.qname.name if is_constructor else options.get("name", item.name)),
+            Name=(owner.name.name if is_constructor else options.get("name", item.name)),
             ReturnType=result_type,
             Doc=GenTuDoc(item.doc),
             Args=args,
@@ -252,14 +251,14 @@ class ModelToGenTu:
             IsExposedForWrap=options.get("exposed", True),
             ParentClass=self.type_map.declaration_type(
                 self.model.package,
-                owner.qname,
+                owner.name,
             ),
         )
 
     def enum(self, item: EnumDef) -> GenTuEnum:
         names = cpp_config(item).get("value_names", {})
         return GenTuEnum(
-            Name=self.type_map.declaration_type(self.model.package, item.qname),
+            Name=self.type_map.declaration_type(self.model.package, item.name),
             Doc=GenTuDoc(item.doc),
             Fields=[
                 GenTuEnumField(
@@ -274,7 +273,7 @@ class ModelToGenTu:
     def variant(self, owner: RecordDef, item: VariantDef) -> GenTuTypeGroup:
         options = self.type_map.variant_config(
             self.model.package,
-            owner.qname,
+            owner.name,
             item.field,
         )
         index = self.indexes[self.model.package]
@@ -287,7 +286,7 @@ class ModelToGenTu:
             ),
             variantName=self.type_map.variant_type(
                 self.model.package,
-                owner.qname,
+                owner.name,
                 item.field,
             ),
             variantField=item.field,
@@ -311,7 +310,7 @@ class ModelToGenTu:
 
         result.Nested.insert(
             0,
-            GenTuPass(f"virtual ~{item.qname.name}() = default;"),
+            GenTuPass(f"virtual ~{item.name.name}() = default;"),
         )
 
         if options.get("ast_root", False):
@@ -346,7 +345,7 @@ class ModelToGenTu:
         if result.IsAbstract:
             return
 
-        kind_name = f"{AST_KIND_NAME}::{item.qname.name}"
+        kind_name = f"{AST_KIND_NAME}::{item.name.name}"
         result.Fields.insert(
             0,
             GenTuField(
@@ -482,7 +481,7 @@ class ModelToGenTu:
         if item.checks:
             check_functions.append(
                 CheckFunction(
-                    class_type_name=item.qname.to_id(),
+                    class_type_name=item.name.to_id(),
                     class_field=None,
                     impl=[
                         self.check_gen.gen_record_check(
@@ -516,14 +515,14 @@ class ModelToGenTu:
             GenTuField(
                 Name="unidata_id",
                 Type=QualType.ForName("std::string"),
-                Value=self.ast.StringLiteral(item.qname.to_id()),
+                Value=self.ast.StringLiteral(item.name.to_id()),
                 IsStatic=True,
                 IsConst=True,
                 IsConstexpr=True,
             )
         )
 
-        if any(c.dynamic_subtyping for c in index.class_config_chain(item.qname)):
+        if any(c.dynamic_subtyping for c in index.class_config_chain(item.name)):
             logger.info("has utility functions")
             functions.append(
                 GenTuFunction(
@@ -532,7 +531,7 @@ class ModelToGenTu:
                     IsStatic=False,
                     IsVirtual=True,
                     IsConst=True,
-                    IsOverride=not index.is_root_class(item.qname),
+                    IsOverride=not index.is_root_class(item.name),
                     Body=self.ast.Return(self.ast.string("unidata_id")),
                 )
             )
@@ -543,8 +542,8 @@ class ModelToGenTu:
         package = self.model.package
         index = self.indexes[package]
         options = cpp_config(item)
-        is_ast = self.type_map.is_ast(package, item.qname)
-        DeclClass = self.type_map.declaration_type(package, item.qname)
+        is_ast = self.type_map.is_ast(package, item.name)
+        DeclClass = self.type_map.declaration_type(package, item.name)
 
         variant_cases = {case.case for variant in item.variants for case in variant.cases}
         variant_enums = {variant.kind_enum for variant in item.variants}
@@ -553,11 +552,11 @@ class ModelToGenTu:
         # synthetic variant enums in a particular finalizer implementation.
         nested: list[GenTuEntry] = []
         for record in self.model.records:
-            if record.qname.scope == item.qname and record.qname not in variant_cases:
+            if record.name.scope == item.name and record.name not in variant_cases:
                 nested.append(self.record(record))
 
         for enum in self.model.enums:
-            if enum.qname.scope == item.qname and enum.qname not in variant_enums:
+            if enum.name.scope == item.name and enum.name not in variant_enums:
                 nested.append(self.enum(enum))
 
         fields: List[GenTuField] = list()
@@ -667,11 +666,11 @@ class ModelToGenTu:
             fields = [self.field(item, f, parentClass=DeclClass)[0] for f in item.fields]
             result.Methods.append(
                 GenTuFunction(
-                    Name=item.qname.name,
+                    Name=item.name.name,
                     IsConstructor=True,
                     ParentClass=result.Name,
                     ReflectionParams=GenTuReflParams(
-                        unique_name=f"init_{item.qname.name}_field_pass",
+                        unique_name=f"init_{item.name.name}_field_pass",
                         backend=GenTuBackendParams(target_backends=["python"]),
                     ),
                     Args=[
@@ -700,12 +699,12 @@ class ModelToGenTu:
 
             result.Methods.append(
                 GenTuFunction(
-                    Name=item.qname.name,
+                    Name=item.name.name,
                     IsConstructor=True,
                     Body="",
                     ParentClass=result.Name,
                     ReflectionParams=GenTuReflParams(
-                        unique_name=f"init_{item.qname.name}_default"
+                        unique_name=f"init_{item.name.name}_default"
                     ),
                 ),
             )
@@ -713,7 +712,7 @@ class ModelToGenTu:
         elif default_constructor:
             result.Methods.append(
                 GenTuFunction(
-                    Name=item.qname.name,
+                    Name=item.name.name,
                     IsConstructor=True,
                     Body="",
                     ParentClass=result.Name,
@@ -748,13 +747,13 @@ class ModelToGenTu:
         concrete = [
             item
             for item in self.model.records
-            if self.type_map.is_ast(self.model.package, item.qname)
+            if self.type_map.is_ast(self.model.package, item.name)
             and not cpp_config(item).get("abstract", False)
         ]
         if not concrete:
             return None
 
-        names = [item.qname.name for item in concrete]
+        names = [item.name.name for item in concrete]
         if len(names) != len(set(names)):
             raise ValueError(
                 "OrgSemKind requires unique short names for concrete AST records",
@@ -767,7 +766,7 @@ class ModelToGenTu:
             Doc=GenTuDoc("Concrete semantic AST node kinds"),
             Fields=[
                 GenTuEnumField(
-                    Name=item.qname.name,
+                    Name=item.name.name,
                     Doc=GenTuDoc(item.doc),
                     Value=index,
                 )
@@ -783,10 +782,10 @@ class ModelToGenTu:
             result.append(kind_enum)
 
         result.extend(
-            self.enum(item) for item in self.model.enums if item.qname.scope is None
+            self.enum(item) for item in self.model.enums if item.name.scope is None
         )
         result.extend(
-            self.record(item) for item in self.model.records if item.qname.scope is None
+            self.record(item) for item in self.model.records if item.name.scope is None
         )
         return result
 
@@ -821,7 +820,7 @@ def get_pyhaxorg_type_groups_via_dsl(ast: cpp.ASTBuilder) -> PyhaxorgTypeGroups:
         declarations = [
             item
             for item in (*converter.model.enums, *converter.model.records)
-            if item.qname.scope is None
+            if item.name.scope is None
         ]
         entries = converter.convert()
         if converter.ast_kind_enum() is not None:
@@ -840,7 +839,7 @@ def get_pyhaxorg_type_groups_via_dsl(ast: cpp.ASTBuilder) -> PyhaxorgTypeGroups:
                     pass
                 case _:
                     raise ValueError(
-                        f"Cannot assign {converter.model.package}.{declaration.qname.to_id()} "
+                        f"Cannot assign {converter.model.package}.{declaration.name.to_id()} "
                         f"to an Org type group: got {group!r} for {type(entry).__name__}; "
                         "expected a group compatible with the declaration kind"
                     )

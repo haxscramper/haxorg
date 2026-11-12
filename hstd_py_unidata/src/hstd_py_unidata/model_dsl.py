@@ -578,10 +578,10 @@ class DslModel:
         index = self.index
         lookup = NameLookup()
         for rec in index.model.records:
-            lookup.add(rec.qname)
+            lookup.add(rec.name)
 
         for enum_def in index.model.enums:
-            lookup.add(enum_def.qname)
+            lookup.add(enum_def.name)
 
         return AnnotationResolver(lookup, self.package).resolve(target)
 

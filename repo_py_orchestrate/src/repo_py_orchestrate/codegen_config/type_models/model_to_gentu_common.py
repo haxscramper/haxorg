@@ -17,7 +17,6 @@ from hstd_py_unidata.model_ir import (
     DynT,
     EnumDef,
     ExplicitDefault,
-    ExternalT,
     ListT,
     MapT,
     MethodDef,
@@ -186,14 +185,14 @@ class TypeTranslation:
 
         for package, index in self.indexes.items():
             roots = [
-                record.qname
+                record.name
                 for record in index.model.records
                 if cpp_config(record).get("ast_root", False)
             ]
             for root in roots:
                 for record in index.model.records:
-                    if index.derived_from(record.qname, root):
-                        self.ast_records.add((package, record.qname))
+                    if index.derived_from(record.name, root):
+                        self.ast_records.add((package, record.name))
 
     def namespace(self, package: str) -> tuple[str, ...]:
         if package in self.namespaces:
@@ -416,11 +415,11 @@ class TypeTranslation:
 
     def enum_default(
         self,
-        typ: NamedT | ExternalT,
+        typ: NamedT,
         package: str,
         value: Any,
     ) -> str:
-        enum_package = typ.package if isinstance(typ, ExternalT) else package
+        enum_package = typ.package
         enum_def = self.indexes[enum_package].enums[typ.qname]
         cpp_name = cpp_type_text(
             self.declaration_type(enum_package, typ.qname),

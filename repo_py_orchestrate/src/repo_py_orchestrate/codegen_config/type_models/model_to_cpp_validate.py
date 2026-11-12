@@ -18,7 +18,6 @@ from hstd_py_unidata.model_ir import (
     CheckDef,
     DynT,
     ExprNode,
-    ExternalT,
     FieldDef,
     ListT,
     MapT,
@@ -572,7 +571,7 @@ class CheckGen:
             Params=[
                 self.type_map.declaration_type(
                     self.model.package,
-                    owner.qname,
+                    owner.name,
                 ).asConstPtr()
             ],
         )

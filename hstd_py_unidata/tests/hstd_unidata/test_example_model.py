@@ -28,7 +28,7 @@ from hstd_py_unidata.model_frontend import (
     UInt64,
 )
 from hstd_py_unidata.model_gen import GenContext
-from hstd_py_unidata.model_ir import ExternalT, model_tree_repr
+from hstd_py_unidata.model_ir import NamedT, model_tree_repr
 from hstd_py_unidata.model_value import Value
 from loguru import logger
 
@@ -204,10 +204,10 @@ class Text(Org, M.Class):
     )
 
 
-def external_generators() -> Dict[ExternalT, Callable[[GenContext], Value]]:
+def external_generators() -> Dict[NamedT, Callable[[GenContext], Value]]:
     """External payloads are opaque to the model, so their generators come from the user."""
 
-    def payload(t: ExternalT, data: Dict[str, Any]) -> Callable[[GenContext], Value]:
+    def payload(t: NamedT, data: Dict[str, Any]) -> Callable[[GenContext], Value]:
         def generate(ctx: GenContext) -> Value:
             return ctx.decode(t, dict(data, seed=ctx.rng.randint(0, 9)))
 

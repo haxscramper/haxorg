@@ -387,7 +387,7 @@ class GetFieldOp(Operator):
             case RecordValue():
                 host.fail(
                     node,
-                    f"record '{target.qname.to_id()}' instance has no field '{name}', fields: {', '.join(target.fields)}",
+                    f"record '{target.name.to_id()}' instance has no field '{name}', fields: {', '.join(target.fields)}",
                     target,
                 )
             case _:
@@ -1009,7 +1009,7 @@ class IsDerivedOp(Operator):
                 f"derivation test requires a record value, got {concrete_type_text(value)}",
                 value,
             )
-        return make_bool(host.index.derived_from(value.qname, node.type_val.qname))
+        return make_bool(host.index.derived_from(value.name, node.type_val.qname))
 
 
 class TypeCondOp(Operator):
