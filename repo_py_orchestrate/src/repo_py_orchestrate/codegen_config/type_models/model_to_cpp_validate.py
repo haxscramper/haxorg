@@ -50,7 +50,7 @@ RUNTIME_DEPENDANT_KINDS = [
 CPP_SHORT_SPACE_T = QualType(Name="ud", IsNamespace=True)
 _ARG_CTX_NAME = "ctx"
 _ARG_VALUE_NAME = "value"
-_ARG_THIS_OBJ_NAME = "this_obj"
+_ARG_INIT_CONTEXT = "this_obj"
 
 
 @beartype
@@ -259,17 +259,20 @@ class CheckGen:
     ) -> BlockId:
         bindings = {} if bindings is None else bindings
 
-        def from_const(value: BlockId, expr_str: str):
+        def from_extra_arg(value: BlockId) -> BlockId:
             return self.ast.XCallPtr(
-                self.ast.string(_ARG_CTX_NAME),
-                "constant",
-                args=[
-                    self.ast.XCall(
-                        "static_cast",
-                        args=[value],
-                        Params=[self._expression_native_type(expr.typed_as)],
-                    ),
-                ],
+                self.ast.string(_ARG_CTX_NAME), "constant", args=[value]
+            )
+
+        def static_cast(type: QualType, arg: BlockId) -> BlockId:
+            return self.ast.XCall("static_cast", args=[arg], Params=[type])
+
+        def from_const(value: BlockId, expr_str: str):
+            return from_extra_arg(
+                static_cast(
+                    self._expression_native_type(expr.typed_as),
+                    value,
+                )
             )
 
         match expr.op:
@@ -303,11 +306,24 @@ class CheckGen:
                 )
 
             case _:
+                extra_args = []
+                if expr.op == OpId.ENUM_IS:
+                    assert expr.str_val
+                    extra_args.append(
+                        from_extra_arg(
+                            static_cast(
+                                QualType.ForName("hstd::ext::unidata::UniStr"),
+                                self.ast.StringLiteral(expr.str_val),
+                            )
+                        )
+                    )
+
                 return self._op_call(
                     expr.op,
                     op_args=[
                         self._gen_expression_eval(arg, bindings) for arg in expr.args
-                    ],
+                    ]
+                    + extra_args,
                 )
 
     def _expression_needs_runtime(self, expr: ExprNode) -> bool:
@@ -316,23 +332,27 @@ class CheckGen:
         )
 
     def _gen_check_eval(self, check: CheckDef) -> BlockId:
-        self.expression_counter = 0
-        statements: List[BlockId] = []
-        statements.append(
-            self.ast.Return(
-                self.ast.XCallPtr(
-                    self.ast.string(_ARG_CTX_NAME),
-                    "eval_check",
-                    args=[
-                        self._gen_expression_eval(check.cond),
-                        self._gen_expression_eval(check.message),
-                    ],
-                    Line=False,
-                )
-            )
-        )
 
-        return self.ast.stack(statements)
+        return self.ast.stack(
+            [
+                # self.ast.Comment(
+                #     render_rich(expr_tree_repr(check.cond)),
+                #     Inline=False,
+                # ),
+                self.ast.Return(
+                    self.ast.XCallPtr(
+                        self.ast.string(_ARG_CTX_NAME),
+                        "eval_check",
+                        args=[
+                            self._gen_expression_eval(check.cond),
+                            self._gen_expression_eval(check.message),
+                            self.ast.string(_ARG_INIT_CONTEXT),
+                        ],
+                        Line=False,
+                    )
+                ),
+            ]
+        )
 
     def _get_check_args(self) -> List[GenTuIdent]:
         return [
@@ -345,7 +365,7 @@ class CheckGen:
             self.ast.VarDecl(
                 cpp.ParmVarParams(
                     type=CPP_AUTO_T(),
-                    name=_ARG_THIS_OBJ_NAME,
+                    name=_ARG_INIT_CONTEXT,
                     defArg=self.ast.XCallPtr(
                         self.ast.string(_ARG_CTX_NAME),
                         "init_eval_ctx",

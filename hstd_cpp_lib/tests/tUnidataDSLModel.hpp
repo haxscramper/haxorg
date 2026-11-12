@@ -78,7 +78,7 @@ BOOST_DESCRIBE_ENUM_END(hstd::unidata_dsl::test::CheckKind)
 struct TrivialText {
   BOOST_DESCRIBE_CLASS(TrivialText, (), (), (), (unidata_id, text));
   static constexpr std::string const unidata_id = "TrivialText";
-  hstd::Str text;
+  hstd::ext::unidata::UniStr text;
   static hstd::ext::unidata::VerifyResult __check_text_text_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
   static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
 };
@@ -109,7 +109,7 @@ struct Choice {
   struct Second {
     BOOST_DESCRIBE_CLASS(Second, (), (), (), (unidata_id, label));
     static constexpr std::string const unidata_id = "Choice::Second";
-    hstd::Str label;
+    hstd::ext::unidata::UniStr label;
   };
 
   using Data = std::variant<hstd::unidata_dsl::test::Choice::First, hstd::unidata_dsl::test::Choice::Second>;
@@ -154,12 +154,12 @@ struct OperationChecks {
   int64_t number;
   double real;
   bool flag;
-  hstd::Str text;
+  hstd::ext::unidata::UniStr text;
   hstd::Vec<int64_t> numbers;
   hstd::Vec<hstd::Opt<int64_t>> optionals;
-  hstd::UnorderedMap<hstd::Str, int64_t> mapping;
+  hstd::UnorderedMap<hstd::ext::unidata::UniStr, int64_t> mapping;
   hstd::Opt<int64_t> optional;
-  hstd::Tuple<int64_t, hstd::Str> coords;
+  hstd::Tuple<int64_t, hstd::ext::unidata::UniStr> coords;
   hstd::unidata_dsl::test::Status status;
   hstd::unidata_dsl::test::Base base;
   hstd::unidata_dsl::test::Derived derived;
@@ -231,7 +231,7 @@ struct FieldChecks {
   BOOST_DESCRIBE_CLASS(FieldChecks, (), (), (), (unidata_id, padding, text, numbers));
   static constexpr std::string const unidata_id = "FieldChecks";
   int64_t padding;
-  hstd::Str text;
+  hstd::ext::unidata::UniStr text;
   hstd::Vec<int64_t> numbers;
   static hstd::ext::unidata::VerifyResult __check_text_text_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
   static hstd::ext::unidata::VerifyResult __check_numbers_numbers_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
@@ -250,9 +250,9 @@ struct MessageChecks {
   int64_t number;
   double real;
   bool flag;
-  hstd::Str text;
+  hstd::ext::unidata::UniStr text;
   hstd::Vec<int64_t> numbers;
-  hstd::UnorderedMap<hstd::Str, int64_t> details;
+  hstd::UnorderedMap<hstd::ext::unidata::UniStr, int64_t> details;
   static hstd::ext::unidata::VerifyResult __check_record_format_message(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
   static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
 };
@@ -260,14 +260,14 @@ struct MessageChecks {
 struct Node {
   BOOST_DESCRIBE_CLASS(Node, (), (), (), (unidata_id, id));
   static constexpr std::string const unidata_id = "Node";
-  hstd::Str id;
+  hstd::ext::unidata::UniStr id;
 };
 
 struct Edge {
   BOOST_DESCRIBE_CLASS(Edge, (), (), (), (unidata_id, source, target));
   static constexpr std::string const unidata_id = "Edge";
-  hstd::Str source;
-  hstd::Str target;
+  hstd::ext::unidata::UniStr source;
+  hstd::ext::unidata::UniStr target;
 };
 
 struct Graph {

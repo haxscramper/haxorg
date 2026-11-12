@@ -39,7 +39,8 @@ std::string kind_name(TypeKind kind) {
         case TypeKind::Dyn: return "dyn";
     }
 
-    throw std::invalid_argument{"Invalid runtime type kind"};
+    throw std::invalid_argument{
+        fmt::format("Invalid runtime type kind {}", static_cast<int>(kind))};
 }
 
 std::string format_type(UniType const& type) {
@@ -80,15 +81,161 @@ bool same_type(UniType const& lhs, UniType const& rhs) {
     return true;
 }
 
+UniTypeMeta const& type_metadata(entt::meta_type type) {
+    if (!type) {
+        throw std::invalid_argument{
+            "Cannot read UniTypeMeta: the EnTT type is unresolved"};
+    }
+
+    UniTypeMeta const* metadata = type.custom();
+    if (metadata == nullptr) {
+        throw std::invalid_argument{fmt::format(
+            "EnTT type {} has no UniTypeMeta: "
+            "register_unidata_meta() must attach language metadata",
+            type.info().name())};
+    }
+
+    return *metadata;
+}
+
 namespace {
 
-bool is_base(Runtime const& runtime, entt::id_type expected, entt::id_type actual) {
+struct ReflectedField {
+    entt::id_type       id;
+    entt::meta_data     data;
+    UniFieldMeta const* metadata;
+};
+
+std::vector<ReflectedField> direct_fields(entt::meta_type type) {
+    std::vector<ReflectedField> result;
+
+    for (auto const& [id, data] : type.data()) {
+        UniFieldMeta const* metadata = data.custom();
+        if (metadata == nullptr) {
+            throw std::invalid_argument{fmt::format(
+                "Field {} on EnTT type {} has no UniFieldMeta: "
+                "field names and declaration indices are required for traversal",
+                id,
+                type.info().name())};
+        }
+
+        result.push_back(
+            ReflectedField{
+                .id       = id,
+                .data     = data,
+                .metadata = metadata,
+            });
+    }
+
+    std::sort(
+        result.begin(),
+        result.end(),
+        [](ReflectedField const& lhs, ReflectedField const& rhs) {
+            return lhs.metadata->index < rhs.metadata->index;
+        });
+
+    int const size = static_cast<int>(result.size());
+    for (int index = 1; index < size; ++index) {
+        auto const& previous = result.at(index - 1);
+        auto const& current  = result.at(index);
+
+        if (previous.metadata->index == current.metadata->index) {
+            throw std::invalid_argument{fmt::format(
+                "Fields '{}' and '{}' on {} share declaration index {}: "
+                "direct fields must have distinct indices",
+                previous.metadata->name,
+                current.metadata->name,
+                type.info().name(),
+                current.metadata->index)};
+        }
+    }
+
+    return result;
+}
+
+template <typename Result, typename... Args>
+Result invoke_adapter(
+    UniValue const&    value,
+    entt::id_type      id,
+    std::string const& name,
+    Args&&... args) {
+    auto const type = value.get().type();
+
+    if (!type.func(id)) {
+        throw std::invalid_argument{fmt::format(
+            "Cannot access {} at {}: native type {} "
+            "has no registered '{}' adapter",
+            format_type(value.type),
+            value.path,
+            type.info().name(),
+            name)};
+    }
+
+    auto result = type.invoke(id, entt::meta_handle{}, std::forward<Args>(args)...);
+
+    if (!result) {
+        throw std::invalid_argument{fmt::format(
+            "Adapter '{}' for {} at {} could not be invoked: "
+            "its registered argument types do not match the adapter contract",
+            name,
+            format_type(value.type),
+            value.path)};
+    }
+
+    auto const* pointer = result.template try_cast<Result>();
+    if (pointer == nullptr) {
+        throw std::invalid_argument{fmt::format(
+            "Adapter '{}' for {} at {} returned native type {}, expected {}",
+            name,
+            format_type(value.type),
+            value.path,
+            result.type().info().name(),
+            typeid(Result).name())};
+    }
+
+    return *pointer;
+}
+
+entt::meta_type resolve_named_type(UniType const& type) {
+    auto result = entt::resolve(type.identity);
+    if (!result) {
+        throw std::invalid_argument{fmt::format(
+            "Cannot resolve {} with identity {}: "
+            "register its EnTT type under entt::type_hash<T>::value()",
+            format_type(type),
+            type.identity)};
+    }
+    return result;
+}
+
+bool is_base(entt::meta_type expected, entt::meta_type actual) {
     if (expected == actual) { return true; }
 
-    if (!runtime.bases.contains(actual)) { return false; }
+    for (auto const& [identity, base] : actual.base()) {
+        if (is_base(expected, base)) { return true; }
+    }
 
-    for (auto const base : runtime.bases.at(actual)) {
-        if (is_base(runtime, expected, base)) { return true; }
+    return false;
+}
+
+bool reachable(
+    Runtime const&        runtime,
+    UniType const&        current,
+    UniType const&        actual,
+    std::vector<UniType>& visited);
+
+bool reachable_fields(
+    Runtime const&        runtime,
+    entt::meta_type       type,
+    UniType const&        actual,
+    std::vector<UniType>& visited) {
+    for (auto const& [identity, base] : type.base()) {
+        if (reachable_fields(runtime, base, actual, visited)) { return true; }
+    }
+
+    for (auto const& field : direct_fields(type)) {
+        auto const& nested = type_metadata(field.data.type()).type;
+        if (reachable(runtime, nested, actual, visited)) { return true; }
     }
 
     return false;
@@ -111,11 +258,8 @@ bool reachable(
         if (reachable(runtime, parameter, actual, visited)) { return true; }
     }
 
-    if (current.kind == TypeKind::Named && runtime.native.contains(current.identity)) {
-        auto const& info = runtime.native.at(current.identity);
-        for (auto const& field_type : info.field_types) {
-            if (reachable(runtime, field_type(runtime), actual, visited)) { return true; }
-        }
+    if (current.kind == TypeKind::Named) {
+        return reachable_fields(runtime, resolve_named_type(current), actual, visited);
     }
 
     return false;
@@ -168,9 +312,86 @@ std::string join_values(
     return result;
 }
 
+void append_field_names(entt::meta_type type, std::vector<std::string>& names) {
+    for (auto const& [identity, base] : type.base()) { append_field_names(base, names); }
+
+    for (auto const& field : direct_fields(type)) {
+        names.push_back(field.metadata->name);
+    }
+}
+
+void append_walk(Runtime const&, UniValue const&, Values&);
+
+void append_record_fields(
+    Runtime const&  runtime,
+    UniValue const& value,
+    entt::meta_type type,
+    Values&         result) {
+    for (auto const& [identity, base] : type.base()) {
+        append_record_fields(runtime, value, base, result);
+    }
+
+    for (auto const& field : direct_fields(type)) {
+        auto reflected = field.data.get(entt::meta_handle{value.get()});
+        if (!reflected) {
+            throw std::invalid_argument{fmt::format(
+                "Cannot walk field '{}' on {} at {}: "
+                "EnTT could not invoke its registered getter",
+                field.metadata->name,
+                format_type(value.type),
+                value.path)};
+        }
+
+        auto nested = runtime.View(
+            std::move(reflected),
+            value.path.add(UniAccessStep::FromFieldName(field.metadata->name)),
+            &value);
+        append_walk(runtime, nested, result);
+    }
+}
+
 void append_walk(Runtime const& runtime, UniValue const& value, Values& result) {
-    auto nested = walk(runtime, value);
-    result.insert(result.end(), nested.begin(), nested.end());
+    if (value.type.kind == TypeKind::Path) { return; }
+
+    result.push_back(value);
+
+    switch (value.type.kind) {
+        case TypeKind::Named:
+            append_record_fields(runtime, value, value.get().type(), result);
+            break;
+
+        case TypeKind::List:
+        case TypeKind::Array:
+            for (auto const& item : sequence(runtime, value)) {
+                append_walk(runtime, item, result);
+            }
+            break;
+
+        case TypeKind::Tuple:
+            for (auto const& item : tuple_values(runtime, value)) {
+                append_walk(runtime, item, result);
+            }
+            break;
+
+        case TypeKind::Map:
+            for (auto const& [key, item] : map_entries(runtime, value)) {
+                append_walk(runtime, key, result);
+                append_walk(runtime, item, result);
+            }
+            break;
+
+        case TypeKind::Optional: {
+            auto item = optional_value(runtime, value);
+            if (item) { append_walk(runtime, item.value(), result); }
+            break;
+        }
+
+        case TypeKind::Variant:
+            append_walk(runtime, variant_value(runtime, value).value, result);
+            break;
+
+        default: break;
+    }
 }
 
 } // namespace
@@ -184,7 +405,7 @@ bool accepts(Runtime const& runtime, UniType const& expected, UniType const& act
     if (expected.kind != actual.kind) { return false; }
 
     if (expected.kind == TypeKind::Named) {
-        return is_base(runtime, expected.identity, actual.identity);
+        return is_base(resolve_named_type(expected), resolve_named_type(actual));
     }
 
     if (expected.kind == TypeKind::Enum || expected.kind == TypeKind::External
@@ -212,19 +433,21 @@ bool boolean(UniValue const& value) {
     return value.get_as<bool>();
 }
 
-std::int64_t integer(Runtime const& runtime, UniValue const& value) {
+std::int64_t integer(Runtime const&, UniValue const& value) {
     require_kind(value, TypeKind::Int);
-    return runtime.Info(value).integer(value);
+    return invoke_adapter<std::int64_t>(
+        value, meta_ids::integer, "__integer", value.get().as_ref());
 }
 
-double real(Runtime const& runtime, UniValue const& value) {
+double real(Runtime const&, UniValue const& value) {
     require_kind(value, TypeKind::Float);
-    return runtime.Info(value).real(value);
+    return invoke_adapter<double>(value, meta_ids::real, "__real", value.get().as_ref());
 }
 
-std::string string(Runtime const& runtime, UniValue const& value) {
+std::string string(Runtime const&, UniValue const& value) {
     require_kind(value, TypeKind::String);
-    return runtime.Info(value).string(value);
+    return invoke_adapter<std::string>(
+        value, meta_ids::string, "__string", value.get().as_ref());
 }
 
 Values sequence(Runtime const& runtime, UniValue const& value) {
@@ -235,12 +458,39 @@ Values sequence(Runtime const& runtime, UniValue const& value) {
 
     if (auto const* list = value.get().try_cast<ListValue>()) { return list->values; }
 
-    return runtime.Info(value).sequence(runtime, value);
+    auto reference = value.get().as_ref();
+    auto container = reference.as_sequence_container();
+
+    if (!container) {
+        throw std::invalid_argument{fmt::format(
+            "Cannot iterate {} at {}: native type {} "
+            "has no EnTT sequence-container traits",
+            format_type(value.type),
+            value.path,
+            value.get().type().info().name())};
+    }
+
+    Values result;
+    int    index = 0;
+
+    for (auto item : container) {
+        result.push_back(runtime.View(
+            std::move(item), value.path.add(UniAccessStep::FromIndex(index)), &value));
+        ++index;
+    }
+
+    return result;
 }
 
 Values tuple_values(Runtime const& runtime, UniValue const& value) {
     require_kind(value, TypeKind::Tuple);
-    return runtime.Info(value).sequence(runtime, value);
+
+    return invoke_adapter<Values>(
+        value,
+        meta_ids::tuple,
+        "__tuple",
+        entt::forward_as_meta(runtime),
+        entt::forward_as_meta(value));
 }
 
 Entries map_entries(Runtime const& runtime, UniValue const& value) {
@@ -248,7 +498,30 @@ Entries map_entries(Runtime const& runtime, UniValue const& value) {
 
     if (auto const* map = value.get().try_cast<MapValue>()) { return map->entries; }
 
-    return runtime.Info(value).entries(runtime, value);
+    auto reference = value.get().as_ref();
+    auto container = reference.as_associative_container();
+
+    if (!container || !container.mapped_type()) {
+        throw std::invalid_argument{fmt::format(
+            "Cannot iterate {} at {}: native type {} "
+            "must have EnTT key/value associative-container traits",
+            format_type(value.type),
+            value.path,
+            value.get().type().info().name())};
+    }
+
+    Entries result;
+
+    for (auto [key, item] : container) {
+        auto key_value = runtime.View(key.as_ref(), value.path, &value);
+        auto path      = value.path.add(map_key_step(runtime, key_value));
+
+        result.emplace_back(
+            runtime.View(std::move(key), path, &value),
+            runtime.View(std::move(item), path, &value));
+    }
+
+    return result;
 }
 
 std::optional<UniValue> optional_value(Runtime const& runtime, UniValue const& value) {
@@ -258,7 +531,20 @@ std::optional<UniValue> optional_value(Runtime const& runtime, UniValue const& v
         return optional->value;
     }
 
-    return runtime.Info(value).optional(runtime, value);
+    if (!value.get().type().is_pointer_like()) {
+        throw std::invalid_argument{fmt::format(
+            "Cannot unwrap {} at {}: native type {} "
+            "has no EnTT pointer-like traits",
+            format_type(value.type),
+            value.path,
+            value.get().type().info().name())};
+    }
+
+    auto item = *value.get();
+    if (!item) { return std::nullopt; }
+
+    return runtime.View(
+        std::move(item), value.path.add(UniAccessStep::FromDeref()), &value);
 }
 
 VariantValue variant_value(Runtime const& runtime, UniValue const& value) {
@@ -266,7 +552,12 @@ VariantValue variant_value(Runtime const& runtime, UniValue const& value) {
 
     if (auto const* variant = value.get().try_cast<VariantValue>()) { return *variant; }
 
-    return runtime.Info(value).variant(runtime, value);
+    return invoke_adapter<VariantValue>(
+        value,
+        meta_ids::variant,
+        "__variant",
+        entt::forward_as_meta(runtime),
+        entt::forward_as_meta(value));
 }
 
 UniValue get_field(
@@ -277,11 +568,16 @@ UniValue get_field(
         return get_field(runtime, variant_value(runtime, value).value, name);
     }
 
-    auto const& info = runtime.Info(value);
+    auto const type = value.get().type();
+    auto const id   = entt::hashed_string::value(name.c_str());
+    auto const data = type.data(id);
 
-    if (!info.fields.contains(name)) {
+    if (!data) {
+        std::vector<std::string> names;
+        append_field_names(type, names);
+
         std::string available;
-        for (auto const& [field, accessor] : info.fields) {
+        for (auto const& field : names) {
             if (!available.empty()) { available += ", "; }
             available += field;
         }
@@ -295,32 +591,34 @@ UniValue get_field(
             available)};
     }
 
-    return info.fields.at(name)(runtime, value);
+    UniFieldMeta const* metadata = data.custom();
+    if (metadata == nullptr || metadata->name != name) {
+        throw std::invalid_argument{fmt::format(
+            "Cannot access field '{}' on {} at {}: "
+            "the reflected field has missing or mismatched UniFieldMeta",
+            name,
+            format_type(value.type),
+            value.path)};
+    }
+
+    auto field = value.get().get(id);
+    if (!field) {
+        throw std::invalid_argument{fmt::format(
+            "Cannot access field '{}' on {} at {}: "
+            "EnTT could not invoke its registered getter",
+            name,
+            format_type(value.type),
+            value.path)};
+    }
+
+    return runtime.View(
+        std::move(field), value.path.add(UniAccessStep::FromFieldName(name)), &value);
 }
 
 Values walk(Runtime const& runtime, UniValue const& value) {
-    if (auto const* list = value.get().try_cast<ListValue>()) {
-        Values result{value};
-        for (auto const& item : list->values) { append_walk(runtime, item, result); }
-        return result;
-    }
-
-    if (auto const* map = value.get().try_cast<MapValue>()) {
-        Values result{value};
-        for (auto const& [key, item] : map->entries) {
-            append_walk(runtime, key, result);
-            append_walk(runtime, item, result);
-        }
-        return result;
-    }
-
-    if (auto const* optional = value.get().try_cast<OptionalValue>()) {
-        Values result{value};
-        if (optional->value) { append_walk(runtime, optional->value.value(), result); }
-        return result;
-    }
-
-    return runtime.Info(value).walk(runtime, value);
+    Values result;
+    append_walk(runtime, value, result);
+    return result;
 }
 
 UniAccessStep map_key_step(Runtime const& runtime, UniValue const& key) {
@@ -349,6 +647,7 @@ bool value_equal(Runtime const& runtime, UniValue const& lhs, UniValue const& rh
             return same_type(lhs.get_as<UniType>(), rhs.get_as<UniType>());
         case TypeKind::Path:
             return lhs.get_as<UniPath>().path == rhs.get_as<UniPath>().path;
+
         case TypeKind::List:
         case TypeKind::Array:
         case TypeKind::Tuple: {
@@ -367,25 +666,32 @@ bool value_equal(Runtime const& runtime, UniValue const& lhs, UniValue const& rh
             }
             return true;
         }
+
         case TypeKind::Optional: {
             auto left  = optional_value(runtime, lhs);
             auto right = optional_value(runtime, rhs);
+
             if (left.has_value() != right.has_value()) { return false; }
+
             return !left || value_equal(runtime, left.value(), right.value());
         }
+
         case TypeKind::Variant: {
             auto left  = variant_value(runtime, lhs);
             auto right = variant_value(runtime, rhs);
             return left.index == right.index
                 && value_equal(runtime, left.value, right.value);
         }
+
         case TypeKind::Map: {
             auto left  = map_entries(runtime, lhs);
             auto right = map_entries(runtime, rhs);
+
             if (left.size() != right.size()) { return false; }
 
             for (auto const& [key, value] : left) {
                 bool found = false;
+
                 for (auto const& [other_key, other_value] : right) {
                     if (value_equal(runtime, key, other_key)) {
                         if (!value_equal(runtime, value, other_value)) { return false; }
@@ -393,19 +699,22 @@ bool value_equal(Runtime const& runtime, UniValue const& lhs, UniValue const& rh
                         break;
                     }
                 }
+
                 if (!found) { return false; }
             }
             return true;
         }
+
         default: {
-            auto const& info = runtime.Info(lhs);
-            if (!info.equal) {
+            if (!runtime.Info(lhs).has_equal) {
                 throw std::invalid_argument{fmt::format(
-                    "Equality is not registered for {} at {}",
+                    "Equality is not registered for {} at {}: "
+                    "UniTypeMeta::has_equal is false",
                     format_type(lhs.type),
                     lhs.path)};
             }
-            return info.equal(lhs, rhs);
+
+            return lhs.get() == rhs.get();
         }
     }
 }
@@ -422,16 +731,9 @@ bool value_less(Runtime const& runtime, UniValue const& lhs, UniValue const& rhs
         case TypeKind::Int: return integer(runtime, lhs) < integer(runtime, rhs);
         case TypeKind::Float: return real(runtime, lhs) < real(runtime, rhs);
         case TypeKind::String: return string(runtime, lhs) < string(runtime, rhs);
-        default: {
-            auto const& info = runtime.Info(lhs);
-            if (!info.less) {
-                throw std::invalid_argument{fmt::format(
-                    "Ordering is not registered for {} at {}",
-                    format_type(lhs.type),
-                    lhs.path)};
-            }
-            return info.less(lhs, rhs);
-        }
+        default:
+            return invoke_adapter<bool>(
+                lhs, meta_ids::less, "__less", lhs.get().as_ref(), rhs.get().as_ref());
     }
 }
 
@@ -443,32 +745,41 @@ std::string format_value(Runtime const& runtime, UniValue const& value) {
         case TypeKind::String: return string(runtime, value);
         case TypeKind::Path: return fmt::format("{}", value.get_as<UniPath>());
         case TypeKind::Type: return format_type(value.get_as<UniType>());
+
         case TypeKind::List:
         case TypeKind::Array:
             return join_values(runtime, sequence(runtime, value), "[", "]");
+
         case TypeKind::Tuple:
             return join_values(runtime, tuple_values(runtime, value), "(", ")");
+
         case TypeKind::Optional: {
             auto item = optional_value(runtime, value);
             return item ? fmt::format("some({})", format_value(runtime, item.value()))
                         : "none";
         }
+
         case TypeKind::Variant: {
             auto item = variant_value(runtime, value);
             return fmt::format("{}({})", item.index, format_value(runtime, item.value));
         }
+
         case TypeKind::Map: {
             std::string result = "{";
             int         index  = 0;
+
             for (auto const& [key, item] : map_entries(runtime, value)) {
                 if (index != 0) { result += ", "; }
+
                 result += fmt::format(
                     "{}: {}", format_value(runtime, key), format_value(runtime, item));
                 ++index;
             }
+
             result += "}";
             return result;
         }
+
         default: return fmt::format("<{}>", format_type(value.type));
     }
 }
@@ -500,6 +811,7 @@ UniValue make_map(
 
         bool      assigned = false;
         int const size     = static_cast<int>(result.size());
+
         for (int index = 0; index < size; ++index) {
             if (value_equal(runtime, result.at(index).first, key)) {
                 result.at(index).second = value;
@@ -530,6 +842,30 @@ UniValue make_optional(
         std::move(path));
 }
 
+UniValue enum_from_index(UniType const& type, int index, UniValueAccessPath path) {
+    if (type.kind != TypeKind::Enum) {
+        throw std::invalid_argument{fmt::format(
+            "Cannot construct enum index {} at {}: {} is not an enum type",
+            index,
+            path,
+            format_type(type))};
+    }
+
+    auto reflected = resolve_named_type(type);
+    auto value     = reflected.construct(index);
+
+    if (!value || value.type() != reflected) {
+        throw std::invalid_argument{fmt::format(
+            "Cannot construct {} from index {} at {}: "
+            "register an EnTT constructor accepting int and returning this enum",
+            format_type(type),
+            index,
+            path)};
+    }
+
+    return UniValue::Make(std::move(value), type, std::move(path));
+}
+
 UniValue numeric_binary(
     Runtime const&  runtime,
     OpId            op,
@@ -553,7 +889,8 @@ UniValue numeric_binary(
             case OpId::MUL: return runtime.Own(left * right);
             case OpId::DIV:
                 if (right == 0.0) {
-                    throw std::domain_error{"Floating-point division by zero"};
+                    throw std::domain_error{fmt::format(
+                        "Floating-point division by zero: {} / {}", left, right)};
                 }
                 return runtime.Own(left / right);
             default: break;
@@ -575,13 +912,18 @@ UniValue numeric_binary(
                 overflow = __builtin_mul_overflow(left, right, &result);
                 break;
             case OpId::DIV:
-                if (right == 0) { throw std::domain_error{"Integer division by zero"}; }
+                if (right == 0) {
+                    throw std::domain_error{
+                        fmt::format("Integer division by zero: {} / {}", left, right)};
+                }
+
                 if (left == std::numeric_limits<std::int64_t>::min() && right == -1) {
                     overflow = true;
                 } else {
                     result = left / right;
                 }
                 break;
+
             default:
                 throw std::invalid_argument{
                     fmt::format("{} is not an arithmetic operation", op_name(op))};
@@ -655,6 +997,15 @@ UniValue evaluate(Expr const& expression, EvalContext const& context) {
     }
 }
 
-VerifyResult VerifyContext::eval_check(Expr const& cond, Expr const& message) const {}
+VerifyResult VerifyContext::eval_check(
+    Expr const&        cond,
+    Expr const&        message,
+    EvalContext const& start_context) const {
+    auto cond_value = evaluate(cond, start_context);
+    if (boolean(cond_value)) { return VerifyResult::Ok(); }
+
+    auto err_value = evaluate(message, start_context);
+    return VerifyResult::Error(string(runtime, err_value));
+}
 
 } // namespace hstd::ext::unidata

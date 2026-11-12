@@ -1,5 +1,6 @@
 #pragma once
 
+#include "hstd_cpp_lib/system/basic_templates.hpp"
 #include "hstd_cpp_lib/system/macros.hpp"
 #include <hstd_cpp_lib/logger/TraceBase.hpp>
 #include <hstd_cpp_lib/stdlib/Func.hpp>
@@ -18,13 +19,15 @@
 #include <boost/mp11.hpp>
 #include <entt/meta/factory.hpp>
 #include <entt/meta/meta.hpp>
+#include <entt/meta/resolve.hpp>
 #include <immer/map.hpp>
 
+#include <algorithm>
 #include <array>
+#include <concepts>
 #include <cstdint>
-#include <functional>
-#include <map>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <source_location>
 #include <stdexcept>
@@ -68,8 +71,8 @@ using VerifyCb     = hstd::Func<VerifyResult(VerifyContext const*, void const*)>
 using VerifyCbList = hstd::Vec<VerifyCb>;
 using VerifyKey    = hstd::Pair<QName, hstd::Opt<std::string>>;
 
-/// Malformed expression arguments abort validation rather than producing model
-/// diagnostics.
+/// Malformed expression arguments abort validation rather than producing
+/// model diagnostics.
 struct fatal_expression_error : CRTP_hexception<fatal_expression_error> {};
 
 struct UnidataTag {
@@ -271,7 +274,6 @@ hstd::Vec<VerifyResult> verify_one_with_bases(
     return result;
 }
 
-
 #define HSTD_UNIDATA_OPERATIONS(X)                                                       \
     X(THIS)                                                                              \
     X(VAR)                                                                               \
@@ -395,21 +397,56 @@ struct UniType {
     }
 
     bool operator==(UniType const& other) const {
-        return                                      //
-            kind == other.kind &&                   //
-            extent == other.extent &&               //
-            identity == other.identity &&           //
-            params.size() == other.params.size() && //
-            name == other.name &&                   //
-            params == other.params;
+        return kind == other.kind && extent == other.extent && identity == other.identity
+            && name == other.name && params == other.params;
     }
 
     DESC_FIELDS(UniType, (kind, name, params, extent, identity));
 };
 
 std::string op_name(OpId op);
+std::string kind_name(TypeKind kind);
 std::string format_type(UniType const& type);
 bool        same_type(UniType const& lhs, UniType const& rhs);
+
+/// Attached to each registered native type; cpp_type enables polymorphic lookup.
+struct UniTypeMeta {
+    UniType         type;
+    std::type_index cpp_type{typeid(void)};
+    bool            has_equal = false;
+};
+
+/// Attached to direct fields; index preserves declaration order during traversal.
+struct UniFieldMeta {
+    std::string name;
+    int         index = 0;
+};
+
+namespace meta_ids {
+
+// Static adapters: int64_t(T const&), double(T const&), string(T const&).
+inline constexpr entt::id_type integer = entt::hashed_string::value("__integer");
+inline constexpr entt::id_type real    = entt::hashed_string::value("__real");
+inline constexpr entt::id_type string  = entt::hashed_string::value("__string");
+
+// Static adapter: bool(T const&, T const&).
+inline constexpr entt::id_type less = entt::hashed_string::value("__less");
+
+// Static adapters: Values(Runtime const&, UniValue const&) and VariantValue(...).
+inline constexpr entt::id_type tuple   = entt::hashed_string::value("__tuple");
+inline constexpr entt::id_type variant = entt::hashed_string::value("__variant");
+
+} // namespace meta_ids
+
+/// Implemented by generated code; registers built-ins and all model types.
+void register_unidata_meta();
+
+inline void initialize_unidata_meta() {
+    static std::once_flag once;
+    std::call_once(once, register_unidata_meta);
+}
+
+UniTypeMeta const& type_metadata(entt::meta_type type);
 
 struct UniValueStorage {
     entt::meta_any                         value;
@@ -488,194 +525,38 @@ struct VariantValue {
     UniValue value;
 };
 
-struct Runtime;
-
-struct NativeInfo {
-    UniType         type;
-    std::type_index cpp_type{typeid(void)};
-
-    std::function<entt::meta_any(void const*)>   reference;
-    std::function<std::int64_t(UniValue const&)> integer;
-    std::function<double(UniValue const&)>       real;
-    std::function<std::string(UniValue const&)>  string;
-
-    std::function<bool(UniValue const&, UniValue const&)> equal;
-    std::function<bool(UniValue const&, UniValue const&)> less;
-
-    std::function<Values(Runtime const&, UniValue const&)>                  sequence;
-    std::function<Entries(Runtime const&, UniValue const&)>                 entries;
-    std::function<std::optional<UniValue>(Runtime const&, UniValue const&)> optional;
-    std::function<VariantValue(Runtime const&, UniValue const&)>            variant;
-    std::function<Values(Runtime const&, UniValue const&)>                  walk;
-
-    std::function<entt::meta_any(int)> from_index;
-
-    std::map<std::string, std::function<UniValue(Runtime const&, UniValue const&)>>
-        fields;
-
-    std::vector<std::function<UniType(Runtime const&)>> field_types;
-};
-
-template <TypeKind Kind, typename... Params>
-struct NativeShapeBase {
-    static constexpr TypeKind kind   = Kind;
-    static constexpr int      extent = -1;
-    using params                     = std::tuple<std::type_identity<Params>...>;
-};
-
-template <typename T>
-struct NativeShape
-    : NativeShapeBase<
-          std::is_enum_v<T>                                 ? TypeKind::Enum
-          : boost::describe::has_describe_members<T>::value ? TypeKind::Named
-                                                            : TypeKind::External> {};
-
-template <typename T>
-    requires std::is_integral_v<T> && (!std::same_as<T, bool>)
-struct NativeShape<T> : NativeShapeBase<TypeKind::Int> {};
-
-template <typename T>
-    requires std::is_floating_point_v<T>
-struct NativeShape<T> : NativeShapeBase<TypeKind::Float> {};
-
-template <>
-struct NativeShape<bool> : NativeShapeBase<TypeKind::Bool> {};
-
-template <>
-struct NativeShape<std::string> : NativeShapeBase<TypeKind::String> {};
-
-template <typename T>
-    requires std::same_as<T, UniStr> && (!std::same_as<T, std::string>)
-struct NativeShape<T> : NativeShapeBase<TypeKind::String> {};
-
-template <>
-struct NativeShape<UniType> : NativeShapeBase<TypeKind::Type> {};
-
-template <>
-struct NativeShape<UniPath> : NativeShapeBase<TypeKind::Path> {};
-
-template <typename T>
-struct NativeShape<UniVec<T>> : NativeShapeBase<TypeKind::List, T> {};
-
-template <typename T, std::size_t Size>
-struct NativeShape<std::array<T, Size>> : NativeShapeBase<TypeKind::Array, T> {
-    static constexpr int extent = static_cast<int>(Size);
-};
-
-template <typename K, typename V>
-struct NativeShape<UniMap<K, V>> : NativeShapeBase<TypeKind::Map, K, V> {};
-
-template <typename T>
-struct NativeShape<UniOpt<T>> : NativeShapeBase<TypeKind::Optional, T> {};
-
-template <typename... T>
-struct NativeShape<UniTuple<T...>> : NativeShapeBase<TypeKind::Tuple, T...> {};
-
-template <typename... T>
-struct NativeShape<UniVariant<T...>> : NativeShapeBase<TypeKind::Variant, T...> {};
-
-std::string   kind_name(TypeKind kind);
-UniAccessStep map_key_step(Runtime const&, UniValue const&);
-
-template <typename Value, TypeKind Kind>
-struct NativeRegistration;
-
-template <typename Value, bool HasIdentity>
-struct NativeIdentityRegistration;
-
-template <typename Value, bool HasFields>
-struct NativeFieldsRegistration;
-
-template <typename Value, TypeKind Kind>
-struct NativeWalkRegistration;
-
 struct Runtime {
-    // Lazy registration only mutates metadata, never expression values or bindings.
-    mutable std::map<entt::id_type, NativeInfo>         native;
-    std::map<entt::id_type, std::vector<entt::id_type>> bases;
-
-    template <typename T>
-    NativeInfo& Ensure() const {
-        using Value = std::remove_cvref_t<T>;
-        using Shape = NativeShape<Value>;
-
-        auto const identity = entt::type_hash<Value>::value();
-        if (native.contains(identity)) { return native.at(identity); }
-
-        NativeInfo initial;
-        initial.cpp_type    = std::type_index{typeid(Value)};
-        initial.type.kind   = Shape::kind;
-        initial.type.extent = Shape::extent;
-        initial.type.name   = kind_name(Shape::kind);
-
-        NativeIdentityRegistration<
-            Value,
-            Shape::kind == TypeKind::Named || Shape::kind == TypeKind::Enum
-                || Shape::kind == TypeKind::External
-                || Shape::kind == TypeKind::Variant>::Apply(initial, identity);
-
-        // Insert before recursively registering parameter types.
-        native.insert_or_assign(identity, std::move(initial));
-        auto& info = native.at(identity);
-
-        std::apply(
-            [&](auto... parameter) {
-                (info.type.params.push_back(Type<typename decltype(parameter)::type>()),
-                 ...);
-            },
-            typename Shape::params{});
-
-        info.reference = [](void const* pointer) {
-            return entt::meta_any{
-                std::in_place_type<Value const&>,
-                *static_cast<Value const*>(pointer),
-            };
-        };
-
-        NativeRegistration<Value, Shape::kind>::Apply(info);
-
-        NativeFieldsRegistration<
-            Value,
-            boost::describe::has_describe_members<Value>::value
-                && Shape::kind != TypeKind::Path>::Apply(info, identity);
-
-        NativeWalkRegistration<Value, Shape::kind>::Apply(info);
-
-        return info;
-    }
-
-
     template <typename T>
     UniType Type() const {
-        return Ensure<T>().type;
+        using Value = std::remove_cvref_t<T>;
+
+        auto type = entt::resolve(entt::type_hash<Value>::value());
+        if (!type) {
+            throw hstd::invalid_argument::init(
+                fmt::format(
+                    "Native type {} is not registered: "
+                    "register_unidata_meta() must describe it before evaluation",
+                    hstd::value_metadata<Value>::typeName()));
+        }
+        return type_metadata(type).type;
     }
 
-    template <typename T>
-    void Register(std::string name = {}) {
-        auto& info = Ensure<T>();
-        if (!name.empty()) { info.type.name = std::move(name); }
+    UniTypeMeta const& Info(UniValue const& value) const {
+        return type_metadata(value.get().type());
     }
 
-    template <typename Derived, typename Base>
-    void RegisterBase() {
-        static_assert(std::is_base_of_v<Base, Derived>);
-
-        Ensure<Derived>();
-        Ensure<Base>();
-
-        entt::meta_factory<Derived>{}.template base<Base>();
-
-        auto const derived = entt::type_hash<Derived>::value();
-        auto const base    = entt::type_hash<Base>::value();
-
-        if (!bases.contains(derived)) {
-            bases.insert_or_assign(derived, std::vector<entt::id_type>{});
+    UniValue View(
+        entt::meta_any     value,
+        UniValueAccessPath path,
+        UniValue const*    enclosing = nullptr) const {
+        if (!value) {
+            throw std::invalid_argument{fmt::format(
+                "Cannot create a reflected value at {}: meta_any is empty", path)};
         }
 
-        auto& entries = bases.at(derived);
-        if (std::find(entries.begin(), entries.end(), base) == entries.end()) {
-            entries.push_back(base);
-        }
+        auto type = type_metadata(value.type()).type;
+        return UniValue::Make(
+            std::move(value), std::move(type), std::move(path), enclosing);
     }
 
     template <typename T>
@@ -700,22 +581,25 @@ struct Runtime {
             // Materialized expression values retain their original paths.
             return value;
         } else {
-            auto const& info = Ensure<Value>();
+            auto type = Type<Value>();
 
             if constexpr (std::is_polymorphic_v<Value>) {
                 auto const actual = std::type_index{typeid(value)};
-                if (actual != info.cpp_type) {
-                    for (auto const& [identity, candidate] : native) {
-                        if (candidate.cpp_type == actual) {
+                if (actual != std::type_index{typeid(Value)}) {
+                    for (auto const& [identity, candidate] : entt::resolve()) {
+                        UniTypeMeta const* metadata = candidate.custom();
+                        if (metadata != nullptr && metadata->cpp_type == actual) {
                             return UniValue::Make(
-                                candidate.reference(dynamic_cast<void const*>(&value)),
-                                candidate.type,
+                                candidate.from_void(dynamic_cast<void const*>(&value)),
+                                metadata->type,
                                 std::move(path),
                                 enclosing);
                         }
                     }
+
                     throw std::invalid_argument{fmt::format(
-                        "Dynamic type {} at {} is not registered",
+                        "Dynamic type {} at {} is not registered: "
+                        "its EnTT type must have matching UniTypeMeta::cpp_type",
                         typeid(value).name(),
                         path)};
                 }
@@ -726,337 +610,14 @@ struct Runtime {
                     std::in_place_type<Value const&>,
                     value,
                 },
-                info.type,
+                std::move(type),
                 std::move(path),
                 enclosing);
         }
     }
-
-    NativeInfo const& Info(UniValue const& value) const {
-        auto const identity = value.get().type().info().hash();
-        if (!native.contains(identity)) {
-            throw std::invalid_argument{fmt::format(
-                "No native adapter is registered for {} at {}",
-                format_type(value.type),
-                value.path)};
-        }
-        return native.at(identity);
-    }
 };
 
-template <typename Value, TypeKind Kind>
-struct NativeWalkRegistration {
-    static void Apply(NativeInfo& info) {
-        info.walk = [](Runtime const& runtime, UniValue const& value) {
-            Values                    result;
-            ReflRecursiveVisitContext context;
-
-            reflVisitAll<Value, UnidataTag>(
-                value.get_as<Value>(),
-                {},
-                context,
-                [&]<typename Field>(
-                    UniValueAccessPath::VisitCtx const& path, Field const& field) {
-                    result.push_back(
-                        runtime.Ref(field, &value, value.path.add(path.toPath())));
-                });
-
-            return result;
-        };
-    }
-};
-
-template <typename Value>
-struct NativeWalkRegistration<Value, TypeKind::Path> {
-    static void Apply(NativeInfo& info) {
-        info.walk = [](Runtime const&, UniValue const&) { return Values{}; };
-    }
-};
-
-
-template <typename Value, bool IsUnidata = IsUnidataClass<Value>>
-struct NativeNameRegistration {
-    static void Apply(NativeInfo& info) { info.type.name = typeid(Value).name(); }
-};
-
-template <typename Value>
-struct NativeNameRegistration<Value, true> {
-    static void Apply(NativeInfo& info) { info.type.name = Value::unidata_id; }
-};
-
-template <typename Value, bool HasIdentity>
-struct NativeIdentityRegistration {
-    static void Apply(NativeInfo&, entt::id_type) {}
-};
-
-template <typename Value>
-struct NativeIdentityRegistration<Value, true> {
-    static void Apply(NativeInfo& info, entt::id_type identity) {
-        info.type.identity = identity;
-        NativeNameRegistration<Value>::Apply(info);
-    }
-};
-
-
-template <
-    typename Value,
-    bool HasEquality = requires(Value const& lhs, Value const& rhs) {
-        { lhs == rhs } -> std::convertible_to<bool>;
-    }>
-struct NativeEqualityRegistration {
-    static void Apply(NativeInfo&) {}
-};
-
-template <typename Value>
-struct NativeEqualityRegistration<Value, true> {
-    static void Apply(NativeInfo& info) {
-        info.equal = [](UniValue const& lhs, UniValue const& rhs) {
-            return lhs.get_as<Value>() == rhs.get_as<Value>();
-        };
-    }
-};
-
-template <
-    typename Value,
-    bool HasOrdering = requires(Value const& lhs, Value const& rhs) {
-        { lhs < rhs } -> std::convertible_to<bool>;
-    }>
-struct NativeOrderingRegistration {
-    static void Apply(NativeInfo&) {}
-};
-
-template <typename Value>
-struct NativeOrderingRegistration<Value, true> {
-    static void Apply(NativeInfo& info) {
-        info.less = [](UniValue const& lhs, UniValue const& rhs) {
-            return lhs.get_as<Value>() < rhs.get_as<Value>();
-        };
-    }
-};
-
-template <typename Value>
-struct NativeComparisonRegistration {
-    static void Apply(NativeInfo& info) {
-        NativeEqualityRegistration<Value>::Apply(info);
-        NativeOrderingRegistration<Value>::Apply(info);
-    }
-};
-
-
-template <typename Value, TypeKind Kind>
-struct NativeRegistration {
-    static void Apply(NativeInfo&) {}
-};
-
-template <typename Value>
-struct NativeRegistration<Value, TypeKind::Int> {
-    static void Apply(NativeInfo& info) {
-        info.integer = [](UniValue const& value) {
-            auto const number = value.get_as<Value>();
-            if (!std::in_range<std::int64_t>(number)) {
-                throw std::out_of_range{fmt::format(
-                    "Integer at {} does not fit the language's int64 domain",
-                    value.path)};
-            }
-            return static_cast<std::int64_t>(number);
-        };
-    }
-};
-
-template <typename Value>
-struct NativeRegistration<Value, TypeKind::Float> {
-    static void Apply(NativeInfo& info) {
-        info.real = [](UniValue const& value) {
-            return static_cast<double>(value.get_as<Value>());
-        };
-    }
-};
-
-template <typename Value>
-struct NativeRegistration<Value, TypeKind::String> {
-    static void Apply(NativeInfo& info) {
-        info.string = [](UniValue const& value) {
-            auto const& text = value.get_as<Value>();
-            return std::string{text.data(), static_cast<std::size_t>(text.size())};
-        };
-    }
-};
-
-template <typename Value>
-struct NativeRegistration<Value, TypeKind::Named>
-    : NativeComparisonRegistration<Value> {};
-
-template <typename Value>
-struct NativeRegistration<Value, TypeKind::External>
-    : NativeComparisonRegistration<Value> {};
-
-template <typename Value>
-struct NativeRegistration<Value, TypeKind::Enum> {
-    static void Apply(NativeInfo& info) {
-        NativeComparisonRegistration<Value>::Apply(info);
-
-        info.from_index = [](int index) {
-            return entt::meta_any{static_cast<Value>(index)};
-        };
-    }
-};
-
-
-template <typename Value>
-struct NativeSequenceRegistration {
-    static void Apply(NativeInfo& info) {
-        info.sequence = [](Runtime const& runtime, UniValue const& value) {
-            Values      result;
-            auto const& items = value.get_as<Value>();
-            int const   size  = static_cast<int>(items.size());
-
-            for (int index = 0; index < size; ++index) {
-                result.push_back(runtime.Ref(
-                    items.at(index),
-                    &value,
-                    value.path.add(UniAccessStep::FromIndex(index))));
-            }
-
-            return result;
-        };
-    }
-};
-
-template <typename Value>
-struct NativeRegistration<Value, TypeKind::List> : NativeSequenceRegistration<Value> {};
-
-template <typename Value>
-struct NativeRegistration<Value, TypeKind::Array> : NativeSequenceRegistration<Value> {};
-
-template <typename Value>
-struct NativeRegistration<Value, TypeKind::Tuple> {
-    static void Apply(NativeInfo& info) {
-        info.sequence = [](Runtime const& runtime, UniValue const& value) {
-            Values result;
-            int    index = 0;
-
-            std::apply(
-                [&](auto const&... item) {
-                    (result.push_back(runtime.Ref(
-                         item,
-                         &value,
-                         value.path.add(UniAccessStep::FromIndex(index++)))),
-                     ...);
-                },
-                value.get_as<Value>());
-
-            return result;
-        };
-    }
-};
-
-template <typename Value>
-struct NativeRegistration<Value, TypeKind::Map> {
-    static void Apply(NativeInfo& info) {
-        info.entries = [](Runtime const& runtime, UniValue const& value) {
-            Entries result;
-
-            for (auto const& [key, item] : value.get_as<Value>()) {
-                auto key_value = runtime.Ref(key, &value, value.path);
-                auto path      = value.path.add(map_key_step(runtime, key_value));
-
-                result.emplace_back(
-                    runtime.Ref(key, &value, path), runtime.Ref(item, &value, path));
-            }
-
-            return result;
-        };
-    }
-};
-
-template <typename Value>
-struct NativeRegistration<Value, TypeKind::Optional> {
-    static void Apply(NativeInfo& info) {
-        info.optional = [](Runtime const&  runtime,
-                           UniValue const& value) -> std::optional<UniValue> {
-            auto const& item = value.get_as<Value>();
-            if (!item.has_value()) { return std::nullopt; }
-
-            return runtime.Ref(
-                item.value(), &value, value.path.add(UniAccessStep::FromDeref()));
-        };
-    }
-};
-
-template <typename Value>
-struct NativeRegistration<Value, TypeKind::Variant> {
-    static void Apply(NativeInfo& info) {
-        info.variant = [](Runtime const& runtime, UniValue const& value) {
-            auto const& variant = value.get_as<Value>();
-
-            return std::visit(
-                [&](auto const& item) {
-                    return VariantValue{
-                        .index = static_cast<int>(variant.index()),
-                        .value = runtime.Ref(item, &value, value.path),
-                    };
-                },
-                variant);
-        };
-    }
-};
-
-
-template <typename Value, bool HasFields>
-struct NativeFieldsRegistration {
-    static void Apply(NativeInfo&, entt::id_type) {}
-};
-
-template <typename Value>
-struct NativeFieldsRegistration<Value, true> {
-    static void Apply(NativeInfo& info, entt::id_type identity) {
-        auto factory = entt::meta_factory<Value>{};
-        factory.type(identity);
-
-        using Fields = boost::describe::describe_members<
-            Value,
-            boost::describe::mod_any_access | boost::describe::mod_inherited>;
-
-        boost::mp11::mp_for_each<Fields>([&](auto descriptor) {
-            using Field = std::remove_cvref_t<decltype(descriptor)>;
-            using Item  = std::remove_cvref_t<
-                decltype(std::declval<Value const&>().*Field::pointer)>;
-
-            auto const field_id = entt::hashed_string::value(Field::name);
-
-            // get-only for the fields.
-            factory.template data<
-                nullptr,
-                +[](Value const& object) -> Item const& {
-                    return object.*Field::pointer;
-                },
-                entt::as_cref_t>(field_id);
-
-            info.fields.insert_or_assign(
-                Field::name, [field_id](Runtime const& runtime, UniValue const& value) {
-                    auto        field   = value.get().get(field_id);
-                    auto const* pointer = field.template try_cast<Item>();
-
-                    if (pointer == nullptr) {
-                        throw std::runtime_error{fmt::format(
-                            "EnTT could not read field {} on {} at {}",
-                            Field::name,
-                            format_type(value.type),
-                            value.path)};
-                    }
-
-                    return runtime.Ref(
-                        *pointer,
-                        &value,
-                        value.path.add(UniAccessStep::FromFieldName(Field::name)));
-                });
-
-            info.field_types.push_back(
-                [](Runtime const& runtime) { return runtime.Type<Item>(); });
-        });
-    }
-};
-
+UniAccessStep map_key_step(Runtime const&, UniValue const&);
 
 bool accepts(Runtime const&, UniType const& expected, UniType const& actual);
 
@@ -1091,6 +652,8 @@ UniValue make_optional(
     std::optional<UniValue>,
     UniType            element,
     UniValueAccessPath path = {});
+
+UniValue enum_from_index(UniType const&, int, UniValueAccessPath path = {});
 
 UniValue numeric_binary(Runtime const&, OpId, UniValue const&, UniValue const&);
 
@@ -1140,7 +703,7 @@ struct template_arg_str {
     char buf[N];
 
     // The constructor must be constexpr
-    constexpr template_arg_str(const char (&str)[N]) { std::copy_n(str, N, buf); }
+    constexpr template_arg_str(char const (&str)[N]) { std::copy_n(str, N, buf); }
 };
 
 template <OpId Kind>
@@ -1210,7 +773,7 @@ struct VerifyContext : OperationsTracer {
         };
     }
 
-    VerifyResult eval_check(Expr const& cond, Expr const& message) const;
+    VerifyResult eval_check(Expr const&, Expr const&, EvalContext const&) const;
 
     template <typename T>
     Expr constant(T value) const {
@@ -1222,6 +785,8 @@ template <typename T>
 VerifyResultCollection verify_all(
     T const&                      data,
     hstd::Opt<std::string> const& debug_path = std::nullopt) {
+    initialize_unidata_meta();
+
     VerifyResultCollection    result;
     ReflRecursiveVisitContext visit_context;
     Runtime                   runtime;
@@ -1244,8 +809,6 @@ VerifyResultCollection verify_all(
     return result;
 }
 
-
 UniValue evaluate(Expr const&, EvalContext const&);
-
 
 } // namespace hstd::ext::unidata

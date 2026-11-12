@@ -263,6 +263,9 @@ class EnumOps:
 
     @frontend_entry
     def is_val(self, name: str) -> Expr:
+        """
+        Check if the accessed values stores the target enum.
+        """
         return make_node(OpId.ENUM_IS, (self.target.node,), str_val=name)
 
 

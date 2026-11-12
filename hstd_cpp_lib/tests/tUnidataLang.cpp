@@ -376,11 +376,7 @@ TEST(UnidataLang, OptionalAndFilterMap) {
 
 TEST(UnidataLang, FirstCompatibleTypeCaseWins) {
     ud::Runtime runtime;
-    runtime.Register<Base>("Base");
-    runtime.Register<Derived>("Derived");
-    runtime.RegisterBase<Derived, Base>();
-
-    Derived value;
+    Derived     value;
     value.id    = 17;
     value.label = "derived";
 
@@ -405,10 +401,8 @@ TEST(UnidataLang, FirstCompatibleTypeCaseWins) {
 
 TEST(UnidataLang, GenericTypeMatchingIsCovariant) {
     ud::Runtime runtime;
-    runtime.RegisterBase<Derived, Base>();
-
-    auto expected = ud::UniType::List(runtime.Type<Base>());
-    auto actual   = ud::UniType::List(runtime.Type<Derived>());
+    auto        expected = ud::UniType::List(runtime.Type<Base>());
+    auto        actual   = ud::UniType::List(runtime.Type<Derived>());
 
     EXPECT_TRUE(ud::accepts(runtime, expected, actual));
     EXPECT_FALSE(ud::accepts(runtime, actual, expected));

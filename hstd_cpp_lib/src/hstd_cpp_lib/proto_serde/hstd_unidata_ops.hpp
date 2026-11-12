@@ -215,6 +215,7 @@ template <OpId Kind>
 struct BinaryOp {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
         detail::arity(expression, 2, 2);
+
         auto        lhs     = detail::arg(expression, context, 0);
         auto        rhs     = detail::arg(expression, context, 1);
         auto const& runtime = context.runtime;
@@ -222,7 +223,10 @@ struct BinaryOp {
         if constexpr (Kind == OpId::EQ || Kind == OpId::ENUM_IS) {
             if constexpr (Kind == OpId::ENUM_IS) {
                 if (lhs.type.kind != TypeKind::Enum || rhs.type.kind != TypeKind::Enum) {
-                    throw std::invalid_argument{"ENUM_IS requires two enum values"};
+                    throw std::invalid_argument{fmt::format(
+                        "ENUM_IS requires two enum values, got {} and {}",
+                        format_type(lhs.type),
+                        format_type(rhs.type))};
                 }
             }
             return runtime.Own(value_equal(runtime, lhs, rhs));
@@ -379,6 +383,7 @@ struct TransformOp {
         }
 
         UniType element;
+
         if constexpr (Kind == OpId::FILTER || Kind == OpId::TAKE_WHILE) {
             element = source.type.params.at(0);
         } else if constexpr (Kind == OpId::FILTER_MAP) {
@@ -457,13 +462,16 @@ struct OpImpl<OpId::GROUP_BY> {
         UniType element = source.type.params.at(0);
 
         if (expression.options.result_type) {
-            auto type          = detail::required_result(expression, TypeKind::Map);
-            key_type           = type.params.at(0);
+            auto type = detail::required_result(expression, TypeKind::Map);
+            key_type  = type.params.at(0);
+
             auto const& bucket = type.params.at(1);
             if (bucket.kind != TypeKind::List) {
-                throw std::invalid_argument{
-                    "GROUP_BY result_type must be map<Key, list<Element>>"};
+                throw std::invalid_argument{fmt::format(
+                    "GROUP_BY result_type must be map<Key, list<Element>>, got {}",
+                    format_type(type))};
             }
+
             element = bucket.params.at(0);
         } else if (!groups.empty()) {
             key_type = groups.at(0).key.type;
@@ -543,6 +551,7 @@ template <>
 struct OpImpl<OpId::SUM> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
         detail::arity(expression, 1, 1);
+
         auto        source  = detail::arg(expression, context, 0);
         auto const& element = source.type.params.at(0);
 
@@ -567,6 +576,7 @@ template <OpId Kind>
 struct ExtremumOp {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
         detail::arity(expression, 1, 1);
+
         auto source = detail::arg(expression, context, 0);
         auto values = sequence(context.runtime, source);
 
@@ -605,6 +615,7 @@ template <>
 struct OpImpl<OpId::STR_SIZE> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
         detail::arity(expression, 1, 1);
+
         auto text = string(context.runtime, detail::arg(expression, context, 0));
         return context.runtime.Own(static_cast<std::int64_t>(text.size()));
     }
@@ -614,8 +625,10 @@ template <>
 struct OpImpl<OpId::STR_MATCHES> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
         detail::arity(expression, 2, 2);
+
         auto text    = string(context.runtime, detail::arg(expression, context, 0));
         auto pattern = string(context.runtime, detail::arg(expression, context, 1));
+
         return context.runtime.Own(std::regex_search(text, std::regex{pattern}));
     }
 };
@@ -650,6 +663,7 @@ template <>
 struct OpImpl<OpId::LIST_SIZE> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
         detail::arity(expression, 1, 1);
+
         auto values = sequence(context.runtime, detail::arg(expression, context, 0));
         return context.runtime.Own(static_cast<std::int64_t>(values.size()));
     }
@@ -659,6 +673,7 @@ template <>
 struct OpImpl<OpId::LIST_CONTAINS> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
         detail::arity(expression, 2, 2);
+
         auto source = detail::arg(expression, context, 0);
         auto target = detail::arg(expression, context, 1);
 
@@ -683,6 +698,7 @@ template <>
 struct OpImpl<OpId::LIST_AT> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
         detail::arity(expression, 2, 2);
+
         auto source = detail::arg(expression, context, 0);
         auto index  = integer(context.runtime, detail::arg(expression, context, 1));
         return detail::at(context.runtime, source, index);
@@ -695,17 +711,19 @@ struct OpImpl<OpId::LIST_SLICE> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
         detail::arity(expression, 3, 3);
 
-        auto      source = detail::arg(expression, context, 0);
-        auto      start  = integer(context.runtime, detail::arg(expression, context, 1));
-        auto      end    = integer(context.runtime, detail::arg(expression, context, 2));
-        auto      values = sequence(context.runtime, source);
-        int const size   = static_cast<int>(values.size());
+        auto source = detail::arg(expression, context, 0);
+        auto start  = integer(context.runtime, detail::arg(expression, context, 1));
+        auto end    = integer(context.runtime, detail::arg(expression, context, 2));
+        auto values = sequence(context.runtime, source);
+
+        int const size = static_cast<int>(values.size());
 
         auto normalize = [size](std::int64_t bound) {
             if (bound < 0) {
                 if (bound < -static_cast<std::int64_t>(size)) { return 0; }
                 return static_cast<int>(size + bound);
             }
+
             return static_cast<int>(std::min(bound, static_cast<std::int64_t>(size)));
         };
 
@@ -729,6 +747,7 @@ template <>
 struct OpImpl<OpId::LIST_CONCAT> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
         detail::arity(expression, 2, 2);
+
         auto first  = detail::arg(expression, context, 0);
         auto second = detail::arg(expression, context, 1);
         auto result = sequence(context.runtime, first);
@@ -753,6 +772,7 @@ template <>
 struct OpImpl<OpId::LIST_EMPTY> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
         detail::arity(expression, 0, 0);
+
         auto type = detail::required_result(expression, TypeKind::List);
         return make_list(
             context.runtime, {}, type.params.at(0), detail::path("list_empty"));
@@ -763,6 +783,7 @@ template <>
 struct OpImpl<OpId::MAP_SIZE> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
         detail::arity(expression, 1, 1);
+
         auto entries = map_entries(context.runtime, detail::arg(expression, context, 0));
         return context.runtime.Own(static_cast<std::int64_t>(entries.size()));
     }
@@ -772,8 +793,10 @@ template <>
 struct OpImpl<OpId::MAP_CONTAINS> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
         detail::arity(expression, 2, 2);
+
         auto map = detail::arg(expression, context, 0);
         auto key = detail::arg(expression, context, 1);
+
         return context.runtime.Own(detail::map_contains(context.runtime, map, key));
     }
 };
@@ -782,8 +805,10 @@ template <>
 struct OpImpl<OpId::MAP_GET> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
         detail::arity(expression, 2, 2);
+
         auto map = detail::arg(expression, context, 0);
         auto key = detail::arg(expression, context, 1);
+
         return detail::map_find(context.runtime, map, key);
     }
 };
@@ -792,6 +817,7 @@ template <>
 struct OpImpl<OpId::MAP_INSERT> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
         detail::arity(expression, 3, 3);
+
         auto map   = detail::arg(expression, context, 0);
         auto key   = detail::arg(expression, context, 1);
         auto value = detail::arg(expression, context, 2);
@@ -813,6 +839,7 @@ template <OpId Kind>
 struct MapProjectionOp {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
         detail::arity(expression, 1, 1);
+
         auto   map = detail::arg(expression, context, 0);
         Values result;
 
@@ -844,8 +871,8 @@ template <>
 struct OpImpl<OpId::MAP_EMPTY> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
         detail::arity(expression, 0, 0);
-        auto type = detail::required_result(expression, TypeKind::Map);
 
+        auto type = detail::required_result(expression, TypeKind::Map);
         return make_map(
             context.runtime,
             {},
@@ -859,6 +886,7 @@ template <>
 struct OpImpl<OpId::OPT_HAS_VALUE> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
         detail::arity(expression, 1, 1);
+
         return context.runtime.Own(
             optional_value(context.runtime, detail::arg(expression, context, 0))
                 .has_value());
@@ -869,6 +897,7 @@ template <>
 struct OpImpl<OpId::OPT_VALUE> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
         detail::arity(expression, 1, 1);
+
         auto source = detail::arg(expression, context, 0);
         auto value  = optional_value(context.runtime, source);
 
@@ -885,6 +914,7 @@ template <>
 struct OpImpl<OpId::CASE_IS> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
         detail::arity(expression, 1, 1);
+
         auto variant = variant_value(
             context.runtime, detail::arg(expression, context, 0));
 
@@ -906,15 +936,16 @@ template <>
 struct OpImpl<OpId::CASE_WHICH> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
         detail::arity(expression, 1, 1);
+
         auto variant = variant_value(
             context.runtime, detail::arg(expression, context, 0));
 
         if (expression.options.result_type
             && expression.options.result_type->kind == TypeKind::Enum) {
-            auto const& type = expression.options.result_type.value();
-            auto const& info = context.runtime.native.at(type.identity);
-            return UniValue::Make(
-                info.from_index(variant.index), type, detail::path("case_which"));
+            return enum_from_index(
+                expression.options.result_type.value(),
+                variant.index,
+                detail::path("case_which"));
         }
 
         return context.runtime.Own(static_cast<std::int64_t>(variant.index));
@@ -925,6 +956,7 @@ template <>
 struct OpImpl<OpId::NTH_GET> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
         detail::arity(expression, 1, 1);
+
         return detail::at(
             context.runtime,
             detail::arg(expression, context, 0),
@@ -943,6 +975,7 @@ struct OpImpl<OpId::IS_DERIVED> {
         }
 
         auto value = detail::arg(expression, context, 0);
+
         return context.runtime.Own(
             accepts(context.runtime, expression.options.match_type.value(), value.type));
     }
@@ -1041,8 +1074,8 @@ template <>
 struct OpImpl<OpId::TYPE_TEXT> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
         detail::arity(expression, 1, 1);
-        auto type = detail::arg(expression, context, 0);
 
+        auto type = detail::arg(expression, context, 0);
         if (type.type.kind != TypeKind::Type) {
             throw std::invalid_argument{
                 fmt::format("TYPE_TEXT requires type, got {}", format_type(type.type))};

@@ -8,7 +8,8 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::TrivialText::__check_t
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::TrivialText const*>(value));
   return ctx->eval_check(
            ud::eval_op<ud::OpId::LT>({ctx->constant(static_cast<int64_t>(0)), ud::eval_op<ud::OpId::STR_SIZE>({ud::eval_op<ud::OpId::THIS>({})})}),
-           ctx->constant(static_cast<hstd::Str>("text must not be empty"))
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("text must not be empty")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyCheckCollection const* hstd::unidata_dsl::test::TrivialText::get_unidata_checks() {
@@ -23,7 +24,8 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::Base::__check_record_b
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::Base const*>(value));
   return ctx->eval_check(
            ud::eval_op<ud::OpId::LT>({ctx->constant(static_cast<int64_t>(0)), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}),
-           ctx->constant(static_cast<hstd::Str>("base id must be positive"))
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("base id must be positive")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyCheckCollection const* hstd::unidata_dsl::test::Base::get_unidata_checks() {
@@ -38,7 +40,8 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::Derived::__check_recor
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::Derived const*>(value));
   return ctx->eval_check(
            ud::eval_op<ud::OpId::LT>({ctx->constant(static_cast<int64_t>(0)), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}),
-           ctx->constant(static_cast<hstd::Str>("derived weight must be positive"))
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("derived weight must be positive")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyCheckCollection const* hstd::unidata_dsl::test::Derived::get_unidata_checks() {
@@ -85,421 +88,481 @@ hstd::unidata_dsl::test::Choice::Kind hstd::unidata_dsl::test::Choice::sub_varia
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Eq(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(6))})}),
-           ctx->constant(static_cast<hstd::Str>("poc.Eq"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("Eq"))})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(6))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.Eq")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Ne(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::NE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(8))})}),
-           ctx->constant(static_cast<hstd::Str>("poc.Ne"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("Ne"))})}), ud::eval_op<ud::OpId::NE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(8))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.Ne")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Lt(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::LT>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(7))})}),
-           ctx->constant(static_cast<hstd::Str>("poc.Lt"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("Lt"))})}), ud::eval_op<ud::OpId::LT>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(7))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.Lt")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Le(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::LE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(6))})}),
-           ctx->constant(static_cast<hstd::Str>("poc.Le"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("Le"))})}), ud::eval_op<ud::OpId::LE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(6))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.Le")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Add(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::ADD>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(3))}), ctx->constant(static_cast<int64_t>(9))})}),
-           ctx->constant(static_cast<hstd::Str>("poc.Add"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("Add"))})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::ADD>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(3))}), ctx->constant(static_cast<int64_t>(9))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.Add")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Sub(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::SUB>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(3))}), ctx->constant(static_cast<int64_t>(3))})}),
-           ctx->constant(static_cast<hstd::Str>("poc.Sub"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("Sub"))})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::SUB>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(3))}), ctx->constant(static_cast<int64_t>(3))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.Sub")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Mul(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::MUL>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(3))}), ctx->constant(static_cast<int64_t>(18))})}),
-           ctx->constant(static_cast<hstd::Str>("poc.Mul"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("Mul"))})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::MUL>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(3))}), ctx->constant(static_cast<int64_t>(18))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.Mul")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Div(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::DIV>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(3))}), ctx->constant(static_cast<int64_t>(2))})}),
-           ctx->constant(static_cast<hstd::Str>("poc.Div"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("Div"))})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::DIV>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(3))}), ctx->constant(static_cast<int64_t>(2))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.Div")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_ConstFloat(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<double>(2.5))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::DIV>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<double>(2.0))}), ctx->constant(static_cast<double>(1.25))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::MUL>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<double>(2.0))}), ctx->constant(static_cast<double>(5.0))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::SUB>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<double>(0.5))}), ctx->constant(static_cast<double>(2.0))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::ADD>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<double>(0.5))}), ctx->constant(static_cast<double>(3.0))})})}),
-           ctx->constant(static_cast<hstd::Str>("poc.ConstFloat"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("ConstFloat"))})}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<double>(2.5))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::DIV>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<double>(2.0))}), ctx->constant(static_cast<double>(1.25))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::MUL>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<double>(2.0))}), ctx->constant(static_cast<double>(5.0))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::SUB>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<double>(0.5))}), ctx->constant(static_cast<double>(2.0))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::ADD>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<double>(0.5))}), ctx->constant(static_cast<double>(3.0))})})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.ConstFloat")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_ConstBool(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<bool>(true))})}),
-           ctx->constant(static_cast<hstd::Str>("poc.ConstBool"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("ConstBool"))})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<bool>(true))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.ConstBool")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_And(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(6))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::MAP_GET>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::Str>("a"))}), ctx->constant(static_cast<int64_t>(1))})})}),
-           ctx->constant(static_cast<hstd::Str>("poc.And"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("And"))})}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(6))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::MAP_GET>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("a"))}), ctx->constant(static_cast<int64_t>(1))})})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.And")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Or(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::OR>({ctx->constant(static_cast<bool>(false)), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(6))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::MAP_GET>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::Str>("a"))}), ctx->constant(static_cast<int64_t>(99))})})}),
-           ctx->constant(static_cast<hstd::Str>("poc.Or"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("Or"))})}), ud::eval_op<ud::OpId::OR>({ctx->constant(static_cast<bool>(false)), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(6))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::MAP_GET>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("a"))}), ctx->constant(static_cast<int64_t>(99))})})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.Or")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Not(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::NE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(6))})})}),
-           ctx->constant(static_cast<hstd::Str>("poc.Not"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("Not"))})}), ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::NE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(6))})})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.Not")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Cond(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::COND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(6))}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::STR_FORMAT>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ctx->constant(static_cast<hstd::Str>("six"))})}),
-           ctx->constant(static_cast<hstd::Str>("poc.Cond"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("Cond"))})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::COND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(6))}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::STR_FORMAT>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("six"))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.Cond")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_CondLazy(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::COND>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::MAP_GET>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::Str>("a"))}), ud::eval_op<ud::OpId::MAP_GET>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::Str>("absent"))})}), ctx->constant(static_cast<int64_t>(1))})}),
-           ctx->constant(static_cast<hstd::Str>("poc.CondLazy"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("CondLazy"))})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::COND>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::MAP_GET>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("a"))}), ud::eval_op<ud::OpId::MAP_GET>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("absent"))})}), ctx->constant(static_cast<int64_t>(1))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.CondLazy")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Let(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LET>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::LET>({ud::eval_op<ud::OpId::ADD>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(1))}), ud::eval_op<ud::OpId::VAR>({})})}), ctx->constant(static_cast<int64_t>(7))})}),
-           ctx->constant(static_cast<hstd::Str>("poc.Let"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("Let"))})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LET>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::LET>({ud::eval_op<ud::OpId::ADD>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(1))}), ud::eval_op<ud::OpId::VAR>({})})}), ctx->constant(static_cast<int64_t>(7))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.Let")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_All(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::ALL>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::LT>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(4))})})}),
-           ctx->constant(static_cast<hstd::Str>("poc.All"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("All"))})}), ud::eval_op<ud::OpId::ALL>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::LT>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(4))})})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.All")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Exists(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::EXISTS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(3))})})}),
-           ctx->constant(static_cast<hstd::Str>("poc.Exists"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("Exists"))})}), ud::eval_op<ud::OpId::EXISTS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(3))})})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.Exists")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_ExistsOne(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::EXISTS_ONE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(3))})})}),
-           ctx->constant(static_cast<hstd::Str>("poc.ExistsOne"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("ExistsOne"))})}), ud::eval_op<ud::OpId::EXISTS_ONE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(3))})})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.ExistsOne")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Map(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::MAP>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::MUL>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(2))})}), ctx->constant(static_cast<int64_t>(2))}), ctx->constant(static_cast<int64_t>(6))})}),
-           ctx->constant(static_cast<hstd::Str>("poc.Map"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("Map"))})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::MAP>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::MUL>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(2))})}), ctx->constant(static_cast<int64_t>(2))}), ctx->constant(static_cast<int64_t>(6))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.Map")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Filter(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::FILTER>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::LT>({ctx->constant(static_cast<int64_t>(1)), ud::eval_op<ud::OpId::VAR>({})})})}), ctx->constant(static_cast<int64_t>(2))})}),
-           ctx->constant(static_cast<hstd::Str>("poc.Filter"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("Filter"))})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::FILTER>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::LT>({ctx->constant(static_cast<int64_t>(1)), ud::eval_op<ud::OpId::VAR>({})})})}), ctx->constant(static_cast<int64_t>(2))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.Filter")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_FilterMap(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::LET>({ud::eval_op<ud::OpId::FILTER_MAP>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::VAR>({})}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::VAR>({})}), ctx->constant(static_cast<int64_t>(2))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(0))}), ctx->constant(static_cast<int64_t>(1))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(1))}), ctx->constant(static_cast<int64_t>(3))})})})}),
-           ctx->constant(static_cast<hstd::Str>("poc.FilterMap"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("FilterMap"))})}), ud::eval_op<ud::OpId::LET>({ud::eval_op<ud::OpId::FILTER_MAP>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::VAR>({})}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::VAR>({})}), ctx->constant(static_cast<int64_t>(2))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(0))}), ctx->constant(static_cast<int64_t>(1))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(1))}), ctx->constant(static_cast<int64_t>(3))})})})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.FilterMap")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_TakeWhile(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::TAKE_WHILE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::LT>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(3))})})}), ctx->constant(static_cast<int64_t>(2))})}),
-           ctx->constant(static_cast<hstd::Str>("poc.TakeWhile"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("TakeWhile"))})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::TAKE_WHILE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::LT>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(3))})})}), ctx->constant(static_cast<int64_t>(2))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.TakeWhile")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_GroupBy(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::LET>({ud::eval_op<ud::OpId::GROUP_BY>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::LT>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(3))})}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::MAP_SIZE>({ud::eval_op<ud::OpId::VAR>({})}), ctx->constant(static_cast<int64_t>(2))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::MAP_VALUES>({ud::eval_op<ud::OpId::VAR>({})}), ctx->constant(static_cast<int64_t>(0))}), ctx->constant(static_cast<int64_t>(0))}), ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(0))})})})})}),
-           ctx->constant(static_cast<hstd::Str>("poc.GroupBy"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("GroupBy"))})}), ud::eval_op<ud::OpId::LET>({ud::eval_op<ud::OpId::GROUP_BY>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::LT>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(3))})}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::MAP_SIZE>({ud::eval_op<ud::OpId::VAR>({})}), ctx->constant(static_cast<int64_t>(2))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::MAP_VALUES>({ud::eval_op<ud::OpId::VAR>({})}), ctx->constant(static_cast<int64_t>(0))}), ctx->constant(static_cast<int64_t>(0))}), ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(0))})})})})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.GroupBy")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Fold(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::FOLD>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(0)), ud::eval_op<ud::OpId::ADD>({ud::eval_op<ud::OpId::VAR>({}), ud::eval_op<ud::OpId::VAR>({})})}), ctx->constant(static_cast<int64_t>(6))})}),
-           ctx->constant(static_cast<hstd::Str>("poc.Fold"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("Fold"))})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::FOLD>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(0)), ud::eval_op<ud::OpId::ADD>({ud::eval_op<ud::OpId::VAR>({}), ud::eval_op<ud::OpId::VAR>({})})}), ctx->constant(static_cast<int64_t>(6))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.Fold")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Walk(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::LET>({ud::eval_op<ud::OpId::FILTER_MAP>({ud::eval_op<ud::OpId::WALK>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ud::eval_op<ud::OpId::TYPE_COND>({ud::eval_op<ud::OpId::VAR>({}), ud::eval_op<ud::OpId::TYPE_CASE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::VAR>({})})})})}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::VAR>({})}), ctx->constant(static_cast<int64_t>(1))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(0))}), ctx->constant(static_cast<int64_t>(6))})})})}),
-           ctx->constant(static_cast<hstd::Str>("poc.Walk"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("Walk"))})}), ud::eval_op<ud::OpId::LET>({ud::eval_op<ud::OpId::FILTER_MAP>({ud::eval_op<ud::OpId::WALK>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ud::eval_op<ud::OpId::TYPE_COND>({ud::eval_op<ud::OpId::VAR>({}), ud::eval_op<ud::OpId::TYPE_CASE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::VAR>({})})})})}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::VAR>({})}), ctx->constant(static_cast<int64_t>(1))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(0))}), ctx->constant(static_cast<int64_t>(6))})})})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.Walk")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Sum(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::SUM>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<int64_t>(6))})}),
-           ctx->constant(static_cast<hstd::Str>("poc.Sum"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("Sum"))})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::SUM>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<int64_t>(6))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.Sum")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Min(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::MIN>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<int64_t>(1))})}),
-           ctx->constant(static_cast<hstd::Str>("poc.Min"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("Min"))})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::MIN>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<int64_t>(1))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.Min")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_Max(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::MAX>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<int64_t>(3))})}),
-           ctx->constant(static_cast<hstd::Str>("poc.Max"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("Max"))})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::MAX>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<int64_t>(3))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.Max")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_StrSize(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::STR_SIZE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<int64_t>(3))})}),
-           ctx->constant(static_cast<hstd::Str>("poc.StrSize"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("StrSize"))})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::STR_SIZE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<int64_t>(3))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.StrSize")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_StrMatches(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::STR_MATCHES>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}),
-           ctx->constant(static_cast<hstd::Str>("poc.StrMatches"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("StrMatches"))})}), ud::eval_op<ud::OpId::STR_MATCHES>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.StrMatches")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_StrFormat(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::STR_FORMAT>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<hstd::Str>("six:6"))})}),
-           ctx->constant(static_cast<hstd::Str>("poc.StrFormat"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("StrFormat"))})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::STR_FORMAT>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("six:6"))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.StrFormat")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_ListSize(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<int64_t>(3))})}),
-           ctx->constant(static_cast<hstd::Str>("poc.ListSize"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("ListSize"))})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<int64_t>(3))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.ListSize")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_ListContains(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::LIST_CONTAINS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(3))})}),
-           ctx->constant(static_cast<hstd::Str>("poc.ListContains"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("ListContains"))})}), ud::eval_op<ud::OpId::LIST_CONTAINS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(3))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.ListContains")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_ListAt(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(2))}), ctx->constant(static_cast<int64_t>(3))})}),
-           ctx->constant(static_cast<hstd::Str>("poc.ListAt"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("ListAt"))})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(2))}), ctx->constant(static_cast<int64_t>(3))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.ListAt")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_ListSlice(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::LET>({ud::eval_op<ud::OpId::LIST_SLICE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(1)), ctx->constant(static_cast<int64_t>(3))}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::VAR>({})}), ctx->constant(static_cast<int64_t>(2))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(0))}), ctx->constant(static_cast<int64_t>(2))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(1))}), ctx->constant(static_cast<int64_t>(3))})})})}),
-           ctx->constant(static_cast<hstd::Str>("poc.ListSlice"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("ListSlice"))})}), ud::eval_op<ud::OpId::LET>({ud::eval_op<ud::OpId::LIST_SLICE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(1)), ctx->constant(static_cast<int64_t>(3))}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::VAR>({})}), ctx->constant(static_cast<int64_t>(2))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(0))}), ctx->constant(static_cast<int64_t>(2))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(1))}), ctx->constant(static_cast<int64_t>(3))})})})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.ListSlice")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_ListSliceBounds(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::LET>({ud::eval_op<ud::OpId::LIST_SLICE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(-2)), ctx->constant(static_cast<int64_t>(100))}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::VAR>({})}), ctx->constant(static_cast<int64_t>(2))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(0))}), ctx->constant(static_cast<int64_t>(2))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(1))}), ctx->constant(static_cast<int64_t>(3))})})})}),
-           ctx->constant(static_cast<hstd::Str>("poc.ListSliceBounds"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("ListSliceBounds"))})}), ud::eval_op<ud::OpId::LET>({ud::eval_op<ud::OpId::LIST_SLICE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(-2)), ctx->constant(static_cast<int64_t>(100))}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::VAR>({})}), ctx->constant(static_cast<int64_t>(2))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(0))}), ctx->constant(static_cast<int64_t>(2))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(1))}), ctx->constant(static_cast<int64_t>(3))})})})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.ListSliceBounds")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_ListConcat(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::LET>({ud::eval_op<ud::OpId::LIST_CONCAT>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::VAR>({})}), ctx->constant(static_cast<int64_t>(6))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(3))}), ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(0))})})})})}),
-           ctx->constant(static_cast<hstd::Str>("poc.ListConcat"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("ListConcat"))})}), ud::eval_op<ud::OpId::LET>({ud::eval_op<ud::OpId::LIST_CONCAT>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::VAR>({})}), ctx->constant(static_cast<int64_t>(6))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(3))}), ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(0))})})})})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.ListConcat")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_ListEmpty(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::LIST_EMPTY>({})}), ctx->constant(static_cast<int64_t>(0))})}),
-           ctx->constant(static_cast<hstd::Str>("poc.ListEmpty"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("ListEmpty"))})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::LIST_EMPTY>({})}), ctx->constant(static_cast<int64_t>(0))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.ListEmpty")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_MapSize(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::MAP_SIZE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<int64_t>(2))})}),
-           ctx->constant(static_cast<hstd::Str>("poc.MapSize"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("MapSize"))})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::MAP_SIZE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<int64_t>(2))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.MapSize")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_MapContains(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::MAP_CONTAINS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::Str>("a"))})}),
-           ctx->constant(static_cast<hstd::Str>("poc.MapContains"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("MapContains"))})}), ud::eval_op<ud::OpId::MAP_CONTAINS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("a"))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.MapContains")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_MapGet(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::MAP_GET>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::Str>("a"))}), ctx->constant(static_cast<int64_t>(1))})}),
-           ctx->constant(static_cast<hstd::Str>("poc.MapGet"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("MapGet"))})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::MAP_GET>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("a"))}), ctx->constant(static_cast<int64_t>(1))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.MapGet")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_MapInsert(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::LET>({ud::eval_op<ud::OpId::MAP_INSERT>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::Str>("c")), ctx->constant(static_cast<int64_t>(3))}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::MAP_SIZE>({ud::eval_op<ud::OpId::VAR>({})}), ctx->constant(static_cast<int64_t>(3))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::MAP_GET>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<hstd::Str>("c"))}), ctx->constant(static_cast<int64_t>(3))}), ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::MAP_CONTAINS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::Str>("c"))})})})})}),
-           ctx->constant(static_cast<hstd::Str>("poc.MapInsert"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("MapInsert"))})}), ud::eval_op<ud::OpId::LET>({ud::eval_op<ud::OpId::MAP_INSERT>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("c")), ctx->constant(static_cast<int64_t>(3))}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::MAP_SIZE>({ud::eval_op<ud::OpId::VAR>({})}), ctx->constant(static_cast<int64_t>(3))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::MAP_GET>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("c"))}), ctx->constant(static_cast<int64_t>(3))}), ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::MAP_CONTAINS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("c"))})})})})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.MapInsert")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_MapReplace(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::LET>({ud::eval_op<ud::OpId::MAP_INSERT>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::Str>("a")), ctx->constant(static_cast<int64_t>(9))}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::MAP_SIZE>({ud::eval_op<ud::OpId::VAR>({})}), ud::eval_op<ud::OpId::MAP_SIZE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::MAP_GET>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<hstd::Str>("a"))}), ctx->constant(static_cast<int64_t>(9))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::MAP_GET>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::Str>("a"))}), ctx->constant(static_cast<int64_t>(1))})})})}),
-           ctx->constant(static_cast<hstd::Str>("poc.MapReplace"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("MapReplace"))})}), ud::eval_op<ud::OpId::LET>({ud::eval_op<ud::OpId::MAP_INSERT>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("a")), ctx->constant(static_cast<int64_t>(9))}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::MAP_SIZE>({ud::eval_op<ud::OpId::VAR>({})}), ud::eval_op<ud::OpId::MAP_SIZE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::MAP_GET>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("a"))}), ctx->constant(static_cast<int64_t>(9))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::MAP_GET>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("a"))}), ctx->constant(static_cast<int64_t>(1))})})})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.MapReplace")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_MapKeys(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::LET>({ud::eval_op<ud::OpId::MAP_KEYS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::VAR>({})}), ctx->constant(static_cast<int64_t>(2))}), ud::eval_op<ud::OpId::LIST_CONTAINS>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<hstd::Str>("a"))}), ud::eval_op<ud::OpId::LIST_CONTAINS>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<hstd::Str>("b"))})})})}),
-           ctx->constant(static_cast<hstd::Str>("poc.MapKeys"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("MapKeys"))})}), ud::eval_op<ud::OpId::LET>({ud::eval_op<ud::OpId::MAP_KEYS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::VAR>({})}), ctx->constant(static_cast<int64_t>(2))}), ud::eval_op<ud::OpId::LIST_CONTAINS>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("a"))}), ud::eval_op<ud::OpId::LIST_CONTAINS>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("b"))})})})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.MapKeys")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_MapValues(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::LET>({ud::eval_op<ud::OpId::MAP_VALUES>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::VAR>({})}), ctx->constant(static_cast<int64_t>(2))}), ud::eval_op<ud::OpId::LIST_CONTAINS>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(1))}), ud::eval_op<ud::OpId::LIST_CONTAINS>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(2))})})})}),
-           ctx->constant(static_cast<hstd::Str>("poc.MapValues"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("MapValues"))})}), ud::eval_op<ud::OpId::LET>({ud::eval_op<ud::OpId::MAP_VALUES>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::VAR>({})}), ctx->constant(static_cast<int64_t>(2))}), ud::eval_op<ud::OpId::LIST_CONTAINS>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(1))}), ud::eval_op<ud::OpId::LIST_CONTAINS>({ud::eval_op<ud::OpId::VAR>({}), ctx->constant(static_cast<int64_t>(2))})})})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.MapValues")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_MapEmpty(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::MAP_SIZE>({ud::eval_op<ud::OpId::MAP_EMPTY>({})}), ctx->constant(static_cast<int64_t>(0))})}),
-           ctx->constant(static_cast<hstd::Str>("poc.MapEmpty"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("MapEmpty"))})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::MAP_SIZE>({ud::eval_op<ud::OpId::MAP_EMPTY>({})}), ctx->constant(static_cast<int64_t>(0))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.MapEmpty")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_OptHasValue(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::OPT_HAS_VALUE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}),
-           ctx->constant(static_cast<hstd::Str>("poc.OptHasValue"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("OptHasValue"))})}), ud::eval_op<ud::OpId::OPT_HAS_VALUE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.OptHasValue")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_OptValue(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::OPT_HAS_VALUE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::OPT_VALUE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<int64_t>(3))})})}),
-           ctx->constant(static_cast<hstd::Str>("poc.OptValue"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("OptValue"))})}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::OPT_HAS_VALUE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::OPT_VALUE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<int64_t>(3))})})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.OptValue")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_CaseIs(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::CASE_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})})}),
-           ctx->constant(static_cast<hstd::Str>("poc.CaseIs"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("CaseIs"))})}), ud::eval_op<ud::OpId::CASE_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.CaseIs")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_CaseWhich(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::CASE_WHICH>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})})})}),
-           ctx->constant(static_cast<hstd::Str>("poc.CaseWhich"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("CaseWhich"))})}), ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::CASE_WHICH>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("First"))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.CaseWhich")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_CaseField(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::COND>({ud::eval_op<ud::OpId::CASE_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ctx->constant(static_cast<int64_t>(-1))}), ctx->constant(static_cast<int64_t>(6))})}),
-           ctx->constant(static_cast<hstd::Str>("poc.CaseField"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("CaseField"))})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::COND>({ud::eval_op<ud::OpId::CASE_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ctx->constant(static_cast<int64_t>(-1))}), ctx->constant(static_cast<int64_t>(6))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.CaseField")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_EnumIs(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}),
-           ctx->constant(static_cast<hstd::Str>("poc.EnumIs"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("EnumIs"))})}), ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("Ready"))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.EnumIs")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_NthGet(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::NTH_GET>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<int64_t>(6))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::NTH_GET>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<hstd::Str>("six"))})})}),
-           ctx->constant(static_cast<hstd::Str>("poc.NthGet"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("NthGet"))})}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::NTH_GET>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<int64_t>(6))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::NTH_GET>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("six"))})})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.NthGet")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_IsDerived(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::IS_DERIVED>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::IS_DERIVED>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})})})}),
-           ctx->constant(static_cast<hstd::Str>("poc.IsDerived"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("IsDerived"))})}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::IS_DERIVED>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::IS_DERIVED>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})})})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.IsDerived")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_TypeCond(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::TYPE_COND>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::WALK>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<int64_t>(0))}), ud::eval_op<ud::OpId::TYPE_CASE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::VAR>({})})}), ud::eval_op<ud::OpId::TYPE_CASE>({ctx->constant(static_cast<int64_t>(-1))})}), ctx->constant(static_cast<int64_t>(6))})}),
-           ctx->constant(static_cast<hstd::Str>("poc.TypeCond"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("TypeCond"))})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::TYPE_COND>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::WALK>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<int64_t>(0))}), ud::eval_op<ud::OpId::TYPE_CASE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::VAR>({})})}), ud::eval_op<ud::OpId::TYPE_CASE>({ctx->constant(static_cast<int64_t>(-1))})}), ctx->constant(static_cast<int64_t>(6))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.TypeCond")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_TypeCondOptional(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::OPT_HAS_VALUE>({ud::eval_op<ud::OpId::TYPE_COND>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::WALK>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<int64_t>(0))}), ud::eval_op<ud::OpId::TYPE_CASE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::VAR>({})})})})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::OPT_VALUE>({ud::eval_op<ud::OpId::TYPE_COND>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::WALK>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<int64_t>(0))}), ud::eval_op<ud::OpId::TYPE_CASE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::VAR>({})})})})}), ctx->constant(static_cast<int64_t>(6))})})}),
-           ctx->constant(static_cast<hstd::Str>("poc.TypeCondOptional"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("TypeCondOptional"))})}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::OPT_HAS_VALUE>({ud::eval_op<ud::OpId::TYPE_COND>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::WALK>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<int64_t>(0))}), ud::eval_op<ud::OpId::TYPE_CASE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::VAR>({})})})})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::OPT_VALUE>({ud::eval_op<ud::OpId::TYPE_COND>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::WALK>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<int64_t>(0))}), ud::eval_op<ud::OpId::TYPE_CASE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::VAR>({})})})})}), ctx->constant(static_cast<int64_t>(6))})})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.TypeCondOptional")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_TypeOf(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::TYPE_COND>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::WALK>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<int64_t>(0))}), ud::eval_op<ud::OpId::TYPE_CASE>({ud::eval_op<ud::OpId::TYPE_TEXT>({ud::eval_op<ud::OpId::TYPE_OF>({ud::eval_op<ud::OpId::VAR>({})})})})}), ctx->constant(static_cast<hstd::Str>("Derived"))})}),
-           ctx->constant(static_cast<hstd::Str>("poc.TypeOf"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("TypeOf"))})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::TYPE_COND>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::WALK>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<int64_t>(0))}), ud::eval_op<ud::OpId::TYPE_CASE>({ud::eval_op<ud::OpId::TYPE_TEXT>({ud::eval_op<ud::OpId::TYPE_OF>({ud::eval_op<ud::OpId::VAR>({})})})})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("Derived"))})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.TypeOf")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_PathOf(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::STR_FORMAT>({ud::eval_op<ud::OpId::PATH_OF>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ctx->constant(static_cast<hstd::Str>("/number"))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::MAP>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::STR_FORMAT>({ud::eval_op<ud::OpId::PATH_OF>({ud::eval_op<ud::OpId::VAR>({})})})}), ctx->constant(static_cast<int64_t>(0))}), ctx->constant(static_cast<hstd::Str>("/numbers/0"))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::TYPE_COND>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::WALK>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<int64_t>(0))}), ud::eval_op<ud::OpId::TYPE_CASE>({ud::eval_op<ud::OpId::STR_FORMAT>({ud::eval_op<ud::OpId::PATH_OF>({ud::eval_op<ud::OpId::VAR>({})})})})}), ctx->constant(static_cast<hstd::Str>("/derived"))})})}),
-           ctx->constant(static_cast<hstd::Str>("poc.PathOf"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("PathOf"))})}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::STR_FORMAT>({ud::eval_op<ud::OpId::PATH_OF>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("/number"))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::MAP>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::STR_FORMAT>({ud::eval_op<ud::OpId::PATH_OF>({ud::eval_op<ud::OpId::VAR>({})})})}), ctx->constant(static_cast<int64_t>(0))}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("/numbers/0"))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::TYPE_COND>({ud::eval_op<ud::OpId::LIST_AT>({ud::eval_op<ud::OpId::WALK>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<int64_t>(0))}), ud::eval_op<ud::OpId::TYPE_CASE>({ud::eval_op<ud::OpId::STR_FORMAT>({ud::eval_op<ud::OpId::PATH_OF>({ud::eval_op<ud::OpId::VAR>({})})})})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("/derived"))})})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.PathOf")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::OperationChecks::__check_record_poc_EmptyCollections(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::OperationChecks const*>(value));
   return ctx->eval_check(
-           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::ALL>({ud::eval_op<ud::OpId::LIST_EMPTY>({}), ud::eval_op<ud::OpId::LT>({ctx->constant(static_cast<int64_t>(0)), ud::eval_op<ud::OpId::VAR>({})})}), ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::EXISTS>({ud::eval_op<ud::OpId::LIST_EMPTY>({}), ud::eval_op<ud::OpId::LT>({ctx->constant(static_cast<int64_t>(0)), ud::eval_op<ud::OpId::VAR>({})})})}), ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::EXISTS_ONE>({ud::eval_op<ud::OpId::LIST_EMPTY>({}), ud::eval_op<ud::OpId::LT>({ctx->constant(static_cast<int64_t>(0)), ud::eval_op<ud::OpId::VAR>({})})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::SUM>({ud::eval_op<ud::OpId::LIST_EMPTY>({})}), ctx->constant(static_cast<int64_t>(0))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::MAP>({ud::eval_op<ud::OpId::LIST_EMPTY>({}), ud::eval_op<ud::OpId::MAP_GET>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::Str>("absent"))})})}), ctx->constant(static_cast<int64_t>(0))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::FILTER>({ud::eval_op<ud::OpId::LIST_EMPTY>({}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::OPT_VALUE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<int64_t>(0))})})}), ctx->constant(static_cast<int64_t>(0))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::FILTER_MAP>({ud::eval_op<ud::OpId::LIST_EMPTY>({}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ctx->constant(static_cast<int64_t>(0))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::TAKE_WHILE>({ud::eval_op<ud::OpId::LIST_EMPTY>({}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::OPT_VALUE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<int64_t>(0))})})}), ctx->constant(static_cast<int64_t>(0))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::MAP_SIZE>({ud::eval_op<ud::OpId::GROUP_BY>({ud::eval_op<ud::OpId::LIST_EMPTY>({}), ud::eval_op<ud::OpId::MAP_GET>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::Str>("absent"))})})}), ctx->constant(static_cast<int64_t>(0))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::FOLD>({ud::eval_op<ud::OpId::LIST_EMPTY>({}), ctx->constant(static_cast<int64_t>(9)), ud::eval_op<ud::OpId::MAP_GET>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::Str>("absent"))})}), ctx->constant(static_cast<int64_t>(9))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::LIST_CONCAT>({ud::eval_op<ud::OpId::LIST_EMPTY>({}), ud::eval_op<ud::OpId::LIST_EMPTY>({})})}), ctx->constant(static_cast<int64_t>(0))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::COND>({ctx->constant(static_cast<bool>(true)), ctx->constant(static_cast<int64_t>(42)), ud::eval_op<ud::OpId::MIN>({ud::eval_op<ud::OpId::LIST_EMPTY>({})})}), ctx->constant(static_cast<int64_t>(42))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::COND>({ctx->constant(static_cast<bool>(true)), ctx->constant(static_cast<int64_t>(42)), ud::eval_op<ud::OpId::MAX>({ud::eval_op<ud::OpId::LIST_EMPTY>({})})}), ctx->constant(static_cast<int64_t>(42))})})}),
-           ctx->constant(static_cast<hstd::Str>("poc.EmptyCollections"))
+           ud::eval_op<ud::OpId::OR>({ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::ENUM_IS>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("EmptyCollections"))})}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::ALL>({ud::eval_op<ud::OpId::LIST_EMPTY>({}), ud::eval_op<ud::OpId::LT>({ctx->constant(static_cast<int64_t>(0)), ud::eval_op<ud::OpId::VAR>({})})}), ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::EXISTS>({ud::eval_op<ud::OpId::LIST_EMPTY>({}), ud::eval_op<ud::OpId::LT>({ctx->constant(static_cast<int64_t>(0)), ud::eval_op<ud::OpId::VAR>({})})})}), ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::EXISTS_ONE>({ud::eval_op<ud::OpId::LIST_EMPTY>({}), ud::eval_op<ud::OpId::LT>({ctx->constant(static_cast<int64_t>(0)), ud::eval_op<ud::OpId::VAR>({})})})}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::SUM>({ud::eval_op<ud::OpId::LIST_EMPTY>({})}), ctx->constant(static_cast<int64_t>(0))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::MAP>({ud::eval_op<ud::OpId::LIST_EMPTY>({}), ud::eval_op<ud::OpId::MAP_GET>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("absent"))})})}), ctx->constant(static_cast<int64_t>(0))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::FILTER>({ud::eval_op<ud::OpId::LIST_EMPTY>({}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::OPT_VALUE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<int64_t>(0))})})}), ctx->constant(static_cast<int64_t>(0))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::FILTER_MAP>({ud::eval_op<ud::OpId::LIST_EMPTY>({}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})})}), ctx->constant(static_cast<int64_t>(0))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::TAKE_WHILE>({ud::eval_op<ud::OpId::LIST_EMPTY>({}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::OPT_VALUE>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})})}), ctx->constant(static_cast<int64_t>(0))})})}), ctx->constant(static_cast<int64_t>(0))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::MAP_SIZE>({ud::eval_op<ud::OpId::GROUP_BY>({ud::eval_op<ud::OpId::LIST_EMPTY>({}), ud::eval_op<ud::OpId::MAP_GET>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("absent"))})})}), ctx->constant(static_cast<int64_t>(0))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::FOLD>({ud::eval_op<ud::OpId::LIST_EMPTY>({}), ctx->constant(static_cast<int64_t>(9)), ud::eval_op<ud::OpId::MAP_GET>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("absent"))})}), ctx->constant(static_cast<int64_t>(9))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::LIST_CONCAT>({ud::eval_op<ud::OpId::LIST_EMPTY>({}), ud::eval_op<ud::OpId::LIST_EMPTY>({})})}), ctx->constant(static_cast<int64_t>(0))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::COND>({ctx->constant(static_cast<bool>(true)), ctx->constant(static_cast<int64_t>(42)), ud::eval_op<ud::OpId::MIN>({ud::eval_op<ud::OpId::LIST_EMPTY>({})})}), ctx->constant(static_cast<int64_t>(42))}), ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::COND>({ctx->constant(static_cast<bool>(true)), ctx->constant(static_cast<int64_t>(42)), ud::eval_op<ud::OpId::MAX>({ud::eval_op<ud::OpId::LIST_EMPTY>({})})}), ctx->constant(static_cast<int64_t>(42))})})}),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("poc.EmptyCollections")),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyCheckCollection const* hstd::unidata_dsl::test::OperationChecks::get_unidata_checks() {
@@ -573,14 +636,16 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::FieldChecks::__check_t
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::FieldChecks const*>(value));
   return ctx->eval_check(
            ud::eval_op<ud::OpId::LT>({ctx->constant(static_cast<int64_t>(0)), ud::eval_op<ud::OpId::STR_SIZE>({ud::eval_op<ud::OpId::THIS>({})})}),
-           ud::eval_op<ud::OpId::STR_FORMAT>({ud::eval_op<ud::OpId::STR_SIZE>({ud::eval_op<ud::OpId::THIS>({})})})
+           ud::eval_op<ud::OpId::STR_FORMAT>({ud::eval_op<ud::OpId::STR_SIZE>({ud::eval_op<ud::OpId::THIS>({})})}),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::FieldChecks::__check_numbers_numbers_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::FieldChecks const*>(value));
   return ctx->eval_check(
            ud::eval_op<ud::OpId::ALL>({ud::eval_op<ud::OpId::THIS>({}), ud::eval_op<ud::OpId::LT>({ctx->constant(static_cast<int64_t>(0)), ud::eval_op<ud::OpId::VAR>({})})}),
-           ud::eval_op<ud::OpId::STR_FORMAT>({ud::eval_op<ud::OpId::THIS>({})})
+           ud::eval_op<ud::OpId::STR_FORMAT>({ud::eval_op<ud::OpId::THIS>({})}),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyCheckCollection const* hstd::unidata_dsl::test::FieldChecks::get_unidata_checks() {
@@ -599,7 +664,8 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::MessageChecks::__check
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::MessageChecks const*>(value));
   return ctx->eval_check(
            ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<int64_t>(6))}),
-           ud::eval_op<ud::OpId::STR_FORMAT>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::MAP_GET>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::Str>("detail"))})})
+           ud::eval_op<ud::OpId::STR_FORMAT>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::MAP_GET>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("detail"))})}),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyCheckCollection const* hstd::unidata_dsl::test::MessageChecks::get_unidata_checks() {
@@ -614,14 +680,16 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::Graph::__check_record_
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::Graph const*>(value));
   return ctx->eval_check(
            ud::eval_op<ud::OpId::ALL>({ud::eval_op<ud::OpId::MAP_VALUES>({ud::eval_op<ud::OpId::GROUP_BY>({ud::eval_op<ud::OpId::FILTER_MAP>({ud::eval_op<ud::OpId::WALK>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::TYPE_COND>({ud::eval_op<ud::OpId::VAR>({}), ud::eval_op<ud::OpId::TYPE_CASE>({ud::eval_op<ud::OpId::VAR>({})})})}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::VAR>({})})})}), ud::eval_op<ud::OpId::LE>({ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::VAR>({})}), ctx->constant(static_cast<int64_t>(1))})}),
-           ud::eval_op<ud::OpId::STR_FORMAT>({ud::eval_op<ud::OpId::MAP>({ud::eval_op<ud::OpId::FILTER>({ud::eval_op<ud::OpId::MAP_VALUES>({ud::eval_op<ud::OpId::GROUP_BY>({ud::eval_op<ud::OpId::FILTER_MAP>({ud::eval_op<ud::OpId::WALK>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::TYPE_COND>({ud::eval_op<ud::OpId::VAR>({}), ud::eval_op<ud::OpId::TYPE_CASE>({ud::eval_op<ud::OpId::VAR>({})})})}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::VAR>({})})})}), ud::eval_op<ud::OpId::LT>({ctx->constant(static_cast<int64_t>(1)), ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::VAR>({})})})}), ud::eval_op<ud::OpId::MAP>({ud::eval_op<ud::OpId::VAR>({}), ud::eval_op<ud::OpId::PATH_OF>({ud::eval_op<ud::OpId::VAR>({})})})})})
+           ud::eval_op<ud::OpId::STR_FORMAT>({ud::eval_op<ud::OpId::MAP>({ud::eval_op<ud::OpId::FILTER>({ud::eval_op<ud::OpId::MAP_VALUES>({ud::eval_op<ud::OpId::GROUP_BY>({ud::eval_op<ud::OpId::FILTER_MAP>({ud::eval_op<ud::OpId::WALK>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::TYPE_COND>({ud::eval_op<ud::OpId::VAR>({}), ud::eval_op<ud::OpId::TYPE_CASE>({ud::eval_op<ud::OpId::VAR>({})})})}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::VAR>({})})})}), ud::eval_op<ud::OpId::LT>({ctx->constant(static_cast<int64_t>(1)), ud::eval_op<ud::OpId::LIST_SIZE>({ud::eval_op<ud::OpId::VAR>({})})})}), ud::eval_op<ud::OpId::MAP>({ud::eval_op<ud::OpId::VAR>({}), ud::eval_op<ud::OpId::PATH_OF>({ud::eval_op<ud::OpId::VAR>({})})})})}),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::Graph::__check_record_graph_no_dangling_edges(hstd::ext::unidata::VerifyContext const* ctx, void const* value) {
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::Graph const*>(value));
   return ctx->eval_check(
            ud::eval_op<ud::OpId::LET>({ud::eval_op<ud::OpId::MAP>({ud::eval_op<ud::OpId::FILTER_MAP>({ud::eval_op<ud::OpId::WALK>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::TYPE_COND>({ud::eval_op<ud::OpId::VAR>({}), ud::eval_op<ud::OpId::TYPE_CASE>({ud::eval_op<ud::OpId::VAR>({})})})}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::VAR>({})})}), ud::eval_op<ud::OpId::ALL>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::LIST_CONTAINS>({ud::eval_op<ud::OpId::VAR>({}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::VAR>({})})}), ud::eval_op<ud::OpId::LIST_CONTAINS>({ud::eval_op<ud::OpId::VAR>({}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::VAR>({})})})})})}),
-           ud::eval_op<ud::OpId::LET>({ud::eval_op<ud::OpId::MAP>({ud::eval_op<ud::OpId::FILTER_MAP>({ud::eval_op<ud::OpId::WALK>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::TYPE_COND>({ud::eval_op<ud::OpId::VAR>({}), ud::eval_op<ud::OpId::TYPE_CASE>({ud::eval_op<ud::OpId::VAR>({})})})}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::VAR>({})})}), ud::eval_op<ud::OpId::STR_FORMAT>({ud::eval_op<ud::OpId::MAP>({ud::eval_op<ud::OpId::FILTER>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::LIST_CONTAINS>({ud::eval_op<ud::OpId::VAR>({}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::VAR>({})})}), ud::eval_op<ud::OpId::LIST_CONTAINS>({ud::eval_op<ud::OpId::VAR>({}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::VAR>({})})})})})}), ud::eval_op<ud::OpId::PATH_OF>({ud::eval_op<ud::OpId::VAR>({})})})})})
+           ud::eval_op<ud::OpId::LET>({ud::eval_op<ud::OpId::MAP>({ud::eval_op<ud::OpId::FILTER_MAP>({ud::eval_op<ud::OpId::WALK>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::TYPE_COND>({ud::eval_op<ud::OpId::VAR>({}), ud::eval_op<ud::OpId::TYPE_CASE>({ud::eval_op<ud::OpId::VAR>({})})})}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::VAR>({})})}), ud::eval_op<ud::OpId::STR_FORMAT>({ud::eval_op<ud::OpId::MAP>({ud::eval_op<ud::OpId::FILTER>({ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::NOT>({ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::LIST_CONTAINS>({ud::eval_op<ud::OpId::VAR>({}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::VAR>({})})}), ud::eval_op<ud::OpId::LIST_CONTAINS>({ud::eval_op<ud::OpId::VAR>({}), ud::eval_op<ud::OpId::GET_FIELD>({ud::eval_op<ud::OpId::VAR>({})})})})})}), ud::eval_op<ud::OpId::PATH_OF>({ud::eval_op<ud::OpId::VAR>({})})})})}),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyCheckCollection const* hstd::unidata_dsl::test::Graph::get_unidata_checks() {
@@ -637,7 +705,8 @@ hstd::ext::unidata::VerifyResult hstd::unidata_dsl::test::MultiValueCond::__chec
   auto this_obj = ctx->init_eval_ctx(static_cast<hstd::unidata_dsl::test::MultiValueCond const*>(value));
   return ctx->eval_check(
            ud::eval_op<ud::OpId::COND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::THIS>({}), ctx->constant(static_cast<int64_t>(1))}), ctx->constant(static_cast<bool>(true)), ud::eval_op<ud::OpId::COND>({ud::eval_op<ud::OpId::NE>({ud::eval_op<ud::OpId::THIS>({}), ctx->constant(static_cast<int64_t>(1))}), ctx->constant(static_cast<bool>(false)), ctx->constant(static_cast<bool>(true))})}),
-           ud::eval_op<ud::OpId::COND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::THIS>({}), ctx->constant(static_cast<int64_t>(2))}), ctx->constant(static_cast<hstd::Str>("field bad: value two")), ud::eval_op<ud::OpId::COND>({ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::LT>({ctx->constant(static_cast<int64_t>(2)), ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::LT>({ud::eval_op<ud::OpId::THIS>({}), ctx->constant(static_cast<int64_t>(10))})}), ud::eval_op<ud::OpId::STR_FORMAT>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::COND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::THIS>({}), ctx->constant(static_cast<int64_t>(10))}), ctx->constant(static_cast<hstd::Str>("10, special-case number")), ud::eval_op<ud::OpId::COND>({ud::eval_op<ud::OpId::LT>({ctx->constant(static_cast<int64_t>(10)), ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::STR_FORMAT>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::STR_FORMAT>({ud::eval_op<ud::OpId::THIS>({})})})})})})
+           ud::eval_op<ud::OpId::COND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::THIS>({}), ctx->constant(static_cast<int64_t>(2))}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("field bad: value two")), ud::eval_op<ud::OpId::COND>({ud::eval_op<ud::OpId::AND>({ud::eval_op<ud::OpId::LT>({ctx->constant(static_cast<int64_t>(2)), ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::LT>({ud::eval_op<ud::OpId::THIS>({}), ctx->constant(static_cast<int64_t>(10))})}), ud::eval_op<ud::OpId::STR_FORMAT>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::COND>({ud::eval_op<ud::OpId::EQ>({ud::eval_op<ud::OpId::THIS>({}), ctx->constant(static_cast<int64_t>(10))}), ctx->constant(static_cast<hstd::ext::unidata::UniStr>("10, special-case number")), ud::eval_op<ud::OpId::COND>({ud::eval_op<ud::OpId::LT>({ctx->constant(static_cast<int64_t>(10)), ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::STR_FORMAT>({ud::eval_op<ud::OpId::THIS>({})}), ud::eval_op<ud::OpId::STR_FORMAT>({ud::eval_op<ud::OpId::THIS>({})})})})})}),
+           this_obj
          );
 }
 hstd::ext::unidata::VerifyCheckCollection const* hstd::unidata_dsl::test::MultiValueCond::get_unidata_checks() {
