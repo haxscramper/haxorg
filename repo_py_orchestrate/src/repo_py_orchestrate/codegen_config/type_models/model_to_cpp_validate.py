@@ -17,10 +17,12 @@ from hstd_py_unidata.model_ir import (
     CheckDef,
     DynT,
     ExprNode,
+    ExternalT,
     FieldDef,
     ListT,
     MapT,
     ModelDef,
+    NamedT,
     OpId,
     OptT,
     RecordDef,
@@ -34,6 +36,8 @@ from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import
     CPP_RESULT_T,
     ExpressionEvaluation,
     TypeTranslation,
+    cpp_config,
+    enum_member_name,
     normalize_ident,
 )
 
@@ -252,6 +256,55 @@ class CheckGen:
             args=[self._expression_call("get_stored_as_bool", [slot])],
         )
 
+    def _expression_enum_value(
+        self,
+        typ: TypeRef,
+        name: str,
+    ) -> BlockId:
+        match typ:
+            case NamedT():
+                package = self.model.package
+                qname = typ.qname
+
+            case ExternalT():
+                package = typ.package
+                qname = typ.qname
+
+            case _:
+                raise TypeError(
+                    f"Cannot generate enum member {name!r}: "
+                    f"expected a named enum type, got {type_text(typ)}"
+                )
+
+        index = self.indexes[package]
+        enum = index.enums.get(qname)
+
+        if enum is None:
+            raise ValueError(
+                f"Cannot generate enum member {name!r}: "
+                f"{package}:{qname.to_id()} is not an indexed enum"
+            )
+
+        if not any(member.name == name for member in enum.enum_values):
+            expected = ", ".join(member.name for member in enum.enum_values)
+            raise ValueError(
+                f"Unknown member {name!r} of {qname.to_id()}; expected one of: {expected}"
+            )
+
+        cpp_name = (
+            cpp_config(enum)
+            .get("value_names", {})
+            .get(
+                name,
+                enum_member_name(name),
+            )
+        )
+
+        return self.ast.Scoped(
+            self.type_map.declaration_type(package, qname),
+            self.ast.string(cpp_name),
+        )
+
     def _gen_expression_eval(
         self,
         expr: ExprNode,
@@ -308,6 +361,16 @@ class CheckGen:
             case _:
                 extra_args = []
                 if expr.op == OpId.ENUM_IS:
+                    source_type = expr.args[0].typed_as
+                    assert source_type is not None
+                    assert expr.str_val is not None
+                    extra_args.append(
+                        from_extra_arg(
+                            self._expression_enum_value(source_type, expr.str_val)
+                        )
+                    )
+
+                elif expr.op in [OpId.GET_FIELD, OpId.VAR]:
                     assert expr.str_val
                     extra_args.append(
                         from_extra_arg(

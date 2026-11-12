@@ -682,7 +682,6 @@ inline ExprContext get_context(
 }
 
 struct ExprOptions {
-    std::string              name;
     std::vector<std::string> binders;
     std::optional<UniType>   match_type;
     std::optional<UniType>   result_type;

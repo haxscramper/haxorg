@@ -142,12 +142,13 @@ struct OpImpl<OpId::THIS> {
 template <>
 struct OpImpl<OpId::VAR> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
-        detail::arity(expression, 0, 0);
+        detail::arity(expression, 1, 1);
 
-        auto const* value = context.bindings.find(expression.options.name);
+        auto const name = detail::arg(expression, context, 0).get_as<UniStr>();
+
+        auto const* value = context.bindings.find(name);
         if (value == nullptr) {
-            throw std::invalid_argument{
-                fmt::format("Variable '{}' is not bound", expression.options.name)};
+            throw std::invalid_argument{fmt::format("Variable '{}' is not bound", name)};
         }
 
         return *value;
@@ -203,11 +204,11 @@ struct OpImpl<OpId::CONST_BOOL> : ConstantOp<OpId::CONST_BOOL> {};
 template <>
 struct OpImpl<OpId::GET_FIELD> {
     static UniValue eval(Expr const& expression, EvalContext const& context) {
-        detail::arity(expression, 1, 1);
+        detail::arity(expression, 2, 2);
         return get_field(
             context.runtime,
             detail::arg(expression, context, 0),
-            expression.options.name);
+            detail::arg(expression, context, 1).get_as<UniStr>());
     }
 };
 
@@ -224,9 +225,11 @@ struct BinaryOp {
             if constexpr (Kind == OpId::ENUM_IS) {
                 if (lhs.type.kind != TypeKind::Enum || rhs.type.kind != TypeKind::Enum) {
                     throw std::invalid_argument{fmt::format(
-                        "ENUM_IS requires two enum values, got {} and {}",
+                        "ENUM_IS requires two enum values, got {} ({}) and {} ({})",
                         format_type(lhs.type),
-                        format_type(rhs.type))};
+                        lhs.type.kind,
+                        format_type(rhs.type),
+                        rhs.type.kind)};
                 }
             }
             return runtime.Own(value_equal(runtime, lhs, rhs));
