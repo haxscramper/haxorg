@@ -254,6 +254,7 @@ def type_text(t: TypeRef) -> str:
         case ExternalT():
             return f"@{t.package}:{t.qname.to_id()}"
         case VariantT():
+            # return f"tuple<{', '.join(type_text(e) for e in t.elems)}>"
             return f"variant<{t.owner.to_id()}.{t.field}>"
         case DynT():
             return f"dyn<{type_text(t.root)}>"

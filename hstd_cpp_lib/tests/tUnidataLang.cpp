@@ -120,6 +120,7 @@ void register_test_metadata() {
     ud::describe_vec<ud::UniOpt<int>>();
     ud::describe_tuple<int, std::string>();
     ud::describe_enum<Color>("Color");
+    ud::describe_variant<int, std::string>();
 }
 
 } // namespace

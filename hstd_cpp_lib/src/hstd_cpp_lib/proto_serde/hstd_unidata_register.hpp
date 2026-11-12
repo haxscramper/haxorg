@@ -249,5 +249,9 @@ void describe_named_variant(char const* name, std::vector<UniType> const& altern
     factory.template func<&variant_getter<DataTypedef>>(meta_ids::variant);
 }
 
+template <typename... Args>
+void describe_variant() {
+    describe_named_variant<UniVariant<Args...>>("variant", {registered_type<Args>()...});
+}
 
 } // namespace hstd::ext::unidata
