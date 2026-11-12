@@ -158,20 +158,11 @@ class CheckGen:
         op: OpId,
         op_args: Sequence[BlockId] = (),
         op_template: Sequence[QualType] = (),
-        op_options: list[tuple[str, BlockId]] = list(),
         op_context: Optional[BlockId] = None,
         is_stmt: bool = False,
         op_line: bool = True,
     ) -> BlockId:
         args = [self.ast.init_list(list(op_args), isLine=op_line)]
-
-        if op_options:
-            args.append(
-                self.ast.XConstructAggregate(
-                    QualType.ForName("ExprOptions", Spaces=[_CPP_SHORT_SPACE_T]),
-                    Args=op_options,
-                )
-            )
 
         return self.ast.CallStatic(
             _CPP_SHORT_SPACE_T,
@@ -421,15 +412,11 @@ class CheckGen:
 
             return result
 
-        def ret(
-            args: Sequence[ExprNode | BlockId],
-            op_options: list[tuple[str, BlockId]] = list(),
-        ) -> BlockId:
+        def ret(args: Sequence[ExprNode | BlockId]) -> BlockId:
             return self._op_call(
                 expr.op,
                 op_args=map_args(args),
                 op_line=use_line,
-                op_options=op_options,
             )
 
         match expr.op:

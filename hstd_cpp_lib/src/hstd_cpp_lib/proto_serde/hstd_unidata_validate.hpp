@@ -696,15 +696,9 @@ inline ExprContext get_context(
     };
 }
 
-/// \brief Additional common parameters for the expression evaluation
-struct ExprOptions {
-    int index = -1;
-};
-
 struct Expr {
     OpId                    op;
     std::vector<Expr>       args;
-    ExprOptions             options;
     ExprContext             context;
     std::optional<UniValue> literal;
 };
@@ -720,7 +714,6 @@ struct template_arg_str {
 template <OpId Kind>
 Expr eval_op(
     std::vector<Expr>    args    = {},
-    ExprOptions          options = {},
     ExprContext          context = {},
     std::source_location origin  = std::source_location::current()) {
     if (context.file_basename.empty()) {
@@ -731,7 +724,6 @@ Expr eval_op(
     return Expr{
         .op      = Kind,
         .args    = std::move(args),
-        .options = std::move(options),
         .context = std::move(context),
         .literal = std::nullopt,
     };
@@ -741,7 +733,7 @@ inline Expr literal(
     UniValue             value,
     ExprContext          context = {},
     std::source_location origin  = std::source_location::current()) {
-    auto result    = eval_op<OpId::CONST_VALUE>({}, {}, std::move(context), origin);
+    auto result    = eval_op<OpId::CONST_VALUE>({}, std::move(context), origin);
     result.literal = std::move(value);
     return result;
 }

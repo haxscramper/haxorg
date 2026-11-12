@@ -527,7 +527,8 @@ TEST_F(UnidataLang, VariantTupleAndEnumOperations) {
     EXPECT_EQ(
         ud::string(
             runtime,
-            execute(runtime, ud::eval_op<ud::OpId::NTH_GET>({tuple}, {.index = 1}))),
+            execute(
+                runtime, ud::eval_op<ud::OpId::NTH_GET>({tuple, constant(runtime, 1)}))),
         "value");
 
     EXPECT_TRUE(
@@ -644,8 +645,7 @@ TEST_F(UnidataLang, ErrorsContainOperationAndSourceLocation) {
             constant(runtime, 1),
             constant(runtime, std::string{"wrong"}),
         },
-        {},
-        ud::get_context(nullptr, "test_model.py", 42));
+        z ud::get_context(nullptr, "test_model.py", 42));
 
     try {
         execute(runtime, expression);
