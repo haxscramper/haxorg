@@ -3,8 +3,11 @@ import sys
 import traceback
 from dataclasses import dataclass
 from pathlib import Path
+from pprint import pformat
+from types import FrameType, TracebackType
 
 import plumbum
+from beartype import beartype
 from beartype.typing import Any, Callable, Literal, Optional, Set
 from rich.console import Console
 
@@ -243,141 +246,220 @@ class FrameInfo:
     code_line: str
 
 
-def get_custom_traceback_handler(
-    truncate_value=True,
-    show_args=True,
-    show_argument_type_annotated=False,
-    show_argument_type_runtime=False,
-    use_python_syntax: bool = sys.stdout.isatty(),
-) -> Any:
-    """
-    Return custom traceback handler callback function
+@beartype
+def should_ignore_traceback_frame(frame: FrameType) -> bool:
+    return ("<@beartype" in frame.f_code.co_filename) or (
+        "<frozen importlib" in frame.f_code.co_filename
+    )
 
-    :param truncate_value: pprint the full value even if it is wider than the terminal
-        or truncate it at fixed width
-    :param show_args: Show argument values in the function frames
-    :param show_argument_type_annotated: Show annotated/expected types for function arguments
-    :param show_argument_type_runtime: Show actual runtime types of the arguments
-    :param use_python_syntax: use python traceback syntax or the `<file>:<line>` syntax
-    :return: Callback to assign to `sys.excepthook`
-    """
 
-    def impl(exc_type: Any, exc_value: Any, exc_traceback: Any) -> None:
-        "nodoc"
-        console = Console()
+@beartype
+def collect_traceback_frames(
+    exc_traceback: TracebackType | None,
+    *,
+    show_args: bool = True,
+    show_argument_type_annotated: bool = False,
+    show_argument_type_runtime: bool = False,
+) -> list[FrameInfo]:
+    frames_info: list[FrameInfo] = []
+    current_tb = exc_traceback
 
-        current_tb = exc_traceback
-        frames_info = []
+    while current_tb is not None:
+        frame = current_tb.tb_frame
 
-        while current_tb is not None:
-            frame = current_tb.tb_frame
-            filename = frame.f_code.co_filename
-
-            if "<@beartype" not in filename:
-                line_no = current_tb.tb_lineno
-                func_name = frame.f_code.co_name
-
-                args = {}
-                arg_types = {}
-                runtime_types = {}
-
-                if show_args:
-                    arg_names = frame.f_code.co_varnames[: frame.f_code.co_argcount]
-                    for arg_name in arg_names:
-                        if arg_name in frame.f_locals:
-                            args[arg_name] = frame.f_locals[arg_name]
-
-                            if show_argument_type_runtime:
-                                runtime_types[arg_name] = type(
-                                    frame.f_locals[arg_name]
-                                ).__name__
-
-                    if show_argument_type_annotated:
-                        arg_types = get_function_annotations(frame)
-
-                extracted_frame = traceback.extract_tb(current_tb, limit=1)[0]
-                frames_info.append(
-                    FrameInfo(
-                        filename,
-                        line_no,
-                        func_name,
-                        args,
-                        arg_types,
-                        runtime_types,
-                        extracted_frame.line or "",
-                    )
-                )
-
-            current_tb = current_tb.tb_next
-
-        if not frames_info:
-            print(f"{exc_type.__name__} : {exc_value}")
-            return
-
-        max_arg_name_width = 0
-        if show_args:
-            for frame_info in frames_info:
-                if frame_info.args:
-                    max_arg_name_width = max(
-                        max_arg_name_width,
-                        max(len(arg_name) for arg_name in frame_info.args.keys()),
-                    )
-
-        for frame_info in frames_info:
-            if use_python_syntax:
-                header = f'File "{frame_info.filename}", line {frame_info.line_no}, in {frame_info.func_name}'
-
-            else:
-                header = f"File:line {frame_info.filename}:{frame_info.line_no}, in {frame_info.func_name}"
-
-            print(f"{header} : {frame_info.code_line}")
+        if not should_ignore_traceback_frame(frame):
+            args: dict[str, Any] = {}
+            arg_types: dict[str, str] = {}
+            runtime_types: dict[str, str] = {}
 
             if show_args:
-                for arg_name, arg_value in frame_info.args.items():
-                    type_info = ""
+                arg_names = frame.f_code.co_varnames[: frame.f_code.co_argcount]
 
-                    if show_argument_type_annotated and arg_name in frame_info.arg_types:
-                        type_info = f": {frame_info.arg_types[arg_name]}"
+                for arg_name in arg_names:
+                    if arg_name in frame.f_locals:
+                        arg_value = frame.f_locals[arg_name]
+                        args[arg_name] = arg_value
 
-                    if (
-                        show_argument_type_runtime
-                        and arg_name in frame_info.runtime_types
-                    ):
-                        runtime_type = frame_info.runtime_types[arg_name]
-                        if type_info:
-                            type_info += f" ({runtime_type})"
-                        else:
-                            type_info = f": {runtime_type}"
+                        if show_argument_type_runtime:
+                            runtime_types[arg_name] = type(arg_value).__name__
 
-                    available_width = (
-                        console.width - max_arg_name_width - len(type_info) - 5
-                    )
+                if show_argument_type_annotated:
+                    arg_types = get_function_annotations(frame)
 
-                    if truncate_value:
-                        arg_repr = repr(arg_value)
-                        if available_width < len(arg_repr):
-                            arg_repr = arg_repr[: available_width - 3] + "..."
-                        print(
-                            f"  {arg_name}{type_info:<{max_arg_name_width - len(arg_name)}} = {arg_repr}"
-                        )
-                    else:
-                        import pprint
+            extracted_frame = traceback.extract_tb(current_tb, limit=1)[0]
+            frames_info.append(
+                FrameInfo(
+                    filename=frame.f_code.co_filename,
+                    line_no=current_tb.tb_lineno,
+                    func_name=frame.f_code.co_name,
+                    args=args,
+                    arg_types=arg_types,
+                    runtime_types=runtime_types,
+                    code_line=extracted_frame.line or "",
+                )
+            )
 
-                        formatted_value = pprint.pformat(arg_value, width=available_width)
-                        lines = formatted_value.split("\n")
+        current_tb = current_tb.tb_next
 
-                        print(
-                            f"  {arg_name}{type_info:<{max_arg_name_width - len(arg_name)}} = {lines[0]}"
-                        )
-                        for line in lines[1:]:
-                            print(f"  {'':<{max_arg_name_width}}   {line}")
+    return frames_info
 
-        print(f"{exc_type.__name__} : {exc_value}")
-        if hasattr(exc_value, "__notes__"):
-            for note in exc_value.__notes__:
-                print(f"Note: {note}")
 
-        if hasattr(exc_value, "__rich_msg__"):
+@beartype
+def format_traceback_frame(
+    frame_info: FrameInfo,
+    *,
+    width: int,
+    max_arg_name_width: int,
+    truncate_value: bool,
+    show_args: bool,
+    show_argument_type_annotated: bool,
+    show_argument_type_runtime: bool,
+    use_python_syntax: bool,
+) -> str:
+    if use_python_syntax:
+        header = (
+            f'File "{frame_info.filename}", line {frame_info.line_no}, '
+            f"in {frame_info.func_name}"
+        )
+    else:
+        header = (
+            f"File:line {frame_info.filename}:{frame_info.line_no}, "
+            f"in {frame_info.func_name}"
+        )
+
+    lines = [f"{header} : {frame_info.code_line}"]
+
+    if show_args:
+        for arg_name, arg_value in frame_info.args.items():
+            type_info = ""
+
+            if show_argument_type_annotated and arg_name in frame_info.arg_types:
+                type_info = f": {frame_info.arg_types[arg_name]}"
+
+            if show_argument_type_runtime and arg_name in frame_info.runtime_types:
+                runtime_type = frame_info.runtime_types[arg_name]
+                if type_info:
+                    type_info += f" ({runtime_type})"
+                else:
+                    type_info = f": {runtime_type}"
+
+            prefix = f"  {arg_name:<{max_arg_name_width}}{type_info} = "
+            available_width = max(1, width - len(prefix))
+
+            if truncate_value:
+                arg_repr = repr(arg_value)
+                if available_width < len(arg_repr):
+                    ellipsis = "." * min(3, available_width)
+                    arg_repr = arg_repr[: available_width - len(ellipsis)] + ellipsis
+
+                lines.append(f"{prefix}{arg_repr}")
+            else:
+                value_lines = pformat(
+                    arg_value,
+                    width=available_width,
+                ).split("\n")
+
+                lines.append(f"{prefix}{value_lines[0]}")
+                indentation = " " * len(prefix)
+                lines.extend(f"{indentation}{line}" for line in value_lines[1:])
+
+    return "\n".join(lines)
+
+
+@beartype
+def format_traceback(
+    frames_info: list[FrameInfo],
+    exc_type: type[BaseException],
+    exc_value: BaseException,
+    *,
+    console: Console,
+    truncate_value: bool = True,
+    show_args: bool = True,
+    show_argument_type_annotated: bool = False,
+    show_argument_type_runtime: bool = False,
+    use_python_syntax: bool = sys.stdout.isatty(),
+) -> str:
+    exception_message = f"{exc_type.__name__} : {exc_value}"
+
+    if not frames_info:
+        return exception_message
+
+    max_arg_name_width = (
+        max(
+            (len(arg_name) for frame_info in frames_info for arg_name in frame_info.args),
+            default=0,
+        )
+        if show_args
+        else 0
+    )
+
+    lines = [
+        format_traceback_frame(
+            frame_info,
+            width=console.width,
+            max_arg_name_width=max_arg_name_width,
+            truncate_value=truncate_value,
+            show_args=show_args,
+            show_argument_type_annotated=show_argument_type_annotated,
+            show_argument_type_runtime=show_argument_type_runtime,
+            use_python_syntax=use_python_syntax,
+        )
+        for frame_info in frames_info
+    ]
+
+    lines.append(exception_message)
+
+    if hasattr(exc_value, "__notes__"):
+        lines.extend(f"Note: {note}" for note in exc_value.__notes__)
+
+    if hasattr(exc_value, "__rich_msg__"):
+        with console.capture() as capture:
             console.print(getattr(exc_value, "__rich_msg__"))
+
+        lines.append(capture.get().removesuffix("\n"))
+
+    return "\n".join(lines)
+
+
+@beartype
+def get_custom_traceback_handler(
+    truncate_value: bool = True,
+    show_args: bool = True,
+    show_argument_type_annotated: bool = False,
+    show_argument_type_runtime: bool = False,
+    use_python_syntax: bool = sys.stdout.isatty(),
+) -> Callable[
+    [type[BaseException], BaseException, TracebackType | None],
+    None,
+]:
+    """Return a sys.excepthook callback that collects and formats traceback frames."""
+
+    @beartype
+    def impl(
+        exc_type: type[BaseException],
+        exc_value: BaseException,
+        exc_traceback: TracebackType | None,
+    ) -> None:
+        """Collect and print the formatted traceback."""
+        frames_info = collect_traceback_frames(
+            exc_traceback,
+            show_args=show_args,
+            show_argument_type_annotated=show_argument_type_annotated,
+            show_argument_type_runtime=show_argument_type_runtime,
+        )
+
+        print(
+            format_traceback(
+                frames_info,
+                exc_type,
+                exc_value,
+                console=Console(),
+                truncate_value=truncate_value,
+                show_args=show_args,
+                show_argument_type_annotated=show_argument_type_annotated,
+                show_argument_type_runtime=show_argument_type_runtime,
+                use_python_syntax=use_python_syntax,
+            )
+        )
 
     return impl

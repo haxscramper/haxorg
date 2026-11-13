@@ -71,6 +71,7 @@ ignore = [
   "B006", # no, I don't want to write endless boilerplate slop around
          # every single function argument that is a list, tuple, set, dict
          # etc.
+  "B009",
 ]
 
 [tool.ruff.format]
