@@ -24,7 +24,6 @@ from hstd_py_unidata.model_ir import (
     PathSeg,
     PrimKind,
     PrimT,
-    QName,
     TupleT,
     TypeRef,
     VariantT,
@@ -77,7 +76,7 @@ class TupleValue:
 
 @dataclass(frozen=True)
 class EnumValue:
-    enum: QName
+    enum: NamedT
     name: str
     path: Optional[ItemPath] = field(default=None, compare=False)
 
@@ -87,15 +86,6 @@ class VariantValue:
     variant: VariantT
     tag: str
     case: RecordValue
-    path: Optional[ItemPath] = field(default=None, compare=False)
-
-
-@dataclass(frozen=True)
-class ExternalValue:
-    """Opaque payload of an external type in its JSON encoding."""
-
-    type: ExternalT
-    payload: Any
     path: Optional[ItemPath] = field(default=None, compare=False)
 
 
@@ -124,7 +114,6 @@ type Value = Union[
     TupleValue,
     EnumValue,
     VariantValue,
-    ExternalValue,
     AnyValue,
     PathValue,
 ]
@@ -199,8 +188,6 @@ def value_text(value: Value) -> str:
             return f"{value.name.to_id()}{{{inner}}}"
         case VariantValue():
             return f"{value.tag}({value_text(value.case)})"
-        case ExternalValue():
-            return json.dumps(value.payload, sort_keys=True, default=str)
         case AnyValue():
             return json.dumps(value.payload, sort_keys=True, default=str)
         case PathValue():
@@ -231,8 +218,6 @@ def concrete_type_text(value: Value) -> str:
             return "tuple"
         case VariantValue():
             return type_text(value.variant)
-        case ExternalValue():
-            return type_text(value.type)
         case AnyValue():
             return "any"
         case PathValue():
@@ -282,12 +267,6 @@ def value_key(index: ModelIndex, value: Value) -> Any:
             )
         case VariantValue():
             return ("variant", value.tag, value_key(index, value.case))
-        case ExternalValue():
-            return (
-                "ext",
-                type_text(value.type),
-                json.dumps(value.payload, sort_keys=True, default=str),
-            )
         case AnyValue():
             return ("any", json.dumps(value.payload, sort_keys=True, default=str))
         case PathValue():
@@ -326,7 +305,7 @@ def make_map(index: ModelIndex, entries: List[Tuple[Value, Value]]) -> MapValue:
 
 
 @beartype
-def default_value(index: ModelIndex, t: TypeRef, stack: Tuple[QName, ...] = ()) -> Value:
+def default_value(index: ModelIndex, t: TypeRef, stack: Tuple[NamedT, ...] = ()) -> Value:
     """Trivial default: zero, empty string, false, empty collection, no value, first enum value or case."""
     match t:
         case PrimT():
@@ -361,22 +340,20 @@ def default_value(index: ModelIndex, t: TypeRef, stack: Tuple[QName, ...] = ()) 
             return TupleValue(
                 items=tuple(default_value(index, e, stack) for e in t.elems)
             )
-        case NamedT() if index.is_enum(t.qname):
-            values = index.enum_values(t.qname)
+        case NamedT() if index.is_enum(t):
+            values = index.enum_values(t)
             if len(values) == 0:
                 raise TypeError(
                     f"Enum '{t.qname.to_id()}' has no values, so it has no default value"
                 )
             return EnumValue(enum=t.qname, name=values[0].name)
         case NamedT():
-            return record_default(index, t.qname, stack)
+            return record_default(index, t, stack)
         case VariantT():
             first = index.variant(t).cases[0]
             return VariantValue(
                 variant=t, tag=first.tag, case=record_default(index, first.case, stack)
             )
-        case ExternalT():
-            return ExternalValue(type=t, payload=None)
         case _:
             raise TypeError(
                 f"Type '{type_text(t)}' cannot hold instance data, so it has no default value"
@@ -385,7 +362,7 @@ def default_value(index: ModelIndex, t: TypeRef, stack: Tuple[QName, ...] = ()) 
 
 @beartype
 def record_default(
-    index: ModelIndex, qname: QName, stack: Tuple[QName, ...] = ()
+    index: ModelIndex, qname: NamedT, stack: Tuple[NamedT, ...] = ()
 ) -> RecordValue:
     if qname in stack:
         chain = " -> ".join(q.to_id() for q in stack + (qname,))
@@ -495,14 +472,12 @@ def decode_json(
                     for i, (e, d) in enumerate(zip(t.elems, data))
                 )
             )
-        case NamedT() if index.is_enum(t.qname):
+        case NamedT() if index.is_enum(t):
             return decode_enum(index, t.qname, data, path)
         case NamedT():
-            return decode_record(index, t.qname, data, path)
+            return decode_record(index, t, data, path)
         case VariantT():
             return decode_variant(index, t, data, path)
-        case ExternalT():
-            return ExternalValue(type=t, payload=data)
         case _:
             raise ValueDecodeError(
                 path, f"type '{type_text(t)}' cannot hold instance data"
@@ -539,7 +514,7 @@ def decode_map(index: ModelIndex, t: MapT, data: Any, path: ItemPath) -> MapValu
 
 
 @beartype
-def decode_enum(index: ModelIndex, qname: QName, data: Any, path: ItemPath) -> EnumValue:
+def decode_enum(index: ModelIndex, qname: NamedT, data: Any, path: ItemPath) -> EnumValue:
     values = index.enum_values(qname)
     for ev in values:
         if (isinstance(data, str) and data == ev.name) or (
@@ -555,7 +530,7 @@ def decode_enum(index: ModelIndex, qname: QName, data: Any, path: ItemPath) -> E
 
 @beartype
 def decode_record(
-    index: ModelIndex, declared: QName, data: Any, path: ItemPath
+    index: ModelIndex, declared: NamedT, data: Any, path: ItemPath
 ) -> RecordValue:
     if not isinstance(data, dict):
         raise ValueDecodeError(
@@ -569,7 +544,8 @@ def decode_record(
         if type_name not in allowed:
             raise ValueDecodeError(
                 path,
-                f"'$type' {type_name!r} is not allowed in a slot of type '{declared.to_id()}', expected one of: {', '.join(allowed)}",
+                f"'$type' {type_name!r} is not allowed in a slot of type "
+                f"'{declared.to_id()}', expected one of: {', '.join(allowed)}",
             )
         concrete = index.by_id[type_name]
     fields = index.effective_fields(concrete)
@@ -623,22 +599,25 @@ def encode_json(index: ModelIndex, t: TypeRef, value: Value) -> Any:
     match value:
         case ScalarValue():
             return value.value
-        case AnyValue() | ExternalValue():
+        case AnyValue():
             return value.payload
         case EnumValue():
             return value.name
         case PathValue():
             return value.target.render()
+
         case ListValue():
             match t:
                 case ListT() | ArrayT():
                     return [encode_json(index, t.elem, i) for i in value.items]
+
         case TupleValue():
             match t:
                 case TupleT():
                     return [
                         encode_json(index, e, i) for e, i in zip(t.elems, value.items)
                     ]
+
         case MapValue():
             match t:
                 case MapT() if t.key == PrimT(prim=PrimKind.STRING):
@@ -652,6 +631,7 @@ def encode_json(index: ModelIndex, t: TypeRef, value: Value) -> Any:
                         [encode_json(index, t.key, k), encode_json(index, t.value, v)]
                         for k, v in value.entries
                     ]
+
         case OptValue():
             match t:
                 case OptT():
@@ -660,20 +640,22 @@ def encode_json(index: ModelIndex, t: TypeRef, value: Value) -> Any:
                         if value.value is None
                         else encode_json(index, t.elem, value.value)
                     )
+
         case RecordValue():
             result: Dict[str, Any] = {}
-            if not (isinstance(t, NamedT) and t.qname == value.name):
+            if not (isinstance(t, NamedT) and t == value.name):
                 result["$type"] = value.name.to_id()
             for f in index.effective_fields(value.name):
                 result[f.name] = encode_json(index, f.type, value.fields[f.name])
             return result
+
         case VariantValue():
-            case_value = encode_json(
-                index,
-                NamedT(qname=index.variant_case(value.variant, value.tag).case),
-                value.case,
-            )
-            return {"kind": value.tag, "value": case_value}
+            case_type = index.variant_case(t, value.tag).case
+            return {
+                "kind": value.tag,
+                "value": encode_json(index, case_type, value.case),
+            }
+
     raise TypeError(
         f"Value {value_text(value)} does not match declared type '{type_text(t)}'"
     )
@@ -722,7 +704,7 @@ def value_size(index: ModelIndex, value: Value) -> Tuple[int, int]:
                 tags = [c.tag for c in index.variant(cur.variant).cases]
                 magnitude += tags.index(cur.tag)
                 pending.append(cur.case)
-            case ExternalValue() | AnyValue():
+            case AnyValue():
                 magnitude += (
                     0
                     if cur.payload is None
@@ -811,7 +793,7 @@ def positions_rec(
             variant_value = value
             yield from positions_rec(
                 index,
-                NamedT(qname=index.variant_case(value_type, value.tag).case),
+                index.variant_case(value_type, value.tag).case,
                 value.case,
                 path,
                 lambda v: rebuild(dataclasses.replace(variant_value, case=v)),

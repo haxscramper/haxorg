@@ -77,7 +77,7 @@ class ModelIndex:
             )
         return self.enums[qname]
 
-    def is_enum(self, qname: QName) -> bool:
+    def is_enum(self, qname: NamedT) -> bool:
         return qname in self.enums
 
     def is_root_class(self, qname: NamedT) -> bool:
@@ -163,9 +163,9 @@ class ModelIndex:
             )
         return self.enums[qname].enum_values
 
-    def checks_for(self, qname: NamedT) -> List[Tuple[QName, CheckDef]]:
+    def checks_for(self, qname: NamedT) -> List[Tuple[NamedT, CheckDef]]:
         """Checks that apply to an instance of the record, inherited checks first."""
-        result: List[Tuple[QName, CheckDef]] = []
+        result: List[Tuple[NamedT, CheckDef]] = []
         for anc in reversed(self.ancestors(qname)):
             for chk in self.record(anc).checks:
                 result.append((anc, chk))
@@ -201,7 +201,7 @@ class ModelIndex:
                     pending.append(cur.root)
                 case VariantT():
                     pending.extend(NamedT(qname=c.case) for c in self.variant(cur).cases)
-                case NamedT() if not self.is_enum(cur.qname):
+                case NamedT() if not self.is_enum(cur):
                     for desc in self.descendants(cur.qname):
                         pending.append(NamedT(qname=desc))
                         pending.extend(f.type for f in self.effective_fields(desc))

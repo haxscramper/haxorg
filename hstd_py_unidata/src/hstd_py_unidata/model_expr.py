@@ -141,9 +141,9 @@ def to_node(value: Any) -> ExprNode:
 
 
 @beartype
-def type_arg(value: Any) -> TypeRef:
+def get_value_type(value: Any) -> TypeRef:
     """Type argument of an expression; names in strings are resolved in the scope of the owning record."""
-    return UNRESOLVED_TYPES.resolve(value)
+    return UNRESOLVED_TYPES.get_type(value)
 
 
 @beartype
@@ -417,7 +417,7 @@ class Expr(ExprAccessors):
 
     @frontend_entry
     def is_derived_from(self, target: Any) -> Expr:
-        return make_node(OpId.IS_DERIVED, (self.node,), type_val=type_arg(target))
+        return make_node(OpId.IS_DERIVED, (self.node,), type_val=get_value_type(target))
 
 
 @frontend_entry
@@ -611,7 +611,7 @@ def op_max(collection: Any) -> Expr:
 @beartype
 def op_empty_list(elem_type: Any) -> Expr:
     "Create empty list value"
-    return make_node(OpId.LIST_EMPTY, type_val=UNRESOLVED_TYPES.resolve(list[elem_type]))
+    return make_node(OpId.LIST_EMPTY, type_val=UNRESOLVED_TYPES.get_type(list[elem_type]))
 
 
 @frontend_entry
@@ -619,7 +619,7 @@ def op_empty_list(elem_type: Any) -> Expr:
 def op_empty_map(key_type: Any, value_type: Any) -> Expr:
     "Create empty map value"
     return make_node(
-        OpId.MAP_EMPTY, type_val=UNRESOLVED_TYPES.resolve(dict[key_type, value_type])
+        OpId.MAP_EMPTY, type_val=UNRESOLVED_TYPES.get_type(dict[key_type, value_type])
     )
 
 
@@ -670,7 +670,10 @@ def type_case(match_type: Any, name: str, body: Any) -> Expr:
     """
     check_binder_name(name, "type_case")
     return make_node(
-        OpId.TYPE_CASE, (to_node(body),), binders=(name,), type_val=type_arg(match_type)
+        OpId.TYPE_CASE,
+        (to_node(body),),
+        binders=(name,),
+        type_val=get_value_type(match_type),
     )
 
 

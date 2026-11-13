@@ -40,7 +40,7 @@
     | TMap { key: Type, value: Type }
     | TOpt { elem: Type }
     | TTuple { elems: TypeList }
-    | TNamed { package: symbol, qname: QName, is_external: bool }
+    | TNamed { package: symbol, qname: QName }
     | TVariant { owner: QName, field: FieldName }
     | TDyn { root: Type }
     | TParam { name: symbol }

@@ -19,6 +19,19 @@ from hstd_py_unidata.model_ir import (
     expr_tree_repr,
     is_integer_prim,
 )
+from loguru import logger
+
+
+def log_function_entry(frame, event, arg):
+    if event == "call":
+        code = frame.f_code
+        logger.info(
+            "Entering {} ({}:{})".format(
+                code.co_qualname,
+                code.co_filename,
+                code.co_firstlineno,
+            )
+        )
 
 
 def test_list_type_check(stable_test_dir: Path):

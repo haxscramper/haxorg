@@ -1,15 +1,17 @@
 import hashlib
 import re
 from collections.abc import Sequence
-from contextlib import redirect_stdout
-from io import StringIO
 from pathlib import Path
 from typing import Callable
 
 import pytest
 from beartype import beartype
+from rich.console import Console
 
-from hstd_py_lib.script_logging import get_custom_traceback_handler
+from hstd_py_lib.script_logging import (
+    collect_traceback_frames,
+    format_traceback,
+)
 
 
 def get_test_dir(
@@ -123,19 +125,27 @@ def failed_test_logs(
 def redirect_traceback_handler_to_string(
     report: pytest.TestReport | pytest.CollectReport,
     call: pytest.CallInfo[None] | pytest.CallInfo[object],
-):
-    custom_traceback_handler = get_custom_traceback_handler(
+) -> None:
+    exc_info = call.excinfo
+    assert exc_info is not None, (
+        "Cannot format a pytest exception report because call.excinfo is None."
+    )
+
+    frames_info = collect_traceback_frames(
+        exc_info.value.__traceback__,
         show_args=False,
     )
-    output = StringIO()
-    with redirect_stdout(output):
-        custom_traceback_handler(
-            call.excinfo.type,
-            call.excinfo.value,
-            call.excinfo.tb,
-        )
 
-    report.longrepr = output.getvalue()
+    formatted_traceback = format_traceback(
+        frames_info,
+        exc_info.type,
+        exc_info.value,
+        console=Console(force_terminal=False),
+        show_args=False,
+        use_python_syntax=False,
+    )
+
+    report.longrepr = f"\n{formatted_traceback}\n"
 
 
 @pytest.hookimpl(wrapper=True)

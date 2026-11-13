@@ -248,9 +248,8 @@ class FrameInfo:
 
 @beartype
 def should_ignore_traceback_frame(frame: FrameType) -> bool:
-    return ("<@beartype" in frame.f_code.co_filename) or (
-        "<frozen importlib" in frame.f_code.co_filename
-    )
+    f = frame.f_code.co_filename
+    return ("<@beartype" in f) or ("<frozen importlib" in f) or ("site-packages" in f)
 
 
 @beartype
@@ -260,6 +259,7 @@ def collect_traceback_frames(
     show_args: bool = True,
     show_argument_type_annotated: bool = False,
     show_argument_type_runtime: bool = False,
+    ignore_junk_traceback: bool = True,
 ) -> list[FrameInfo]:
     frames_info: list[FrameInfo] = []
     current_tb = exc_traceback
@@ -267,7 +267,7 @@ def collect_traceback_frames(
     while current_tb is not None:
         frame = current_tb.tb_frame
 
-        if not should_ignore_traceback_frame(frame):
+        if not ignore_junk_traceback or not should_ignore_traceback_frame(frame):
             args: dict[str, Any] = {}
             arg_types: dict[str, str] = {}
             runtime_types: dict[str, str] = {}
@@ -428,6 +428,7 @@ def get_custom_traceback_handler(
     show_argument_type_annotated: bool = False,
     show_argument_type_runtime: bool = False,
     use_python_syntax: bool = sys.stdout.isatty(),
+    ignore_junk_traceback: bool = False,
 ) -> Callable[
     [type[BaseException], BaseException, TracebackType | None],
     None,
@@ -446,6 +447,7 @@ def get_custom_traceback_handler(
             show_args=show_args,
             show_argument_type_annotated=show_argument_type_annotated,
             show_argument_type_runtime=show_argument_type_runtime,
+            ignore_junk_traceback=ignore_junk_traceback,
         )
 
         print(

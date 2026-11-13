@@ -185,7 +185,10 @@ class NamedT(BaseType):
         return self.package != package
 
     def to_id(self) -> str:
-        return f"{self.package}:{self.to_id()}"
+        return f"{self.package}:{self.qname.to_id()}"
+
+    def nested(self, name: str) -> NamedT:
+        return NamedT(package=self.package, qname=QName(name=name, scope=self.qname))
 
 
 @beartype
@@ -193,7 +196,7 @@ class VariantT(BaseType):
     """Variant created by `__variant__` on the owner record and stored in the named field."""
 
     kind: Literal["variant"] = "variant"  # noqa
-    owner: QName
+    owner: NamedT
     field: str
 
 
@@ -491,9 +494,9 @@ class RecordDef(FrozenModel):
     kind: Literal[RecordKind.CLASS, RecordKind.CASE]
     name: NamedT
     doc: str = ""
-    bases: Tuple[QName, ...] = ()
+    bases: Tuple[NamedT, ...] = ()
     fields: Tuple[FieldDef, ...] = ()
-    nested: Tuple[QName, ...] = ()
+    nested: Tuple[NamedT, ...] = ()
     variants: Tuple[VariantDef, ...] = ()
     methods: Tuple[MethodDef, ...] = ()
     checks: Tuple[CheckDef, ...] = ()
