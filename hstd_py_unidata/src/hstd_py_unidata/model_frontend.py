@@ -118,7 +118,7 @@ class ExternalTypeLookup:
         for part in type_path.split("."):
             qname = QName(name=part, scope=qname)
         assert qname is not None
-        return NamedT(package=self.package, qname=qname, is_external=True)
+        return NamedT(package=self.package, qname=qname)
 
 
 @beartype

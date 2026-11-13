@@ -1,10 +1,15 @@
 import hashlib
 import re
 from collections.abc import Sequence
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
 from typing import Callable
 
 import pytest
+from beartype import beartype
+
+from hstd_py_lib.script_logging import get_custom_traceback_handler
 
 
 def get_test_dir(
@@ -114,8 +119,45 @@ def failed_test_logs(
     return configure
 
 
+@beartype
+def redirect_traceback_handler_to_string(
+    report: pytest.TestReport | pytest.CollectReport,
+    call: pytest.CallInfo[None] | pytest.CallInfo[object],
+):
+    custom_traceback_handler = get_custom_traceback_handler(
+        show_args=False,
+    )
+    output = StringIO()
+    with redirect_stdout(output):
+        custom_traceback_handler(
+            call.excinfo.type,
+            call.excinfo.value,
+            call.excinfo.tb,
+        )
+
+    report.longrepr = output.getvalue()
+
+
 @pytest.hookimpl(wrapper=True)
-def pytest_runtest_makereport(item, call):
+def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo[None]):
+    """Import this in conftest.py to override the test failure traceback handling"""
     report = yield
-    item.stash.setdefault(TEST_REPORTS, {})[report.when] = report
+
+    if report.failed and call.excinfo is not None:
+        redirect_traceback_handler_to_string(report, call)
+
     return report
+
+
+def pytest_exception_interact(
+    node: pytest.Item | pytest.Collector,
+    call: pytest.CallInfo[object],
+    report: pytest.TestReport | pytest.CollectReport,
+) -> None:
+    """Import this in the conftest.py to override the collection report traceback failures"""
+    if (
+        isinstance(report, pytest.CollectReport)
+        and report.failed
+        and call.excinfo is not None
+    ):
+        redirect_traceback_handler_to_string(report, call)

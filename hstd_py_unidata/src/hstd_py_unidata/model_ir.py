@@ -170,16 +170,19 @@ class TupleT(BaseType):
 class NamedT(BaseType):
     """
     Reference to a record or enum declared in the model,
-    plus additional package information.
-
-    If `is_external` set, then the type is treated as an opaque
-    type provided by another package, the model never inspects its content.
+    plus additional package information. They type can be
+    considered external or internal to the model, the decision
+    is made based on the package check. External means the
+    type comes from a different package than what the current
+    model defines.
     """
 
     kind: Literal["named"] = "named"  # noqa
     package: str
     qname: QName
-    is_external: bool
+
+    def is_external(self, package: str) -> bool:
+        return self.package != package
 
     def to_id(self) -> str:
         return f"{self.package}:{self.to_id()}"

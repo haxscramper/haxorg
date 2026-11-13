@@ -151,13 +151,17 @@ class AnnotationError(Exception):
 class NameLookup:
     """Lexical scopes of the model: each declaration scope maps short names to nested declarations."""
 
-    def __init__(self) -> None:
-        self.members: Dict[Optional[QName], Dict[str, QName]] = {}
+    def __init__(self, package: str) -> None:
+        self.members: Dict[Optional[QName], Dict[str, NamedT]] = {}
+        self.package = package
 
-    def add(self, qname: QName) -> None:
-        self.members.setdefault(qname.scope, {})[qname.name] = qname
+    def add(self, name: NamedT) -> None:
+        """Register the declared type in lookip"""
+        assert name.package == self.package
+        self.members.setdefault(name.qname.scope, {})[name.qname.name] = name
 
-    def member(self, scope: Optional[QName], name: str) -> Optional[QName]:
+    def member(self, scope: Optional[QName], name: str) -> Optional[NamedT]:
+        """Optionally get the type named 'name' from the specified scope"""
         return self.members.get(scope, {}).get(name)
 
     def scope_chain(self, scope: Optional[QName]) -> List[Optional[QName]]:
@@ -169,7 +173,7 @@ class NameLookup:
         chain.append(None)
         return chain
 
-    def find(self, name: str, scope: Optional[QName]) -> Optional[QName]:
+    def find(self, name: str, scope: Optional[QName]) -> Optional[NamedT]:
         for s in self.scope_chain(scope):
             found = self.member(s, name)
             if found is not None:
@@ -178,25 +182,30 @@ class NameLookup:
 
 
 @beartype
-def map_leaves(t: TypeRef, fn: Callable[[TypeRef], TypeRef]) -> TypeRef:
+def map_leaves(t: TypeRef, fn: Callable[[TypeRef], TypeRef], package: str) -> TypeRef:
     """Applies the function to the unresolved and external leaves of a composite type."""
     match t:
         case UnresolvedT():
             return fn(t)
-        case NamedT() if t.is_external:
+        case NamedT() if t.is_external(package):
             return fn(t)
         case ListT():
-            return ListT(elem=map_leaves(t.elem, fn))
+            return ListT(elem=map_leaves(t.elem, fn, package=package))
         case ArrayT():
-            return ArrayT(elem=map_leaves(t.elem, fn), size=t.size)
+            return ArrayT(elem=map_leaves(t.elem, fn, package=package), size=t.size)
         case MapT():
-            return MapT(key=map_leaves(t.key, fn), value=map_leaves(t.value, fn))
+            return MapT(
+                key=map_leaves(t.key, fn, package=package),
+                value=map_leaves(t.value, fn, package=package),
+            )
         case OptT():
-            return OptT(elem=map_leaves(t.elem, fn))
+            return OptT(elem=map_leaves(t.elem, fn, package=package))
         case TupleT():
-            return TupleT(elems=tuple(map_leaves(e, fn) for e in t.elems))
+            return TupleT(
+                elems=tuple(map_leaves(e, fn, package=package) for e in t.elems)
+            )
         case DynT():
-            return DynT(root=map_leaves(t.root, fn))
+            return DynT(root=map_leaves(t.root, fn, package=package))
         case _:
             return t
 
@@ -215,7 +224,6 @@ class AnnotationResolver:
 
     def resolve_own(self, t: NamedT) -> TypeRef:
         assert self.lookup is not None
-        assert t.is_external
         scope: Optional[QName] = None
         for part in t.qname.parts():
             found = self.lookup.member(scope, part)
@@ -227,11 +235,12 @@ class AnnotationResolver:
                 )
             scope = found
         assert scope is not None
-        return NamedT(qname=scope, package=self.package, is_external=True)
+        return NamedT(qname=scope, package=self.package)
 
     def resolve(
         self,
-        ann: Any,
+        ann: TypeRef | str | None | ForwardRef | FixedArrayMeta | TypeVar | QName,
+        package: str,
         scope: Optional[QName] = None,
         module_globals: Optional[Dict[str, Any]] = None,
         type_params: Sequence[str] = (),
@@ -244,11 +253,13 @@ class AnnotationResolver:
                 return self.resolve_text(ann.text, scope, globals_map, type_params)
             case ListT() | ArrayT() | MapT() | OptT() | TupleT() | DynT():
                 return map_leaves(
-                    ann, lambda u: self.resolve(u, scope, globals_map, type_params)
+                    ann,
+                    lambda u: self.resolve(u, scope, globals_map, type_params),
+                    package=package,
                 )
 
             case NamedT():
-                if ann.is_external and self.lookup is not None:
+                if ann.package != self.package and self.lookup is not None:
                     return self.resolve_own(ann)
 
                 else:
