@@ -13,6 +13,7 @@ from hstd_py_codegen.gen_cpp.codegen_write import gen_description_files
 from hstd_py_lib.script_logging import get_custom_traceback_handler
 from hstd_py_lib.type_utils import filter_type
 from hstd_py_text_layout.base.wrap import TextLayout
+from hstd_py_unidata.model_dsl import DslModel
 
 from repo_py_orchestrate.codegen_config.type_models.hstd_geometry_model import (
     M as GeometryModel,
@@ -20,12 +21,12 @@ from repo_py_orchestrate.codegen_config.type_models.hstd_geometry_model import (
 from repo_py_orchestrate.codegen_config.type_models.model_to_gentu import ModelToGenTu
 
 
-@click.command()
-@click.argument("root_dir", type=Path)
-def main(root_dir: Path):
-    t = TextLayout()
-    builder = cpp.ASTBuilder(t)
-    model = GeometryModel.get_typed()
+def map_model(
+    base_model: DslModel,
+    builder: cpp.ASTBuilder,
+    protobuf_gen_config: pb.ProtoBuilder.BuildProtobufAllConfig,
+) -> GenFiles:
+    model = base_model.get_typed()
     converter = ModelToGenTu(model, ast=builder)
     types = converter.convert()
     only_types = filter_type(GenTuUnion, types)
@@ -37,27 +38,35 @@ def main(root_dir: Path):
         gen_debug_fields=False,
     )
 
-    sources = GenFiles(
-        list(
-            protobuf.build_protobuf_all(
-                protobuf_file_path=root_dir
-                / "hstd_cpp_lib/proto/hstd_cpp_lib/hstd_geometry.proto",
-                header_path=root_dir / "hstd_cpp_lib/geometry/hstd_geometry_serde.hpp",
-                source_path=root_dir / "hstd_cpp_lib/geometry/hstd_geometry_serde.cpp",
-                protobuf_package_name=f"{model.package}.proto",
-                builder=builder,
-                with_any_node=False,
-                header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
-                header_includes=[
-                    "hstd_cpp_lib/geometry/hstd_geometry.hpp",
-                    "hstd_cpp_lib/hstd_geometry.pb.h",
-                    "hstd_cpp_lib/proto_serde/hstd_serde.hpp",
-                ],
-                source_includes=[
-                    "hstd_cpp_lib/geometry/hstd_geometry_serde.cpp",
-                ],
-            )
-        )
+    return GenFiles(list(protobuf.build_protobuf_all(builder, protobuf_gen_config)))
+
+
+@click.command()
+@click.argument("root_dir", type=Path)
+def main(root_dir: Path):
+    t = TextLayout()
+    builder = cpp.ASTBuilder(t)
+
+    sources = map_model(
+        GeometryModel,
+        builder,
+        pb.ProtoBuilder.BuildProtobufAllConfig(
+            protobuf_file_path=root_dir
+            / "hstd_cpp_lib/proto/hstd_cpp_lib/hstd_geometry.proto",
+            header_path=root_dir / "hstd_cpp_lib/geometry/hstd_geometry_serde.hpp",
+            source_path=root_dir / "hstd_cpp_lib/geometry/hstd_geometry_serde.cpp",
+            protobuf_package_name=f"{GeometryModel.package}.proto",
+            with_any_node=False,
+            header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
+            header_includes=[
+                "hstd_cpp_lib/geometry/hstd_geometry.hpp",
+                "hstd_cpp_lib/hstd_geometry.pb.h",
+                "hstd_cpp_lib/proto_serde/hstd_serde.hpp",
+            ],
+            source_includes=[
+                "hstd_cpp_lib/geometry/hstd_geometry_serde.cpp",
+            ],
+        ),
     )
 
     gen_description_files(sources, builder, t)

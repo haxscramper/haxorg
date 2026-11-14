@@ -1,4 +1,5 @@
 import itertools
+from dataclasses import dataclass
 from pathlib import Path
 
 from beartype import beartype
@@ -990,18 +991,20 @@ class ProtoBuilder:
         return (writer_types, writer_methods)
 
     @beartype
+    @dataclass
+    class BuildProtobufAllConfig:
+        protobuf_file_path: Path
+        header_path: Path
+        source_path: Path
+        protobuf_package_name: str
+        header_includes: list[str]
+        source_includes: list[str]
+        header_guard: str
+        with_any_node: bool = True
+
+    @beartype
     def build_protobuf_all(
-        self,
-        *,
-        protobuf_file_path: Path,
-        header_path: Path,
-        source_path: Path,
-        protobuf_package_name: str,
-        builder: cpp.ASTBuilder,
-        header_includes: list[str],
-        source_includes: list[str],
-        header_guard: str,
-        with_any_node: bool = True,
+        self, builder: cpp.ASTBuilder, config: BuildProtobufAllConfig
     ) -> tuple[codegen_ir.GenUnit, codegen_ir.GenUnit]:
         """
         Map the collected types to the protobuf schema file and the
@@ -1016,13 +1019,13 @@ class ProtoBuilder:
         return (
             codegen_ir.GenUnit(
                 header=codegen_ir.GenTu(
-                    protobuf_file_path,
+                    config.protobuf_file_path,
                     [
                         codegen_ir.GenTuPass('syntax = "proto3";'),
-                        codegen_ir.GenTuPass(f"package {protobuf_package_name};"),
+                        codegen_ir.GenTuPass(f"package {config.protobuf_package_name};"),
                         codegen_ir.GenTuPass(
                             self.build_protobuf(
-                                with_any_node=with_any_node,
+                                with_any_node=config.with_any_node,
                             )
                         ),
                     ],
@@ -1030,18 +1033,23 @@ class ProtoBuilder:
             ),
             codegen_ir.GenUnit(
                 header=codegen_ir.GenTu(
-                    header_path,
+                    config.header_path,
                     [
-                        codegen_ir.GenTuPass(f"#if {header_guard}"),
+                        codegen_ir.GenTuPass(f"#if {config.header_guard}"),
                         codegen_ir.GenTuPass("#pragma once"),
                     ]
                     + [
                         codegen_ir.GenTuInclude(it, isSystem=True)
-                        for it in header_includes
+                        for it in config.header_includes
                     ]
                     + [
                         codegen_ir.GenTuPass(
-                            builder.stack([builder.Any(rec), builder.b.text("")])
+                            builder.stack(
+                                [
+                                    builder.Any(rec),
+                                    builder.b.text(""),
+                                ]
+                            )
                         )
                         for rec in protobuf_writer_declarations
                     ]
@@ -1050,17 +1058,22 @@ class ProtoBuilder:
                     ],
                 ),
                 source=codegen_ir.GenTu(
-                    source_path,
+                    config.source_path,
                     [
-                        codegen_ir.GenTuPass(f"#if {header_guard}"),
+                        codegen_ir.GenTuPass(f"#if {config.header_guard}"),
                     ]
                     + [
                         codegen_ir.GenTuInclude(it, isSystem=True)
-                        for it in source_includes
+                        for it in config.source_includes
                     ]
                     + [
                         codegen_ir.GenTuPass(
-                            builder.stack([builder.Any(rec), builder.b.text("")])
+                            builder.stack(
+                                [
+                                    builder.Any(rec),
+                                    builder.b.text(""),
+                                ]
+                            )
                         )
                         for rec in protobuf_writer_implementation
                     ]

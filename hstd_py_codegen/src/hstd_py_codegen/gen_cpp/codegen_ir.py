@@ -1244,6 +1244,8 @@ class GenTuField:
     "Whether to include the field in the auto-generated BOOST_DESCRIBE_CLASS"
     ReflectionParams: GenTuReflParams = field(default_factory=GenTuReflParams)
     OriginName: Optional[str] = None
+    Getter: Optional[str] = None
+    Setter: Optional[str] = None
 
 
 @beartype
