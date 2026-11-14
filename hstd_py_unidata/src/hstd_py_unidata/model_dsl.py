@@ -42,6 +42,8 @@ from hstd_py_unidata.model_expr import (
 from hstd_py_unidata.model_frontend import (
     NO_DEFAULT,
     DslAttr,
+    DslInjected,
+    DslSpecialMethods,
     EnFieldAnnotation,
     ExternalTypeLookup,
     MethodWrapper,
@@ -84,7 +86,11 @@ from hstd_py_unidata.model_resolve import AnnotationResolver, ModelFinalizer, Na
 from hstd_py_unidata.model_souffle import TypeCheckOutput, run_type_check
 from hstd_py_unidata.model_value import Value, decode_json, encode_json
 
-DIRECTIVE_NAMES = ("__check__", "__variant__", "__config__")
+DIRECTIVE_NAMES = (
+    DslInjected.CHECK.value,
+    DslInjected.VARIANT.value,
+    DslInjected.CONFIG.value,
+)
 
 
 @beartype
@@ -251,19 +257,17 @@ class DslMeta(type):
         kind = DslMeta.get_kind(bases, "__prepare__")
         state = ClassBuildState(kind=kind)
         return {
-            DslAttr.BUILD.value: state,
-            DslAttr.KIND.value: kind,
-            "__check__": state.check,
-            "__variant__": state.variant,
-            "__config__": state.config,
+            DslAttr.BUILD: state,
+            DslAttr.KIND: kind,
+            DslInjected.CHECK.value: state.check,
+            DslInjected.VARIANT.value: state.variant,
+            DslInjected.CONFIG.value: state.config,
         }
 
     @staticmethod
     def get_kind(bases: Tuple[type, ...], where: str) -> RecordKind:
         kinds: set[RecordKind] = {
-            getattr(b, DslAttr.KIND.value)
-            for b in bases
-            if hasattr(b, DslAttr.KIND.value)
+            getattr(b, DslAttr.KIND) for b in bases if hasattr(b, DslAttr.KIND)
         }
 
         if len(kinds) != 1:
@@ -277,9 +281,9 @@ class DslMeta(type):
     @staticmethod
     def get_model(bases: Tuple[type, ...], where: str) -> DslModel:
         models: dict[int, DslModel] = {
-            id(getattr(b, DslAttr.MODEL.value)): getattr(b, DslAttr.MODEL.value)
+            id(getattr(b, DslAttr.MODEL)): getattr(b, DslAttr.MODEL)
             for b in bases
-            if hasattr(b, DslAttr.MODEL.value)
+            if hasattr(b, DslAttr.MODEL)
         }
         if len(models) != 1:
             raise TypeError(
@@ -289,54 +293,33 @@ class DslMeta(type):
 
         return model
 
-    def __new__(
-        mcls, name: str, bases: Tuple[type, ...], ns: Dict[str, Any], **kwargs: Any
-    ) -> DslMeta:
-        kind: RecordKind = cast(RecordKind, ns.get(DslAttr.KIND.value))
-        state: ClassBuildState = ns.pop(DslAttr.BUILD.value, ClassBuildState(kind=kind))
-        for directive in DIRECTIVE_NAMES:
-            ns.pop(directive, None)
-        if ns.get(DslAttr.ROOT.value, False):
-            return super().__new__(mcls, name, bases, ns)
-        where = f"{ns.get('__module__', '?')}.{ns.get('__qualname__', name)}"
-
-        model = DslMeta.get_model(bases, where)
-        qname = qname_from_qualname(str(ns.get("__qualname__", name)))
-        ns[DslAttr.QNAME.value] = qname
-        ns[DslAttr.KIND.value] = kind
-        cls = super().__new__(mcls, name, bases, ns)
-        module = sys.modules.get(str(ns.get("__module__", "")))
-        module_globals: Dict[str, Any] = dict(vars(module)) if module is not None else {}
+    @staticmethod
+    def get_loc(qname: QName, module: types.ModuleType, cls) -> SourceLoc:
         try:
             first_line = inspect.getsourcelines(cls)[1]
-            loc = SourceLoc(
+            return SourceLoc(
                 file=inspect.getsourcefile(cls) or "<unknown>",
                 line=first_line,
                 function=qname.to_id(),
             )
         except (OSError, TypeError):
-            loc = SourceLoc(
+            return SourceLoc(
                 file=str(getattr(module, "__file__", "<unknown>")),
                 line=0,
                 function=qname.to_id(),
             )
-        raw = RawRecord(
-            kind=kind,
-            qname=qname,
-            bases=tuple(
-                getattr(b, DslAttr.QNAME.value)
-                for b in bases
-                if DslAttr.QNAME.value in b.__dict__
-            ),
-            doc=inspect.cleandoc(ns.get("__doc__") or ""),
-            loc=loc,
-            module_globals=module_globals,
-            checks=state.checks,
-            variants=state.variants,
-            config=state.decl_config,
-        )
+
+    @staticmethod
+    def get_fields(
+        kind: RecordKind,
+        cls,
+        qname: QName,
+        loc: SourceLoc,
+        ns: Dict[str, Any],
+    ) -> list[EnumValueDef] | list[RawField | FieldSpec]:
         annotations = inspect.get_annotations(cls)
         enum_auto_counter = 0
+        result = list()
         for fname, ann in annotations.items():
             if is_class_var(ann):
                 continue
@@ -349,7 +332,7 @@ class DslMeta(type):
                         field_value = enum_auto_counter
                         enum_auto_counter += 1
 
-                    raw.enum_values.append(
+                    result.append(
                         EnumValueDef(
                             name=fname,
                             value=field_value,
@@ -366,7 +349,7 @@ class DslMeta(type):
 
             match value:
                 case FieldSpec():
-                    raw.fields.append(
+                    result.append(
                         RawField(
                             name=fname,
                             annotation=ann,
@@ -378,7 +361,7 @@ class DslMeta(type):
                         )
                     )
                 case _:
-                    raw.fields.append(
+                    result.append(
                         RawField(
                             name=fname,
                             annotation=ann,
@@ -389,17 +372,71 @@ class DslMeta(type):
                             loc=loc,
                         )
                     )
+
+        return result
+
+    def __new__(
+        mcls, name: str, bases: Tuple[type, ...], ns: Dict[str, Any], **kwargs: Any
+    ) -> DslMeta:
+        kind: RecordKind = cast(RecordKind, ns.get(DslAttr.KIND))
+        state: ClassBuildState = ns.pop(DslAttr.BUILD, ClassBuildState(kind=kind))
+
+        for directive in DIRECTIVE_NAMES:
+            ns.pop(directive, None)
+
+        if ns.get(DslAttr.ROOT, False):
+            return super().__new__(mcls, name, bases, ns)
+
+        where = f"{ns.get(DslInjected.MODULE.value, '?')}.{ns.get(DslInjected.QUALNAME.value, name)}"
+
+        model = DslMeta.get_model(bases, where)
+        qname = qname_from_qualname(str(ns.get(DslInjected.QUALNAME.value, name)))
+        ns[DslAttr.QNAME.value] = qname
+        ns[DslAttr.KIND] = kind
+        cls = super().__new__(mcls, name, bases, ns)
+        module = sys.modules.get(str(ns.get(DslInjected.MODULE.value, "")))
+        module_globals: Dict[str, Any] = dict(vars(module)) if module is not None else {}
+        loc = DslMeta.get_loc(qname, module, cls)
+
+        raw = RawRecord(
+            kind=kind,
+            qname=qname,
+            bases=tuple(
+                getattr(b, DslAttr.QNAME.value)
+                for b in bases
+                if DslAttr.QNAME.value in b.__dict__
+            ),
+            doc=inspect.cleandoc(ns.get("__doc__") or ""),
+            loc=loc,
+            module_globals=module_globals,
+            checks=state.checks,
+            variants=state.variants,
+            config=state.decl_config,
+        )
+
+        fields = DslMeta.get_fields(kind=kind, cls=cls, qname=qname, loc=loc, ns=ns)
+
+        if kind == RecordKind.ENUM:
+            assert all(isinstance(it, EnumValueDef) for it in fields)
+            raw.enum_values = fields
+
+        else:
+            raw.fields = fields
+
         for mname, member in ns.items():
             method = mcls.method_of(mname, member, loc)
             match mname:
-                case "__hash__" if isinstance(member, types.FunctionType):
+                case DslSpecialMethods.HASH.value if isinstance(
+                    member, types.FunctionType
+                ):
                     raw.hash_func = member
-                case "__eq__" if isinstance(member, types.FunctionType):
+                case DslSpecialMethods.EQ.value if isinstance(member, types.FunctionType):
                     raw.eq_func = member
                 case _ if method is not None:
                     raw.methods.append(method)
                 case _:
                     pass
+
         model.register(raw)
         return cls
 
@@ -465,11 +502,11 @@ class DslModel:
             name,
             (),
             {
-                DslAttr.ROOT.value: True,
-                DslAttr.MODEL.value: self,
-                DslAttr.KIND.value: kind,
-                "__module__": __name__,
-                "__qualname__": f"{self.package}.{name}",
+                DslAttr.ROOT: True,
+                DslAttr.MODEL: self,
+                DslAttr.KIND: kind,
+                DslInjected.MODULE.value: __name__,
+                DslInjected.QUALNAME.value: f"{self.package}.{name}",
             },
         )
 

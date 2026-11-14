@@ -27,6 +27,7 @@ from beartype.typing import (
 from hstd_py_unidata.model_frontend import (
     NO_DEFAULT,
     DslAttr,
+    DslSpecialMethods,
     FixedArrayFactory,
     FixedArrayMeta,
     Float32,
@@ -627,12 +628,12 @@ class ModelFinalizer:
         if raw.hash_func is not None:
             self.issue(
                 raw.loc,
-                f"enum '{name}' cannot declare '__hash__' because structural hash fields apply to records",
+                f"enum '{name}' cannot declare '{DslSpecialMethods.HASH.value}' because structural hash fields apply to records",
             )
         if raw.eq_func is not None:
             self.issue(
                 raw.loc,
-                f"enum '{name}' cannot declare '__eq__' because structural equality fields apply to records",
+                f"enum '{name}' cannot declare '{DslSpecialMethods.EQ.value}' because structural equality fields apply to records",
             )
         nested = self.lookup.members.get(raw.qname, {})
         if nested:
@@ -1011,8 +1012,8 @@ class ModelFinalizer:
                     )
             names = [f.name for f in index.effective_fields(rec.qname)]
             for label, key_fields in (
-                ("__hash__", rec.hash_fields),
-                ("__eq__", rec.eq_fields),
+                (DslSpecialMethods.HASH.value, rec.hash_fields),
+                (DslSpecialMethods.EQ.value, rec.eq_fields),
             ):
                 for name in key_fields or ():
                     if name not in names:

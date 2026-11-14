@@ -25,15 +25,31 @@ class DslAttr(enum.StrEnum):
     """Attributes the declaration metaclass stores on user classes."""
 
     QNAME = "__dsl_qname__"
-    """Qualified name without the parent package specified"""
+    """Qualified name without the parent package specified, `QName` type"""
     MODEL = "__dsl_model__"
+    "DslModel"
     KIND = "__dsl_kind__"
+    "RecordKind"
     ROOT = "__dsl_root__"
     BUILD = "__dsl_build__"
+
+
+class DslInjected(enum.StrEnum):
+    "Elements injected into the metaclas namespace"
 
     VARIANT = "__variant__"
     CONFIG = "__config__"
     CHECK = "__check__"
+
+    MODULE = "__module__"
+    QUALNAME = "__qualname__"
+
+
+class DslSpecialMethods(enum.StrEnum):
+    "List of methods with special built-in handling in the DSL"
+
+    EQ = "__eq__"
+    HASH = "__hash__"
 
 
 class Missing(enum.Enum):
