@@ -1,3 +1,7 @@
+from __future__ import annotations
+
+import enum
+
 from hstd_py_text_layout.astbuilder.astbuilder_utils import pascal_case
 from hstd_py_unidata.model_dsl import (
     get_dsl_model,
@@ -18,3 +22,36 @@ class Padding(M.Class):
     bottom: Float64 = M.Field(config=_get_set_field("bottom"))
     left: Float64 = M.Field(config=_get_set_field("left"))
     right: Float64 = M.Field(config=_get_set_field("right"))
+
+
+class Rect(M.Class):
+    x: Float64 = M.Field(config=_get_set_field("x"))
+    y: Float64 = M.Field(config=_get_set_field("y"))
+    width: Float64 = M.Field(config=_get_set_field("width"))
+    height: Float64 = M.Field(config=_get_set_field("height"))
+
+
+class Point(M.Class):
+    x: Float64 = M.Field(config=_get_set_field("x"))
+    y: Float64 = M.Field(config=_get_set_field("y"))
+
+
+class Path(M.Class):
+    class CommandType(M.Enum):
+        MOVE_TO: int = enum.auto()
+        LINE_TO: int = enum.auto()
+        QUAD_TO: int = enum.auto()
+        CUBIC_TO: int = enum.auto()
+        CLOSE_SUBPATH: int = enum.auto()
+
+    class Command(M.Class):
+        type: Path.CommandType
+        p1: Point
+        p2: Point
+        p3: Point
+
+    commands: list[Command]
+
+
+class Polygon(M.Class):
+    points: list[Point] = M.Field(config=_get_set_field("points"))

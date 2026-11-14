@@ -12,6 +12,7 @@ dependencies = [
   "igraph",
   "betterproto2",
   "commentjson",
+  "more-itertools",
 ]
 
 [dependency-groups]

@@ -125,16 +125,16 @@ struct proto_serde<
     static void read(
         gpb::RepeatedPtrField<Proto> const&                             out,
         proto_write_accessor<hstd::Vec<org::sem::SemId<org::sem::Org>>> in) {
-        for (auto const& it : out) {
-            auto& items = in.get();
-            items.emplace_back(org::sem::SemId<org::sem::Org>::Nil());
-            proto_serde<Proto, org::sem::SemId<org::sem::Org>>::read(
-                it,
-                proto_write_accessor<org::sem::SemId<org::sem::Org>>{
-                    [&in]() -> org::sem::SemId<org::sem::Org>& {
-                        return in.get().back();
-                    }});
-        }
+        using Id = org::sem::SemId<org::sem::Org>;
+
+        in.modify([&out](hstd::Vec<Id>& values) {
+            for (auto const& it : out) {
+                auto& value = values.emplace_back(Id::Nil());
+
+                proto_serde<Proto, Id>::read(
+                    it, proto_write_accessor<Id>::for_ref(value));
+            }
+        });
     }
 };
 
@@ -209,14 +209,22 @@ struct proto_serde<Proto, org::sem::SemId<org::sem::Org>> {
     static void read(
         Proto const&                                         out,
         proto_write_accessor<org::sem::SemId<org::sem::Org>> in) {
-        using org_type = proto_org_map<Proto>::org_kind;
-        if (in.get().isNil()) { in.get() = org::sem::SemId<org_type>::New(); }
-        org::sem::SemId<org::sem::Org> id = in.get();
-        proto_serde<Proto, org_type>::read(
-            out, proto_write_accessor<org_type>{[id]() -> org_type& {
-                return *id.as<org_type>().get();
-            }});
-        LOGIC_ASSERTION_CHECK(!in.get().isNil(), "");
+        using org_type = typename proto_org_map<Proto>::org_kind;
+        using Id       = org::sem::SemId<org::sem::Org>;
+
+        in.modify([&out](Id& value) {
+            if (value.isNil()) { value = org::sem::SemId<org_type>::New(); }
+
+            auto& node = *value.as<org_type>().get();
+
+            proto_serde<Proto, org_type>::read(
+                out, proto_write_accessor<org_type>::for_ref(node));
+
+            LOGIC_ASSERTION_CHECK(
+                !value.isNil(),
+                "Deserializing a semantic node produced a nil SemId "
+                "after node allocation and population");
+        });
     }
 };
 
@@ -295,10 +303,12 @@ struct proto_serde<orgproto::org_parse::SourceLoc, org::parse::SourceLoc> {
     static void read(
         orgproto::org_parse::SourceLoc const&       out,
         proto_write_accessor<org::parse::SourceLoc> in) {
-        in.get().pos     = out.pos();
-        in.get().line    = out.line();
-        in.get().column  = out.column();
-        in.get().file_id = org::parse::SourceFileId::FromValue(out.file().id());
+        in.modify([&out](org::parse::SourceLoc& value) {
+            value.pos     = out.pos();
+            value.line    = out.line();
+            value.column  = out.column();
+            value.file_id = org::parse::SourceFileId::FromValue(out.file().id());
+        });
     }
 };
 

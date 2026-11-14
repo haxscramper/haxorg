@@ -420,6 +420,7 @@ dependencies = [
     { name = "hstd-py-lib" },
     { name = "hstd-py-text-layout" },
     { name = "igraph" },
+    { name = "more-itertools" },
 ]
 
 [package.dev-dependencies]
@@ -436,6 +437,7 @@ requires-dist = [
     { name = "hstd-py-lib", editable = "hstd_py_lib" },
     { name = "hstd-py-text-layout", editable = "hstd_py_text_layout" },
     { name = "igraph" },
+    { name = "more-itertools" },
 ]
 
 [package.metadata.requires-dev]

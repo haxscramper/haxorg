@@ -105,13 +105,98 @@ struct is_std_optional : std::false_type {};
 template <typename T>
 struct is_std_optional<std::optional<T>> : std::true_type {};
 
+template <typename T>
+struct proto_write_accessor;
+
+template <typename FieldType, typename Var, int Field>
+struct proto_variant_init {
+    static void init(Var& variant) { variant = hstd::variant_from_index<Var>(Field); }
+};
+
 template <typename T, typename Derived>
 struct proto_write_accessor_base {
-    std::function<T&()> impl;
-    T&                  get() { return impl(); }
+    // Executes synchronously; references obtained inside the callback cannot escape it.
+    std::function<void(std::function<void(T&)> const&)> impl;
+
+    void modify(std::function<void(T&)> const& operation) const { impl(operation); }
+
+    void set(T value) const {
+        modify([&value](T& target) { target = std::move(value); });
+    }
+
+    void ensure() const {
+        modify([](T&) {});
+    }
 
     static Derived for_ref(T& item) {
-        return Derived{{.impl = [&item]() -> T& { return item; }}};
+        return Derived{{
+            .impl =
+                [&item](std::function<void(T&)> const& operation) { operation(item); },
+        }};
+    }
+
+    template <typename Base>
+    proto_write_accessor<Base> as() const {
+        return proto_write_accessor<Base>{{
+            .impl =
+                [impl = this->impl](std::function<void(Base&)> const& operation) {
+                    impl([&operation](T& value) { operation(value); });
+                },
+        }};
+    }
+
+    template <typename Owner, typename F>
+    proto_write_accessor<F> for_field(F Owner::* field) const {
+        return proto_write_accessor<F>{{
+            .impl =
+                [impl = this->impl, field](std::function<void(F&)> const& operation) {
+                    impl([field, &operation](T& value) { operation(value.*field); });
+                },
+        }};
+    }
+
+    // A property is materialized once, mutated, and passed back to its setter.
+    template <
+        typename Getter,
+        typename Setter,
+        typename F = std::remove_cvref_t<std::invoke_result_t<Getter const&, T&>>>
+    proto_write_accessor<F> for_property(Getter getter, Setter setter) const {
+        return proto_write_accessor<F>{{
+            .impl =
+                [impl = this->impl, getter, setter](
+                    std::function<void(F&)> const& operation) {
+                    impl([&](T& value) {
+                        F property{std::invoke(getter, value)};
+                        operation(property);
+                        std::invoke(setter, value, std::move(property));
+                    });
+                },
+        }};
+    }
+
+    template <int N, typename Value = std::variant_alternative_t<N, T>>
+    proto_write_accessor<Value> for_alternative() const {
+        return proto_write_accessor<Value>{{
+            .impl =
+                [impl = this->impl](std::function<void(Value&)> const& operation) {
+                    impl([&operation](T& variant) {
+                        if (variant.index() != N) {
+                            proto_variant_init<Value, T, N>::init(variant);
+                        }
+
+                        operation(std::get<N>(variant));
+                    });
+                },
+        }};
+    }
+
+    template <
+        int N,
+        typename Owner,
+        typename F,
+        typename Value = std::variant_alternative_t<N, F>>
+    proto_write_accessor<Value> for_field_variant(F Owner::* field) const {
+        return for_field(field).template for_alternative<N>();
     }
 };
 
@@ -122,42 +207,44 @@ template <typename T>
 struct proto_write_accessor<hstd::Opt<T>>
     : proto_write_accessor_base<hstd::Opt<T>, proto_write_accessor<hstd::Opt<T>>> {
 
-    proto_write_accessor<T> for_value() {
-        return proto_write_accessor<T>{
-            [impl = this->impl]() -> T& { return impl().value(); }};
-    }
-};
-
-
-template <typename FieldType, typename Var, int Field>
-struct proto_variant_init {
-    static void init(Var& variant) { variant = hstd::variant_from_index<Var>(Field); }
-};
-
-
-template <hstd::IsRecord T>
-struct proto_write_accessor<T> : proto_write_accessor_base<T, proto_write_accessor<T>> {
-
-    template <typename T1>
-    proto_write_accessor<T1> as() {
-        return proto_write_accessor<T1>{[impl = this->impl]() -> T1& { return impl(); }};
-    }
-
-    template <typename F>
-    proto_write_accessor<F> for_field(F T::* field) {
-        return proto_write_accessor<F>{
-            [impl = this->impl, field]() -> F& { return impl().*field; }};
-    }
-
-
-    template <int N, typename F, typename VarType = std::variant_alternative_t<N, F>>
-    proto_write_accessor<VarType> for_field_variant(F T::* field) {
-        return proto_write_accessor<VarType>{[impl = this->impl, field]() -> VarType& {
-            if ((impl().*field).index() != N) {
-                hstd::serde::proto_variant_init<VarType, F, N>::init(impl().*field);
-            }
-            return std::get<VarType>(impl().*field);
+    proto_write_accessor<T> for_value() const {
+        return proto_write_accessor<T>{{
+            .impl =
+                [impl = this->impl](std::function<void(T&)> const& operation) {
+                    impl([&operation](hstd::Opt<T>& value) { operation(value.value()); });
+                },
         }};
+    }
+};
+
+template <typename Proto, typename T>
+struct proto_record_reader {
+    static void read(
+        Proto const&            out,
+        proto_write_accessor<T> in,
+        void (*read_fields)(Proto const&, proto_write_accessor<T>)) {
+        in.modify(
+            [&](T& value) { read_fields(out, proto_write_accessor<T>::for_ref(value)); });
+    }
+};
+
+template <typename Proto, typename T, bool Direct, bool InitializeWhenAbsent = false>
+struct proto_field_reader {
+    template <typename Source>
+    static void read(Source const& out, proto_write_accessor<T> in, bool present = true) {
+        if (!present) {
+            if constexpr (InitializeWhenAbsent) { in.ensure(); }
+
+            return;
+        }
+
+        in.modify([&](T& value) {
+            if constexpr (Direct) {
+                value = static_cast<T>(out);
+            } else {
+                proto_serde<Proto, T>::read(out, proto_write_accessor<T>::for_ref(value));
+            }
+        });
     }
 };
 
@@ -183,6 +270,7 @@ concept NonDefaultConstructible = !IsDefaultConstructible<T>;
 
 template <typename ProtoKey, typename ProtoVal, typename K, typename V>
 struct proto_serde<google::protobuf::Map<ProtoKey, ProtoVal>, hstd::UnorderedMap<K, V>> {
+
     static void write(
         google::protobuf::Map<ProtoKey, ProtoVal>* out,
         hstd::UnorderedMap<K, V> const&            in) {
@@ -195,13 +283,14 @@ struct proto_serde<google::protobuf::Map<ProtoKey, ProtoVal>, hstd::UnorderedMap
     static void read(
         google::protobuf::Map<ProtoKey, ProtoVal> const& out,
         proto_write_accessor<hstd::UnorderedMap<K, V>>   in) {
-        for (auto const& [key, val] : out) {
-            in.get().insert_or_assign(key, hstd::SerdeDefaultProvider<V>::get());
-            proto_serde<ProtoVal, V>::read(
-                val, proto_write_accessor<V>{[&in, &key]() -> V& {
-                    return in.get().at(key);
-                }});
-        }
+        in.modify([&out](hstd::UnorderedMap<K, V>& values) {
+            for (auto const& [key, val] : out) {
+                values.insert_or_assign(key, hstd::SerdeDefaultProvider<V>::get());
+
+                proto_serde<ProtoVal, V>::read(
+                    val, proto_write_accessor<V>::for_ref(values.at(key)));
+            }
+        });
     }
 };
 
@@ -210,8 +299,9 @@ struct proto_serde<Proto, T> {
     static void write(Proto* out, T const& in) { *out = static_cast<Proto>(in.value); }
 
     static void read(Proto const& out, T* in) { *in = static_cast<T>(out); }
+
     static void read(Proto const& out, proto_write_accessor<T> in) {
-        in.get() = static_cast<T>(out);
+        in.set(static_cast<T>(out));
     }
 };
 
@@ -222,13 +312,18 @@ struct proto_serde<hstd::Opt<Proto>, hstd::Opt<T>> {
     }
 
     static void read(Proto const& out, proto_write_accessor<hstd::Opt<T>> in) {
-        proto_init<hstd::Opt<T>>::init_default(in.get());
-        proto_serde<Proto, T>::read(out, in.for_value());
+        in.modify([&out](hstd::Opt<T>& value) {
+            proto_init<hstd::Opt<T>>::init_default(value);
+
+            proto_serde<Proto, T>::read(
+                out, proto_write_accessor<T>::for_ref(value.value()));
+        });
     }
 };
 
 template <typename Proto, typename T>
 struct proto_serde<google::protobuf::RepeatedPtrField<Proto>, hstd::Vec<T>> {
+
     static void write(
         google::protobuf::RepeatedPtrField<Proto>* out,
         hstd::Vec<T> const&                        in) {
@@ -238,52 +333,56 @@ struct proto_serde<google::protobuf::RepeatedPtrField<Proto>, hstd::Vec<T>> {
     static void read(
         google::protobuf::RepeatedPtrField<Proto> const& out,
         proto_write_accessor<hstd::Vec<T>>               in) {
-        for (auto const& it : out) {
-            auto& ref = in.get().emplace_back();
-            proto_serde<Proto, T>::read(it, proto_write_accessor<T>::for_ref(ref));
-        }
+        in.modify([&out](hstd::Vec<T>& values) {
+            for (auto const& it : out) {
+                auto& value = values.emplace_back();
+
+                proto_serde<Proto, T>::read(it, proto_write_accessor<T>::for_ref(value));
+            }
+        });
     }
 };
-
 
 template <>
 struct proto_serde<std::string, hstd::Str> {
     static void write(std::string* out, hstd::Str const& in) { *out = in; }
+
     static void read(std::string const& out, proto_write_accessor<hstd::Str> in) {
-        in.get() = out;
+        in.modify([&out](hstd::Str& value) { value = out; });
     }
 };
 
 template <>
 struct proto_serde<std::string, std::string> {
     static void read(std::string const& out, proto_write_accessor<std::string> in) {
-        in.get() = out;
+        in.set(out);
     }
 };
 
 template <>
 struct proto_serde<bool, bool> {
-    static void read(bool const& out, proto_write_accessor<bool> in) { in.get() = out; }
+    static void read(bool const& out, proto_write_accessor<bool> in) { in.set(out); }
 };
 
 template <>
 struct proto_serde<int, int> {
-    static void read(int const& out, proto_write_accessor<int> in) { in.get() = out; }
+    static void read(int const& out, proto_write_accessor<int> in) { in.set(out); }
 };
 
 template <>
 struct proto_serde<float, float> {
     static void write(float* out, float const& in) { *out = in; }
-    static void read(float const& out, proto_write_accessor<float> in) { in.get() = out; }
+
+    static void read(float const& out, proto_write_accessor<float> in) { in.set(out); }
 };
 
 template <>
 struct proto_serde<double, double> {
     static void write(double* out, double const& in) { *out = in; }
-    static void read(double const& out, proto_write_accessor<double> in) {
-        in.get() = out;
-    }
+
+    static void read(double const& out, proto_write_accessor<double> in) { in.set(out); }
 };
+
 
 #    define CASE_PROTO_ENUM_SENTINEL(__enum_type)                                        \
         case __enum_type##_INT_MIN_SENTINEL_DO_NOT_USE_:                                 \

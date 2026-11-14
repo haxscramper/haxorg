@@ -2,6 +2,7 @@ import itertools
 from dataclasses import dataclass
 from pathlib import Path
 
+import more_itertools
 from beartype import beartype
 from beartype.typing import (
     Any,
@@ -45,6 +46,7 @@ class ProtoBuilder:
         ast: cpp.ASTBuilder,
         type_map: codegen_ir.GenTypeMap,
         gen_debug_fields: bool = True,
+        namespace_mapping: dict[tuple[str, ...], tuple[str, ...]] = dict(),
     ):
         self.type_map = type_map
         self.ast = ast
@@ -53,6 +55,7 @@ class ProtoBuilder:
         self.enum_type_list: List[QualType] = []
         self.variant_type_list: Dict[Tuple[str, ...], codegen_ir.GenTuTypedef] = {}
         self.types_list = wrapped
+        self.namespace_mapping = namespace_mapping
 
         self.field_name_width = 32
         self.field_type_width = 48
@@ -326,8 +329,22 @@ class ProtoBuilder:
                     return self.rewrite_for_proto_grammar(it.Params[0])
 
             case _:
-                spaces = [s.Name for s in it.Spaces if s.Name != "sem"]
-                return ".".join(spaces + [it.Name])
+                spaces_t, parent_class_t = more_itertools.before_and_after(
+                    lambda t: t.IsNamespace, it.Spaces
+                )
+                spaces = tuple(t.Name for t in spaces_t)
+                parent_class = tuple(t.Name for t in parent_class_t)
+
+                spaces2 = self.namespace_mapping.get(spaces, spaces)
+                # logger.info(
+                #     f"{spaces}+{parent_class} -> {spaces2}+{parent_class} "
+                #     f"via {self.namespace_mapping} from {it.Spaces}"
+                # )
+                spaces = spaces2
+                assert "sem" not in spaces, (
+                    "TODO: replace the hardcoded sem type mapping with override pass"
+                )
+                return ".".join(list(spaces) + list(parent_class) + [it.Name])
 
     @beartype
     def rewrite_for_proto_serde(
@@ -459,6 +476,7 @@ class ProtoBuilder:
         field: codegen_ir.GenTuField,
         dot_field: BlockId,
         parent_field: Optional[codegen_ir.GenTuField] = None,
+        initialize_when_absent: bool = False,
     ) -> BlockId:
         field_read, field_type, field_proto_type = self.build_protobuf_cxx_field_read(
             field,
@@ -466,67 +484,40 @@ class ProtoBuilder:
             is_read_getter=True,
         )
 
-        proto_ptr = self.ast.b.text(PROTO_VALUE_NAME)
+        proto_value = self.t.text(PROTO_VALUE_NAME)
+        field_name = self.sanitize_ident_for_protobuf(field.Name)
+        getter_name = field_name
+        presence_name = "has_" + field_name
 
-        if self.is_direct_set_type(field_type):
-            read_expr = self.ast.XCallRef(
-                proto_ptr, self.sanitize_ident_for_protobuf(field.Name)
-            )
-            if self.is_enum_type(field_type):
-                read_expr = self.ast.XCall(
-                    "static_cast",
-                    args=[read_expr],
-                    Params=[field_type],
-                )
+        if parent_field:
+            parent_name = self.sanitize_ident_for_protobuf(parent_field.Name)
+            getter_name = parent_name + "()." + getter_name
+            presence_name = parent_name + "()." + presence_name
 
-            read_op = self.t.line(
-                [
-                    self.ast.XCallRef(field_read, "get"),
-                    self.t.text(" = "),
-                    read_expr,
-                    self.t.text(";"),
-                ]
-            )
+        present = self.t.text("true")
+        if field.Type.Name == "Opt" and field.Type.Params[0].Name != "Vec":
+            present = self.ast.XCallRef(proto_value, presence_name)
 
-        else:
-            opc = self.sanitize_ident_for_protobuf(field.Name)
-
-            if parent_field:
-                opc = self.sanitize_ident_for_protobuf(parent_field.Name) + "()." + opc
-
-            read_op = self.ast.CallStatic(
-                QualType(
-                    Name="proto_serde",
-                    Params=[field_proto_type, field_type],
-                ),
-                "read",
-                [
-                    self.ast.XCallRef(proto_ptr, opc),
-                    field_read,
+        return self.ast.CallStatic(
+            QualType(
+                Name="proto_field_reader",
+                Params=[
+                    field_proto_type,
+                    field_type,
+                    QualType.ForExpr(
+                        "true" if self.is_direct_set_type(field_type) else "false"
+                    ),
+                    QualType.ForExpr("true" if initialize_when_absent else "false"),
                 ],
-                Stmt=True,
-            )
-
-        assert field.Type
-        if field.Type.Name in ["Opt"]:
-            par0 = field.Type.par0()
-            assert par0
-            if par0.Name not in ["Vec"]:
-                read_op = self.ast.IfStmt(
-                    cpp.IfStmtParams(
-                        [
-                            cpp.IfStmtParams.Branch(
-                                Cond=self.ast.XCallRef(
-                                    proto_ptr,
-                                    "has_" + self.sanitize_ident_for_protobuf(field.Name),
-                                ),
-                                Then=read_op,
-                            )
-                        ]
-                    )
-                )
-
-        return read_op
+            ),
+            "read",
+            [
+                self.ast.XCallRef(proto_value, getter_name),
+                field_read,
+                present,
+            ],
+            Stmt=True,
+        )
 
     def get_field_write_op(
         self,
@@ -617,14 +608,52 @@ class ProtoBuilder:
             ]
         )
 
-        dot_write = self.ast.Dot(t.text(ORG_VALUE_NAME), t.text(field.Name))
-        dot_read = self.ast.XCallRef(
-            t.text(ORG_VALUE_NAME),
-            "for_field",
-            [field_ptr],
-        )
+        if bool(field.Getter) != bool(field.Setter):
+            raise ValueError(
+                f"Cannot generate protobuf serde for "
+                f"{org_type.Name}::{field.Name}: "
+                f"Getter={field.Getter!r}, Setter={field.Setter!r}; "
+                f"property-backed fields require both method names"
+            )
 
-        assert field.Type is not None, "Field type must not be None"
+        if field.Getter:
+            getter_ptr = self.t.line(
+                [
+                    self.t.text("&"),
+                    self.ast.Type(org_type),
+                    self.t.text("::"),
+                    t.text(field.Getter),
+                ]
+            )
+            setter_ptr = self.t.line(
+                [
+                    self.t.text("&"),
+                    self.ast.Type(org_type),
+                    self.t.text("::"),
+                    t.text(field.Setter),
+                ]
+            )
+
+            dot_write = self.ast.XCallRef(
+                t.text(ORG_VALUE_NAME),
+                field.Getter,
+            )
+            dot_read = self.ast.XCallRef(
+                t.text(ORG_VALUE_NAME),
+                "for_property",
+                [getter_ptr, setter_ptr],
+            )
+
+        else:
+            dot_write = self.ast.Dot(
+                t.text(ORG_VALUE_NAME),
+                t.text(field.Name),
+            )
+            dot_read = self.ast.XCallRef(
+                t.text(ORG_VALUE_NAME),
+                "for_field",
+                [field_ptr],
+            )
         flat = tuple(field.Type.flatQualName())
         if flat in self.variant_type_list or field.Type.Name in [
             "variant",
@@ -669,15 +698,10 @@ class ProtoBuilder:
                 var_dot_write = t.line(
                     [t.text(f"std::get<{idx}>("), dot_write, t.text(")")]
                 )
-                var_dot_read = t.line(
-                    [
-                        self.ast.XCallRef(
-                            t.text(ORG_VALUE_NAME),
-                            "for_field_variant",
-                            [field_ptr],
-                            Params=[QualType.ForExpr(str(idx))],
-                        )
-                    ]
+                var_dot_read = self.ast.XCallRef(
+                    dot_read,
+                    "for_alternative",
+                    Params=[QualType.ForExpr(str(idx))],
                 )
 
                 writer_switch.Cases.append(
@@ -704,14 +728,11 @@ class ProtoBuilder:
                     cpp.CaseStmtParams(
                         Expr=self.ast.Type(field_enum_value),
                         Body=[
-                            self.ast.Call(
-                                self.ast.Dot(var_dot_read, self.ast.string("get")),
-                                Stmt=True,
-                            ),
                             self.get_field_read_op(
                                 var_field,
                                 var_dot_read,
                                 parent_field=field if is_typedef else None,
+                                initialize_when_absent=True,
                             ),
                         ],
                         OneLine=False,
@@ -851,31 +872,62 @@ class ProtoBuilder:
         it: codegen_ir.GenTuStruct,
         org_param_type: QualType,
         proto_param_type: QualType,
-    ) -> tuple[cpp.MethodDeclParams, cpp.MethodDeclParams]:
+    ) -> tuple[
+        cpp.MethodDeclParams,
+        cpp.MethodDeclParams,
+        cpp.MethodDeclParams,
+    ]:
         writer_body, reader_body = self.build_protobuf_serde_method_body(
             it=it,
             org_param_type=org_param_type,
             proto_param_type=proto_param_type,
         )
 
+        reader_args = [
+            cpp.ParmVarParams(
+                name=PROTO_VALUE_NAME,
+                type=proto_param_type.asConstRef(),
+            ),
+            cpp.ParmVarParams(
+                name=ORG_VALUE_NAME,
+                type=QualType(
+                    Name="proto_write_accessor",
+                    Params=[org_param_type],
+                ),
+            ),
+        ]
+
+        reader_fields = cpp.MethodDeclParams(
+            Params=cpp.FunctionParams(
+                Name="read_fields",
+                Args=reader_args,
+                doc=cpp.DocParams(""),
+                Body=reader_body,
+                AllowOneLine=False,
+            ),
+            IsStatic=True,
+        )
+
         reader = cpp.MethodDeclParams(
             Params=cpp.FunctionParams(
                 Name="read",
-                Args=[
-                    cpp.ParmVarParams(
-                        name=PROTO_VALUE_NAME,
-                        type=proto_param_type.asConstRef(),
-                    ),
-                    cpp.ParmVarParams(
-                        name=ORG_VALUE_NAME,
-                        type=QualType(
-                            Name="proto_write_accessor",
-                            Params=[org_param_type],
-                        ),
-                    ),
-                ],
+                Args=reader_args,
                 doc=cpp.DocParams(""),
-                Body=reader_body,
+                Body=[
+                    self.ast.CallStatic(
+                        QualType(
+                            Name="proto_record_reader",
+                            Params=[proto_param_type, org_param_type],
+                        ),
+                        "read",
+                        [
+                            self.t.text(PROTO_VALUE_NAME),
+                            self.t.text(ORG_VALUE_NAME),
+                            self.t.text("&read_fields"),
+                        ],
+                        Stmt=True,
+                    )
+                ],
                 AllowOneLine=False,
             ),
             IsStatic=True,
@@ -901,7 +953,7 @@ class ProtoBuilder:
             IsStatic=True,
         )
 
-        return writer, reader
+        return writer, reader, reader_fields
 
     @beartype
     def build_protobuf_serde_object(
@@ -940,7 +992,7 @@ class ProtoBuilder:
                     Spaces=[codegen_ir.n_hstd_serde()],
                 )
 
-                writer, reader = self.build_protobuf_serde_methods(
+                writer, reader, reader_fields = self.build_protobuf_serde_methods(
                     it=it,
                     org_param_type=org_param_type,
                     proto_param_type=proto_param_type,
@@ -957,6 +1009,7 @@ class ProtoBuilder:
                             NameParams=[proto_param_type, org_param_type],
                             members=[
                                 writer,
+                                reader_fields,
                                 reader,
                             ],
                             Template=codegen_ir.GenTuTemplateParams(

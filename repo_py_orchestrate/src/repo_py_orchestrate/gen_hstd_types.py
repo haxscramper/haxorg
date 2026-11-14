@@ -36,6 +36,9 @@ def map_model(
         ast=builder,
         type_map=type_map,
         gen_debug_fields=False,
+        namespace_mapping={
+            tuple(model.package.split(".")): tuple(model.package.split(".") + ["proto"])
+        },
     )
 
     return GenFiles(list(protobuf.build_protobuf_all(builder, protobuf_gen_config)))
