@@ -4,9 +4,7 @@
 .decl record(qname: QName, kind: RecordKind)
 .decl inherits(sub: QName, sup: QName)
 .decl field(qname: QName, name: FieldName, t: Type)
-.decl variant_case_package(owner: QName, vfield: FieldName, case_qname: QName, package: symbol)
 .decl variant_case(owner: QName, vfield: FieldName, tag: CaseTag, case_qname: QName)
-.decl variant_kind_package(owner: QName, vfield: FieldName, package: symbol)
 .decl variant_kind(owner: QName, vfield: FieldName, kind_enum: QName)
 .decl enum_value(qname: QName, name: EnumName)
 .decl qname_text(qname: QName, text: symbol)
@@ -88,9 +86,8 @@ expr_type(E, $TPrim($PBool())) :- expr(E, "const_bool").
 expr_type(E, T) :-
     expr(E, "get_field"),
     expr_str(E, N),
-    operand(E, 0, $TNamed(_, Q)),
+    operand(E, 0, $TNamed(Q)),
     effective_field(Q, as(N, FieldName), T).
-
 expr_type(E, T) :-
     expr(E, "get_field"),
     expr_str(E, N),
@@ -222,29 +219,17 @@ expr_type(E, $TPrim($PBool())) :-
     expr_str(E, Tag),
     operand(E, 0, $TVariant(O, F)),
     variant_case(O, F, as(Tag, CaseTag), _).
-
-expr_type(E, $TNamed(Package, K)) :-
-    expr(E, "case_which"),
-    operand(E, 0, $TVariant(O, F)),
-    variant_kind(O, F, K),
-    variant_kind_package(O, F, Package).
-
+expr_type(E, $TNamed(K)) :- expr(E, "case_which"), operand(E, 0, $TVariant(O, F)), variant_kind(O, F, K).
 expr_type(E, $TPrim($PBool())) :-
     expr(E, "enum_is"),
     expr_str(E, N),
-    operand(E, 0, $TNamed(_, Q)),
+    operand(E, 0, $TNamed(Q)),
     enum_value(Q, as(N, EnumName)).
-
-expr_type(E, T) :-
-    expr(E, "nth_get"),
-    expr_int(E, I),
-    operand(E, 0, $TTuple(L)),
-    tuple_nth(L, I, T).
-
+expr_type(E, T) :- expr(E, "nth_get"), expr_int(E, I), operand(E, 0, $TTuple(L)), tuple_nth(L, I, T).
 expr_type(E, $TPrim($PBool())) :-
     expr(E, "is_derived"),
-    operand(E, 0, $TNamed(_, Q)),
-    expr_type_val(E, $TNamed(_, P)),
+    operand(E, 0, $TNamed(Q)),
+    expr_type_val(E, $TNamed(P)),
     related(Q, P).
 
 .decl type_seen(t: Type)
@@ -285,12 +270,9 @@ reach(R, K) :- reach(R, $TMap(K, _)).
 reach(R, V) :- reach(R, $TMap(_, V)).
 reach(R, T) :- reach(R, $TOpt(T)).
 reach(R, T) :- reach(R, $TTuple(L)), tlist_elem(L, T).
-reach(R, $TNamed(Package, D)) :- reach(R, $TNamed(Package, Q)), derived_from(D, Q).
-reach(R, T) :- reach(R, $TNamed(_, Q)), effective_field(Q, _, T).
-reach(R, $TNamed(Package, C)) :-
-    reach(R, $TVariant(O, F)),
-    variant_case(O, F, _, C),
-    variant_case_package(O, F, C, Package).
+reach(R, $TNamed(D)) :- reach(R, $TNamed(Q)), derived_from(D, Q).
+reach(R, T) :- reach(R, $TNamed(Q)), effective_field(Q, _, T).
+reach(R, $TNamed(C)) :- reach(R, $TVariant(O, F)), variant_case(O, F, _, C).
 
 .decl case_subject(e: ExprId, t: Type)
 case_subject(C, T) :- expr(P, "type_cond"), expr_arg(P, I, C), 0 < I, operand(P, 0, T).
@@ -299,13 +281,13 @@ case_subject(C, T) :- expr(P, "type_cond"), expr_arg(P, I, C), 0 < I, operand(P,
 dyn_case_reachable(C) :- case_subject(C, $TDyn(R)), expr_type_val(C, P), reach(R, P).
 dyn_case_reachable(C) :-
     case_subject(C, $TDyn(R)),
-    expr_type_val(C, $TNamed(_, P)),
-    reach(R, $TNamed(_, Q)),
+    expr_type_val(C, $TNamed(P)),
+    reach(R, $TNamed(Q)),
     derived_from(Q, P).
 
 .decl type_case_compatible(e: ExprId)
 type_case_compatible(C) :- dyn_case_reachable(C).
-type_case_compatible(C) :- case_subject(C, $TNamed(_, Q)), expr_type_val(C, $TNamed(_, P)), related(Q, P).
+type_case_compatible(C) :- case_subject(C, $TNamed(Q)), expr_type_val(C, $TNamed(P)), related(Q, P).
 type_case_compatible(C) :- case_subject(C, T), expr_type_val(C, T).
 
 binder_type(B, T) :- expr(E, "type_case"), binds(E, 0, B), expr_type_val(E, T).
@@ -328,19 +310,19 @@ expr_type(E, T) :-
     type_cond_prefix(E, N, T).
 
 .decl type_key(t: Type, key: symbol)
-type_key(T, S) :- type_seen(T), T = $TNamed(_, Q), qname_text(Q, S).
+type_key(T, S) :- type_seen(T), T = $TNamed(Q), qname_text(Q, S).
 type_key(T, cat(S, "#", F)) :- type_seen(T), T = $TVariant(O, F), qname_text(O, S).
-type_key(T, S) :- type_seen(T), T = $TDyn($TNamed(_, Q)), qname_text(Q, S).
+type_key(T, S) :- type_seen(T), T = $TDyn($TNamed(Q)), qname_text(Q, S).
 
 .decl record_like(t: Type)
-record_like(T) :- type_seen(T), T = $TNamed(_, Q), record(Q, K), K != "enum".
+record_like(T) :- type_seen(T), T = $TNamed(Q), record(Q, K), K != "enum".
 record_like(T) :- type_seen(T), T = $TVariant(_, _).
 
 .decl variant_like(t: Type)
 variant_like(T) :- type_seen(T), T = $TVariant(_, _).
 
 .decl enum_like(t: Type)
-enum_like(T) :- type_seen(T), T = $TNamed(_, Q), is_enum(Q).
+enum_like(T) :- type_seen(T), T = $TNamed(Q), is_enum(Q).
 
 .decl tuple_like(t: Type)
 tuple_like(T) :- type_seen(T), T = $TTuple(_).

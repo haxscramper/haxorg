@@ -168,27 +168,19 @@ class TupleT(BaseType):
 
 @beartype
 class NamedT(BaseType):
-    """
-    Reference to a record or enum declared in the model,
-    plus additional package information. They type can be
-    considered external or internal to the model, the decision
-    is made based on the package check. External means the
-    type comes from a different package than what the current
-    model defines.
-    """
+    """Reference to a record or enum declared in the model."""
 
     kind: Literal["named"] = "named"  # noqa
-    package: str
     qname: QName
 
-    def is_external(self, package: str) -> bool:
-        return self.package != package
 
-    def to_id(self) -> str:
-        return f"{self.package}:{self.qname.to_id()}"
+@beartype
+class ExternalT(BaseType):
+    """Opaque type provided by another package, the model never inspects its content."""
 
-    def nested(self, name: str) -> NamedT:
-        return NamedT(package=self.package, qname=QName(name=name, scope=self.qname))
+    kind: Literal["external"] = "external"  # noqa
+    package: str
+    qname: QName
 
 
 @beartype
@@ -196,7 +188,7 @@ class VariantT(BaseType):
     """Variant created by `__variant__` on the owner record and stored in the named field."""
 
     kind: Literal["variant"] = "variant"  # noqa
-    owner: NamedT
+    owner: QName
     field: str
 
 
@@ -231,6 +223,7 @@ type TypeRef = Annotated[
         OptT,
         TupleT,
         NamedT,
+        ExternalT,
         VariantT,
         DynT,
         TypeParamT,
@@ -257,11 +250,9 @@ def type_text(t: TypeRef) -> str:
         case TupleT():
             return f"tuple<{', '.join(type_text(e) for e in t.elems)}>"
         case NamedT():
-            if t.is_external:
-                return f"external<@{t.package}:{t.qname.to_id()}>"
-            else:
-                return f"@{t.package}:{t.qname.to_id()}"
-
+            return t.qname.to_id()
+        case ExternalT():
+            return f"@{t.package}:{t.qname.to_id()}"
         case VariantT():
             # return f"tuple<{', '.join(type_text(e) for e in t.elems)}>"
             return f"variant<{t.owner.to_id()}.{t.field}>"
@@ -425,7 +416,7 @@ class VariantCaseDef(FrozenModel):
     """Stable case tag, equal to the short name of the case record."""
 
     tag: str
-    case: NamedT
+    case: QName
 
 
 @beartype
@@ -433,7 +424,7 @@ class VariantDef(FrozenModel):
     """Variant data field with the generated kind enum listing the case tags."""
 
     field: str
-    kind_enum: NamedT
+    kind_enum: QName
     cases: Tuple[VariantCaseDef, ...]
     loc: SourceLoc
 
@@ -481,7 +472,7 @@ class CheckDef(FrozenModel):
 
 @beartype
 class EnumDef(FrozenModel):
-    name: NamedT
+    qname: QName
     kind: Literal[RecordKind.ENUM] = RecordKind.ENUM
     doc: str = ""
     enum_values: Tuple[EnumValueDef, ...] = ()
@@ -492,11 +483,11 @@ class EnumDef(FrozenModel):
 @beartype
 class RecordDef(FrozenModel):
     kind: Literal[RecordKind.CLASS, RecordKind.CASE]
-    name: NamedT
+    qname: QName
     doc: str = ""
-    bases: Tuple[NamedT, ...] = ()
+    bases: Tuple[QName, ...] = ()
     fields: Tuple[FieldDef, ...] = ()
-    nested: Tuple[NamedT, ...] = ()
+    nested: Tuple[QName, ...] = ()
     variants: Tuple[VariantDef, ...] = ()
     methods: Tuple[MethodDef, ...] = ()
     checks: Tuple[CheckDef, ...] = ()
@@ -510,7 +501,7 @@ class RecordDef(FrozenModel):
 class ModelDef(FrozenModel):
     """Finalized, backend-independent model with every name and type resolved."""
 
-    defined_package: str
+    package: str
     records: Tuple[RecordDef, ...]
     enums: Tuple[EnumDef, ...] = ()
 
@@ -673,7 +664,7 @@ def add_check_tree(tree: Tree, check: CheckDef) -> None:
 
 @beartype
 def enum_tree_repr(value: EnumDef) -> IndentedTree:
-    tree = IndentedTree(Text(f"{value.kind} {value.name}"))
+    tree = IndentedTree(Text(f"{value.kind} {value.qname}"))
     add_tree_doc(tree, value.doc)
 
     for item in value.enum_values:
@@ -691,7 +682,7 @@ def enum_tree_repr(value: EnumDef) -> IndentedTree:
 
 @beartype
 def record_tree_repr(value: RecordDef) -> IndentedTree:
-    tree = IndentedTree(Text(f"{value.kind} {value.name}"))
+    tree = IndentedTree(Text(f"{value.kind} {value.qname}"))
     add_tree_doc(tree, value.doc)
 
     for base in value.bases:
@@ -770,7 +761,7 @@ def record_tree_repr(value: RecordDef) -> IndentedTree:
 
 @beartype
 def model_tree_repr(value: ModelDef) -> IndentedTree:
-    tree = IndentedTree(Text("model"))
+    tree = IndentedTree(Text(f"model {value.package!r}"))
 
     for enum_def in value.enums:
         tree.add(enum_tree_repr(enum_def))
@@ -819,6 +810,12 @@ def type_ast_repr(t: TypeRef) -> ast.expr:
             return generic("tuple", *(type_ast_repr(elem) for elem in t.elems))
         case NamedT():
             return qname_to_ast(t.qname)
+        case ExternalT():
+            return generic(
+                "ExternalT",
+                ast.Constant(value=t.package),
+                qname_to_ast(t.qname),
+            )
         case VariantT():
             return generic(
                 "variant",

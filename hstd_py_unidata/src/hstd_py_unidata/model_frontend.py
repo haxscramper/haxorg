@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from hstd_py_unidata.model_ir import (
     EnumValueDef,
     ExprNode,
-    NamedT,
+    ExternalT,
     QName,
     RecordKind,
     Severity,
@@ -114,12 +114,12 @@ class ExternalTypeLookup:
     def __init__(self, package: str) -> None:
         self.package = package
 
-    def __getitem__(self, type_path: str) -> NamedT:
+    def __getitem__(self, type_path: str) -> ExternalT:
         qname: Optional[QName] = None
         for part in type_path.split("."):
             qname = QName(name=part, scope=qname)
         assert qname is not None
-        return NamedT(package=self.package, qname=qname)
+        return ExternalT(package=self.package, qname=qname)
 
 
 @beartype
@@ -179,8 +179,8 @@ class RawRecord:
     """Class declaration captured by the metaclass before any name or type resolution."""
 
     kind: RecordKind
-    name: NamedT
-    bases: Tuple[NamedT, ...]
+    qname: QName
+    bases: Tuple[QName, ...]
     doc: str
     loc: SourceLoc
     module_globals: Dict[str, Any]

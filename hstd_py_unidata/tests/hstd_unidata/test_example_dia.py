@@ -301,7 +301,7 @@ def generate_diagram(seed: int) -> Value:
 def has_weighted_edge(value: Value) -> bool:
     """Sample property of an external consumer: the diagram exercises weighted edges."""
     for v in walk_values(value):
-        if isinstance(v, RecordValue) and v.name.name == "DiaEdge":
+        if isinstance(v, RecordValue) and v.qname.name == "DiaEdge":
             weight = v.fields["weight"]
             if isinstance(weight, OptValue) and weight.value is not None:
                 return True

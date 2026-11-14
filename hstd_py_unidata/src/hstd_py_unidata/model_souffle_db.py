@@ -60,6 +60,7 @@ MODEL_CONSTRUCTORS: tuple[ModelConstructor, ...] = (
             ("TOpt", model_ir.OptT),
             ("TTuple", model_ir.TupleT),
             ("TNamed", model_ir.NamedT),
+            ("TExternal", model_ir.ExternalT),
             ("TVariant", model_ir.VariantT),
             ("TDyn", model_ir.DynT),
             ("TParam", model_ir.TypeParamT),

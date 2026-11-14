@@ -31,12 +31,7 @@
 .input input_variant_case(IO="sqlite", dbname=INPUT_DATABASE)
 
 // Variant kind enumerations are referenced by qualified name.
-.decl input_variant_kind(
-    owner: symbol,
-    vfield: FieldName,
-    kind_enum: symbol,
-    package: symbol
-)
+.decl input_variant_kind(owner: symbol, vfield: FieldName, kind_enum: symbol)
 .input input_variant_kind(IO="sqlite", dbname=INPUT_DATABASE)
 
 // Enumeration members belong to a qualified declaration.
@@ -180,26 +175,18 @@ inherits(S, P) :-
     input_inherits(SP, PP),
     db_qname(SP, S),
     db_qname(PP, P).
-
 field(Q, N, T) :-
     input_field(QP, N, TP),
     db_qname(QP, Q),
     db_type(TP, T).
-
 variant_case(O, F, T, C) :-
     input_variant_case(OP, F, T, CP),
     db_qname(OP, O),
     db_qname(CP, C).
-
 variant_kind(O, F, K) :-
-    input_variant_kind(OP, F, KP, _),
+    input_variant_kind(OP, F, KP),
     db_qname(OP, O),
     db_qname(KP, K).
-
-variant_kind_package(O, F, P) :-
-    input_variant_kind(OP, F, _, P),
-    db_qname(OP, O).
-
 enum_value(Q, N) :- input_enum_value(P, N), db_qname(P, Q).
 qname_text(Q, S) :- input_qname_text(P, S), db_qname(P, Q).
 prim_text(P, S) :- input_prim_text(PP, S), db_prim(PP, P).

@@ -16,6 +16,7 @@ from hstd_py_unidata.model_ir import (
     INTEGER_RANGES,
     ArrayT,
     ExprNode,
+    ExternalT,
     ItemPath,
     ListT,
     MapT,
@@ -260,7 +261,7 @@ class ValueGenerator:
                 override = self.field_override(qname, f.name)
                 if override is not None and f.name not in fixed:
                     fields[f.name] = override(GenContext(self, depth + 1))
-            return RecordValue(name=qname, fields=fields)
+            return RecordValue(qname=qname, fields=fields)
         fields = {}
         for f in self.index.effective_fields(qname):
             override = self.field_override(qname, f.name)
@@ -270,7 +271,7 @@ class ValueGenerator:
                 fields[f.name] = override(GenContext(self, depth + 1))
             else:
                 fields[f.name] = self.gen(f.type, depth + 1)
-        return RecordValue(name=qname, fields=fields)
+        return RecordValue(qname=qname, fields=fields)
 
     def field_override(self, qname: QName, name: str) -> Optional[GeneratorFunc]:
         for anc in self.index.ancestors(qname):

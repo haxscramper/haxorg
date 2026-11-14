@@ -200,7 +200,7 @@ class DiagnosticBuilder:
             ]
             return "fields per case: " + "; ".join(per_case)
         rec = self.index.record_by_id(subject)
-        names = [f.name for f in self.index.effective_fields(rec.name)]
+        names = [f.name for f in self.index.effective_fields(rec.qname)]
         return f"available fields: {', '.join(names) or '(none)'}"
 
     def variant_tags(self, subject: VariantT) -> str:

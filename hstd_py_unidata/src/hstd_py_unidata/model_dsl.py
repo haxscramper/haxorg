@@ -77,12 +77,7 @@ from hstd_py_unidata.model_reduce import (
     ReductionResult,
     reduce_value,
 )
-from hstd_py_unidata.model_resolve import (
-    AnnotationResolver,
-    ModelFinalizer,
-    NameLookup,
-    get_named_type,
-)
+from hstd_py_unidata.model_resolve import AnnotationResolver, ModelFinalizer, NameLookup
 from hstd_py_unidata.model_souffle import TypeCheckOutput, run_type_check
 from hstd_py_unidata.model_value import Value, decode_json, encode_json
 
@@ -249,11 +244,7 @@ class DslMeta(type):
         }
 
     def __new__(
-        mcls,
-        name: str,
-        bases: Tuple[type, ...],
-        ns: Dict[str, Any],
-        **kwargs: Any,
+        mcls, name: str, bases: Tuple[type, ...], ns: Dict[str, Any], **kwargs: Any
     ) -> DslMeta:
         state = ns.pop(DslAttr.BUILD.value, ClassBuildState())
         for directive in DIRECTIVE_NAMES:
@@ -282,7 +273,6 @@ class DslMeta(type):
             )
         kind: RecordKind = next(iter(kinds))
         qname = qname_from_qualname(str(ns.get("__qualname__", name)))
-        name_t = NamedT(qname=qname, package=model.package)
         ns[DslAttr.QNAME.value] = qname
         ns[DslAttr.KIND.value] = kind
         cls = super().__new__(mcls, name, bases, ns)
@@ -303,9 +293,11 @@ class DslMeta(type):
             )
         raw = RawRecord(
             kind=kind,
-            name=name_t,
+            qname=qname,
             bases=tuple(
-                get_named_type(b) for b in bases if DslAttr.QNAME.value in b.__dict__
+                getattr(b, DslAttr.QNAME.value)
+                for b in bases
+                if DslAttr.QNAME.value in b.__dict__
             ),
             doc=inspect.cleandoc(ns.get("__doc__") or ""),
             loc=loc,
@@ -430,12 +422,12 @@ class DslModel:
         self.raws: List[RawRecord] = []
         self.cached_model: Optional[ModelDef] = None
         self.cached_index: Optional[ModelIndex] = None
-        self.Class = self.make_root("Class", RecordKind.CLASS, package=package)
-        self.Case = self.make_root("Case", RecordKind.CASE, package=package)
-        self.Enum = self.make_root("Enum", RecordKind.ENUM, package=package)
+        self.Class = self.make_root("Class", RecordKind.CLASS)
+        self.Case = self.make_root("Case", RecordKind.CASE)
+        self.Enum = self.make_root("Enum", RecordKind.ENUM)
         self._T = ExternalTypeLookup(package)
 
-    def make_root(self, name: str, kind: RecordKind, package: str) -> type:
+    def make_root(self, name: str, kind: RecordKind) -> type:
         return DslMeta(
             name,
             (),
@@ -584,14 +576,14 @@ class DslModel:
         not evaluate to the actual runtime clas of the derived.
         """
         index = self.index
-        lookup = NameLookup(package=self.package)
+        lookup = NameLookup()
         for rec in index.model.records:
-            lookup.add(rec.name)
+            lookup.add(rec.qname)
 
         for enum_def in index.model.enums:
-            lookup.add(enum_def.name)
+            lookup.add(enum_def.qname)
 
-        return AnnotationResolver(lookup, self.package).get_type(target)
+        return AnnotationResolver(lookup, self.package).resolve(target)
 
     def decode(self, target: Any, data: Any) -> Value:
         return decode_json(self.index, self.type_of(target), data)
