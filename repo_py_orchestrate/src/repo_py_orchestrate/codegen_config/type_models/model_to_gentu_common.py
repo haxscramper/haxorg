@@ -292,7 +292,9 @@ class TypeTranslation:
                     PrimKind.UINT64: "uint64_t",
                     PrimKind.FLOAT32: "float",
                     PrimKind.FLOAT64: "double",
-                    PrimKind.STRING: "hstd::ext::unidata::UniStr",
+                    PrimKind.STRING: "hstd::ext::unidata::UniStr"
+                    if self.is_internal_codegen
+                    else "hstd::Str",
                     PrimKind.BOOL: "bool",
                     PrimKind.NONE: "void",
                     PrimKind.PATH: "hstd::ext::unidata::UniPath",

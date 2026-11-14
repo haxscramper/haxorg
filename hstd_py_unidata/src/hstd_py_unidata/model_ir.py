@@ -406,6 +406,9 @@ class CppSectionCode(FrozenModel):
 
 @beartype
 class CppVariantConfig(FrozenModel):
+    # FIXME: Variant configs should be inferred from the `__variant__`
+    # annotation, there is no need to provide a separate way to specify
+    # them in the top-level class config object, just like fields.
     variant_name: str = "Data"
     kind_getter: str = "getKind"
     default: str = "Data{}"

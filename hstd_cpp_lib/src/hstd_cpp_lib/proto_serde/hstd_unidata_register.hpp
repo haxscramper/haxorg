@@ -1,12 +1,13 @@
 #include "hstd_cpp_lib/system/basic_templates.hpp"
 #include <hstd_cpp_lib/proto_serde/hstd_unidata_validate.hpp>
+#include <string>
 
 namespace hstd::ext::unidata {
 
 template <typename T>
 entt::meta_factory<T> describe_type(
     TypeKind             kind,
-    std::string          name,
+    std::string_view     name,
     std::vector<UniType> params = {},
     int                  extent = -1) {
     entt::id_type identity = 0;
@@ -21,7 +22,7 @@ entt::meta_factory<T> describe_type(
     factory.template custom<UniTypeMeta>(UniTypeMeta{
         .type = UniType{
             .kind     = kind,
-            .name     = std::move(name),
+            .name     = std::string(name),
             .params   = std::move(params),
             .extent   = extent,
             .identity = identity,

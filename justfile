@@ -273,4 +273,9 @@ test_dsl_generate target_output:
   just conan_validate hstd_cpp_lib --editable
   just conan_validate haxorg_cpp_org_lib --editable
   just py_validate hstd_py_unidata --editable
+
+test_dsl_unidata:
+  #!/usr/bin/env bash
+  set -e
   export GTEST_FILTER="UnidataLang.*:UnidataDSL.*:UnidataDSL/*"
+  just conan_validate hstd_cpp_lib --editable

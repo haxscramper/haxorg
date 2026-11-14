@@ -529,7 +529,7 @@ class ModelToGenTu:
         fields.append(
             GenTuField(
                 Name="unidata_id",
-                Type=QualType.ForName("std::string"),
+                Type=QualType.ForName("std::string_view"),
                 Value=self.ast.StringLiteral(item.qname.to_id()),
                 IsStatic=True,
                 IsConst=True,
@@ -546,7 +546,12 @@ class ModelToGenTu:
                     IsVirtual=True,
                     IsConst=True,
                     IsOverride=not index.is_root_class(item.qname),
-                    Body=self.ast.Return(self.ast.string("unidata_id")),
+                    Body=self.ast.Return(
+                        self.ast.XConstructObj(
+                            self.ast.string("std::string"),
+                            [self.ast.string("unidata_id")],
+                        )
+                    ),
                     ParentClass=DeclClass,
                 )
             )

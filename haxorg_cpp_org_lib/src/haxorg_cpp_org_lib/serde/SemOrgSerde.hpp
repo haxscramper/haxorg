@@ -91,21 +91,21 @@ struct proto_serde<
     static void read(
         gpb::RepeatedPtrField<Proto> const& out,
         proto_write_accessor<hstd::Vec<T>>  in) {
-        in.get().reserve(out.size());
-        for (auto const& it : out) {
-            auto& ref = in.get().emplace_back();
-            ref       = static_cast<T>(it);
-        }
+        in.modify([&out](hstd::Vec<T>& values) {
+            values.reserve(values.size() + out.size());
+
+            for (auto const& it : out) { values.push_back(static_cast<T>(it)); }
+        });
     }
 
     static void read(
         gpb::RepeatedField<int> const&     out,
         proto_write_accessor<hstd::Vec<T>> in) {
-        in.get().reserve(out.size());
-        for (auto const& it : out) {
-            auto& ref = in.get().emplace_back();
-            ref       = static_cast<T>(it);
-        }
+        in.modify([&out](hstd::Vec<T>& values) {
+            values.reserve(values.size() + out.size());
+
+            for (auto const& it : out) { values.push_back(static_cast<T>(it)); }
+        });
     }
 };
 
@@ -152,11 +152,16 @@ struct proto_serde<gpb::RepeatedPtrField<Proto>, hstd::Vec<org::sem::SemId<T>>> 
     static void read(
         gpb::RepeatedPtrField<Proto> const&                 out,
         proto_write_accessor<hstd::Vec<org::sem::SemId<T>>> in) {
-        for (auto const& it : out) {
-            auto& ref = in.get().emplace_back(org::sem::SemId<T>::Nil());
-            proto_serde<Proto, org::sem::SemId<T>>::read(
-                it, proto_write_accessor<org::sem::SemId<T>>::for_ref(ref));
-        }
+        using Id = org::sem::SemId<T>;
+
+        in.modify([&out](hstd::Vec<Id>& values) {
+            for (auto const& it : out) {
+                auto& value = values.emplace_back(Id::Nil());
+
+                proto_serde<Proto, Id>::read(
+                    it, proto_write_accessor<Id>::for_ref(value));
+            }
+        });
     }
 };
 
@@ -170,7 +175,9 @@ struct proto_serde<gpb::RepeatedField<::int32_t>, hstd::Vec<T>> {
     static void read(
         gpb::RepeatedField<::int32_t> const& out,
         proto_write_accessor<hstd::Vec<T>>   in) {
-        for (auto const& it : out) { in.get().push_back(it); }
+        in.modify([&out](hstd::Vec<T>& values) {
+            for (auto const& it : out) { values.push_back(it); }
+        });
     }
 };
 
@@ -195,7 +202,16 @@ struct proto_serde<orgproto::AnyNode, org::sem::SemId<org::sem::Org>> {
     static void read(
         gpb::RepeatedPtrField<orgproto::AnyNode> const&                 out,
         proto_write_accessor<hstd::Vec<org::sem::SemId<org::sem::Org>>> in) {
-        logic_todo_impl();
+        using Id = org::sem::SemId<org::sem::Org>;
+
+        in.modify([&out](hstd::Vec<Id>& values) {
+            for (auto const& it : out) {
+                auto& value = values.emplace_back(Id::Nil());
+
+                proto_serde<orgproto::AnyNode, Id>::read(
+                    it, proto_write_accessor<Id>::for_ref(value));
+            }
+        });
     }
 };
 
@@ -271,21 +287,43 @@ struct proto_serde<Proto, org::sem::SemId<T>> {
     }
 
     static void read(Proto const& out, proto_write_accessor<org::sem::SemId<T>> in) {
-        org::sem::SemId<org::sem::Org> tmp = in.get().asOrg();
-        proto_serde<Proto, org::sem::SemId<org::sem::Org>>::read(
-            out, proto_write_accessor<org::sem::SemId<org::sem::Org>>::for_ref(tmp));
-        in.get() = tmp.template as<T>();
-        LOGIC_ASSERTION_CHECK(!in.get().isNil(), "");
+        using Id    = org::sem::SemId<T>;
+        using OrgId = org::sem::SemId<org::sem::Org>;
+
+        in.modify([&out](Id& value) {
+            OrgId temporary = value.asOrg();
+
+            proto_serde<Proto, OrgId>::read(
+                out, proto_write_accessor<OrgId>::for_ref(temporary));
+
+            value = temporary.template as<T>();
+
+            LOGIC_ASSERTION_CHECK(
+                !value.isNil(),
+                "Deserializing a typed semantic node produced a nil "
+                "SemId after converting the populated Org handle");
+        });
     }
 
     static void read(
         orgproto::AnyNode const&                 out,
         proto_write_accessor<org::sem::SemId<T>> in) {
-        org::sem::SemId tmp = in.get();
-        proto_serde<orgproto::AnyNode, org::sem::SemId<org::sem::Org>>::read(
-            out, proto_write_accessor<org::sem::SemId<org::sem::Org>>::for_ref(tmp));
-        in.get() = tmp.template as<T>();
-        LOGIC_ASSERTION_CHECK(!in.get().isNil(), "");
+        using Id    = org::sem::SemId<T>;
+        using OrgId = org::sem::SemId<org::sem::Org>;
+
+        in.modify([&out](Id& value) {
+            OrgId temporary = value.asOrg();
+
+            proto_serde<orgproto::AnyNode, OrgId>::read(
+                out, proto_write_accessor<OrgId>::for_ref(temporary));
+
+            value = temporary.template as<T>();
+
+            LOGIC_ASSERTION_CHECK(
+                !value.isNil(),
+                "Deserializing AnyNode into a typed semantic node "
+                "produced a nil SemId after converting the Org handle");
+        });
     }
 };
 
@@ -360,7 +398,7 @@ template <typename Proto>
 struct proto_serde<Proto, org::sem::Leaf> {
     static void write(Proto* out, org::sem::Leaf const& in) { out->set_text(in.text); }
     static void read(Proto const& out, proto_write_accessor<org::sem::Leaf> in) {
-        in.get().text = out.text();
+        in.modify([&out](org::sem::Leaf& value) { value.text = out.text(); });
     }
 };
 
