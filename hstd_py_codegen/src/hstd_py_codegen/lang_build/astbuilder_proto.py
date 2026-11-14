@@ -1,4 +1,5 @@
 import itertools
+from pathlib import Path
 
 from beartype import beartype
 from beartype.typing import (
@@ -780,6 +781,128 @@ class ProtoBuilder:
         )
 
     @beartype
+    def build_protobuf_serde_method_body(
+        self,
+        it: codegen_ir.GenTuStruct,
+        org_param_type: QualType,
+        proto_param_type: QualType,
+    ) -> tuple[list[BlockId], list[BlockId]]:
+        out = self.t.text(PROTO_VALUE_NAME)
+        _in = self.t.text(ORG_VALUE_NAME)
+
+        writer_body: List[BlockId] = []
+        reader_body: List[BlockId] = []
+        for base in codegen_ir.get_base_list(it, self.type_map):
+            base_type = self.type_map.get_one_type_for_name(base.Name)
+            assert base_type is None or isinstance(base_type, codegen_ir.GenTuStruct), (
+                "Base type must be GenTuStruct or None"
+            )
+            if base_type and len(base_type.Fields) == 0:
+                continue
+
+            writer_body.append(
+                self.ast.CallStatic(
+                    QualType(
+                        Name="proto_serde",
+                        Params=[proto_param_type, base],
+                        Spaces=[codegen_ir.n_hstd_serde()],
+                    ),
+                    "write",
+                    [out, _in],
+                    Stmt=True,
+                )
+            )
+
+            reader_body.append(
+                self.ast.CallStatic(
+                    QualType(
+                        Name="proto_serde",
+                        Params=[proto_param_type, base],
+                        Spaces=[codegen_ir.n_hstd_serde()],
+                    ),
+                    "read",
+                    [
+                        out,
+                        self.ast.XCallRef(_in, "as", Params=[base]),
+                    ],
+                    Stmt=True,
+                )
+            )
+
+        for field in it.Fields:
+            if field.IsStatic:
+                continue
+
+            write_op, read_op = self.build_protobuf_writer_for_field(
+                field,
+                proto_type=proto_param_type,
+                org_type=org_param_type,
+            )
+
+            writer_body.append(write_op)
+            reader_body.append(read_op)
+
+        return writer_body, reader_body
+
+    @beartype
+    def build_protobuf_serde_methods(
+        self,
+        it: codegen_ir.GenTuStruct,
+        org_param_type: QualType,
+        proto_param_type: QualType,
+    ) -> tuple[cpp.MethodDeclParams, cpp.MethodDeclParams]:
+        writer_body, reader_body = self.build_protobuf_serde_method_body(
+            it=it,
+            org_param_type=org_param_type,
+            proto_param_type=proto_param_type,
+        )
+
+        reader = cpp.MethodDeclParams(
+            Params=cpp.FunctionParams(
+                Name="read",
+                Args=[
+                    cpp.ParmVarParams(
+                        name=PROTO_VALUE_NAME,
+                        type=proto_param_type.asConstRef(),
+                    ),
+                    cpp.ParmVarParams(
+                        name=ORG_VALUE_NAME,
+                        type=QualType(
+                            Name="proto_write_accessor",
+                            Params=[org_param_type],
+                        ),
+                    ),
+                ],
+                doc=cpp.DocParams(""),
+                Body=reader_body,
+                AllowOneLine=False,
+            ),
+            IsStatic=True,
+        )
+
+        writer = cpp.MethodDeclParams(
+            Params=cpp.FunctionParams(
+                Name="write",
+                Args=[
+                    cpp.ParmVarParams(
+                        name=PROTO_VALUE_NAME,
+                        type=proto_param_type.asPtr(),
+                    ),
+                    cpp.ParmVarParams(
+                        name=ORG_VALUE_NAME,
+                        type=org_param_type.asConstRef(),
+                    ),
+                ],
+                doc=cpp.DocParams(""),
+                Body=writer_body,
+                AllowOneLine=False,
+            ),
+            IsStatic=True,
+        )
+
+        return writer, reader
+
+    @beartype
     def build_protobuf_serde_object(
         self, it: codegen_ir.GenTuUnion | codegen_ir.GenTuPass
     ) -> List[Tuple[cpp.RecordParams, QualType]]:
@@ -789,8 +912,6 @@ class ProtoBuilder:
                 if it.IsAbstract:
                     return []
 
-                out = self.t.text(PROTO_VALUE_NAME)
-                _in = self.t.text(ORG_VALUE_NAME)
                 org_cleaned = (
                     it.Name.withoutSpace("sem")
                     .withoutSpace("org")
@@ -798,101 +919,6 @@ class ProtoBuilder:
                 )
                 proto_param_type = org_cleaned.withGlobalSpace()
                 org_param_type = it.Name
-
-                writer_body: List[BlockId] = []
-                reader_body: List[BlockId] = []
-                for base in codegen_ir.get_base_list(it, self.type_map):
-                    base_type = self.type_map.get_one_type_for_name(base.Name)
-                    assert base_type is None or isinstance(
-                        base_type, codegen_ir.GenTuStruct
-                    ), "Base type must be GenTuStruct or None"
-                    if base_type and len(base_type.Fields) == 0:
-                        continue
-
-                    writer_body.append(
-                        self.ast.CallStatic(
-                            QualType(
-                                Name="proto_serde",
-                                Params=[proto_param_type, base],
-                                Spaces=[codegen_ir.n_hstd_serde()],
-                            ),
-                            "write",
-                            [out, _in],
-                            Stmt=True,
-                        )
-                    )
-
-                    reader_body.append(
-                        self.ast.CallStatic(
-                            QualType(
-                                Name="proto_serde",
-                                Params=[proto_param_type, base],
-                                Spaces=[codegen_ir.n_hstd_serde()],
-                            ),
-                            "read",
-                            [
-                                out,
-                                self.ast.XCallRef(_in, "as", Params=[base]),
-                            ],
-                            Stmt=True,
-                        )
-                    )
-
-                for field in it.Fields:
-                    if field.IsStatic:
-                        continue
-
-                    write_op, read_op = self.build_protobuf_writer_for_field(
-                        field,
-                        proto_type=proto_param_type,
-                        org_type=org_param_type,
-                    )
-
-                    writer_body.append(write_op)
-                    reader_body.append(read_op)
-
-                reader = cpp.MethodDeclParams(
-                    Params=cpp.FunctionParams(
-                        Name="read",
-                        Args=[
-                            cpp.ParmVarParams(
-                                name=PROTO_VALUE_NAME,
-                                type=proto_param_type.asConstRef(),
-                            ),
-                            cpp.ParmVarParams(
-                                name=ORG_VALUE_NAME,
-                                type=QualType(
-                                    Name="proto_write_accessor",
-                                    Params=[org_param_type],
-                                ),
-                            ),
-                        ],
-                        doc=cpp.DocParams(""),
-                        Body=reader_body,
-                        AllowOneLine=False,
-                    ),
-                    IsStatic=True,
-                )
-
-                writer = cpp.MethodDeclParams(
-                    Params=cpp.FunctionParams(
-                        Name="write",
-                        Args=[
-                            cpp.ParmVarParams(
-                                name=PROTO_VALUE_NAME,
-                                type=proto_param_type.asPtr(),
-                            ),
-                            cpp.ParmVarParams(
-                                name=ORG_VALUE_NAME,
-                                type=org_param_type.asConstRef(),
-                            ),
-                        ],
-                        doc=cpp.DocParams(""),
-                        Body=writer_body,
-                        AllowOneLine=False,
-                    ),
-                    IsStatic=True,
-                )
 
                 for sub in it.Nested:
                     assert isinstance(
@@ -911,6 +937,12 @@ class ProtoBuilder:
                     Name="proto_serde",
                     Params=[proto_param_type, org_param_type],
                     Spaces=[codegen_ir.n_hstd_serde()],
+                )
+
+                writer, reader = self.build_protobuf_serde_methods(
+                    it=it,
+                    org_param_type=org_param_type,
+                    proto_param_type=proto_param_type,
                 )
 
                 result.append(
@@ -956,3 +988,85 @@ class ProtoBuilder:
                 meth.Params.Body = None
 
         return (writer_types, writer_methods)
+
+    @beartype
+    def build_protobuf_all(
+        self,
+        *,
+        protobuf_file_path: Path,
+        header_path: Path,
+        source_path: Path,
+        protobuf_package_name: str,
+        builder: cpp.ASTBuilder,
+        header_includes: list[str],
+        source_includes: list[str],
+        header_guard: str,
+        with_any_node: bool = True,
+    ) -> tuple[codegen_ir.GenUnit, codegen_ir.GenUnit]:
+        """
+        Map the collected types to the protobuf schema file and the
+        serde logic. Returns the tuple with protobuf schema unit and
+        the serde structure unit.
+        """
+
+        protobuf_writer_declarations, protobuf_writer_implementation = (
+            self.build_protobuf_writer()
+        )
+
+        return (
+            codegen_ir.GenUnit(
+                header=codegen_ir.GenTu(
+                    protobuf_file_path,
+                    [
+                        codegen_ir.GenTuPass('syntax = "proto3";'),
+                        codegen_ir.GenTuPass(f"package {protobuf_package_name};"),
+                        codegen_ir.GenTuPass(
+                            self.build_protobuf(
+                                with_any_node=with_any_node,
+                            )
+                        ),
+                    ],
+                ),
+            ),
+            codegen_ir.GenUnit(
+                header=codegen_ir.GenTu(
+                    header_path,
+                    [
+                        codegen_ir.GenTuPass(f"#if {header_guard}"),
+                        codegen_ir.GenTuPass("#pragma once"),
+                    ]
+                    + [
+                        codegen_ir.GenTuInclude(it, isSystem=True)
+                        for it in header_includes
+                    ]
+                    + [
+                        codegen_ir.GenTuPass(
+                            builder.stack([builder.Any(rec), builder.b.text("")])
+                        )
+                        for rec in protobuf_writer_declarations
+                    ]
+                    + [
+                        codegen_ir.GenTuPass("#endif"),
+                    ],
+                ),
+                source=codegen_ir.GenTu(
+                    source_path,
+                    [
+                        codegen_ir.GenTuPass(f"#if {header_guard}"),
+                    ]
+                    + [
+                        codegen_ir.GenTuInclude(it, isSystem=True)
+                        for it in source_includes
+                    ]
+                    + [
+                        codegen_ir.GenTuPass(
+                            builder.stack([builder.Any(rec), builder.b.text("")])
+                        )
+                        for rec in protobuf_writer_implementation
+                    ]
+                    + [
+                        codegen_ir.GenTuPass("#endif"),
+                    ],
+                ),
+            ),
+        )

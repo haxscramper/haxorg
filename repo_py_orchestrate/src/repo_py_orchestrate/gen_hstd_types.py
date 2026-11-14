@@ -6,11 +6,8 @@ import hstd_py_codegen.lang_build.astbuilder_cpp as cpp
 import hstd_py_codegen.lang_build.astbuilder_proto as pb
 from hstd_py_codegen.gen_cpp.codegen_ir import (
     GenFiles,
-    GenTu,
-    GenTuPass,
     GenTuUnion,
     GenTypeMap,
-    GenUnit,
 )
 from hstd_py_codegen.gen_cpp.codegen_write import gen_description_files
 from hstd_py_lib.script_logging import get_custom_traceback_handler
@@ -41,22 +38,26 @@ def main(root_dir: Path):
     )
 
     sources = GenFiles(
-        [
-            GenUnit(
-                header=GenTu(
-                    root_dir / "hstd_cpp_lib/proto/hstd_cpp_lib/hstd_geometry.proto",
-                    [
-                        GenTuPass('syntax = "proto3";'),
-                        GenTuPass(f"package {model.package}.proto;"),
-                        GenTuPass(
-                            protobuf.build_protobuf(
-                                with_any_node=False,
-                            )
-                        ),
-                    ],
-                ),
+        list(
+            protobuf.build_protobuf_all(
+                protobuf_file_path=root_dir
+                / "hstd_cpp_lib/proto/hstd_cpp_lib/hstd_geometry.proto",
+                header_path=root_dir / "hstd_cpp_lib/geometry/hstd_geometry_serde.hpp",
+                source_path=root_dir / "hstd_cpp_lib/geometry/hstd_geometry_serde.cpp",
+                protobuf_package_name=f"{model.package}.proto",
+                builder=builder,
+                with_any_node=False,
+                header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
+                header_includes=[
+                    "hstd_cpp_lib/geometry/hstd_geometry.hpp",
+                    "hstd_cpp_lib/hstd_geometry.pb.h",
+                    "hstd_cpp_lib/proto_serde/hstd_serde.hpp",
+                ],
+                source_includes=[
+                    "hstd_cpp_lib/geometry/hstd_geometry_serde.cpp",
+                ],
             )
-        ]
+        )
     )
 
     gen_description_files(sources, builder, t)
