@@ -6,14 +6,15 @@ import importlib
 import json
 import math
 import types
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import dataclass, is_dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Annotated, Any, Callable, Optional, TypeVar
+from typing import Annotated, Any, Callable, Iterable, Literal, Optional, TypeVar
 
 import plumbum
 from beartype import beartype
-from beartype.typing import Literal, Union, get_args, get_origin
+from beartype.typing import Union, get_args, get_origin
 from pydantic import AfterValidator, BaseModel, ConfigDict, TypeAdapter
 from pydantic_core import PydanticSerializationError
 
@@ -458,3 +459,58 @@ def format_json_with_fjson(
         ) from error
 
     return stdout
+
+
+@beartype
+def model_update[T](value: T, **kwargs) -> T:
+    if is_dataclass(value):
+        return value.model_copy(update=dict(**kwargs))
+
+    else:
+        return value.model_copy(update=dict(**kwargs))
+
+
+@beartype
+def model_update_glom[T](model: T, updates: Iterable[tuple[Any, Any]]) -> T:
+    """
+    ```
+    updated = model_update(
+        _CXX_SHARED_AGGREGATE,
+        [(T.cpp.field_names, dict(from_="from"))],
+    )
+
+    updated = model_update(
+        model,
+        [(T.a[21].field, new_value)],
+    )
+    ```
+    """
+
+    def update_path(
+        current: Any,
+        parts: Sequence[str | int],
+        value: Any,
+    ) -> Any:
+        if not parts:
+            return value
+
+        part = parts[0]
+        if isinstance(part, str) and isinstance(current, BaseModel):
+            nested = update_path(getattr(current, part), parts[1:], value)
+            return current.model_copy(update={part: nested})
+
+        if isinstance(part, int) and isinstance(current, (list, tuple)):
+            items = list(current)
+            items[part] = update_path(items[part], parts[1:], value)
+            return tuple(items) if isinstance(current, tuple) else items
+
+        raise TypeError(f"Cannot apply path segment {part!r} to {type(current).__name__}")
+
+    for path, value in updates:
+        parts = tuple(Path(path).values())
+        if not parts:
+            raise ValueError("Update path cannot be empty")
+
+        model = update_path(model, parts, value)
+
+    return model

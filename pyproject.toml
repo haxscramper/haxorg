@@ -72,6 +72,7 @@ ignore = [
          # every single function argument that is a list, tuple, set, dict
          # etc.
   "B009",
+  "RUF100", # unnecessary noqa
 ]
 
 [tool.ruff.format]

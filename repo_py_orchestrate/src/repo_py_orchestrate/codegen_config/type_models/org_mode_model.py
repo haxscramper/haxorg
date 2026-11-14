@@ -4,13 +4,20 @@ from typing import List as ListType
 from hstd_py_unidata.model_dsl import (
     ClassConfig,
     EnFieldAnnotation,
-    Int32,
-    Int64,
     __config__,
     __variant__,
     get_dsl_model,
 )
-from hstd_py_unidata.model_ir import ModelDef
+from hstd_py_unidata.model_frontend import Int32, Int64
+from hstd_py_unidata.model_ir import (
+    CppArgConfig,
+    CppClassConfig,
+    CppMethodConfig,
+    CppSectionCode,
+    CppVariantConfig,
+    MethodConfig,
+    ModelDef,
+)
 from repo_py_orchestrate.codegen_config.codegen_type_groups import OrgTypeGroup
 
 from .org_shared_model import M as Shared
@@ -18,6 +25,14 @@ from .org_shared_model import M as Shared
 M = get_dsl_model("org.sem.model")
 H = get_dsl_model("hstd")
 P = get_dsl_model("org.parse")
+
+_SEM_NODE_CONFIG = ClassConfig(
+    cpp=CppClassConfig(extra=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS))
+)
+
+_SEM_NODE_ABSTRACT_CONFIG = ClassConfig(
+    cpp=CppClassConfig(extra=_SEM_NODE_CONFIG.cpp.extra, abstract=True)
+)
 
 
 class Org(M.Class):
@@ -27,15 +42,15 @@ class Org(M.Class):
     subnodes: ListType["Org"]
 
     __config__(
-        backend=dict(
-            cpp=dict(
-                org_groups=OrgTypeGroup.AST_ROOT,
-                ast_root=True,
+        config=ClassConfig(
+            dynamic_subtyping=True,
+            cpp=CppClassConfig(
+                extra=dict(
+                    org_groups=OrgTypeGroup.AST_ROOT,
+                    ast_root=True,
+                ),
                 abstract=True,
             ),
-        ),
-        class_config=ClassConfig(
-            dynamic_subtyping=True,
         ),
     )
 
@@ -43,13 +58,13 @@ class Org(M.Class):
 class NoNode(Org, M.Class):
     """No node"""
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class ErrorItem(Org, M.Class):
     diag: Shared._T["OrgDiagnostics"]
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class ErrorGroup(Org, M.Class):
@@ -57,7 +72,7 @@ class ErrorGroup(Org, M.Class):
 
     diagnostics: ListType[ErrorItem]
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class Stmt(Org, M.Class):
@@ -66,12 +81,14 @@ class Stmt(Org, M.Class):
     attached: ListType[Org]
 
     __config__(
-        backend=dict(
-            cpp=dict(
-                org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS,
+        config=ClassConfig(
+            cpp=CppClassConfig(
+                extra=dict(
+                    org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS,
+                ),
                 abstract=True,
                 section_code=[
-                    dict(
+                    CppSectionCode(
                         kind="public",
                         text=(
                             "Stmt(hstd::Vec<SemId<Org>> const& attached, "
@@ -92,7 +109,7 @@ class Stmt(Org, M.Class):
 
     def getName(self) -> ListType[str]: ...
 
-    @M.Method(backend=dict(cpp=dict(is_virtual=True)))
+    @M.Method(config=MethodConfig(cpp=CppMethodConfig(is_virtual=True)))
     def getAttrs(
         self,
         kind: Optional[str] = None,
@@ -100,7 +117,7 @@ class Stmt(Org, M.Class):
         """Get all named arguments for the command, across all attached properties. If kind is nullopt returns all attached arguments for all properties."""
         ...
 
-    @M.Method(backend=dict(cpp=dict(is_virtual=True)))
+    @M.Method(config=MethodConfig(cpp=CppMethodConfig(is_virtual=True)))
     def getFirstAttr(self, kind: str) -> Optional[Shared._T["AttrValue"]]:
         """Get the first parameter for the statement. In case there is a longer list of values matching a given kind, different node kinds can implement different priorities."""
         ...
@@ -127,23 +144,19 @@ class Stmt(Org, M.Class):
 class Inline(Org, M.Class):
     """Base class for all inline elements"""
 
-    __config__(
-        backend=dict(
-            cpp=dict(abstract=True, org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)
-        )
-    )
+    __config__(config=_SEM_NODE_ABSTRACT_CONFIG)
 
 
 class StmtList(Org, M.Class):
     """Zero or more statement nodes"""
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class Empty(Org, M.Class):
     """Node without content"""
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class Cmd(Stmt, M.Class):
@@ -153,13 +166,9 @@ class Cmd(Stmt, M.Class):
         doc="Additional parameters aside from 'exporter',"
     )
 
-    __config__(
-        backend=dict(
-            cpp=dict(abstract=True, org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)
-        )
-    )
+    __config__(config=_SEM_NODE_ABSTRACT_CONFIG)
 
-    @M.Method(backend=dict(cpp=dict(is_virtual=True, is_override=True)))
+    @M.Method(config=MethodConfig(cpp=CppMethodConfig(is_virtual=True, is_override=True)))
     def getAttrs(
         self,
         key: Optional[str] = None,
@@ -167,7 +176,7 @@ class Cmd(Stmt, M.Class):
         """Return all parameters with keys matching name. This is an override implementation that accounts for the explicit command parameters if any."""
         ...
 
-    @M.Method(backend=dict(cpp=dict(is_virtual=True, is_override=True)))
+    @M.Method(config=MethodConfig(cpp=CppMethodConfig(is_virtual=True, is_override=True)))
     def getFirstAttr(self, kind: str) -> Optional[Shared._T["AttrValue"]]:
         """Override of the base statement argument get, prioritizing the explicit command parameters"""
         ...
@@ -176,31 +185,19 @@ class Cmd(Stmt, M.Class):
 class Block(Cmd, M.Class):
     """Block command type"""
 
-    __config__(
-        backend=dict(
-            cpp=dict(abstract=True, org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)
-        )
-    )
+    __config__(config=_SEM_NODE_ABSTRACT_CONFIG)
 
 
 class LineCommand(Cmd, M.Class):
     """Line commands"""
 
-    __config__(
-        backend=dict(
-            cpp=dict(abstract=True, org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)
-        )
-    )
+    __config__(config=_SEM_NODE_ABSTRACT_CONFIG)
 
 
 class Attached(LineCommand, M.Class):
     """Line command that might get attached to some block element"""
 
-    __config__(
-        backend=dict(
-            cpp=dict(abstract=True, org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)
-        )
-    )
+    __config__(config=_SEM_NODE_ABSTRACT_CONFIG)
 
 
 class Leaf(Org, M.Class):
@@ -208,13 +205,9 @@ class Leaf(Org, M.Class):
 
     text: str = M.Field(doc="Final leaf value", default="")
 
-    __config__(
-        backend=dict(
-            cpp=dict(abstract=True, org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)
-        )
-    )
+    __config__(config=_SEM_NODE_ABSTRACT_CONFIG)
 
-    @M.Method(backend=dict(cpp=dict(body="return text;")))
+    @M.Method(config=MethodConfig(cpp=CppMethodConfig(body="return text;")))
     def getText(self) -> str: ...
 
 
@@ -223,7 +216,7 @@ class CmdCaption(Attached, M.Class):
 
     text: "Paragraph" = M.Field(doc="Content description")
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class CmdCreator(Cmd, M.Class):
@@ -231,7 +224,7 @@ class CmdCreator(Cmd, M.Class):
 
     text: "Paragraph" = M.Field(doc="Creator name text")
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class CmdAuthor(Cmd, M.Class):
@@ -239,19 +232,19 @@ class CmdAuthor(Cmd, M.Class):
 
     text: "Paragraph" = M.Field(doc="Author name text")
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class CmdEmail(Cmd, M.Class):
     text: str
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class CmdLanguage(Cmd, M.Class):
     text: str
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class CmdColumns(Attached, M.Class):
@@ -259,7 +252,7 @@ class CmdColumns(Attached, M.Class):
 
     view: Shared._T["ColumnView"]
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class CmdName(Attached, M.Class):
@@ -267,7 +260,7 @@ class CmdName(Attached, M.Class):
 
     name: str
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class CmdCustomArgs(Cmd, M.Class):
@@ -276,7 +269,7 @@ class CmdCustomArgs(Cmd, M.Class):
     name: str
     isAttached: bool = False
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class CmdCustomRaw(Stmt, M.Class):
@@ -286,7 +279,7 @@ class CmdCustomRaw(Stmt, M.Class):
     isAttached: bool = False
     text: str
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class CmdCustomText(Stmt, M.Class):
@@ -296,7 +289,7 @@ class CmdCustomText(Stmt, M.Class):
     isAttached: bool = False
     text: "Paragraph"
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class CmdCall(Attached, M.Class):
@@ -315,7 +308,7 @@ class CmdCall(Attached, M.Class):
     )
     result: ListType["BlockCodeEvalResult"] = M.Field(doc="Code evaluation results")
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class CmdTblfm(Cmd, M.Class):
@@ -323,43 +316,43 @@ class CmdTblfm(Cmd, M.Class):
 
     expr: Shared._T["Tblfm"]
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class BlockCenter(Block, M.Class):
     """Center nested content in export"""
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class BlockQuote(Block, M.Class):
     """Quotation block"""
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class BlockComment(Stmt, M.Class):
     """Comment block"""
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class BlockVerse(Block, M.Class):
     """Verse quotation block"""
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class BlockDynamicFallback(Block, M.Class):
     name: str
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class BlockExample(Block, M.Class):
     """Example block"""
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class BlockExport(Block, M.Class):
@@ -372,13 +365,13 @@ class BlockExport(Block, M.Class):
         """Return value of the :placement attribute if present"""
         ...
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class BlockAdmonition(Block, M.Class):
     """Block of text with admonition tag: 'note',', 'warning','"""
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class BlockCodeEvalResult(Block, M.Class):
@@ -387,7 +380,7 @@ class BlockCodeEvalResult(Block, M.Class):
     raw: ListType[Shared._T["OrgCodeEvalOutput"]]
     node: Org
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class BlockCode(Block, M.Class):
@@ -402,13 +395,13 @@ class BlockCode(Block, M.Class):
 
     def getVariable(self, varname: str) -> Optional[Shared._T["AttrValue"]]: ...
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class HashTag(Inline, M.Class):
     text: Shared._T["HashTagText"]
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class InlineFootnote(Inline, M.Class):
@@ -422,7 +415,7 @@ class InlineFootnote(Inline, M.Class):
         doc="Link to possibly resolved definition", default=None
     )
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class InlineExport(Inline, M.Class):
@@ -431,7 +424,7 @@ class InlineExport(Inline, M.Class):
     exporter: str
     content: str
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class Time(Org, M.Class):
@@ -474,22 +467,24 @@ class Time(Org, M.Class):
         repeat: ListType["Time.Repeat"]
         warn: Optional["Time.Repeat"] = None
         time: H._T["UserTime"]
-        __config__(backend=dict(cpp=dict(default_constructor=True)))
+        __config__(config=ClassConfig(cpp=CppClassConfig(default_constructor=True)))
 
     class Dynamic(M.Case):
         expr: Shared._T["LispCode"]
-        __config__(backend=dict(cpp=dict(default_constructor=True)))
+        __config__(config=ClassConfig(cpp=CppClassConfig(default_constructor=True)))
 
     isActive: bool = M.Field(doc="<active> vs [inactive]", default=False)
 
     __variant__(Static, Dynamic, field="time", kind="TimeKind")
 
     __config__(
-        backend=dict(
-            cpp=dict(
-                org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS,
+        config=ClassConfig(
+            cpp=CppClassConfig(
+                extra=dict(
+                    org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS,
+                ),
                 variants=dict(
-                    time=dict(
+                    time=CppVariantConfig(
                         variant_name="TimeVariant",
                         kind_getter="getTimeKind",
                     ),
@@ -520,9 +515,11 @@ class TimeRange(Org, M.Class):
     to: Time = M.Field(doc="Finishing time")
 
     __config__(
-        backend=dict(
-            cpp=dict(
-                org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS,
+        config=ClassConfig(
+            cpp=CppClassConfig(
+                extra=dict(
+                    org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS,
+                ),
                 field_names=dict(from_="from"),
             )
         ),
@@ -539,7 +536,7 @@ class Macro(Org, M.Class):
         doc="Additional parameters aside from 'exporter',"
     )
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class Symbol(Org, M.Class):
@@ -555,73 +552,73 @@ class Symbol(Org, M.Class):
     parameters: ListType[Param] = M.Field(doc="Optional list of parameters")
     positional: ListType[Org] = M.Field(doc="Positional parameters")
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class Escaped(Leaf, M.Class):
     """Escaped text"""
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class Newline(Leaf, M.Class):
     r"""\n newline"""
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class Space(Leaf, M.Class):
     """' "space","""
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class Word(Leaf, M.Class):
     """word"""
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class AtMention(Leaf, M.Class):
     """`@mention`"""
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class RawText(Leaf, M.Class):
     pass
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class Punctuation(Leaf, M.Class):
     pass
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class Placeholder(Leaf, M.Class):
     pass
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class BigIdent(Leaf, M.Class):
     pass
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class TextTarget(Leaf, M.Class):
     """`<<target>>`"""
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class ErrorSkipToken(Leaf, M.Class):
     """Single token skipped during error recovery"""
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class ErrorSkipGroup(Org, M.Class):
@@ -629,63 +626,59 @@ class ErrorSkipGroup(Org, M.Class):
 
     skipped: ListType[ErrorSkipToken]
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class Markup(Org, M.Class):
-    __config__(
-        backend=dict(
-            cpp=dict(abstract=True, org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)
-        )
-    )
+    __config__(config=_SEM_NODE_ABSTRACT_CONFIG)
 
 
 class Bold(Markup, M.Class):
     pass
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class Underline(Markup, M.Class):
     pass
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class Monospace(Markup, M.Class):
     pass
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class MarkQuote(Markup, M.Class):
     pass
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class Verbatim(Markup, M.Class):
     pass
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class Italic(Markup, M.Class):
     pass
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class Strike(Markup, M.Class):
     pass
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class Par(Markup, M.Class):
     pass
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class RadioTarget(Org, M.Class):
@@ -693,20 +686,20 @@ class RadioTarget(Org, M.Class):
 
     words: ListType[str]
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class Latex(Org, M.Class):
     """Latex code body"""
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class Link(Stmt, M.Class):
     description: Optional["Paragraph"] = None
     target: Shared._T["LinkTarget"]
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class SubtreeLog(Org, M.Class):
@@ -718,16 +711,16 @@ class SubtreeLog(Org, M.Class):
     )
 
     @M.Method(
-        backend=dict(
-            cpp=dict(
+        config=MethodConfig(
+            cpp=CppMethodConfig(
                 is_const=False,
-                args=dict(desc=dict(const_ref=False)),
+                args=dict(desc=CppArgConfig(const_ref=False)),
             ),
         ),
     )
     def setDescription(self, desc: StmtList) -> None: ...
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class Subtree(Org, M.Class):
@@ -758,10 +751,10 @@ class Subtree(Org, M.Class):
     priority: Optional[str] = None
 
     @M.Method(
-        backend=dict(
-            cpp=dict(
+        config=MethodConfig(
+            cpp=CppMethodConfig(
                 args=dict(
-                    kinds=dict(
+                    kinds=CppArgConfig(
                         type="hstd::IntSet",
                         const_ref=False,
                     ),
@@ -786,17 +779,17 @@ class Subtree(Org, M.Class):
         subkind: Optional[str] = None,
     ) -> Optional[Shared._T["NamedProperty"]]: ...
 
-    @M.Method(backend=dict(cpp=dict(is_const=False)))
+    @M.Method(config=MethodConfig(cpp=CppMethodConfig(is_const=False)))
     def removeProperty(self, kind: str, subkind: Optional[str] = None) -> None:
         """Remove all instances of the property with matching kind/subkind from the property list"""
         ...
 
-    @M.Method(backend=dict(cpp=dict(is_const=False)))
+    @M.Method(config=MethodConfig(cpp=CppMethodConfig(is_const=False)))
     def setProperty(self, value: Shared._T["NamedProperty"]) -> None:
         """Create or override existing property value in the subtree property list"""
         ...
 
-    @M.Method(backend=dict(cpp=dict(is_const=False)))
+    @M.Method(config=MethodConfig(cpp=CppMethodConfig(is_const=False)))
     def setPropertyStrValue(
         self,
         value: str,
@@ -815,7 +808,7 @@ class Subtree(Org, M.Class):
 
     def getTodoKeyword(self) -> Optional[str]: ...
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class Cell(Cmd, M.Class):
@@ -825,7 +818,7 @@ class Cell(Cmd, M.Class):
         doc="Single-line pipe cell or `#+cell:` command", default=False
     )
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class Row(Cmd, M.Class):
@@ -836,7 +829,7 @@ class Row(Cmd, M.Class):
         doc="Single-line pipe cell or `#+cell:` command", default=False
     )
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class Table(Block, M.Class):
@@ -847,7 +840,7 @@ class Table(Block, M.Class):
         doc="Single-line pipe cell or `#+cell:` command", default=False
     )
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class Paragraph(Stmt, M.Class):
@@ -877,13 +870,13 @@ class Paragraph(Stmt, M.Class):
         """Return content of the paragraph, without prefix idents, hashtags, footnotes etc."""
         ...
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class ColonExample(Org, M.Class):
     """Shortened colon example block"""
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class CmdAttr(Attached, M.Class):
@@ -891,7 +884,7 @@ class CmdAttr(Attached, M.Class):
 
     target: str
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class CmdExport(Attached, M.Class):
@@ -900,7 +893,7 @@ class CmdExport(Attached, M.Class):
     exporter: str
     content: str
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class Call(Org, M.Class):
@@ -912,7 +905,7 @@ class Call(Org, M.Class):
     )
     isCommand: bool = False
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class List(Stmt, M.Class):
@@ -928,7 +921,7 @@ class List(Stmt, M.Class):
         """List is marked as numbered if any list item has bullet text set"""
         ...
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class ListItem(Org, M.Class):
@@ -946,7 +939,7 @@ class ListItem(Org, M.Class):
         """Return flat text for the description list header"""
         ...
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class DocumentOptions(Org, M.Class):
@@ -965,9 +958,11 @@ class DocumentOptions(Org, M.Class):
     doneKeywords: ListType[Shared._T["TodoKeyword"]]
 
     __config__(
-        backend=dict(
-            cpp=dict(
-                org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS,
+        config=ClassConfig(
+            cpp=CppClassConfig(
+                extra=dict(
+                    org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS,
+                ),
                 field_defaults=dict(
                     initialVisibility=(
                         "org::sem::InitialSubtreeVisibility::ShowEverything"
@@ -996,7 +991,7 @@ class DocumentFragment(Org, M.Class):
     baseLine: Int32 = 0
     baseCol: Int32 = 0
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class CriticMarkup(Org, M.Class):
@@ -1011,7 +1006,7 @@ class CriticMarkup(Org, M.Class):
 
     kind: Kind
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class Document(Org, M.Class):
@@ -1036,7 +1031,7 @@ class Document(Org, M.Class):
         subKind: Optional[str] = None,
     ) -> Optional[Shared._T["NamedProperty"]]: ...
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class FileTarget(Org, M.Class):
@@ -1047,19 +1042,19 @@ class FileTarget(Org, M.Class):
     targetId: Optional[str] = None
     regexp: Optional[str] = None
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class TextSeparator(Org, M.Class):
     pass
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class DocumentGroup(Org, M.Class):
     pass
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class File(Org, M.Class):
@@ -1078,11 +1073,13 @@ class File(Org, M.Class):
     __variant__(Document, Attachment, Source, field="data", kind="Kind")
 
     __config__(
-        backend=dict(
-            cpp=dict(
-                org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS,
+        config=ClassConfig(
+            cpp=CppClassConfig(
+                extra=dict(
+                    org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS,
+                ),
                 variants=dict(
-                    data=dict(kind_getter="getFileKind"),
+                    data=CppVariantConfig(kind_getter="getFileKind"),
                 ),
             ),
         ),
@@ -1095,7 +1092,7 @@ class Directory(Org, M.Class):
     )
     absPath: str = M.Field(doc="Absolute resolved path to physical directory")
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class Symlink(Org, M.Class):
@@ -1104,7 +1101,7 @@ class Symlink(Org, M.Class):
         doc="Absolute path to the symlinked target directory. All relative paths under symlink node use its absolute path as a root."
     )
 
-    __config__(backend=dict(cpp=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS)))
+    __config__(config=_SEM_NODE_CONFIG)
 
 
 class CmdInclude(Org, M.Class):
@@ -1161,11 +1158,13 @@ class CmdInclude(Org, M.Class):
     )
 
     __config__(
-        backend=dict(
-            cpp=dict(
-                org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS,
+        config=ClassConfig(
+            cpp=CppClassConfig(
+                extra=dict(
+                    org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS,
+                ),
                 variants=dict(
-                    data=dict(kind_getter="getIncludeKind"),
+                    data=CppVariantConfig(kind_getter="getIncludeKind"),
                 ),
             ),
         ),

@@ -3,13 +3,14 @@ import json
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
+from typing import Literal
 
 import haxorg_py_lib.pyhaxorg_utils as org_utils
 import haxorg_py_lib.pyhaxorg_wrap as org
 import pandas as pd
 import rich_click as click
 from beartype import beartype
-from beartype.typing import Any, Dict, List, Literal, Optional
+from beartype.typing import Any, Dict, List, Optional
 from loguru import logger
 
 from py_cli import haxorg_cli, haxorg_opts

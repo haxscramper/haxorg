@@ -28,6 +28,8 @@ from hstd_py_codegen.gen_cpp.codegen_type_order import (
 from hstd_py_text_layout.base.wrap import TextLayout
 from hstd_py_unidata.model_index import ModelIndex
 from hstd_py_unidata.model_ir import (
+    CppArgConfig,
+    CppFieldConfig,
     EnumDef,
     ExternalT,
     FieldDef,
@@ -122,9 +124,9 @@ class ModelToGenTu:
         parentClass: QualType,
     ) -> Tuple[GenTuField, Optional[CheckFunction]]:
         options = cpp_config(owner)
-        field_options = options.get("fields", {}).get(item.name, {})
-        names = options.get("field_names", {})
-        defaults = options.get("field_defaults", {})
+        field_options = options.fields.get(item.name, CppFieldConfig())
+        names = options.field_names
+        defaults = options.field_defaults
         check_functions: Optional[CheckFunction] = None
 
         if item.checks:
@@ -196,27 +198,29 @@ class ModelToGenTu:
                     f"Variadic model method: {owner.qname.to_id()}.{item.name}",
                 )
 
-            arg_options = options.get("args", {}).get(arg.name, {})
+            arg_options = options.args.get(arg.name, CppArgConfig())
             arg_type = self.type_map.type(arg.type, self.model.package)
 
-            if "type" in arg_options:
+            if arg_options.type:
                 # A container override preserves its model element parameters.
                 arg_type = named_cpp_type(
-                    arg_options["type"],
+                    arg_options.type,
                     arg_type.Params,
                 )
 
-            by_const_ref = arg_options.get(
-                "const_ref",
-                self.argument_const_ref(arg.type, self.model.package),
+            by_const_ref = (
+                self.argument_const_ref(arg.type, self.model.package)
+                if arg_options.const_ref is None
+                else arg_options.const_ref
             )
+
             if by_const_ref:
                 arg_type = arg_type.asConstRef()
 
             args.append(
                 GenTuIdent(
                     Type=arg_type,
-                    Name=arg_options.get("name", arg.name),
+                    Name=arg_options.name or arg.name,
                     Value=(
                         self.type_map.default_value(
                             arg.type,
@@ -230,26 +234,27 @@ class ModelToGenTu:
             )
 
         result_type = self.type_map.type(item.return_type, self.model.package)
-        if options.get("return_const_ref", False):
+        if options.return_const_ref:
             result_type = result_type.asConstRef()
 
         is_constructor = item.is_constructor
         return GenTuFunction(
-            Name=(owner.qname.name if is_constructor else options.get("name", item.name)),
+            Name=(owner.qname.name if is_constructor else (options.name or item.name)),
             ReturnType=result_type,
             Doc=GenTuDoc(item.doc),
             Args=args,
-            Body=options.get("body"),
-            IsConst=options.get(
-                "is_const",
-                not item.is_static and not is_constructor,
+            Body=options.body,
+            IsConst=(
+                (not item.is_static and not is_constructor)
+                if options.is_const is None
+                else options.is_const
             ),
             IsStatic=item.is_static,
             IsConstructor=is_constructor,
-            IsVirtual=options.get("is_virtual", False),
-            IsPureVirtual=options.get("is_pure_virtual", False),
-            IsOverride=options.get("is_override", False),
-            IsExposedForWrap=options.get("exposed", True),
+            IsVirtual=options.is_virtual,
+            IsPureVirtual=options.is_pure_virtual,
+            IsOverride=options.is_override,
+            IsExposedForWrap=options.exposed,
             ParentClass=self.type_map.declaration_type(
                 self.model.package,
                 owner.qname,
@@ -257,7 +262,7 @@ class ModelToGenTu:
         )
 
     def enum(self, item: EnumDef) -> GenTuEnum:
-        names = cpp_config(item).get("value_names", {})
+        names = cpp_config(item).extra.get("value_names", {})
         return GenTuEnum(
             Name=self.type_map.declaration_type(self.model.package, item.qname),
             Doc=GenTuDoc(item.doc),
@@ -291,8 +296,8 @@ class ModelToGenTu:
                 item.field,
             ),
             variantField=item.field,
-            variantValue=options.get("default"),
-            kindGetter=options.get("kind_getter", "getKind"),
+            variantValue=options.default,
+            kindGetter=options.kind_getter,
         )
 
     def add_ast_members(self, item: RecordDef, result: GenTuStruct) -> None:
@@ -314,7 +319,7 @@ class ModelToGenTu:
             GenTuPass(f"virtual ~{item.qname.name}() = default;"),
         )
 
-        if options.get("ast_root", False):
+        if options.extra.get("ast_root", False):
             result.Nested.append(
                 GenTuPass(
                     "Org(hstd::Vec<org::sem::SemId<Org>> const& subnodes)"
@@ -508,6 +513,7 @@ class ModelToGenTu:
         self,
         item: RecordDef,
         index: ModelIndex,
+        DeclClass: QualType,
     ) -> tuple[list[GenTuFunction], list[GenTuField]]:
         fields: list[GenTuField] = list()
         functions: list[GenTuFunction] = list()
@@ -524,7 +530,6 @@ class ModelToGenTu:
         )
 
         if any(c.dynamic_subtyping for c in index.class_config_chain(item.qname)):
-            logger.info("has utility functions")
             functions.append(
                 GenTuFunction(
                     Name="get_unidata_runtime_type",
@@ -534,6 +539,7 @@ class ModelToGenTu:
                     IsConst=True,
                     IsOverride=not index.is_root_class(item.qname),
                     Body=self.ast.Return(self.ast.string("unidata_id")),
+                    ParentClass=DeclClass,
                 )
             )
 
@@ -566,6 +572,7 @@ class ModelToGenTu:
         util_functions, util_fields = self._gen_record_utility_items(
             item=item,
             index=index,
+            DeclClass=DeclClass,
         )
 
         fields.extend(util_fields)
@@ -586,13 +593,12 @@ class ModelToGenTu:
 
         # Section code follows generated variants, so constructors can refer
         # to generated aliases such as NamedProperty::Data.
-        for section in options.get("section_code", []):
-            kind = section.get("kind", "public")
-            if kind != "public":
+        for section in options.section_code:
+            if section.kind != "public":
                 raise NotImplementedError(
                     "GenTuPass section lowering currently supports public code only",
                 )
-            nested.append(GenTuPass(section["text"]))
+            nested.append(GenTuPass(section.text))
 
         aux_functions, aux_fields = self._gen_record_check_functions(
             item=item,
@@ -609,11 +615,11 @@ class ModelToGenTu:
             Methods=[self.method(item, method) for method in item.methods] + functions,
             Bases=[self.type_map.declaration_type(package, base) for base in item.bases],
             Nested=nested,
-            IsAbstract=options.get("abstract", False),
+            IsAbstract=options.abstract,
             IsDescribedRecord=True,
         )
 
-        default_constructor = options.get("default_constructor", False)
+        default_constructor = options.default_constructor
 
         # If the class is nested and uses `{}` for the default values it
         # might trigger a trait evaluation ordering issue, where the
@@ -657,7 +663,7 @@ class ModelToGenTu:
         # `default_constructor` to explicitly declare default no-arg
         # constructor.
 
-        if options.get("default_field_pass_constructor", False):
+        if options.default_field_pass_constructor:
             # Create two constructors, one with zero arguments and
             # everything defaulted, and another with 1+ arguments,
             # presence of the explicitly zero-argument constructor
@@ -720,7 +726,7 @@ class ModelToGenTu:
                 ),
             )
 
-        default_equality = options.get("default_eq", False)
+        default_equality = options.default_eq
         if default_equality and not any(
             method.Name == "operator==" for method in result.Methods
         ):
@@ -749,7 +755,7 @@ class ModelToGenTu:
             item
             for item in self.model.records
             if self.type_map.is_ast(self.model.package, item.qname)
-            and not cpp_config(item).get("abstract", False)
+            and not cpp_config(item).abstract
         ]
         if not concrete:
             return None
@@ -828,7 +834,11 @@ def get_pyhaxorg_type_groups_via_dsl(ast: cpp.ASTBuilder) -> PyhaxorgTypeGroups:
             entries = entries[1:]
 
         for declaration, entry in zip(declarations, entries, strict=True):
-            group = cpp_config(declaration).get("org_groups")
+            group = cpp_config(declaration).extra.get("org_groups")
+            assert group is not None, (
+                f"{converter.model.package}.{declaration.qname.to_id()} does not specify group, "
+                f"extra field provided {cpp_config(declaration).extra}"
+            )
             match (group, entry):
                 case (OrgTypeGroup.SHARED_TYPES, GenTuStruct()):
                     shared_types.append(entry)

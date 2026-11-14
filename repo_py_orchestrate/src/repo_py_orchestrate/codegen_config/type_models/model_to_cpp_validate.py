@@ -289,13 +289,9 @@ class CheckGen:
                 f"Unknown member {name!r} of {qname.to_id()}; expected one of: {expected}"
             )
 
-        cpp_name = (
-            cpp_config(enum)
-            .get("value_names", {})
-            .get(
-                name,
-                enum_member_name(name),
-            )
+        cpp_name = cpp_config(enum).value_names.get(
+            name,
+            enum_member_name(name),
         )
 
         return self.ast.Scoped(
@@ -309,7 +305,7 @@ class CheckGen:
         bindings: Optional[dict[str, BlockId]] = None,
     ) -> BlockId:
         bindings = {} if bindings is None else bindings
-        use_line = False
+        use_line = True
 
         def from_extra_arg(value: BlockId) -> BlockId:
             return self.ast.XCallPtr(
@@ -540,10 +536,10 @@ class CheckGen:
     def _gen_check_eval(self, check: CheckDef) -> BlockId:
         return self.ast.stack(
             [
-                self.ast.Comment(
-                    render_rich(expr_tree_repr(check.cond)),
-                    Inline=False,
-                ),
+                # self.ast.Comment(
+                #     render_rich(expr_tree_repr(check.cond)),
+                #     Inline=False,
+                # ),
                 self.ast.Return(
                     self.ast.XCallPtr(
                         self.ast.string(_ARG_CTX_NAME),

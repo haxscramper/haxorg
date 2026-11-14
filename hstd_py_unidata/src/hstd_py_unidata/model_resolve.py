@@ -59,6 +59,7 @@ from hstd_py_unidata.model_ir import (
     ListT,
     MapT,
     MethodArgDef,
+    MethodConfig,
     MethodDef,
     ModelDef,
     NamedT,
@@ -644,7 +645,7 @@ class ModelFinalizer:
             qname=raw.qname,
             doc=raw.doc,
             enum_values=tuple(raw.enum_values),
-            backend=raw.backend,
+            config=raw.config,
             loc=raw.loc,
         )
 
@@ -817,7 +818,7 @@ class ModelFinalizer:
             variants=tuple(variants),
             methods=tuple(methods),
             checks=tuple(checks),
-            backend=raw.backend,
+            config=raw.config,
             hash_fields=hash_fields,
             eq_fields=eq_fields,
             loc=raw.loc,
@@ -843,7 +844,7 @@ class ModelFinalizer:
                 RawMethod(
                     name=f"__{kind}__",
                     func=func,
-                    backend={},
+                    config=MethodConfig(),
                     is_static=False,
                     loc=raw.loc,
                 ),
@@ -916,7 +917,7 @@ class ModelFinalizer:
             type_params=type_params,
             is_static=rm.is_static,
             is_constructor=is_constructor,
-            backend=rm.backend,
+            config=rm.config,
             doc=inspect.getdoc(func) or "",
             loc=rm.loc,
         )

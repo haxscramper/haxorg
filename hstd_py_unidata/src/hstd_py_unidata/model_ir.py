@@ -4,10 +4,10 @@ import ast
 import enum
 import subprocess
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from beartype import beartype
-from beartype.typing import Dict, List, Literal, Optional, Tuple, Union
+from beartype.typing import Dict, List, Optional, Tuple, Union
 from frozendict import deepfreeze, frozendict
 from hstd_py_lib.external_packages.rich_utils import IndentedTree
 from hstd_py_lib.pydantic_utils import FrozenModel
@@ -112,10 +112,20 @@ def numeric_join(left: PrimKind, right: PrimKind) -> PrimKind:
 
 
 @beartype
+class CppTypeConfig(FrozenModel):
+    is_ref: bool = False
+
+
+@beartype
+class TypeConfig(FrozenModel):
+    cpp: CppTypeConfig = Field(default_factory=CppTypeConfig)
+
+
+@beartype
 class TypeAnnotation(FrozenModel):
     "Backend-specific annotations for the type usage"
 
-    backend: FrozenBackend = Field(default_factory=frozendict)
+    config: TypeConfig = Field(default_factory=TypeConfig)
 
 
 class BaseType(FrozenModel):
@@ -389,8 +399,90 @@ class ExplicitDefault(FrozenModel):
 
 
 @beartype
+class CppSectionCode(FrozenModel):
+    kind: Literal["public", "private", "protected"]
+    text: str
+
+
+@beartype
+class CppVariantConfig(FrozenModel):
+    variant_name: str = "Data"
+    kind_getter: str = "getKind"
+    default: str = "Data{}"
+
+
+@beartype
+class CppFieldConfig(FrozenModel):
+    pass
+
+
+@beartype
+class CppClassConfig(FrozenModel):
+    extra: dict[str, Any] = Field(default_factory=dict)
+    "Additional semi-structured metadata specific for the model"
+    abstract: bool = False
+    "Whether the class is abstract type"
+    section_code: list[CppSectionCode] = Field(default_factory=list)
+    "Additional pass-through sections of the code for the class generation"
+    default_field_pass_constructor: bool = False
+    "Generate constructors that expose every field as a positional argument"
+    default_eq: bool = False
+    "Generate default `operator==` for comparison"
+    default_constructor: bool = False
+    "Generate no-arg default constructor, can be used together with the `default_field_pass_constructor`"
+    variants: dict[str, CppVariantConfig] = Field(default_factory=dict)
+    field_names: dict[str, str] = Field(default_factory=dict)
+    "Override Mapping from the python field names to the generated C++ field names"
+    field_defaults: dict[str, str] = Field(default_factory=dict)
+    "Pass-through expressions to generate as a default field values"
+    fields: dict[str, CppFieldConfig] = Field(default_factory=dict)
+
+
+@beartype
 class ClassConfig(FrozenModel):
     dynamic_subtyping: bool = False
+    cpp: CppClassConfig = Field(default_factory=CppClassConfig)
+
+
+@beartype
+class CppEnumConfig(FrozenModel):
+    extra: dict[str, Any] = Field(default_factory=dict)
+    value_names: dict[str, str] = Field(default_factory=dict)
+
+
+@beartype
+class EnumConfig(FrozenModel):
+    cpp: CppEnumConfig = Field(default_factory=CppEnumConfig)
+
+
+@beartype
+class CppArgConfig(FrozenModel):
+    const_ref: Optional[bool] = None
+    "Optional for tri-state, where possible arguments default to `const&`"
+    type: Optional[str] = None
+    name: Optional[str] = None
+    "Override generated name of the C++ argument"
+
+
+@beartype
+class CppMethodConfig(FrozenModel):
+    is_virtual: bool = False
+    is_override: bool = False
+    attributes: list[str] = Field(default_factory=list)
+    is_pure_virtual: bool = False
+    is_const: Optional[bool] = False
+    "Tri-state to allow all methods to default to 'const' for non-static/constructors"
+    return_const_ref: bool = False
+    name: Optional[str] = None
+    body: Optional[str] = None
+    args: dict[str, CppArgConfig] = Field(default_factory=dict)
+    extra: dict[str, Any] = Field(default_factory=dict)
+    exposed: bool = True
+
+
+@beartype
+class MethodConfig(FrozenModel):
+    cpp: CppMethodConfig = Field(default_factory=lambda: CppMethodConfig())
 
 
 @beartype
@@ -448,7 +540,7 @@ class MethodDef(FrozenModel):
     type_params: Tuple[str, ...] = ()
     is_static: bool = False
     is_constructor: bool = False
-    backend: Dict[str, Any] = Field(default_factory=dict)
+    config: MethodConfig = Field(default_factory=lambda: MethodConfig())
     doc: str = ""
     loc: SourceLoc
 
@@ -476,7 +568,7 @@ class EnumDef(FrozenModel):
     kind: Literal[RecordKind.ENUM] = RecordKind.ENUM
     doc: str = ""
     enum_values: Tuple[EnumValueDef, ...] = ()
-    backend: Dict[str, Any] = Field(default_factory=dict)
+    config: EnumConfig = Field(default_factory=EnumConfig)
     loc: SourceLoc
 
 
@@ -491,11 +583,10 @@ class RecordDef(FrozenModel):
     variants: Tuple[VariantDef, ...] = ()
     methods: Tuple[MethodDef, ...] = ()
     checks: Tuple[CheckDef, ...] = ()
-    backend: Dict[str, Any] = Field(default_factory=dict)
+    config: ClassConfig = Field(default_factory=ClassConfig)
     hash_fields: Optional[Tuple[str, ...]] = None
     eq_fields: Optional[Tuple[str, ...]] = None
     loc: SourceLoc
-    class_config: ClassConfig = Field(default_factory=lambda: ClassConfig())
 
 
 class ModelDef(FrozenModel):
@@ -674,8 +765,8 @@ def enum_tree_repr(value: EnumDef) -> IndentedTree:
         )
         add_tree_doc(branch, item.doc)
 
-    if value.backend:
-        add_tree_text(tree, f"backend={value.backend!r}")
+    if value.config:
+        add_tree_text(tree, f"backend={value.config!r}")
 
     return tree
 
@@ -747,14 +838,14 @@ def record_tree_repr(value: RecordDef) -> IndentedTree:
                 arg_parts.append("kwarg")
             add_tree_text(branch, " ".join(arg_parts))
 
-        if method.backend:
-            add_tree_text(branch, f"backend={method.backend!r}")
+        if method.config:
+            add_tree_text(branch, f"backend={method.config!r}")
 
     for check in value.checks:
         add_check_tree(tree, check)
 
-    if value.backend:
-        add_tree_text(tree, f"backend={value.backend!r}")
+    if value.config:
+        add_tree_text(tree, f"backend={value.config!r}")
 
     return tree
 

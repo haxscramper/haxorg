@@ -5,10 +5,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from pprint import pformat
 from types import FrameType, TracebackType
+from typing import Literal
 
 import plumbum
 from beartype import beartype
-from beartype.typing import Any, Callable, Literal, Optional, Set
+from beartype.typing import Any, Callable, Optional, Set
 from rich.console import Console
 
 

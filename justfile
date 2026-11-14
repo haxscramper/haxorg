@@ -268,5 +268,6 @@ test_dsl_generate:
   set -e
   just py_validate hstd_py_unidata --editable
   uv run repo_py_orchestrate/src/repo_py_orchestrate/gen_hstd_unidata_test.py {{HAXORG_ROOT}}
+  uv run repo_py_orchestrate/src/repo_py_orchestrate/gen_haxorg_lib.py /tmp/haxorg_tests/codegen
   export GTEST_FILTER="UnidataLang.*:UnidataDSL.*:UnidataDSL/*"
   just conan_validate hstd_cpp_lib --editable

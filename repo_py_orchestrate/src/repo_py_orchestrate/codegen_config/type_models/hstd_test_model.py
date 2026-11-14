@@ -183,11 +183,7 @@ class OperationChecks(M.Class):
     derived: Derived
     choice: Choice
 
-    __config__(
-        class_config=ClassConfig(
-            dynamic_subtyping=True,
-        )
-    )
+    __config__(config=ClassConfig(dynamic_subtyping=True))
 
     for check_name, condition in (
         ("Eq", M.This["number"] == 6),

@@ -19,6 +19,7 @@ from beartype.typing import (
     Optional,
     Sequence,
     Tuple,
+    cast,
     get_args,
     get_origin,
 )
@@ -59,7 +60,9 @@ from hstd_py_unidata.model_gen import (
 from hstd_py_unidata.model_index import ModelIndex
 from hstd_py_unidata.model_ir import (
     ClassConfig,
+    EnumConfig,
     EnumValueDef,
+    MethodConfig,
     ModelDef,
     NamedT,
     OpId,
@@ -101,10 +104,32 @@ class FieldSpec:
 class ClassBuildState:
     """Class-local directive collector injected into the class body namespace by the metaclass."""
 
+    kind: RecordKind
     checks: List[RawCheck] = field(default_factory=list)
     variants: List[RawVariant] = field(default_factory=list)
-    backend: Dict[str, Any] = field(default_factory=dict)
-    class_config: ClassConfig = field(default_factory=lambda: ClassConfig())
+    decl_config: ClassConfig | EnumConfig | None = None
+
+    def __post_init__(self):
+        if self.decl_config is None:
+            if self.kind == RecordKind.ENUM:
+                self.decl_config = EnumConfig()
+
+            else:
+                self.decl_config = ClassConfig()
+
+        self._validate_config()
+
+    def _validate_config(self):
+        if self.kind == RecordKind.ENUM:
+            assert isinstance(self.decl_config, EnumConfig), (
+                f"Building {self.kind}, use enum config"
+            )
+
+        else:
+            assert isinstance(self.decl_config, ClassConfig), (
+                f"Building {self.kind}, use class config"
+            )
+            self.decl_config = ClassConfig()
 
     @frontend_entry
     def check(
@@ -140,18 +165,8 @@ class ClassBuildState:
         )
 
     @frontend_entry
-    def config(
-        self,
-        backend: Dict[str, Any] = dict(),
-        class_config: ClassConfig = ClassConfig(),
-    ) -> None:
-        overlap = sorted(set(backend) & set(self.backend))
-        if overlap:
-            raise ValueError(
-                f"__config__ sets backend key(s) {overlap} that an earlier __config__ of the same class already set, at {current_loc().render()}"
-            )
-        self.backend.update(backend)
-        self.class_config = class_config
+    def config(self, config: ClassConfig | EnumConfig) -> None:
+        self.decl_config = config
 
 
 @beartype
@@ -165,20 +180,18 @@ def __check__(
     cond: Any, message: Any = "", id: str = "", level: Severity = Severity.ERROR
 ) -> None:
     """Declares a check of the enclosing class, the class body version shadows this one."""
-    directive_outside_class("__check__")
+    directive_outside_class(DslAttr.CHECK.value)
 
 
 def __variant__(*cases: Any, field: str = "data", kind: str = "Kind") -> None:
     """Declares a variant field with a generated kind enum, the class body version shadows this one."""
-    directive_outside_class("__variant__")
+    directive_outside_class(DslAttr.VARIANT.value)
 
 
-def __config__(
-    backend: Dict[str, Any] = dict(),
-    class_config: ClassConfig = ClassConfig(),
-) -> None:
+def __config__(config: ClassConfig | EnumConfig = ClassConfig()) -> None:
     """Attaches opaque backend data to the enclosing class, the class body version shadows this one."""
-    directive_outside_class("__config__")
+    # Actual implementation is in the ClassBuldState.config() method
+    directive_outside_class(DslAttr.CONFIG.value)
 
 
 @beartype
@@ -235,24 +248,35 @@ class DslMeta(type):
     def __prepare__(
         mcls, name: str, bases: Tuple[type, ...], **kwargs: Any
     ) -> Dict[str, Any]:
-        state = ClassBuildState()
+        kind = DslMeta.get_kind(bases, "__prepare__")
+        state = ClassBuildState(kind=kind)
         return {
             DslAttr.BUILD.value: state,
+            DslAttr.KIND.value: kind,
             "__check__": state.check,
             "__variant__": state.variant,
             "__config__": state.config,
         }
 
-    def __new__(
-        mcls, name: str, bases: Tuple[type, ...], ns: Dict[str, Any], **kwargs: Any
-    ) -> DslMeta:
-        state = ns.pop(DslAttr.BUILD.value, ClassBuildState())
-        for directive in DIRECTIVE_NAMES:
-            ns.pop(directive, None)
-        if ns.get(DslAttr.ROOT.value, False):
-            return super().__new__(mcls, name, bases, ns)
-        where = f"{ns.get('__module__', '?')}.{ns.get('__qualname__', name)}"
-        models = {
+    @staticmethod
+    def get_kind(bases: Tuple[type, ...], where: str) -> RecordKind:
+        kinds: set[RecordKind] = {
+            getattr(b, DslAttr.KIND.value)
+            for b in bases
+            if hasattr(b, DslAttr.KIND.value)
+        }
+
+        if len(kinds) != 1:
+            raise TypeError(
+                f"Class {where} mixes declaration kinds {sorted(k.value for k in kinds)}; derive from one of M.Class, M.Case or M.Enum"
+            )
+
+        kind: RecordKind = next(iter(kinds))
+        return kind
+
+    @staticmethod
+    def get_model(bases: Tuple[type, ...], where: str) -> DslModel:
+        models: dict[int, DslModel] = {
             id(getattr(b, DslAttr.MODEL.value)): getattr(b, DslAttr.MODEL.value)
             for b in bases
             if hasattr(b, DslAttr.MODEL.value)
@@ -262,16 +286,21 @@ class DslMeta(type):
                 f"Class {where} must derive from declarations of exactly one DSL model (M.Class, M.Case, M.Enum or their subclasses), got {len(models)} model(s)"
             )
         model: DslModel = next(iter(models.values()))
-        kinds = {
-            getattr(b, DslAttr.KIND.value)
-            for b in bases
-            if hasattr(b, DslAttr.KIND.value)
-        }
-        if len(kinds) != 1:
-            raise TypeError(
-                f"Class {where} mixes declaration kinds {sorted(k.value for k in kinds)}; derive from one of M.Class, M.Case or M.Enum"
-            )
-        kind: RecordKind = next(iter(kinds))
+
+        return model
+
+    def __new__(
+        mcls, name: str, bases: Tuple[type, ...], ns: Dict[str, Any], **kwargs: Any
+    ) -> DslMeta:
+        kind: RecordKind = cast(RecordKind, ns.get(DslAttr.KIND.value))
+        state: ClassBuildState = ns.pop(DslAttr.BUILD.value, ClassBuildState(kind=kind))
+        for directive in DIRECTIVE_NAMES:
+            ns.pop(directive, None)
+        if ns.get(DslAttr.ROOT.value, False):
+            return super().__new__(mcls, name, bases, ns)
+        where = f"{ns.get('__module__', '?')}.{ns.get('__qualname__', name)}"
+
+        model = DslMeta.get_model(bases, where)
         qname = qname_from_qualname(str(ns.get("__qualname__", name)))
         ns[DslAttr.QNAME.value] = qname
         ns[DslAttr.KIND.value] = kind
@@ -304,7 +333,7 @@ class DslMeta(type):
             module_globals=module_globals,
             checks=state.checks,
             variants=state.variants,
-            backend=state.backend,
+            config=state.decl_config,
         )
         annotations = inspect.get_annotations(cls)
         enum_auto_counter = 0
@@ -389,13 +418,17 @@ class DslMeta(type):
                 return RawMethod(
                     name=name,
                     func=func,
-                    backend=member.backend,
+                    config=member.backend,
                     is_static=is_static,
                     loc=member.loc,
                 )
             case types.FunctionType() if name == "__init__" or not name.startswith("__"):
                 return RawMethod(
-                    name=name, func=member, backend={}, is_static=is_static, loc=loc
+                    name=name,
+                    func=member,
+                    config=MethodConfig(),
+                    is_static=is_static,
+                    loc=loc,
                 )
             case _:
                 return None
@@ -494,12 +527,12 @@ class DslModel:
 
     @frontend_entry
     def Method(
-        self, backend: Optional[Dict[str, Any]] = None
+        self, config: MethodConfig = MethodConfig()
     ) -> Callable[[Any], MethodWrapper]:
         loc = current_loc()
 
         def wrap(func: Any) -> MethodWrapper:
-            return MethodWrapper(func=func, backend=dict(backend or {}), loc=loc)
+            return MethodWrapper(func=func, backend=config, loc=loc)
 
         return wrap
 

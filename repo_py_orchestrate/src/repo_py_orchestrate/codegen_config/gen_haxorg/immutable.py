@@ -252,6 +252,9 @@ def rewrite_any_to_immutable(
                 variantName=rewrite_any_to_immutable(it.variantName),
             )
 
+        case codegen_ir.GenTuTypedef():
+            return replace(it, Base=rewrite_any_to_immutable(it.Base))
+
         case _:
             raise TypeError(f"Unexpected input type for immutable rewrite: {type(it)}")
 

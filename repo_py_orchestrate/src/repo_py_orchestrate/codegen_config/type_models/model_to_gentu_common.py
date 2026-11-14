@@ -1,6 +1,6 @@
 import json
 from dataclasses import dataclass
-from typing import Sequence
+from typing import Sequence, overload
 
 import glom
 from beartype import beartype
@@ -14,6 +14,10 @@ from hstd_py_text_layout.base.wrap import BlockId
 from hstd_py_unidata.model_index import ModelIndex
 from hstd_py_unidata.model_ir import (
     ArrayT,
+    CppClassConfig,
+    CppEnumConfig,
+    CppMethodConfig,
+    CppVariantConfig,
     DynT,
     EnumDef,
     ExplicitDefault,
@@ -156,9 +160,23 @@ def cpp_type_text(typ: QualType) -> str:
     return prefix
 
 
+@overload
+def cpp_config(declaration: RecordDef) -> CppClassConfig: ...
+
+
+@overload
+def cpp_config(declaration: EnumDef) -> CppEnumConfig: ...
+
+
+@overload
+def cpp_config(declaration: MethodDef) -> CppMethodConfig: ...
+
+
 @beartype
-def cpp_config(declaration: RecordDef | EnumDef | MethodDef) -> dict[str, Any]:
-    return dict(declaration.backend.get("cpp", {}))
+def cpp_config(
+    declaration: RecordDef | EnumDef | MethodDef,
+) -> CppClassConfig | CppMethodConfig | CppEnumConfig:
+    return declaration.config.cpp
 
 
 @beartype
@@ -188,7 +206,7 @@ class TypeTranslation:
             roots = [
                 record.qname
                 for record in index.model.records
-                if cpp_config(record).get("ast_root", False)
+                if cpp_config(record).extra.get("ast_root", False)
             ]
             for root in roots:
                 for record in index.model.records:
@@ -244,11 +262,9 @@ class TypeTranslation:
         package: str,
         owner: QName,
         field_name: str,
-    ) -> dict[str, Any]:
+    ) -> CppVariantConfig:
         record = self.indexes[package].record(owner)
-        return dict(
-            cpp_config(record).get("variants", {}).get(field_name, {}),
-        )
+        return cpp_config(record).variants.get(field_name, CppVariantConfig())
 
     def variant_type(
         self,
@@ -257,7 +273,7 @@ class TypeTranslation:
         field_name: str,
     ) -> QualType:
         options = self.variant_config(package, owner, field_name)
-        name = options.get("variant_name", "Data")
+        name = options.variant_name
         return self.declaration_type(package, owner.nested(name))
 
     def get_type_name(

@@ -119,7 +119,7 @@ struct Choice {
   using variant_data_type = hstd::unidata_dsl::test::Choice::Data;
   BOOST_DESCRIBE_CLASS(Choice, (), (), (), (unidata_id, data));
   static constexpr std::string const unidata_id = "Choice";
-  hstd::unidata_dsl::test::Choice::Data data;
+  hstd::unidata_dsl::test::Choice::Data data = Data{};
   bool isFirst() const;
   hstd::unidata_dsl::test::Choice::First const& getFirst() const;
   hstd::unidata_dsl::test::Choice::First& getFirst();
@@ -164,6 +164,7 @@ struct OperationChecks {
   hstd::unidata_dsl::test::Base base;
   hstd::unidata_dsl::test::Derived derived;
   hstd::unidata_dsl::test::Choice choice;
+  virtual std::string get_unidata_runtime_type() const;
   static hstd::ext::unidata::VerifyResult __check_record_poc_Eq(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
   static hstd::ext::unidata::VerifyResult __check_record_poc_Ne(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
   static hstd::ext::unidata::VerifyResult __check_record_poc_Lt(hstd::ext::unidata::VerifyContext const* ctx, void const* value);

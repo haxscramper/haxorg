@@ -103,7 +103,7 @@ class ModelIndex:
 
         res = list()
         for base in self.ancestors(qname):
-            res.append(self.record(base).class_config)
+            res.append(self.record(base).config)
 
         return tuple(res)
 

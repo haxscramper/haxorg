@@ -8,9 +8,12 @@ from beartype.typing import Any, Callable, Dict, List, Optional, Tuple
 from pydantic import BaseModel
 
 from hstd_py_unidata.model_ir import (
+    ClassConfig,
+    EnumConfig,
     EnumValueDef,
     ExprNode,
     ExternalT,
+    MethodConfig,
     QName,
     RecordKind,
     Severity,
@@ -27,6 +30,10 @@ class DslAttr(enum.StrEnum):
     KIND = "__dsl_kind__"
     ROOT = "__dsl_root__"
     BUILD = "__dsl_build__"
+
+    VARIANT = "__variant__"
+    CONFIG = "__config__"
+    CHECK = "__check__"
 
 
 class Missing(enum.Enum):
@@ -128,7 +135,7 @@ class MethodWrapper:
     """Method declaration with backend-specific data that the model never interprets."""
 
     func: Callable[..., Any]
-    backend: Dict[str, Any]
+    backend: MethodConfig
     loc: SourceLoc
 
 
@@ -168,7 +175,7 @@ class RawCheck:
 class RawMethod:
     name: str
     func: Callable[..., Any]
-    backend: Dict[str, Any]
+    config: MethodConfig
     is_static: bool
     loc: SourceLoc
 
@@ -191,4 +198,15 @@ class RawRecord:
     methods: List[RawMethod] = field(default_factory=list)
     hash_func: Optional[Callable[..., Any]] = None
     eq_func: Optional[Callable[..., Any]] = None
-    backend: Dict[str, Any] = field(default_factory=dict)
+    config: ClassConfig | EnumConfig = field(default_factory=ClassConfig)
+
+    def __post_init__(self) -> None:
+        if self.kind == RecordKind.ENUM:
+            assert isinstance(self.config, EnumConfig), (
+                f"config type must match record type at {self.loc.render(absolte=True)}"
+            )
+
+        else:
+            assert isinstance(self.config, ClassConfig), (
+                f"config type must match record type at {self.loc.render(absolte=True)}"
+            )

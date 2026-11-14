@@ -28,7 +28,15 @@ from hstd_py_unidata.model_frontend import (
     UInt64,
 )
 from hstd_py_unidata.model_gen import GenContext
-from hstd_py_unidata.model_ir import ExternalT, model_tree_repr
+from hstd_py_unidata.model_ir import (
+    ClassConfig,
+    CppClassConfig,
+    CppMethodConfig,
+    CppSectionCode,
+    ExternalT,
+    MethodConfig,
+    model_tree_repr,
+)
 from hstd_py_unidata.model_value import Value
 from loguru import logger
 
@@ -162,10 +170,10 @@ class Org(M.Class):
     fields: List["Org"]
 
     __config__(
-        backend=dict(
-            cpp=dict(
+        config=ClassConfig(
+            cpp=CppClassConfig(
                 section_code=[
-                    dict(
+                    CppSectionCode(
                         kind="public",
                         text=(
                             "[[refl]] virtual OrgSemKind getKind() const = 0;\n"
@@ -181,8 +189,8 @@ class Org(M.Class):
 
     @staticmethod
     @M.Method(
-        backend=dict(
-            cpp=dict(
+        config=MethodConfig(
+            cpp=CppMethodConfig(
                 attributes=["refl"],
                 is_pure_virtual=True,
             )
