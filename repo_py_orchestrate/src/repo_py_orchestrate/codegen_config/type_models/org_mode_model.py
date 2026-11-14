@@ -38,7 +38,7 @@ _SEM_NODE_ABSTRACT_CONFIG = ClassConfig(
 class Org(M.Class):
     """Root semantic AST node."""
 
-    loc: Optional[P._T["SourceLoc"]] = None
+    loc: Optional[Annotated[object, P._T["SourceLoc"]]] = None
     subnodes: ListType["Org"]
 
     __config__(
@@ -62,7 +62,7 @@ class NoNode(Org, M.Class):
 
 
 class ErrorItem(Org, M.Class):
-    diag: Shared._T["OrgDiagnostics"]
+    diag: Annotated[object, Shared._T["OrgDiagnostics"]]
 
     __config__(config=_SEM_NODE_CONFIG)
 
@@ -113,12 +113,14 @@ class Stmt(Org, M.Class):
     def getAttrs(
         self,
         kind: Optional[str] = None,
-    ) -> ListType[Shared._T["AttrValue"]]:
+    ) -> ListType[Annotated[object, Shared._T["AttrValue"]]]:
         """Get all named arguments for the command, across all attached properties. If kind is nullopt returns all attached arguments for all properties."""
         ...
 
     @M.Method(config=MethodConfig(cpp=CppMethodConfig(is_virtual=True)))
-    def getFirstAttr(self, kind: str) -> Optional[Shared._T["AttrValue"]]:
+    def getFirstAttr(
+        self, kind: str
+    ) -> Optional[Annotated[object, Shared._T["AttrValue"]]]:
         """Get the first parameter for the statement. In case there is a longer list of values matching a given kind, different node kinds can implement different priorities."""
         ...
 
@@ -133,12 +135,12 @@ class Stmt(Org, M.Class):
     def getFirstAttrLisp(
         self,
         kind: str,
-    ) -> Optional[Shared._T["AttrValue.LispValue"]]: ...
+    ) -> Optional[Annotated[object, Shared._T["AttrValue.LispValue"]]]: ...
 
     def getFirstAttrKind(
         self,
         kind: str,
-    ) -> Optional[Shared._T["AttrValue.Kind"]]: ...
+    ) -> Optional[Annotated[object, Shared._T["AttrValue.Kind"]]]: ...
 
 
 class Inline(Org, M.Class):
@@ -162,7 +164,7 @@ class Empty(Org, M.Class):
 class Cmd(Stmt, M.Class):
     """Base class for block or line commands"""
 
-    attrs: Shared._T["AttrGroup"] = M.Field(
+    attrs: Annotated[object, Shared._T["AttrGroup"]] = M.Field(
         doc="Additional parameters aside from 'exporter',"
     )
 
@@ -172,12 +174,14 @@ class Cmd(Stmt, M.Class):
     def getAttrs(
         self,
         key: Optional[str] = None,
-    ) -> ListType[Shared._T["AttrValue"]]:
+    ) -> ListType[Annotated[object, Shared._T["AttrValue"]]]:
         """Return all parameters with keys matching name. This is an override implementation that accounts for the explicit command parameters if any."""
         ...
 
     @M.Method(config=MethodConfig(cpp=CppMethodConfig(is_virtual=True, is_override=True)))
-    def getFirstAttr(self, kind: str) -> Optional[Shared._T["AttrValue"]]:
+    def getFirstAttr(
+        self, kind: str
+    ) -> Optional[Annotated[object, Shared._T["AttrValue"]]]:
         """Override of the base statement argument get, prioritizing the explicit command parameters"""
         ...
 
@@ -250,7 +254,7 @@ class CmdLanguage(Cmd, M.Class):
 class CmdColumns(Attached, M.Class):
     """Caption annotation for any subsequent node"""
 
-    view: Shared._T["ColumnView"]
+    view: Annotated[object, Shared._T["ColumnView"]]
 
     __config__(config=_SEM_NODE_CONFIG)
 
@@ -297,13 +301,13 @@ class CmdCall(Attached, M.Class):
     fileName: Optional[str] = M.Field(
         doc="Which file code block should come from", default=None
     )
-    insideHeaderAttrs: Shared._T["AttrGroup"] = M.Field(
+    insideHeaderAttrs: Annotated[object, Shared._T["AttrGroup"]] = M.Field(
         doc="Additional parameters aside from 'exporter',"
     )
-    callAttrs: Shared._T["AttrGroup"] = M.Field(
+    callAttrs: Annotated[object, Shared._T["AttrGroup"]] = M.Field(
         doc="Additional parameters aside from 'exporter',"
     )
-    endHeaderAttrs: Shared._T["AttrGroup"] = M.Field(
+    endHeaderAttrs: Annotated[object, Shared._T["AttrGroup"]] = M.Field(
         doc="Additional parameters aside from 'exporter',"
     )
     result: ListType["BlockCodeEvalResult"] = M.Field(doc="Code evaluation results")
@@ -314,7 +318,7 @@ class CmdCall(Attached, M.Class):
 class CmdTblfm(Cmd, M.Class):
     """Tblfm command type"""
 
-    expr: Shared._T["Tblfm"]
+    expr: Annotated[object, Shared._T["Tblfm"]]
 
     __config__(config=_SEM_NODE_CONFIG)
 
@@ -377,7 +381,7 @@ class BlockAdmonition(Block, M.Class):
 class BlockCodeEvalResult(Block, M.Class):
     """Parsed results of code block evaluation"""
 
-    raw: ListType[Shared._T["OrgCodeEvalOutput"]]
+    raw: ListType[Annotated[object, Shared._T["OrgCodeEvalOutput"]]]
     node: Org
 
     __config__(config=_SEM_NODE_CONFIG)
@@ -388,18 +392,22 @@ class BlockCode(Block, M.Class):
 
     lang: Optional[str] = M.Field(doc="Code block language name", default=None)
     result: ListType[BlockCodeEvalResult] = M.Field(doc="Code evaluation results")
-    lines: ListType[Shared._T["BlockCodeLine"]] = M.Field(doc="Collected code lines")
-    switches: Shared._T["AttrGroup"] = M.Field(
+    lines: ListType[Annotated[object, Shared._T["BlockCodeLine"]]] = M.Field(
+        doc="Collected code lines"
+    )
+    switches: Annotated[object, Shared._T["AttrGroup"]] = M.Field(
         doc="Dash-based switches for code block execution"
     )
 
-    def getVariable(self, varname: str) -> Optional[Shared._T["AttrValue"]]: ...
+    def getVariable(
+        self, varname: str
+    ) -> Optional[Annotated[object, Shared._T["AttrValue"]]]: ...
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
 class HashTag(Inline, M.Class):
-    text: Shared._T["HashTagText"]
+    text: Annotated[object, Shared._T["HashTagText"]]
 
     __config__(config=_SEM_NODE_CONFIG)
 
@@ -466,11 +474,11 @@ class Time(Org, M.Class):
     class Static(M.Case):
         repeat: ListType["Time.Repeat"]
         warn: Optional["Time.Repeat"] = None
-        time: H._T["UserTime"]
+        time: Annotated[object, H._T["UserTime"]]
         __config__(config=ClassConfig(cpp=CppClassConfig(default_constructor=True)))
 
     class Dynamic(M.Case):
-        expr: Shared._T["LispCode"]
+        expr: Annotated[object, Shared._T["LispCode"]]
         __config__(config=ClassConfig(cpp=CppClassConfig(default_constructor=True)))
 
     isActive: bool = M.Field(doc="<active> vs [inactive]", default=False)
@@ -532,7 +540,7 @@ class Macro(Org, M.Class):
     """Inline macro invocation"""
 
     name: str = M.Field(doc="Macro name", default="")
-    attrs: Shared._T["AttrGroup"] = M.Field(
+    attrs: Annotated[object, Shared._T["AttrGroup"]] = M.Field(
         doc="Additional parameters aside from 'exporter',"
     )
 
@@ -697,7 +705,7 @@ class Latex(Org, M.Class):
 
 class Link(Stmt, M.Class):
     description: Optional["Paragraph"] = None
-    target: Shared._T["LinkTarget"]
+    target: Annotated[object, Shared._T["LinkTarget"]]
 
     __config__(config=_SEM_NODE_CONFIG)
 
@@ -705,7 +713,7 @@ class Link(Stmt, M.Class):
 class SubtreeLog(Org, M.Class):
     """Single subtree log entry"""
 
-    head: Shared._T["SubtreeLogHead"]
+    head: Annotated[object, Shared._T["SubtreeLogHead"]]
     desc: Optional[StmtList] = M.Field(
         doc="Optional description of the log entry", default=None
     )
@@ -729,14 +737,16 @@ class Subtree(Org, M.Class):
     level: Int32 = M.Field(doc="Subtree level", default=0)
     treeId: Optional[str] = M.Field(doc=":ID: property", default=None)
     todo: Optional[str] = M.Field(doc="Todo state of the tree", default=None)
-    completion: Optional[Shared._T["SubtreeCompletion"]] = M.Field(
+    completion: Optional[Annotated[object, Shared._T["SubtreeCompletion"]]] = M.Field(
         doc="Task completion state", default=None
     )
     description: Optional["Paragraph"] = None
     tags: ListType[HashTag] = M.Field(doc="Trailing tags")
     title: "Paragraph" = M.Field(doc="Main title")
     logbook: ListType[SubtreeLog] = M.Field(doc="Associated subtree log")
-    properties: ListType[Shared._T["NamedProperty"]] = M.Field(doc="Immediate properties")
+    properties: ListType[Annotated[object, Shared._T["NamedProperty"]]] = M.Field(
+        doc="Immediate properties"
+    )
     closed: Optional[Time] = M.Field(
         doc="When subtree was marked as closed", default=None
     )
@@ -764,20 +774,20 @@ class Subtree(Org, M.Class):
     )
     def getTimePeriods(
         self,
-        kinds: ListType[Shared._T["SubtreePeriod.Kind"]],
-    ) -> ListType[Shared._T["SubtreePeriod"]]: ...
+        kinds: ListType[Annotated[object, Shared._T["SubtreePeriod.Kind"]]],
+    ) -> ListType[Annotated[object, Shared._T["SubtreePeriod"]]]: ...
 
     def getProperties(
         self,
         kind: str,
         subkind: Optional[str] = None,
-    ) -> ListType[Shared._T["NamedProperty"]]: ...
+    ) -> ListType[Annotated[object, Shared._T["NamedProperty"]]]: ...
 
     def getProperty(
         self,
         kind: str,
         subkind: Optional[str] = None,
-    ) -> Optional[Shared._T["NamedProperty"]]: ...
+    ) -> Optional[Annotated[object, Shared._T["NamedProperty"]]]: ...
 
     @M.Method(config=MethodConfig(cpp=CppMethodConfig(is_const=False)))
     def removeProperty(self, kind: str, subkind: Optional[str] = None) -> None:
@@ -785,7 +795,7 @@ class Subtree(Org, M.Class):
         ...
 
     @M.Method(config=MethodConfig(cpp=CppMethodConfig(is_const=False)))
-    def setProperty(self, value: Shared._T["NamedProperty"]) -> None:
+    def setProperty(self, value: Annotated[object, Shared._T["NamedProperty"]]) -> None:
         """Create or override existing property value in the subtree property list"""
         ...
 
@@ -858,7 +868,7 @@ class Paragraph(Stmt, M.Class):
 
     def hasTimestamp(self) -> bool: ...
 
-    def getTimestamps(self) -> ListType[H._T["UserTime"]]: ...
+    def getTimestamps(self) -> ListType[Annotated[object, H._T["UserTime"]]]: ...
 
     def getTimestampNodes(self) -> ListType[Time]: ...
 
@@ -900,7 +910,7 @@ class Call(Org, M.Class):
     """Inline, statement or block call"""
 
     name: str = M.Field(doc="Call target name")
-    attrs: Shared._T["AttrGroup"] = M.Field(
+    attrs: Annotated[object, Shared._T["AttrGroup"]] = M.Field(
         doc="Additional parameters aside from 'exporter'"
     )
     isCommand: bool = False
@@ -909,7 +919,9 @@ class Call(Org, M.Class):
 
 
 class List(Stmt, M.Class):
-    def getListAttrs(self, key: str) -> ListType[Shared._T["AttrValue"]]: ...
+    def getListAttrs(
+        self, key: str
+    ) -> ListType[Annotated[object, Shared._T["AttrValue"]]]: ...
 
     def getListFormattingMode(self) -> Shared._T["ListFormattingMode"]: ...
 
@@ -925,7 +937,7 @@ class List(Stmt, M.Class):
 
 
 class ListItem(Org, M.Class):
-    checkbox: Shared._T["CheckboxState"]
+    checkbox: Annotated[object, Shared._T["CheckboxState"]]
     header: Optional[Paragraph] = M.Field(
         doc="Description list item header", default=None
     )
@@ -943,19 +955,19 @@ class ListItem(Org, M.Class):
 
 
 class DocumentOptions(Org, M.Class):
-    initialVisibility: Shared._T["InitialSubtreeVisibility"]
-    properties: ListType[Shared._T["NamedProperty"]]
-    exportConfig: Shared._T["DocumentExportConfig"]
+    initialVisibility: Annotated[object, Shared._T["InitialSubtreeVisibility"]]
+    properties: ListType[Annotated[object, Shared._T["NamedProperty"]]]
+    exportConfig: Annotated[object, Shared._T["DocumentExportConfig"]]
     fixedWidthSections: Optional[bool] = None
-    linkVisibility: Optional[Shared._T["LinkVisibility"]] = None
-    blockVisibility: Optional[Shared._T["BlockVisibility"]] = None
+    linkVisibility: Optional[Annotated[object, Shared._T["LinkVisibility"]]] = None
+    blockVisibility: Optional[Annotated[object, Shared._T["BlockVisibility"]]] = None
     startupIndented: Optional[bool] = None
     category: Optional[str] = None
     setupfile: Optional[str] = None
     maxSubtreeLevelExport: Optional[Int32] = None
-    columns: Optional[Shared._T["ColumnView"]] = None
-    todoKeywords: ListType[Shared._T["TodoKeyword"]]
-    doneKeywords: ListType[Shared._T["TodoKeyword"]]
+    columns: Optional[Annotated[object, Shared._T["ColumnView"]]] = None
+    todoKeywords: ListType[Annotated[object, Shared._T["TodoKeyword"]]]
+    doneKeywords: ListType[Annotated[object, Shared._T["TodoKeyword"]]]
 
     __config__(
         config=ClassConfig(
@@ -976,13 +988,13 @@ class DocumentOptions(Org, M.Class):
         self,
         kind: str,
         subKind: Optional[str] = None,
-    ) -> ListType[Shared._T["NamedProperty"]]: ...
+    ) -> ListType[Annotated[object, Shared._T["NamedProperty"]]]: ...
 
     def getProperty(
         self,
         kind: str,
         subKind: Optional[str] = None,
-    ) -> Optional[Shared._T["NamedProperty"]]: ...
+    ) -> Optional[Annotated[object, Shared._T["NamedProperty"]]]: ...
 
 
 class DocumentFragment(Org, M.Class):
@@ -1023,13 +1035,13 @@ class Document(Org, M.Class):
         self,
         kind: str,
         subKind: Optional[str] = None,
-    ) -> ListType[Shared._T["NamedProperty"]]: ...
+    ) -> ListType[Annotated[object, Shared._T["NamedProperty"]]]: ...
 
     def getProperty(
         self,
         kind: str,
         subKind: Optional[str] = None,
-    ) -> Optional[Shared._T["NamedProperty"]]: ...
+    ) -> Optional[Annotated[object, Shared._T["NamedProperty"]]]: ...
 
     __config__(config=_SEM_NODE_CONFIG)
 
@@ -1126,7 +1138,7 @@ class CmdInclude(Org, M.Class):
         onlyContent: Optional[bool] = M.Field(
             doc="omits any planning lines or property drawers", default=None
         )
-        subtreePath: Optional[Shared._T["SubtreePath"]] = M.Field(
+        subtreePath: Optional[Annotated[object, Shared._T["SubtreePath"]]] = M.Field(
             doc="Include first subtree matching path with `file.org::* tree`",
             default=None,
         )

@@ -6,6 +6,7 @@ import inspect
 import textwrap
 import types
 from dataclasses import dataclass
+from typing import Annotated as NativeAnnotated
 
 from beartype import beartype
 from beartype.typing import (
@@ -237,38 +238,55 @@ class AnnotationResolver:
         type_params: Sequence[str] = (),
     ) -> TypeRef:
         globals_map = module_globals or {}
+
         match ann:
             case UnresolvedT():
                 if self.lookup is None:
                     return ann
                 return self.resolve_text(ann.text, scope, globals_map, type_params)
+
             case ListT() | ArrayT() | MapT() | OptT() | TupleT() | DynT():
                 return map_leaves(
                     ann, lambda u: self.resolve(u, scope, globals_map, type_params)
                 )
+
             case ExternalT() if self.lookup is not None and ann.package == self.package:
                 return self.resolve_own(ann)
+
+            case annotated if (
+                (get_origin(ann) is NativeAnnotated or get_origin(ann) is Annotated)
+                and (args := get_args(ann))
+                and isinstance(args[1], ExternalT)
+            ):
+                return self.resolve(args[1], scope, globals_map, type_params)
+
             case PrimT() | NamedT() | ExternalT() | VariantT() | TypeParamT():
                 return ann
+
             case None:
                 return PrimT(prim=PrimKind.NONE)
+
             case str():
                 if self.lookup is None:
                     return UnresolvedT(text=ann)
                 return self.resolve_text(ann, scope, globals_map, type_params)
+
             case ForwardRef():
                 return self.resolve(ann.__forward_arg__, scope, globals_map, type_params)
+
             case FixedArrayMeta():
                 return ArrayT(
                     elem=self.resolve(ann.elem_type, scope, globals_map, type_params),
                     size=ann.size,
                 )
+
             case TypeVar():
                 if ann.__name__ not in type_params:
                     raise AnnotationError(
                         f"type variable '{ann.__name__}' is not a type parameter of the enclosing method, declared parameters: {', '.join(type_params) or '(none)'}"
                     )
                 return TypeParamT(name=ann.__name__)
+
         if ann is types.NoneType:
             return PrimT(prim=PrimKind.NONE)
 
@@ -280,7 +298,7 @@ class AnnotationResolver:
 
         origin = get_origin(ann)
         args = get_args(ann)
-        if origin is Annotated:
+        if origin is Annotated or origin is NativeAnnotated:
             result = self.resolve(args[0], scope, globals_map, type_params)
             if 1 < len(args) and isinstance(args[1], TypeAnnotation):
                 result = result.model_copy(update={"annotation": args[1]})
@@ -295,14 +313,17 @@ class AnnotationResolver:
                 key=self.resolve(args[0], scope, globals_map, type_params),
                 value=self.resolve(args[1], scope, globals_map, type_params),
             )
+
         if origin is tuple or origin is Tuple:
             return TupleT(
                 elems=tuple(
                     self.resolve(a, scope, globals_map, type_params) for a in args
                 )
             )
+
         if origin is Union or origin is types.UnionType:
             return self.resolve_union(list(args), scope, globals_map, type_params)
+
         raise AnnotationError(
             f"unsupported type annotation {ann!r}; expected a primitive marker, a DSL class, List/Dict/Tuple/Optional, FixedArray or an external type"
         )
@@ -578,6 +599,7 @@ class ModelFinalizer:
                 self.resolve_variants(raw, variant_records, variant_defs, variant_fields)
         records: List[RecordDef] = []
         enums: List[EnumDef] = []
+
         for raw in self.raws:
             if raw.kind == RecordKind.ENUM:
                 enums.append(self.resolve_enum(raw))
@@ -590,8 +612,10 @@ class ModelFinalizer:
                     )
                 )
                 enums.extend(variant_records.get(raw.qname, []))
+
         if self.issues:
             raise DslModelError(self.package, self.issues)
+
         model = ModelDef(
             package=self.package,
             records=tuple(records),

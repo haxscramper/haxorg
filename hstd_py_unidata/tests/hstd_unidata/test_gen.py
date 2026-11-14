@@ -1,3 +1,5 @@
+from typing import Annotated
+
 import pytest
 import test_example_dia
 from beartype.typing import List
@@ -46,7 +48,7 @@ def test_missing_external_generator_is_reported() -> None:
     M = get_dsl_model("test.gen.uses.external")
 
     class Holder(M.Class):
-        payload: Ext._T["Payload"]
+        payload: Annotated[object, Ext._T["Payload"]]
 
     with pytest.raises(GenerationError, match="@test.gen.external:Payload"):
         M.generate(Holder)

@@ -1,7 +1,8 @@
 import json
 from pathlib import Path
+from typing import Annotated
 
-from beartype.typing import Annotated, Any, Callable, Dict, List, Optional, Tuple
+from beartype.typing import Any, Callable, Dict, List, Optional, Tuple
 from hstd_py_lib.external_packages.rich_utils import render_rich
 from hstd_py_lib.pydantic_utils import format_json_with_fjson
 from hstd_py_lib.script_logging import to_debug_json
@@ -147,11 +148,11 @@ class LayoutPayload(M.Class):
         pass
 
     class GraphvizLayout(M.Case):
-        graphviz: GvModel._T["GroupAttributePayload"]
-        graphviz2: GvModel._T["some.Nested.Thing"]
+        graphviz: Annotated[object, GvModel._T["GroupAttributePayload"]]
+        graphviz2: Annotated[object, GvModel._T["some.Nested.Thing"]]
 
     class KiwiLayout(M.Case):
-        kiwi: KwModel._T["KiwiThing"]
+        kiwi: Annotated[object, KwModel._T["KiwiThing"]]
 
     title: str
     __variant__(NoLayout, GraphvizLayout, KiwiLayout, field="layout", kind="LayoutKind")

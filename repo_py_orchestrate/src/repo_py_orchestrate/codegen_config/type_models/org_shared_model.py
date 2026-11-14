@@ -966,7 +966,7 @@ class TimeValue(M.Class):
     class FixedTime(M.Case):
         __config__(config=_CXX_BACKEND)
 
-        time: H._T["UserTime"]
+        time: Annotated[object, H._T["UserTime"]]
 
     class DynamicTime(M.Case):
         __config__(config=_CXX_BACKEND)
@@ -1323,7 +1323,7 @@ class SubtreeLogHead(M.Class):
             doc="Previous priority for change and removal"
         )
         newPriority: Optional[str] = M.Field(doc="New priority for change and addition")
-        on: H._T["UserTime"] = M.Field(doc="When priority was changed")
+        on: Annotated[object, H._T["UserTime"]] = M.Field(doc="When priority was changed")
         action: Action = M.Field(doc="Which action taken")
 
     class Note(M.Case):
@@ -1331,7 +1331,7 @@ class SubtreeLogHead(M.Class):
 
         __config__(config=_CXX_SHARED_AGGREGATE)
 
-        on: H._T["UserTime"] = M.Field(doc="Where log was taken")
+        on: Annotated[object, H._T["UserTime"]] = M.Field(doc="Where log was taken")
 
     class Refile(M.Case):
         """Refiling action"""
@@ -1344,7 +1344,9 @@ class SubtreeLogHead(M.Class):
             ),
         )
 
-        on: H._T["UserTime"] = M.Field(doc="When the refiling happened")
+        on: Annotated[object, H._T["UserTime"]] = M.Field(
+            doc="When the refiling happened"
+        )
         from_: LinkTarget = M.Field(doc="Link to the original subtree")
 
     class Clock(M.Case):
@@ -1358,8 +1360,8 @@ class SubtreeLogHead(M.Class):
             ),
         )
 
-        from_: H._T["UserTime"] = M.Field(doc="Clock start time")
-        to: Optional[H._T["UserTime"]] = M.Field(
+        from_: Annotated[object, H._T["UserTime"]] = M.Field(doc="Clock start time")
+        to: Optional[Annotated[object, H._T["UserTime"]]] = M.Field(
             doc="Optional end of the clock", default=None
         )
 
@@ -1376,7 +1378,7 @@ class SubtreeLogHead(M.Class):
 
         from_: str
         to: str
-        on: H._T["UserTime"]
+        on: Annotated[object, H._T["UserTime"]]
 
     class Deadline(M.Case):
         """Change of the subtree deadline"""
@@ -1389,9 +1391,9 @@ class SubtreeLogHead(M.Class):
             ),
         )
 
-        from_: Optional[H._T["UserTime"]] = None
-        to: H._T["UserTime"]
-        on: H._T["UserTime"]
+        from_: Optional[Annotated[object, H._T["UserTime"]]] = None
+        to: Annotated[object, H._T["UserTime"]]
+        on: Annotated[object, H._T["UserTime"]]
 
     class Schedule(M.Case):
         """Change of the subtree Schedule"""
@@ -1404,16 +1406,16 @@ class SubtreeLogHead(M.Class):
             ),
         )
 
-        from_: Optional[H._T["UserTime"]] = None
-        to: H._T["UserTime"]
-        on: H._T["UserTime"]
+        from_: Optional[Annotated[object, H._T["UserTime"]]] = None
+        to: Annotated[object, H._T["UserTime"]]
+        on: Annotated[object, H._T["UserTime"]]
 
     class Tag(M.Case):
         """Assign tag to the subtree `- Tag "project##haxorg" Added on [2023-04-30 Sun 13:29:06]`"""
 
         __config__(config=_CXX_SHARED_AGGREGATE)
 
-        on: H._T["UserTime"] = M.Field(doc="When the log was assigned")
+        on: Annotated[object, H._T["UserTime"]] = M.Field(doc="When the log was assigned")
         tag: HashTagText = M.Field(doc="Tag in question")
         added: bool = M.Field(doc="Added/removed?", default=False)
 
@@ -1513,7 +1515,7 @@ class OrgCodeEvalInput(M.Class):
         __config__(config=_CXX_BACKEND)
 
         name: str
-        value: Native._T["OrgJson"]
+        value: Annotated[object, Native._T["OrgJson"]]
 
     class ResultType(M.Enum):
         """What context to use for results"""
@@ -1877,8 +1879,8 @@ class SubtreePeriod(M.Class):
     kind: Kind = M.Field(
         doc="Time period kind -- not associated with point/range distinction"
     )
-    from_: H._T["UserTime"] = M.Field(doc="Clock start time")
-    to: Optional[H._T["UserTime"]] = M.Field(
+    from_: Annotated[object, H._T["UserTime"]] = M.Field(doc="Clock start time")
+    to: Optional[Annotated[object, H._T["UserTime"]]] = M.Field(
         doc="Optional end of the clock", default=None
     )
 
@@ -1896,7 +1898,7 @@ class NamedProperty(M.Class):
     class ArchiveTime(M.Case):
         __config__(config=_CXX_BACKEND)
 
-        time: H._T["UserTime"]
+        time: Annotated[object, H._T["UserTime"]]
 
     class ArchiveFile(M.Case):
         __config__(config=_CXX_SHARED_AGGREGATE)
@@ -2042,7 +2044,7 @@ class NamedProperty(M.Class):
         __config__(config=_CXX_BACKEND)
 
         name: str
-        value: Native._T["OrgJson"]
+        value: Annotated[object, Native._T["OrgJson"]]
 
     class CustomSubtreeFlags(M.Case):
         """Free-form flags"""
@@ -2111,9 +2113,9 @@ class OrgDiagnostics(M.Class):
         detail: str
         parserFunction: str
         parserLine: Int32
-        tokenKind: M._T["OrgTokenKind"]
+        tokenKind: Annotated[object, M._T["OrgTokenKind"]]
         tokenText: str
-        loc: Optional[P._T["SourceLoc"]] = None
+        loc: Optional[Annotated[object, P._T["SourceLoc"]]] = None
         errName: str
         errCode: str
 
@@ -2128,7 +2130,7 @@ class OrgDiagnostics(M.Class):
         parserLine: Int32
         errName: str
         errCode: str
-        loc: Optional[P._T["SourceLoc"]] = None
+        loc: Optional[Annotated[object, P._T["SourceLoc"]]] = None
 
     class IncludeError(M.Case):
         """Cannot convert parsed tree into"""
@@ -2151,7 +2153,7 @@ class OrgDiagnostics(M.Class):
         convertFile: str
         errName: str
         errCode: str
-        loc: Optional[P._T["SourceLoc"]] = None
+        loc: Optional[Annotated[object, P._T["SourceLoc"]]] = None
 
     class InternalError(M.Case):
         """Internal implementation error: should not be visible to the end-user."""
@@ -2162,7 +2164,7 @@ class OrgDiagnostics(M.Class):
         function: str
         line: Int32
         file: str
-        loc: Optional[P._T["SourceLoc"]] = None
+        loc: Optional[Annotated[object, P._T["SourceLoc"]]] = None
 
     __variant__(
         ParseTokenError,
