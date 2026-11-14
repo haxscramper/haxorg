@@ -413,7 +413,10 @@ class CppVariantConfig(FrozenModel):
 
 @beartype
 class CppFieldConfig(FrozenModel):
-    pass
+    getter: Optional[str] = None
+    "Name of the getter method to use/generate with the field"
+    setter: Optional[str] = None
+    "Name of the setter method to use"
 
 
 @beartype
@@ -435,13 +438,18 @@ class CppClassConfig(FrozenModel):
     "Override Mapping from the python field names to the generated C++ field names"
     field_defaults: dict[str, str] = Field(default_factory=dict)
     "Pass-through expressions to generate as a default field values"
-    fields: dict[str, CppFieldConfig] = Field(default_factory=dict)
+
+
+@beartype
+class FieldConfig(FrozenModel):
+    cpp: CppFieldConfig = Field(default_factory=CppFieldConfig)
 
 
 @beartype
 class ClassConfig(FrozenModel):
     dynamic_subtyping: bool = False
     cpp: CppClassConfig = Field(default_factory=CppClassConfig)
+    fields: dict[str, FieldConfig] = Field(default_factory=dict)
 
 
 @beartype

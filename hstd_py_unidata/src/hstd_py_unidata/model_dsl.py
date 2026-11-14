@@ -64,6 +64,7 @@ from hstd_py_unidata.model_ir import (
     ClassConfig,
     EnumConfig,
     EnumValueDef,
+    FieldConfig,
     MethodConfig,
     ModelDef,
     NamedT,
@@ -103,6 +104,7 @@ class FieldSpec:
     check: Optional[Expr]
     message: Optional[Expr]
     loc: SourceLoc
+    config: FieldConfig = field(default_factory=FieldConfig)
 
 
 @beartype
@@ -533,6 +535,7 @@ class DslModel:
         default: Any = NO_DEFAULT,
         check: Optional[Expr] = None,
         message: Optional[Expr | str] = None,
+        config: FieldConfig = FieldConfig(),
         # Use `Any` to make type checkers work
     ) -> Any:
 
@@ -560,6 +563,7 @@ class DslModel:
             check=check,
             message=conv_message,
             loc=current_loc(),
+            config=config,
         )
 
     @frontend_entry

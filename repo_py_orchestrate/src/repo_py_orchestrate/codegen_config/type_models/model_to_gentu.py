@@ -25,6 +25,7 @@ from hstd_py_codegen.gen_cpp.codegen_type_order import (
     expand_type_groups,
     rec_expand_group,
 )
+from hstd_py_lib.type_utils import glom_check
 from hstd_py_text_layout.base.wrap import TextLayout
 from hstd_py_unidata.model_index import ModelIndex
 from hstd_py_unidata.model_ir import (
@@ -124,7 +125,14 @@ class ModelToGenTu:
         parentClass: QualType,
     ) -> Tuple[GenTuField, Optional[CheckFunction]]:
         options = cpp_config(owner)
-        field_options = options.fields.get(item.name, CppFieldConfig())
+        field_options = glom_check(
+            CppFieldConfig,
+            owner,
+            glom.T.config.fields[item.name].cpp,
+            default=CppFieldConfig(),
+        )
+
+        field_options = owner.config.fields.get(item.name, CppFieldConfig())
         names = options.field_names
         defaults = options.field_defaults
         check_functions: Optional[CheckFunction] = None
