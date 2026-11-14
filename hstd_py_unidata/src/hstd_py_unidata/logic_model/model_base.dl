@@ -4,7 +4,9 @@
 .decl record(qname: QName, kind: RecordKind)
 .decl inherits(sub: QName, sup: QName)
 .decl field(qname: QName, name: FieldName, t: Type)
+.decl variant_case_package(owner: QName, vfield: FieldName, case_qname: QName, package: symbol)
 .decl variant_case(owner: QName, vfield: FieldName, tag: CaseTag, case_qname: QName)
+.decl variant_kind_package(owner: QName, vfield: FieldName, package: symbol)
 .decl variant_kind(owner: QName, vfield: FieldName, kind_enum: QName)
 .decl enum_value(qname: QName, name: EnumName)
 .decl qname_text(qname: QName, text: symbol)
@@ -283,9 +285,12 @@ reach(R, K) :- reach(R, $TMap(K, _)).
 reach(R, V) :- reach(R, $TMap(_, V)).
 reach(R, T) :- reach(R, $TOpt(T)).
 reach(R, T) :- reach(R, $TTuple(L)), tlist_elem(L, T).
-reach(R, $TNamed(_, D)) :- reach(R, $TNamed(_, Q)), derived_from(D, Q).
+reach(R, $TNamed(Package, D)) :- reach(R, $TNamed(Package, Q)), derived_from(D, Q).
 reach(R, T) :- reach(R, $TNamed(_, Q)), effective_field(Q, _, T).
-reach(R, $TNamed(_, C)) :- reach(R, $TVariant(O, F)), variant_case(O, F, _, C).
+reach(R, $TNamed(Package, C)) :-
+    reach(R, $TVariant(O, F)),
+    variant_case(O, F, _, C),
+    variant_case_package(O, F, C, Package).
 
 .decl case_subject(e: ExprId, t: Type)
 case_subject(C, T) :- expr(P, "type_cond"), expr_arg(P, I, C), 0 < I, operand(P, 0, T).
