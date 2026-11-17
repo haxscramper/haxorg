@@ -76,24 +76,24 @@ BOOST_DESCRIBE_ENUM_BEGIN(hstd::unidata_dsl::test::CheckKind)
   BOOST_DESCRIBE_ENUM_ENTRY(hstd::unidata_dsl::test::CheckKind, EmptyCollections)
 BOOST_DESCRIBE_ENUM_END(hstd::unidata_dsl::test::CheckKind)
 struct TrivialText {
-  BOOST_DESCRIBE_CLASS(TrivialText, (), (), (), (unidata_id, text));
-  static constexpr std::string const unidata_id = "TrivialText";
-  hstd::ext::unidata::UniStr text;
+  BOOST_DESCRIBE_CLASS(TrivialText, (), (), (), (text));
+  static constexpr std::string_view const unidata_id = "TrivialText";
+  hstd::Str text;
   static hstd::ext::unidata::VerifyResult __check_text_text_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
   static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
 };
 
 struct Base {
-  BOOST_DESCRIBE_CLASS(Base, (), (), (), (unidata_id, id));
-  static constexpr std::string const unidata_id = "Base";
+  BOOST_DESCRIBE_CLASS(Base, (), (), (), (id));
+  static constexpr std::string_view const unidata_id = "Base";
   int64_t id;
   static hstd::ext::unidata::VerifyResult __check_record_base_positive_id(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
   static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
 };
 
 struct Derived : public hstd::unidata_dsl::test::Base {
-  BOOST_DESCRIBE_CLASS(Derived, (Base), (), (), (unidata_id, weight));
-  static constexpr std::string const unidata_id = "Derived";
+  BOOST_DESCRIBE_CLASS(Derived, (Base), (), (), (weight));
+  static constexpr std::string_view const unidata_id = "Derived";
   int64_t weight;
   static hstd::ext::unidata::VerifyResult __check_record_derived_positive_weight(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
   static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
@@ -101,15 +101,15 @@ struct Derived : public hstd::unidata_dsl::test::Base {
 
 struct Choice {
   struct First {
-    BOOST_DESCRIBE_CLASS(First, (), (), (), (unidata_id, value));
-    static constexpr std::string const unidata_id = "Choice::First";
+    BOOST_DESCRIBE_CLASS(First, (), (), (), (value));
+    static constexpr std::string_view const unidata_id = "Choice::First";
     int64_t value;
   };
 
   struct Second {
-    BOOST_DESCRIBE_CLASS(Second, (), (), (), (unidata_id, label));
-    static constexpr std::string const unidata_id = "Choice::Second";
-    hstd::ext::unidata::UniStr label;
+    BOOST_DESCRIBE_CLASS(Second, (), (), (), (label));
+    static constexpr std::string_view const unidata_id = "Choice::Second";
+    hstd::Str label;
   };
 
   using Data = std::variant<hstd::unidata_dsl::test::Choice::First, hstd::unidata_dsl::test::Choice::Second>;
@@ -117,8 +117,8 @@ struct Choice {
   BOOST_DESCRIBE_NESTED_ENUM(Kind, First, Second)
   using variant_enum_type = hstd::unidata_dsl::test::Choice::Kind;
   using variant_data_type = hstd::unidata_dsl::test::Choice::Data;
-  BOOST_DESCRIBE_CLASS(Choice, (), (), (), (unidata_id, data));
-  static constexpr std::string const unidata_id = "Choice";
+  BOOST_DESCRIBE_CLASS(Choice, (), (), (), (data));
+  static constexpr std::string_view const unidata_id = "Choice";
   hstd::unidata_dsl::test::Choice::Data data = Data{};
   bool isFirst() const;
   hstd::unidata_dsl::test::Choice::First const& getFirst() const;
@@ -134,8 +134,7 @@ struct Choice {
 };
 
 struct OperationChecks {
-  BOOST_DESCRIBE_CLASS(OperationChecks, (), (), (), (unidata_id
-                                                     , operation
+  BOOST_DESCRIBE_CLASS(OperationChecks, (), (), (), (operation
                                                      , number
                                                      , real
                                                      , flag
@@ -149,17 +148,17 @@ struct OperationChecks {
                                                      , base
                                                      , derived
                                                      , choice));
-  static constexpr std::string const unidata_id = "OperationChecks";
+  static constexpr std::string_view const unidata_id = "OperationChecks";
   hstd::unidata_dsl::test::CheckKind operation;
   int64_t number;
   double real;
   bool flag;
-  hstd::ext::unidata::UniStr text;
+  hstd::Str text;
   hstd::Vec<int64_t> numbers;
   hstd::Vec<hstd::Opt<int64_t>> optionals;
-  hstd::UnorderedMap<hstd::ext::unidata::UniStr, int64_t> mapping;
+  hstd::UnorderedMap<hstd::Str, int64_t> mapping;
   hstd::Opt<int64_t> optional;
-  hstd::Tuple<int64_t, hstd::ext::unidata::UniStr> coords;
+  hstd::Tuple<int64_t, hstd::Str> coords;
   hstd::unidata_dsl::test::Status status;
   hstd::unidata_dsl::test::Base base;
   hstd::unidata_dsl::test::Derived derived;
@@ -229,10 +228,10 @@ struct OperationChecks {
 };
 
 struct FieldChecks {
-  BOOST_DESCRIBE_CLASS(FieldChecks, (), (), (), (unidata_id, padding, text, numbers));
-  static constexpr std::string const unidata_id = "FieldChecks";
+  BOOST_DESCRIBE_CLASS(FieldChecks, (), (), (), (padding, text, numbers));
+  static constexpr std::string_view const unidata_id = "FieldChecks";
   int64_t padding;
-  hstd::ext::unidata::UniStr text;
+  hstd::Str text;
   hstd::Vec<int64_t> numbers;
   static hstd::ext::unidata::VerifyResult __check_text_text_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
   static hstd::ext::unidata::VerifyResult __check_numbers_numbers_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
@@ -240,40 +239,39 @@ struct FieldChecks {
 };
 
 struct MessageChecks {
-  BOOST_DESCRIBE_CLASS(MessageChecks, (), (), (), (unidata_id
-                                                   , number
+  BOOST_DESCRIBE_CLASS(MessageChecks, (), (), (), (number
                                                    , real
                                                    , flag
                                                    , text
                                                    , numbers
                                                    , details));
-  static constexpr std::string const unidata_id = "MessageChecks";
+  static constexpr std::string_view const unidata_id = "MessageChecks";
   int64_t number;
   double real;
   bool flag;
-  hstd::ext::unidata::UniStr text;
+  hstd::Str text;
   hstd::Vec<int64_t> numbers;
-  hstd::UnorderedMap<hstd::ext::unidata::UniStr, int64_t> details;
+  hstd::UnorderedMap<hstd::Str, int64_t> details;
   static hstd::ext::unidata::VerifyResult __check_record_format_message(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
   static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
 };
 
 struct Node {
-  BOOST_DESCRIBE_CLASS(Node, (), (), (), (unidata_id, id));
-  static constexpr std::string const unidata_id = "Node";
-  hstd::ext::unidata::UniStr id;
+  BOOST_DESCRIBE_CLASS(Node, (), (), (), (id));
+  static constexpr std::string_view const unidata_id = "Node";
+  hstd::Str id;
 };
 
 struct Edge {
-  BOOST_DESCRIBE_CLASS(Edge, (), (), (), (unidata_id, source, target));
-  static constexpr std::string const unidata_id = "Edge";
-  hstd::ext::unidata::UniStr source;
-  hstd::ext::unidata::UniStr target;
+  BOOST_DESCRIBE_CLASS(Edge, (), (), (), (source, target));
+  static constexpr std::string_view const unidata_id = "Edge";
+  hstd::Str source;
+  hstd::Str target;
 };
 
 struct Graph {
-  BOOST_DESCRIBE_CLASS(Graph, (), (), (), (unidata_id, nodes, edges));
-  static constexpr std::string const unidata_id = "Graph";
+  BOOST_DESCRIBE_CLASS(Graph, (), (), (), (nodes, edges));
+  static constexpr std::string_view const unidata_id = "Graph";
   hstd::Vec<hstd::unidata_dsl::test::Node> nodes;
   hstd::Vec<hstd::unidata_dsl::test::Edge> edges;
   static hstd::ext::unidata::VerifyResult __check_record_graph_unique_node_ids(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
@@ -282,8 +280,8 @@ struct Graph {
 };
 
 struct MultiValueCond {
-  BOOST_DESCRIBE_CLASS(MultiValueCond, (), (), (), (unidata_id, field));
-  static constexpr std::string const unidata_id = "MultiValueCond";
+  BOOST_DESCRIBE_CLASS(MultiValueCond, (), (), (), (field));
+  static constexpr std::string_view const unidata_id = "MultiValueCond";
   int64_t field;
   static hstd::ext::unidata::VerifyResult __check_field_field_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
   static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();

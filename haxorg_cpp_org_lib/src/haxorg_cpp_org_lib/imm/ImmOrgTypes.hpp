@@ -8,6 +8,7 @@ struct ImmNoNode : public org::imm::ImmOrg {
   virtual ~ImmNoNode() = default;
   BOOST_DESCRIBE_CLASS(ImmNoNode, (ImmOrg), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "NoNode";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::NoNode; }
   bool operator==(org::imm::ImmNoNode const& other) const;
 };
@@ -17,6 +18,7 @@ struct ImmErrorItem : public org::imm::ImmOrg {
   virtual ~ImmErrorItem() = default;
   BOOST_DESCRIBE_CLASS(ImmErrorItem, (ImmOrg), (), (), (staticKind, diag));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "ErrorItem";
   org::sem::OrgDiagnostics diag;
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::ErrorItem; }
   bool operator==(org::imm::ImmErrorItem const& other) const;
@@ -28,6 +30,7 @@ struct ImmErrorGroup : public org::imm::ImmOrg {
   virtual ~ImmErrorGroup() = default;
   BOOST_DESCRIBE_CLASS(ImmErrorGroup, (ImmOrg), (), (), (staticKind, diagnostics));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "ErrorGroup";
   hstd::ext::ImmVec<org::imm::ImmIdT<org::imm::ImmErrorItem>> diagnostics;
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::ErrorGroup; }
   bool operator==(org::imm::ImmErrorGroup const& other) const;
@@ -38,6 +41,7 @@ struct ImmStmt : public org::imm::ImmOrg {
   using ImmOrg::ImmOrg;
   virtual ~ImmStmt() = default;
   BOOST_DESCRIBE_CLASS(ImmStmt, (ImmOrg), (), (), (attached));
+  static constexpr std::string_view const unidata_id = "Stmt";
   hstd::ext::ImmVec<org::imm::ImmIdT<org::imm::ImmOrg>> attached;
   bool operator==(org::imm::ImmStmt const& other) const;
 };
@@ -47,6 +51,7 @@ struct ImmInline : public org::imm::ImmOrg {
   using ImmOrg::ImmOrg;
   virtual ~ImmInline() = default;
   BOOST_DESCRIBE_CLASS(ImmInline, (ImmOrg), (), (), ());
+  static constexpr std::string_view const unidata_id = "Inline";
   bool operator==(org::imm::ImmInline const& other) const;
 };
 
@@ -56,6 +61,7 @@ struct ImmStmtList : public org::imm::ImmOrg {
   virtual ~ImmStmtList() = default;
   BOOST_DESCRIBE_CLASS(ImmStmtList, (ImmOrg), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "StmtList";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::StmtList; }
   bool operator==(org::imm::ImmStmtList const& other) const;
 };
@@ -66,6 +72,7 @@ struct ImmEmpty : public org::imm::ImmOrg {
   virtual ~ImmEmpty() = default;
   BOOST_DESCRIBE_CLASS(ImmEmpty, (ImmOrg), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "Empty";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::Empty; }
   bool operator==(org::imm::ImmEmpty const& other) const;
 };
@@ -75,6 +82,7 @@ struct ImmCmd : public org::imm::ImmStmt {
   using ImmStmt::ImmStmt;
   virtual ~ImmCmd() = default;
   BOOST_DESCRIBE_CLASS(ImmCmd, (ImmStmt), (), (), (attrs));
+  static constexpr std::string_view const unidata_id = "Cmd";
   /// \brief Additional parameters aside from 'exporter',
   org::sem::AttrGroup attrs;
   bool operator==(org::imm::ImmCmd const& other) const;
@@ -85,6 +93,7 @@ struct ImmBlock : public org::imm::ImmCmd {
   using ImmCmd::ImmCmd;
   virtual ~ImmBlock() = default;
   BOOST_DESCRIBE_CLASS(ImmBlock, (ImmCmd), (), (), ());
+  static constexpr std::string_view const unidata_id = "Block";
   bool operator==(org::imm::ImmBlock const& other) const;
 };
 
@@ -93,6 +102,7 @@ struct ImmLineCommand : public org::imm::ImmCmd {
   using ImmCmd::ImmCmd;
   virtual ~ImmLineCommand() = default;
   BOOST_DESCRIBE_CLASS(ImmLineCommand, (ImmCmd), (), (), ());
+  static constexpr std::string_view const unidata_id = "LineCommand";
   bool operator==(org::imm::ImmLineCommand const& other) const;
 };
 
@@ -101,6 +111,7 @@ struct ImmAttached : public org::imm::ImmLineCommand {
   using ImmLineCommand::ImmLineCommand;
   virtual ~ImmAttached() = default;
   BOOST_DESCRIBE_CLASS(ImmAttached, (ImmLineCommand), (), (), ());
+  static constexpr std::string_view const unidata_id = "Attached";
   bool operator==(org::imm::ImmAttached const& other) const;
 };
 
@@ -109,6 +120,7 @@ struct ImmLeaf : public org::imm::ImmOrg {
   using ImmOrg::ImmOrg;
   virtual ~ImmLeaf() = default;
   BOOST_DESCRIBE_CLASS(ImmLeaf, (ImmOrg), (), (), (text));
+  static constexpr std::string_view const unidata_id = "Leaf";
   /// \brief Final leaf value
   hstd::ext::ImmBox<hstd::Str> text = "";
   bool operator==(org::imm::ImmLeaf const& other) const;
@@ -120,6 +132,7 @@ struct ImmCmdCaption : public org::imm::ImmAttached {
   virtual ~ImmCmdCaption() = default;
   BOOST_DESCRIBE_CLASS(ImmCmdCaption, (ImmAttached), (), (), (staticKind, text));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "CmdCaption";
   /// \brief Content description
   org::imm::ImmIdT<org::imm::ImmParagraph> text = org::imm::ImmIdT<org::imm::ImmParagraph>::Nil();
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::CmdCaption; }
@@ -132,6 +145,7 @@ struct ImmCmdCreator : public org::imm::ImmCmd {
   virtual ~ImmCmdCreator() = default;
   BOOST_DESCRIBE_CLASS(ImmCmdCreator, (ImmCmd), (), (), (staticKind, text));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "CmdCreator";
   /// \brief Creator name text
   org::imm::ImmIdT<org::imm::ImmParagraph> text = org::imm::ImmIdT<org::imm::ImmParagraph>::Nil();
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::CmdCreator; }
@@ -144,6 +158,7 @@ struct ImmCmdAuthor : public org::imm::ImmCmd {
   virtual ~ImmCmdAuthor() = default;
   BOOST_DESCRIBE_CLASS(ImmCmdAuthor, (ImmCmd), (), (), (staticKind, text));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "CmdAuthor";
   /// \brief Author name text
   org::imm::ImmIdT<org::imm::ImmParagraph> text = org::imm::ImmIdT<org::imm::ImmParagraph>::Nil();
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::CmdAuthor; }
@@ -155,6 +170,7 @@ struct ImmCmdEmail : public org::imm::ImmCmd {
   virtual ~ImmCmdEmail() = default;
   BOOST_DESCRIBE_CLASS(ImmCmdEmail, (ImmCmd), (), (), (staticKind, text));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "CmdEmail";
   hstd::ext::ImmBox<hstd::Str> text;
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::CmdEmail; }
   bool operator==(org::imm::ImmCmdEmail const& other) const;
@@ -165,6 +181,7 @@ struct ImmCmdLanguage : public org::imm::ImmCmd {
   virtual ~ImmCmdLanguage() = default;
   BOOST_DESCRIBE_CLASS(ImmCmdLanguage, (ImmCmd), (), (), (staticKind, text));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "CmdLanguage";
   hstd::ext::ImmBox<hstd::Str> text;
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::CmdLanguage; }
   bool operator==(org::imm::ImmCmdLanguage const& other) const;
@@ -176,6 +193,7 @@ struct ImmCmdColumns : public org::imm::ImmAttached {
   virtual ~ImmCmdColumns() = default;
   BOOST_DESCRIBE_CLASS(ImmCmdColumns, (ImmAttached), (), (), (staticKind, view));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "CmdColumns";
   org::sem::ColumnView view;
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::CmdColumns; }
   bool operator==(org::imm::ImmCmdColumns const& other) const;
@@ -187,6 +205,7 @@ struct ImmCmdName : public org::imm::ImmAttached {
   virtual ~ImmCmdName() = default;
   BOOST_DESCRIBE_CLASS(ImmCmdName, (ImmAttached), (), (), (staticKind, name));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "CmdName";
   hstd::ext::ImmBox<hstd::Str> name;
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::CmdName; }
   bool operator==(org::imm::ImmCmdName const& other) const;
@@ -198,6 +217,7 @@ struct ImmCmdCustomArgs : public org::imm::ImmCmd {
   virtual ~ImmCmdCustomArgs() = default;
   BOOST_DESCRIBE_CLASS(ImmCmdCustomArgs, (ImmCmd), (), (), (staticKind, name, isAttached));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "CmdCustomArgs";
   hstd::ext::ImmBox<hstd::Str> name;
   bool isAttached = false;
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::CmdCustomArgs; }
@@ -210,6 +230,7 @@ struct ImmCmdCustomRaw : public org::imm::ImmStmt {
   virtual ~ImmCmdCustomRaw() = default;
   BOOST_DESCRIBE_CLASS(ImmCmdCustomRaw, (ImmStmt), (), (), (staticKind, name, isAttached, text));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "CmdCustomRaw";
   hstd::ext::ImmBox<hstd::Str> name;
   bool isAttached = false;
   hstd::ext::ImmBox<hstd::Str> text;
@@ -223,6 +244,7 @@ struct ImmCmdCustomText : public org::imm::ImmStmt {
   virtual ~ImmCmdCustomText() = default;
   BOOST_DESCRIBE_CLASS(ImmCmdCustomText, (ImmStmt), (), (), (staticKind, name, isAttached, text));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "CmdCustomText";
   hstd::ext::ImmBox<hstd::Str> name;
   bool isAttached = false;
   org::imm::ImmIdT<org::imm::ImmParagraph> text = org::imm::ImmIdT<org::imm::ImmParagraph>::Nil();
@@ -233,14 +255,15 @@ struct ImmCmdCustomText : public org::imm::ImmStmt {
 struct ImmCmdCall : public org::imm::ImmAttached {
   using ImmAttached::ImmAttached;
   virtual ~ImmCmdCall() = default;
-  BOOST_DESCRIBE_CLASS(ImmCmdCall, (ImmAttached), (), (), (staticKind,
-                                                           name,
-                                                           fileName,
-                                                           insideHeaderAttrs,
-                                                           callAttrs,
-                                                           endHeaderAttrs,
-                                                           result));
+  BOOST_DESCRIBE_CLASS(ImmCmdCall, (ImmAttached), (), (), (staticKind
+                                                           , name
+                                                           , fileName
+                                                           , insideHeaderAttrs
+                                                           , callAttrs
+                                                           , endHeaderAttrs
+                                                           , result));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "CmdCall";
   /// \brief Code block call name
   hstd::ext::ImmBox<hstd::Str> name;
   /// \brief Which file code block should come from
@@ -263,6 +286,7 @@ struct ImmCmdTblfm : public org::imm::ImmCmd {
   virtual ~ImmCmdTblfm() = default;
   BOOST_DESCRIBE_CLASS(ImmCmdTblfm, (ImmCmd), (), (), (staticKind, expr));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "CmdTblfm";
   org::sem::Tblfm expr;
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::CmdTblfm; }
   bool operator==(org::imm::ImmCmdTblfm const& other) const;
@@ -274,6 +298,7 @@ struct ImmBlockCenter : public org::imm::ImmBlock {
   virtual ~ImmBlockCenter() = default;
   BOOST_DESCRIBE_CLASS(ImmBlockCenter, (ImmBlock), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "BlockCenter";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::BlockCenter; }
   bool operator==(org::imm::ImmBlockCenter const& other) const;
 };
@@ -284,6 +309,7 @@ struct ImmBlockQuote : public org::imm::ImmBlock {
   virtual ~ImmBlockQuote() = default;
   BOOST_DESCRIBE_CLASS(ImmBlockQuote, (ImmBlock), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "BlockQuote";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::BlockQuote; }
   bool operator==(org::imm::ImmBlockQuote const& other) const;
 };
@@ -294,6 +320,7 @@ struct ImmBlockComment : public org::imm::ImmStmt {
   virtual ~ImmBlockComment() = default;
   BOOST_DESCRIBE_CLASS(ImmBlockComment, (ImmStmt), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "BlockComment";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::BlockComment; }
   bool operator==(org::imm::ImmBlockComment const& other) const;
 };
@@ -304,6 +331,7 @@ struct ImmBlockVerse : public org::imm::ImmBlock {
   virtual ~ImmBlockVerse() = default;
   BOOST_DESCRIBE_CLASS(ImmBlockVerse, (ImmBlock), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "BlockVerse";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::BlockVerse; }
   bool operator==(org::imm::ImmBlockVerse const& other) const;
 };
@@ -313,6 +341,7 @@ struct ImmBlockDynamicFallback : public org::imm::ImmBlock {
   virtual ~ImmBlockDynamicFallback() = default;
   BOOST_DESCRIBE_CLASS(ImmBlockDynamicFallback, (ImmBlock), (), (), (staticKind, name));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "BlockDynamicFallback";
   hstd::ext::ImmBox<hstd::Str> name;
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::BlockDynamicFallback; }
   bool operator==(org::imm::ImmBlockDynamicFallback const& other) const;
@@ -324,6 +353,7 @@ struct ImmBlockExample : public org::imm::ImmBlock {
   virtual ~ImmBlockExample() = default;
   BOOST_DESCRIBE_CLASS(ImmBlockExample, (ImmBlock), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "BlockExample";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::BlockExample; }
   bool operator==(org::imm::ImmBlockExample const& other) const;
 };
@@ -334,6 +364,7 @@ struct ImmBlockExport : public org::imm::ImmBlock {
   virtual ~ImmBlockExport() = default;
   BOOST_DESCRIBE_CLASS(ImmBlockExport, (ImmBlock), (), (), (staticKind, exporter, content));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "BlockExport";
   hstd::ext::ImmBox<hstd::Str> exporter;
   hstd::ext::ImmBox<hstd::Str> content;
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::BlockExport; }
@@ -346,6 +377,7 @@ struct ImmBlockAdmonition : public org::imm::ImmBlock {
   virtual ~ImmBlockAdmonition() = default;
   BOOST_DESCRIBE_CLASS(ImmBlockAdmonition, (ImmBlock), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "BlockAdmonition";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::BlockAdmonition; }
   bool operator==(org::imm::ImmBlockAdmonition const& other) const;
 };
@@ -356,6 +388,7 @@ struct ImmBlockCodeEvalResult : public org::imm::ImmBlock {
   virtual ~ImmBlockCodeEvalResult() = default;
   BOOST_DESCRIBE_CLASS(ImmBlockCodeEvalResult, (ImmBlock), (), (), (staticKind, raw, node));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "BlockCodeEvalResult";
   hstd::ext::ImmVec<org::sem::OrgCodeEvalOutput> raw;
   org::imm::ImmIdT<org::imm::ImmOrg> node = org::imm::ImmIdT<org::imm::ImmOrg>::Nil();
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::BlockCodeEvalResult; }
@@ -368,6 +401,7 @@ struct ImmBlockCode : public org::imm::ImmBlock {
   virtual ~ImmBlockCode() = default;
   BOOST_DESCRIBE_CLASS(ImmBlockCode, (ImmBlock), (), (), (staticKind, lang, result, lines, switches));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "BlockCode";
   /// \brief Code block language name
   hstd::ext::ImmBox<hstd::Opt<hstd::Str>> lang = std::nullopt;
   /// \brief Code evaluation results
@@ -385,6 +419,7 @@ struct ImmHashTag : public org::imm::ImmInline {
   virtual ~ImmHashTag() = default;
   BOOST_DESCRIBE_CLASS(ImmHashTag, (ImmInline), (), (), (staticKind, text));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "HashTag";
   org::sem::HashTagText text;
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::HashTag; }
   bool operator==(org::imm::ImmHashTag const& other) const;
@@ -397,6 +432,7 @@ struct ImmInlineFootnote : public org::imm::ImmInline {
   virtual ~ImmInlineFootnote() = default;
   BOOST_DESCRIBE_CLASS(ImmInlineFootnote, (ImmInline), (), (), (staticKind, tag, definition));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "InlineFootnote";
   /// \brief Footnote text target name
   hstd::ext::ImmBox<hstd::Str> tag = "";
   /// \brief Link to possibly resolved definition
@@ -411,6 +447,7 @@ struct ImmInlineExport : public org::imm::ImmInline {
   virtual ~ImmInlineExport() = default;
   BOOST_DESCRIBE_CLASS(ImmInlineExport, (ImmInline), (), (), (staticKind, exporter, content));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "InlineExport";
   hstd::ext::ImmBox<hstd::Str> exporter;
   hstd::ext::ImmBox<hstd::Str> content;
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::InlineExport; }
@@ -426,6 +463,7 @@ struct ImmTime : public org::imm::ImmOrg {
     using Mode = org::sem::Time::Repeat::Mode;
     using Period = org::sem::Time::Repeat::Period;
     BOOST_DESCRIBE_CLASS(Repeat, (), (), (), (mode, period, count));
+    static constexpr std::string_view const unidata_id = "Time::Repeat";
     /// \brief mode
     org::imm::ImmTime::Repeat::Mode mode;
     /// \brief period
@@ -437,6 +475,7 @@ struct ImmTime : public org::imm::ImmOrg {
 
   struct Static {
     BOOST_DESCRIBE_CLASS(Static, (), (), (), (repeat, warn, time));
+    static constexpr std::string_view const unidata_id = "Time::Static";
     hstd::ext::ImmVec<org::imm::ImmTime::Repeat> repeat;
     hstd::ext::ImmBox<hstd::Opt<org::imm::ImmTime::Repeat>> warn = std::nullopt;
     hstd::UserTime time;
@@ -446,6 +485,7 @@ struct ImmTime : public org::imm::ImmOrg {
 
   struct Dynamic {
     BOOST_DESCRIBE_CLASS(Dynamic, (), (), (), (expr));
+    static constexpr std::string_view const unidata_id = "Time::Dynamic";
     org::sem::LispCode expr;
     Dynamic() {  }
     bool operator==(org::imm::ImmTime::Dynamic const& other) const;
@@ -458,9 +498,10 @@ struct ImmTime : public org::imm::ImmOrg {
   using variant_data_type = org::imm::ImmTime::TimeVariant;
   BOOST_DESCRIBE_CLASS(ImmTime, (ImmOrg), (), (), (staticKind, isActive, time));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "Time";
   /// \brief <active> vs [inactive]
   bool isActive = false;
-  org::imm::ImmTime::TimeVariant time;
+  org::imm::ImmTime::TimeVariant time = TimeVariant{};
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::Time; }
   bool operator==(org::imm::ImmTime const& other) const;
   bool isStatic() const { return getTimeKind() == TimeKind::Static; }
@@ -482,6 +523,7 @@ struct ImmTimeRange : public org::imm::ImmOrg {
   virtual ~ImmTimeRange() = default;
   BOOST_DESCRIBE_CLASS(ImmTimeRange, (ImmOrg), (), (), (staticKind, from, to));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "TimeRange";
   /// \brief Starting time
   org::imm::ImmIdT<org::imm::ImmTime> from = org::imm::ImmIdT<org::imm::ImmTime>::Nil();
   /// \brief Finishing time
@@ -496,6 +538,7 @@ struct ImmMacro : public org::imm::ImmOrg {
   virtual ~ImmMacro() = default;
   BOOST_DESCRIBE_CLASS(ImmMacro, (ImmOrg), (), (), (staticKind, name, attrs));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "Macro";
   /// \brief Macro name
   hstd::ext::ImmBox<hstd::Str> name = "";
   /// \brief Additional parameters aside from 'exporter',
@@ -511,6 +554,7 @@ struct ImmSymbol : public org::imm::ImmOrg {
   /// \brief Symbol parameters
   struct Param {
     BOOST_DESCRIBE_CLASS(Param, (), (), (), (key, value));
+    static constexpr std::string_view const unidata_id = "Symbol::Param";
     /// \brief Key -- for non-positional
     hstd::ext::ImmBox<hstd::Opt<hstd::Str>> key = std::nullopt;
     /// \brief Uninterpreted value
@@ -520,6 +564,7 @@ struct ImmSymbol : public org::imm::ImmOrg {
 
   BOOST_DESCRIBE_CLASS(ImmSymbol, (ImmOrg), (), (), (staticKind, name, parameters, positional));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "Symbol";
   /// \brief Name of the symbol
   hstd::ext::ImmBox<hstd::Str> name;
   /// \brief Optional list of parameters
@@ -536,6 +581,7 @@ struct ImmEscaped : public org::imm::ImmLeaf {
   virtual ~ImmEscaped() = default;
   BOOST_DESCRIBE_CLASS(ImmEscaped, (ImmLeaf), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "Escaped";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::Escaped; }
   bool operator==(org::imm::ImmEscaped const& other) const;
 };
@@ -546,6 +592,7 @@ struct ImmNewline : public org::imm::ImmLeaf {
   virtual ~ImmNewline() = default;
   BOOST_DESCRIBE_CLASS(ImmNewline, (ImmLeaf), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "Newline";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::Newline; }
   bool operator==(org::imm::ImmNewline const& other) const;
 };
@@ -556,6 +603,7 @@ struct ImmSpace : public org::imm::ImmLeaf {
   virtual ~ImmSpace() = default;
   BOOST_DESCRIBE_CLASS(ImmSpace, (ImmLeaf), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "Space";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::Space; }
   bool operator==(org::imm::ImmSpace const& other) const;
 };
@@ -566,6 +614,7 @@ struct ImmWord : public org::imm::ImmLeaf {
   virtual ~ImmWord() = default;
   BOOST_DESCRIBE_CLASS(ImmWord, (ImmLeaf), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "Word";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::Word; }
   bool operator==(org::imm::ImmWord const& other) const;
 };
@@ -576,6 +625,7 @@ struct ImmAtMention : public org::imm::ImmLeaf {
   virtual ~ImmAtMention() = default;
   BOOST_DESCRIBE_CLASS(ImmAtMention, (ImmLeaf), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "AtMention";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::AtMention; }
   bool operator==(org::imm::ImmAtMention const& other) const;
 };
@@ -585,6 +635,7 @@ struct ImmRawText : public org::imm::ImmLeaf {
   virtual ~ImmRawText() = default;
   BOOST_DESCRIBE_CLASS(ImmRawText, (ImmLeaf), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "RawText";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::RawText; }
   bool operator==(org::imm::ImmRawText const& other) const;
 };
@@ -594,6 +645,7 @@ struct ImmPunctuation : public org::imm::ImmLeaf {
   virtual ~ImmPunctuation() = default;
   BOOST_DESCRIBE_CLASS(ImmPunctuation, (ImmLeaf), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "Punctuation";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::Punctuation; }
   bool operator==(org::imm::ImmPunctuation const& other) const;
 };
@@ -603,6 +655,7 @@ struct ImmPlaceholder : public org::imm::ImmLeaf {
   virtual ~ImmPlaceholder() = default;
   BOOST_DESCRIBE_CLASS(ImmPlaceholder, (ImmLeaf), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "Placeholder";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::Placeholder; }
   bool operator==(org::imm::ImmPlaceholder const& other) const;
 };
@@ -612,6 +665,7 @@ struct ImmBigIdent : public org::imm::ImmLeaf {
   virtual ~ImmBigIdent() = default;
   BOOST_DESCRIBE_CLASS(ImmBigIdent, (ImmLeaf), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "BigIdent";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::BigIdent; }
   bool operator==(org::imm::ImmBigIdent const& other) const;
 };
@@ -622,6 +676,7 @@ struct ImmTextTarget : public org::imm::ImmLeaf {
   virtual ~ImmTextTarget() = default;
   BOOST_DESCRIBE_CLASS(ImmTextTarget, (ImmLeaf), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "TextTarget";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::TextTarget; }
   bool operator==(org::imm::ImmTextTarget const& other) const;
 };
@@ -632,6 +687,7 @@ struct ImmErrorSkipToken : public org::imm::ImmLeaf {
   virtual ~ImmErrorSkipToken() = default;
   BOOST_DESCRIBE_CLASS(ImmErrorSkipToken, (ImmLeaf), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "ErrorSkipToken";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::ErrorSkipToken; }
   bool operator==(org::imm::ImmErrorSkipToken const& other) const;
 };
@@ -642,6 +698,7 @@ struct ImmErrorSkipGroup : public org::imm::ImmOrg {
   virtual ~ImmErrorSkipGroup() = default;
   BOOST_DESCRIBE_CLASS(ImmErrorSkipGroup, (ImmOrg), (), (), (staticKind, skipped));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "ErrorSkipGroup";
   hstd::ext::ImmVec<org::imm::ImmIdT<org::imm::ImmErrorSkipToken>> skipped;
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::ErrorSkipGroup; }
   bool operator==(org::imm::ImmErrorSkipGroup const& other) const;
@@ -651,6 +708,7 @@ struct ImmMarkup : public org::imm::ImmOrg {
   using ImmOrg::ImmOrg;
   virtual ~ImmMarkup() = default;
   BOOST_DESCRIBE_CLASS(ImmMarkup, (ImmOrg), (), (), ());
+  static constexpr std::string_view const unidata_id = "Markup";
   bool operator==(org::imm::ImmMarkup const& other) const;
 };
 
@@ -659,6 +717,7 @@ struct ImmBold : public org::imm::ImmMarkup {
   virtual ~ImmBold() = default;
   BOOST_DESCRIBE_CLASS(ImmBold, (ImmMarkup), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "Bold";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::Bold; }
   bool operator==(org::imm::ImmBold const& other) const;
 };
@@ -668,6 +727,7 @@ struct ImmUnderline : public org::imm::ImmMarkup {
   virtual ~ImmUnderline() = default;
   BOOST_DESCRIBE_CLASS(ImmUnderline, (ImmMarkup), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "Underline";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::Underline; }
   bool operator==(org::imm::ImmUnderline const& other) const;
 };
@@ -677,6 +737,7 @@ struct ImmMonospace : public org::imm::ImmMarkup {
   virtual ~ImmMonospace() = default;
   BOOST_DESCRIBE_CLASS(ImmMonospace, (ImmMarkup), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "Monospace";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::Monospace; }
   bool operator==(org::imm::ImmMonospace const& other) const;
 };
@@ -686,6 +747,7 @@ struct ImmMarkQuote : public org::imm::ImmMarkup {
   virtual ~ImmMarkQuote() = default;
   BOOST_DESCRIBE_CLASS(ImmMarkQuote, (ImmMarkup), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "MarkQuote";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::MarkQuote; }
   bool operator==(org::imm::ImmMarkQuote const& other) const;
 };
@@ -695,6 +757,7 @@ struct ImmVerbatim : public org::imm::ImmMarkup {
   virtual ~ImmVerbatim() = default;
   BOOST_DESCRIBE_CLASS(ImmVerbatim, (ImmMarkup), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "Verbatim";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::Verbatim; }
   bool operator==(org::imm::ImmVerbatim const& other) const;
 };
@@ -704,6 +767,7 @@ struct ImmItalic : public org::imm::ImmMarkup {
   virtual ~ImmItalic() = default;
   BOOST_DESCRIBE_CLASS(ImmItalic, (ImmMarkup), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "Italic";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::Italic; }
   bool operator==(org::imm::ImmItalic const& other) const;
 };
@@ -713,6 +777,7 @@ struct ImmStrike : public org::imm::ImmMarkup {
   virtual ~ImmStrike() = default;
   BOOST_DESCRIBE_CLASS(ImmStrike, (ImmMarkup), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "Strike";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::Strike; }
   bool operator==(org::imm::ImmStrike const& other) const;
 };
@@ -722,6 +787,7 @@ struct ImmPar : public org::imm::ImmMarkup {
   virtual ~ImmPar() = default;
   BOOST_DESCRIBE_CLASS(ImmPar, (ImmMarkup), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "Par";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::Par; }
   bool operator==(org::imm::ImmPar const& other) const;
 };
@@ -732,6 +798,7 @@ struct ImmRadioTarget : public org::imm::ImmOrg {
   virtual ~ImmRadioTarget() = default;
   BOOST_DESCRIBE_CLASS(ImmRadioTarget, (ImmOrg), (), (), (staticKind, words));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "RadioTarget";
   hstd::ext::ImmVec<hstd::Str> words;
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::RadioTarget; }
   bool operator==(org::imm::ImmRadioTarget const& other) const;
@@ -743,6 +810,7 @@ struct ImmLatex : public org::imm::ImmOrg {
   virtual ~ImmLatex() = default;
   BOOST_DESCRIBE_CLASS(ImmLatex, (ImmOrg), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "Latex";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::Latex; }
   bool operator==(org::imm::ImmLatex const& other) const;
 };
@@ -752,6 +820,7 @@ struct ImmLink : public org::imm::ImmStmt {
   virtual ~ImmLink() = default;
   BOOST_DESCRIBE_CLASS(ImmLink, (ImmStmt), (), (), (staticKind, description, target));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "Link";
   hstd::ext::ImmBox<hstd::Opt<org::imm::ImmIdT<org::imm::ImmParagraph>>> description = std::nullopt;
   org::sem::LinkTarget target;
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::Link; }
@@ -764,6 +833,7 @@ struct ImmSubtreeLog : public org::imm::ImmOrg {
   virtual ~ImmSubtreeLog() = default;
   BOOST_DESCRIBE_CLASS(ImmSubtreeLog, (ImmOrg), (), (), (staticKind, head, desc));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "SubtreeLog";
   org::sem::SubtreeLogHead head;
   /// \brief Optional description of the log entry
   hstd::ext::ImmBox<hstd::Opt<org::imm::ImmIdT<org::imm::ImmStmtList>>> desc = std::nullopt;
@@ -775,23 +845,24 @@ struct ImmSubtreeLog : public org::imm::ImmOrg {
 struct ImmSubtree : public org::imm::ImmOrg {
   using ImmOrg::ImmOrg;
   virtual ~ImmSubtree() = default;
-  BOOST_DESCRIBE_CLASS(ImmSubtree, (ImmOrg), (), (), (staticKind,
-                                                      level,
-                                                      treeId,
-                                                      todo,
-                                                      completion,
-                                                      description,
-                                                      tags,
-                                                      title,
-                                                      logbook,
-                                                      properties,
-                                                      closed,
-                                                      deadline,
-                                                      scheduled,
-                                                      isComment,
-                                                      isArchived,
-                                                      priority));
+  BOOST_DESCRIBE_CLASS(ImmSubtree, (ImmOrg), (), (), (staticKind
+                                                      , level
+                                                      , treeId
+                                                      , todo
+                                                      , completion
+                                                      , description
+                                                      , tags
+                                                      , title
+                                                      , logbook
+                                                      , properties
+                                                      , closed
+                                                      , deadline
+                                                      , scheduled
+                                                      , isComment
+                                                      , isArchived
+                                                      , priority));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "Subtree";
   /// \brief Subtree level
   int level = 0;
   /// \brief :ID: property
@@ -830,6 +901,7 @@ struct ImmCell : public org::imm::ImmCmd {
   virtual ~ImmCell() = default;
   BOOST_DESCRIBE_CLASS(ImmCell, (ImmCmd), (), (), (staticKind, isBlock));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "Cell";
   /// \brief Single-line pipe cell or `#+cell:` command
   bool isBlock = false;
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::Cell; }
@@ -842,6 +914,7 @@ struct ImmRow : public org::imm::ImmCmd {
   virtual ~ImmRow() = default;
   BOOST_DESCRIBE_CLASS(ImmRow, (ImmCmd), (), (), (staticKind, cells, isBlock));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "Row";
   /// \brief List of cells on the row
   hstd::ext::ImmVec<org::imm::ImmIdT<org::imm::ImmCell>> cells;
   /// \brief Single-line pipe cell or `#+cell:` command
@@ -856,6 +929,7 @@ struct ImmTable : public org::imm::ImmBlock {
   virtual ~ImmTable() = default;
   BOOST_DESCRIBE_CLASS(ImmTable, (ImmBlock), (), (), (staticKind, rows, isBlock));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "Table";
   /// \brief List of rows for the table
   hstd::ext::ImmVec<org::imm::ImmIdT<org::imm::ImmRow>> rows;
   /// \brief Single-line pipe cell or `#+cell:` command
@@ -870,6 +944,7 @@ struct ImmParagraph : public org::imm::ImmStmt {
   virtual ~ImmParagraph() = default;
   BOOST_DESCRIBE_CLASS(ImmParagraph, (ImmStmt), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "Paragraph";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::Paragraph; }
   bool operator==(org::imm::ImmParagraph const& other) const;
 };
@@ -880,6 +955,7 @@ struct ImmColonExample : public org::imm::ImmOrg {
   virtual ~ImmColonExample() = default;
   BOOST_DESCRIBE_CLASS(ImmColonExample, (ImmOrg), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "ColonExample";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::ColonExample; }
   bool operator==(org::imm::ImmColonExample const& other) const;
 };
@@ -890,6 +966,7 @@ struct ImmCmdAttr : public org::imm::ImmAttached {
   virtual ~ImmCmdAttr() = default;
   BOOST_DESCRIBE_CLASS(ImmCmdAttr, (ImmAttached), (), (), (staticKind, target));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "CmdAttr";
   hstd::ext::ImmBox<hstd::Str> target;
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::CmdAttr; }
   bool operator==(org::imm::ImmCmdAttr const& other) const;
@@ -901,6 +978,7 @@ struct ImmCmdExport : public org::imm::ImmAttached {
   virtual ~ImmCmdExport() = default;
   BOOST_DESCRIBE_CLASS(ImmCmdExport, (ImmAttached), (), (), (staticKind, exporter, content));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "CmdExport";
   hstd::ext::ImmBox<hstd::Str> exporter;
   hstd::ext::ImmBox<hstd::Str> content;
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::CmdExport; }
@@ -913,6 +991,7 @@ struct ImmCall : public org::imm::ImmOrg {
   virtual ~ImmCall() = default;
   BOOST_DESCRIBE_CLASS(ImmCall, (ImmOrg), (), (), (staticKind, name, attrs, isCommand));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "Call";
   /// \brief Call target name
   hstd::ext::ImmBox<hstd::Str> name;
   /// \brief Additional parameters aside from 'exporter'
@@ -927,6 +1006,7 @@ struct ImmList : public org::imm::ImmStmt {
   virtual ~ImmList() = default;
   BOOST_DESCRIBE_CLASS(ImmList, (ImmStmt), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "List";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::List; }
   bool operator==(org::imm::ImmList const& other) const;
 };
@@ -936,6 +1016,7 @@ struct ImmListItem : public org::imm::ImmOrg {
   virtual ~ImmListItem() = default;
   BOOST_DESCRIBE_CLASS(ImmListItem, (ImmOrg), (), (), (staticKind, checkbox, header, bullet));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "ListItem";
   org::sem::CheckboxState checkbox;
   /// \brief Description list item header
   hstd::ext::ImmBox<hstd::Opt<org::imm::ImmIdT<org::imm::ImmParagraph>>> header = std::nullopt;
@@ -948,21 +1029,22 @@ struct ImmListItem : public org::imm::ImmOrg {
 struct ImmDocumentOptions : public org::imm::ImmOrg {
   using ImmOrg::ImmOrg;
   virtual ~ImmDocumentOptions() = default;
-  BOOST_DESCRIBE_CLASS(ImmDocumentOptions, (ImmOrg), (), (), (staticKind,
-                                                              initialVisibility,
-                                                              properties,
-                                                              exportConfig,
-                                                              fixedWidthSections,
-                                                              linkVisibility,
-                                                              blockVisibility,
-                                                              startupIndented,
-                                                              category,
-                                                              setupfile,
-                                                              maxSubtreeLevelExport,
-                                                              columns,
-                                                              todoKeywords,
-                                                              doneKeywords));
+  BOOST_DESCRIBE_CLASS(ImmDocumentOptions, (ImmOrg), (), (), (staticKind
+                                                              , initialVisibility
+                                                              , properties
+                                                              , exportConfig
+                                                              , fixedWidthSections
+                                                              , linkVisibility
+                                                              , blockVisibility
+                                                              , startupIndented
+                                                              , category
+                                                              , setupfile
+                                                              , maxSubtreeLevelExport
+                                                              , columns
+                                                              , todoKeywords
+                                                              , doneKeywords));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "DocumentOptions";
   org::sem::InitialSubtreeVisibility initialVisibility = org::sem::InitialSubtreeVisibility::ShowEverything;
   hstd::ext::ImmVec<org::sem::NamedProperty> properties;
   org::sem::DocumentExportConfig exportConfig;
@@ -986,6 +1068,7 @@ struct ImmDocumentFragment : public org::imm::ImmOrg {
   virtual ~ImmDocumentFragment() = default;
   BOOST_DESCRIBE_CLASS(ImmDocumentFragment, (ImmOrg), (), (), (staticKind, baseLine, baseCol));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "DocumentFragment";
   int baseLine = 0;
   int baseCol = 0;
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::DocumentFragment; }
@@ -999,6 +1082,7 @@ struct ImmCriticMarkup : public org::imm::ImmOrg {
   using Kind = org::sem::CriticMarkup::Kind;
   BOOST_DESCRIBE_CLASS(ImmCriticMarkup, (ImmOrg), (), (), (staticKind, kind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "CriticMarkup";
   org::imm::ImmCriticMarkup::Kind kind;
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::CriticMarkup; }
   bool operator==(org::imm::ImmCriticMarkup const& other) const;
@@ -1007,16 +1091,17 @@ struct ImmCriticMarkup : public org::imm::ImmOrg {
 struct ImmDocument : public org::imm::ImmOrg {
   using ImmOrg::ImmOrg;
   virtual ~ImmDocument() = default;
-  BOOST_DESCRIBE_CLASS(ImmDocument, (ImmOrg), (), (), (staticKind,
-                                                       title,
-                                                       author,
-                                                       creator,
-                                                       filetags,
-                                                       email,
-                                                       language,
-                                                       options,
-                                                       exportFileName));
+  BOOST_DESCRIBE_CLASS(ImmDocument, (ImmOrg), (), (), (staticKind
+                                                       , title
+                                                       , author
+                                                       , creator
+                                                       , filetags
+                                                       , email
+                                                       , language
+                                                       , options
+                                                       , exportFileName));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "Document";
   hstd::ext::ImmBox<hstd::Opt<org::imm::ImmIdT<org::imm::ImmParagraph>>> title = std::nullopt;
   hstd::ext::ImmBox<hstd::Opt<org::imm::ImmIdT<org::imm::ImmParagraph>>> author = std::nullopt;
   hstd::ext::ImmBox<hstd::Opt<org::imm::ImmIdT<org::imm::ImmParagraph>>> creator = std::nullopt;
@@ -1032,14 +1117,15 @@ struct ImmDocument : public org::imm::ImmOrg {
 struct ImmFileTarget : public org::imm::ImmOrg {
   using ImmOrg::ImmOrg;
   virtual ~ImmFileTarget() = default;
-  BOOST_DESCRIBE_CLASS(ImmFileTarget, (ImmOrg), (), (), (staticKind,
-                                                         path,
-                                                         line,
-                                                         searchTarget,
-                                                         restrictToHeadlines,
-                                                         targetId,
-                                                         regexp));
+  BOOST_DESCRIBE_CLASS(ImmFileTarget, (ImmOrg), (), (), (staticKind
+                                                         , path
+                                                         , line
+                                                         , searchTarget
+                                                         , restrictToHeadlines
+                                                         , targetId
+                                                         , regexp));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "FileTarget";
   hstd::ext::ImmBox<hstd::Str> path;
   hstd::ext::ImmBox<hstd::Opt<int>> line = std::nullopt;
   hstd::ext::ImmBox<hstd::Opt<hstd::Str>> searchTarget = std::nullopt;
@@ -1055,6 +1141,7 @@ struct ImmTextSeparator : public org::imm::ImmOrg {
   virtual ~ImmTextSeparator() = default;
   BOOST_DESCRIBE_CLASS(ImmTextSeparator, (ImmOrg), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "TextSeparator";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::TextSeparator; }
   bool operator==(org::imm::ImmTextSeparator const& other) const;
 };
@@ -1064,6 +1151,7 @@ struct ImmDocumentGroup : public org::imm::ImmOrg {
   virtual ~ImmDocumentGroup() = default;
   BOOST_DESCRIBE_CLASS(ImmDocumentGroup, (ImmOrg), (), (), (staticKind));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "DocumentGroup";
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::DocumentGroup; }
   bool operator==(org::imm::ImmDocumentGroup const& other) const;
 };
@@ -1073,16 +1161,19 @@ struct ImmFile : public org::imm::ImmOrg {
   virtual ~ImmFile() = default;
   struct Document {
     BOOST_DESCRIBE_CLASS(Document, (), (), (), ());
+    static constexpr std::string_view const unidata_id = "File::Document";
     bool operator==(org::imm::ImmFile::Document const& other) const;
   };
 
   struct Attachment {
     BOOST_DESCRIBE_CLASS(Attachment, (), (), (), ());
+    static constexpr std::string_view const unidata_id = "File::Attachment";
     bool operator==(org::imm::ImmFile::Attachment const& other) const;
   };
 
   struct Source {
     BOOST_DESCRIBE_CLASS(Source, (), (), (), ());
+    static constexpr std::string_view const unidata_id = "File::Source";
     bool operator==(org::imm::ImmFile::Source const& other) const;
   };
 
@@ -1093,11 +1184,12 @@ struct ImmFile : public org::imm::ImmOrg {
   using variant_data_type = org::imm::ImmFile::Data;
   BOOST_DESCRIBE_CLASS(ImmFile, (ImmOrg), (), (), (staticKind, relPath, absPath, data));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "File";
   /// \brief Relative path from the root directory
   hstd::ext::ImmBox<hstd::Str> relPath;
   /// \brief Absolute resolved path to physical file
   hstd::ext::ImmBox<hstd::Str> absPath;
-  org::imm::ImmFile::Data data;
+  org::imm::ImmFile::Data data = Data{};
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::File; }
   bool operator==(org::imm::ImmFile const& other) const;
   bool isDocument() const { return getFileKind() == Kind::Document; }
@@ -1121,6 +1213,7 @@ struct ImmDirectory : public org::imm::ImmOrg {
   virtual ~ImmDirectory() = default;
   BOOST_DESCRIBE_CLASS(ImmDirectory, (ImmOrg), (), (), (staticKind, relPath, absPath));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "Directory";
   /// \brief Relative path from the root directory, empty if this is the root directory
   hstd::ext::ImmBox<hstd::Str> relPath;
   /// \brief Absolute resolved path to physical directory
@@ -1134,6 +1227,7 @@ struct ImmSymlink : public org::imm::ImmOrg {
   virtual ~ImmSymlink() = default;
   BOOST_DESCRIBE_CLASS(ImmSymlink, (ImmOrg), (), (), (staticKind, isDirectory, absPath));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "Symlink";
   bool isDirectory;
   /// \brief Absolute path to the symlinked target directory. All relative paths under symlink node use its absolute path as a root.
   hstd::ext::ImmBox<hstd::Str> absPath;
@@ -1146,16 +1240,19 @@ struct ImmCmdInclude : public org::imm::ImmOrg {
   virtual ~ImmCmdInclude() = default;
   struct IncludeBase {
     BOOST_DESCRIBE_CLASS(IncludeBase, (), (), (), ());
+    static constexpr std::string_view const unidata_id = "CmdInclude::IncludeBase";
     bool operator==(org::imm::ImmCmdInclude::IncludeBase const& other) const;
   };
 
   struct Example : public org::imm::ImmCmdInclude::IncludeBase {
     BOOST_DESCRIBE_CLASS(Example, (IncludeBase), (), (), ());
+    static constexpr std::string_view const unidata_id = "CmdInclude::Example";
     bool operator==(org::imm::ImmCmdInclude::Example const& other) const;
   };
 
   struct Export : public org::imm::ImmCmdInclude::IncludeBase {
     BOOST_DESCRIBE_CLASS(Export, (IncludeBase), (), (), (language));
+    static constexpr std::string_view const unidata_id = "CmdInclude::Export";
     /// \brief Source code language for export
     hstd::ext::ImmBox<hstd::Str> language;
     bool operator==(org::imm::ImmCmdInclude::Export const& other) const;
@@ -1164,6 +1261,7 @@ struct ImmCmdInclude : public org::imm::ImmOrg {
   /// \brief Second positional argument in the include command can have any arbitrary value -- default src/export/example have additional properties, but user can provide anything else there.
   struct Custom : public org::imm::ImmCmdInclude::IncludeBase {
     BOOST_DESCRIBE_CLASS(Custom, (IncludeBase), (), (), (blockName));
+    static constexpr std::string_view const unidata_id = "CmdInclude::Custom";
     /// \brief Block name not covered by the default values
     hstd::ext::ImmBox<hstd::Str> blockName;
     bool operator==(org::imm::ImmCmdInclude::Custom const& other) const;
@@ -1171,6 +1269,7 @@ struct ImmCmdInclude : public org::imm::ImmOrg {
 
   struct Src : public org::imm::ImmCmdInclude::IncludeBase {
     BOOST_DESCRIBE_CLASS(Src, (IncludeBase), (), (), (language));
+    static constexpr std::string_view const unidata_id = "CmdInclude::Src";
     /// \brief Source code language for code block
     hstd::ext::ImmBox<hstd::Str> language;
     bool operator==(org::imm::ImmCmdInclude::Src const& other) const;
@@ -1178,6 +1277,7 @@ struct ImmCmdInclude : public org::imm::ImmOrg {
 
   struct OrgDocument : public org::imm::ImmCmdInclude::IncludeBase {
     BOOST_DESCRIBE_CLASS(OrgDocument, (IncludeBase), (), (), (onlyContent, subtreePath, minLevel, customIdTarget));
+    static constexpr std::string_view const unidata_id = "CmdInclude::OrgDocument";
     /// \brief omits any planning lines or property drawers
     hstd::ext::ImmBox<hstd::Opt<bool>> onlyContent = std::nullopt;
     /// \brief Include first subtree matching path with `file.org::* tree`
@@ -1196,13 +1296,14 @@ struct ImmCmdInclude : public org::imm::ImmOrg {
   using variant_data_type = org::imm::ImmCmdInclude::Data;
   BOOST_DESCRIBE_CLASS(ImmCmdInclude, (ImmOrg), (), (), (staticKind, path, firstLine, lastLine, data));
   static org::sem::OrgSemKind const staticKind;
+  static constexpr std::string_view const unidata_id = "CmdInclude";
   /// \brief Path to include
   hstd::ext::ImmBox<hstd::Str> path;
   /// \brief 0-based index of the first line to include. NOTE: Org-mode syntax uses 1-based half-open range in the text
   hstd::ext::ImmBox<hstd::Opt<int>> firstLine = std::nullopt;
   /// \brief 0-based index of the last line to include
   hstd::ext::ImmBox<hstd::Opt<int>> lastLine = std::nullopt;
-  org::imm::ImmCmdInclude::Data data;
+  org::imm::ImmCmdInclude::Data data = Data{};
   virtual org::sem::OrgSemKind getKind() const override { return org::sem::OrgSemKind::CmdInclude; }
   bool operator==(org::imm::ImmCmdInclude const& other) const;
   bool isExample() const { return getIncludeKind() == Kind::Example; }

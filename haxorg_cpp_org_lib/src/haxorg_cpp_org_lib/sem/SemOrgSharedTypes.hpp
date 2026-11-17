@@ -14,6 +14,7 @@ namespace org::sem {
 struct LispCode {
   struct Call {
     BOOST_DESCRIBE_CLASS(Call, (), (), (), (name, args));
+    static constexpr std::string_view const unidata_id = "LispCode::Call";
     hstd::Str name;
     hstd::Vec<org::sem::LispCode> args;
     Call(hstd::Str const& name, hstd::Vec<org::sem::LispCode> const& args = {}) : name{name}, args{args} {  }
@@ -23,6 +24,7 @@ struct LispCode {
 
   struct Quoted {
     BOOST_DESCRIBE_CLASS(Quoted, (), (), (), (items));
+    static constexpr std::string_view const unidata_id = "LispCode::Quoted";
     hstd::Vec<org::sem::LispCode> items;
     Quoted(hstd::Vec<org::sem::LispCode> const& items) : items{items} {  }
     Quoted() {  }
@@ -31,6 +33,7 @@ struct LispCode {
 
   struct List {
     BOOST_DESCRIBE_CLASS(List, (), (), (), (items));
+    static constexpr std::string_view const unidata_id = "LispCode::List";
     hstd::Vec<org::sem::LispCode> items;
     List(hstd::Vec<org::sem::LispCode> const& items) : items{items} {  }
     List() {  }
@@ -39,6 +42,7 @@ struct LispCode {
 
   struct Vector {
     BOOST_DESCRIBE_CLASS(Vector, (), (), (), (items));
+    static constexpr std::string_view const unidata_id = "LispCode::Vector";
     hstd::Vec<org::sem::LispCode> items;
     Vector(hstd::Vec<org::sem::LispCode> const& items) : items{items} {  }
     Vector() {  }
@@ -47,6 +51,7 @@ struct LispCode {
 
   struct KeyValue {
     BOOST_DESCRIBE_CLASS(KeyValue, (), (), (), (name, value));
+    static constexpr std::string_view const unidata_id = "LispCode::KeyValue";
     hstd::Str name;
     hstd::Vec<org::sem::LispCode> value;
     KeyValue(hstd::Str const& name, hstd::Vec<org::sem::LispCode> const& value = {}) : name{name}, value{value} {  }
@@ -56,6 +61,7 @@ struct LispCode {
 
   struct Number {
     BOOST_DESCRIBE_CLASS(Number, (), (), (), (value));
+    static constexpr std::string_view const unidata_id = "LispCode::Number";
     int value = 0;
     Number(int const& value) : value{value} {  }
     Number() {  }
@@ -64,6 +70,7 @@ struct LispCode {
 
   struct Text {
     BOOST_DESCRIBE_CLASS(Text, (), (), (), (value));
+    static constexpr std::string_view const unidata_id = "LispCode::Text";
     hstd::Str value;
     Text(hstd::Str const& value) : value{value} {  }
     Text() {  }
@@ -72,6 +79,7 @@ struct LispCode {
 
   struct Ident {
     BOOST_DESCRIBE_CLASS(Ident, (), (), (), (name));
+    static constexpr std::string_view const unidata_id = "LispCode::Ident";
     hstd::Str name;
     Ident(hstd::Str const& name) : name{name} {  }
     Ident() {  }
@@ -80,6 +88,7 @@ struct LispCode {
 
   struct Boolean {
     BOOST_DESCRIBE_CLASS(Boolean, (), (), (), (value));
+    static constexpr std::string_view const unidata_id = "LispCode::Boolean";
     bool value = false;
     Boolean(bool const& value) : value{value} {  }
     Boolean() {  }
@@ -88,6 +97,7 @@ struct LispCode {
 
   struct Real {
     BOOST_DESCRIBE_CLASS(Real, (), (), (), (value));
+    static constexpr std::string_view const unidata_id = "LispCode::Real";
     float value;
     Real(float const& value) : value{value} {  }
     Real() {  }
@@ -100,7 +110,8 @@ struct LispCode {
   using variant_enum_type = org::sem::LispCode::Kind;
   using variant_data_type = org::sem::LispCode::Data;
   BOOST_DESCRIBE_CLASS(LispCode, (), (), (), (data));
-  org::sem::LispCode::Data data;
+  static constexpr std::string_view const unidata_id = "LispCode";
+  org::sem::LispCode::Data data = Data{};
   LispCode() {  }
   bool operator==(org::sem::LispCode const& other) const;
   bool isCall() const { return getKind() == Kind::Call; }
@@ -143,6 +154,7 @@ struct LispCode {
 struct TimeValue {
   struct FixedTime {
     BOOST_DESCRIBE_CLASS(FixedTime, (), (), (), (time));
+    static constexpr std::string_view const unidata_id = "TimeValue::FixedTime";
     hstd::UserTime time;
     FixedTime(hstd::UserTime const& time) : time{time} {  }
     FixedTime() {  }
@@ -151,6 +163,7 @@ struct TimeValue {
 
   struct DynamicTime {
     BOOST_DESCRIBE_CLASS(DynamicTime, (), (), (), (time));
+    static constexpr std::string_view const unidata_id = "TimeValue::DynamicTime";
     org::sem::LispCode time;
     DynamicTime(org::sem::LispCode const& time) : time{time} {  }
     DynamicTime() {  }
@@ -163,8 +176,9 @@ struct TimeValue {
   using variant_enum_type = org::sem::TimeValue::Kind;
   using variant_data_type = org::sem::TimeValue::Data;
   BOOST_DESCRIBE_CLASS(TimeValue, (), (), (), (isActive, data));
+  static constexpr std::string_view const unidata_id = "TimeValue";
   bool isActive = false;
-  org::sem::TimeValue::Data data;
+  org::sem::TimeValue::Data data = Data{};
   bool operator==(org::sem::TimeValue const& other) const;
   bool isFixedTime() const { return getKind() == Kind::FixedTime; }
   org::sem::TimeValue::FixedTime const& getFixedTime() const { return hstd::variant_get<0>(data); }
@@ -185,6 +199,7 @@ struct Tblfm {
       struct Position {
         struct Index {
           BOOST_DESCRIBE_CLASS(Index, (), (), (), (index));
+          static constexpr std::string_view const unidata_id = "Tblfm::Expr::AxisRef::Position::Index";
           int index;
           Index(int const& index) : index{index} {  }
           Index() {  }
@@ -193,6 +208,7 @@ struct Tblfm {
 
         struct Name {
           BOOST_DESCRIBE_CLASS(Name, (), (), (), (name));
+          static constexpr std::string_view const unidata_id = "Tblfm::Expr::AxisRef::Position::Name";
           hstd::Str name;
           Name(hstd::Str const& name) : name{name} {  }
           Name() {  }
@@ -205,7 +221,8 @@ struct Tblfm {
         using variant_enum_type = org::sem::Tblfm::Expr::AxisRef::Position::Kind;
         using variant_data_type = org::sem::Tblfm::Expr::AxisRef::Position::Data;
         BOOST_DESCRIBE_CLASS(Position, (), (), (), (data));
-        org::sem::Tblfm::Expr::AxisRef::Position::Data data;
+        static constexpr std::string_view const unidata_id = "Tblfm::Expr::AxisRef::Position";
+        org::sem::Tblfm::Expr::AxisRef::Position::Data data = Data{};
         Position(org::sem::Tblfm::Expr::AxisRef::Position::Data const& data) : data{data} {  }
         Position() {  }
         bool operator==(org::sem::Tblfm::Expr::AxisRef::Position const& other) const;
@@ -223,6 +240,7 @@ struct Tblfm {
       };
 
       BOOST_DESCRIBE_CLASS(AxisRef, (), (), (), (col, row));
+      static constexpr std::string_view const unidata_id = "Tblfm::Expr::AxisRef";
       org::sem::Tblfm::Expr::AxisRef::Position col;
       hstd::Opt<org::sem::Tblfm::Expr::AxisRef::Position> row = std::nullopt;
       AxisRef(org::sem::Tblfm::Expr::AxisRef::Position const& col, hstd::Opt<org::sem::Tblfm::Expr::AxisRef::Position> const& row = std::nullopt) : col{col}, row{row} {  }
@@ -232,6 +250,7 @@ struct Tblfm {
 
     struct AxisName {
       BOOST_DESCRIBE_CLASS(AxisName, (), (), (), (name));
+      static constexpr std::string_view const unidata_id = "Tblfm::Expr::AxisName";
       hstd::Str name;
       AxisName(hstd::Str const& name) : name{name} {  }
       AxisName() {  }
@@ -240,6 +259,7 @@ struct Tblfm {
 
     struct IntLiteral {
       BOOST_DESCRIBE_CLASS(IntLiteral, (), (), (), (value));
+      static constexpr std::string_view const unidata_id = "Tblfm::Expr::IntLiteral";
       int value;
       IntLiteral(int const& value) : value{value} {  }
       IntLiteral() {  }
@@ -248,6 +268,7 @@ struct Tblfm {
 
     struct FloatLiteral {
       BOOST_DESCRIBE_CLASS(FloatLiteral, (), (), (), (value));
+      static constexpr std::string_view const unidata_id = "Tblfm::Expr::FloatLiteral";
       float value;
       FloatLiteral(float const& value) : value{value} {  }
       FloatLiteral() {  }
@@ -256,6 +277,7 @@ struct Tblfm {
 
     struct RangeRef {
       BOOST_DESCRIBE_CLASS(RangeRef, (), (), (), (first, last));
+      static constexpr std::string_view const unidata_id = "Tblfm::Expr::RangeRef";
       hstd::Opt<org::sem::Tblfm::Expr::AxisRef> first = std::nullopt;
       hstd::Opt<org::sem::Tblfm::Expr::AxisRef> last = std::nullopt;
       RangeRef(hstd::Opt<org::sem::Tblfm::Expr::AxisRef> const& first, hstd::Opt<org::sem::Tblfm::Expr::AxisRef> const& last = std::nullopt) : first{first}, last{last} {  }
@@ -265,6 +287,7 @@ struct Tblfm {
 
     struct Call {
       BOOST_DESCRIBE_CLASS(Call, (), (), (), (name, args));
+      static constexpr std::string_view const unidata_id = "Tblfm::Expr::Call";
       hstd::Str name;
       hstd::Vec<org::sem::Tblfm::Expr> args;
       Call(hstd::Str const& name, hstd::Vec<org::sem::Tblfm::Expr> const& args = {}) : name{name}, args{args} {  }
@@ -274,6 +297,7 @@ struct Tblfm {
 
     struct Elisp {
       BOOST_DESCRIBE_CLASS(Elisp, (), (), (), (value));
+      static constexpr std::string_view const unidata_id = "Tblfm::Expr::Elisp";
       hstd::Str value;
       Elisp(hstd::Str const& value) : value{value} {  }
       Elisp() {  }
@@ -286,7 +310,8 @@ struct Tblfm {
     using variant_enum_type = org::sem::Tblfm::Expr::Kind;
     using variant_data_type = org::sem::Tblfm::Expr::Data;
     BOOST_DESCRIBE_CLASS(Expr, (), (), (), (data));
-    org::sem::Tblfm::Expr::Data data;
+    static constexpr std::string_view const unidata_id = "Tblfm::Expr";
+    org::sem::Tblfm::Expr::Data data = Data{};
     Expr(org::sem::Tblfm::Expr::Data const& data) : data{data} {  }
     Expr() {  }
     bool operator==(org::sem::Tblfm::Expr const& other) const;
@@ -354,6 +379,7 @@ struct Tblfm {
     };
     BOOST_DESCRIBE_NESTED_ENUM(Flag, CellLeftAlign, CellRightAlign, CellCenterAlign, CellNumber, CellExponential, CellFloating, CellUnformat, CellText, CellBool, CellDecimal, CellPercentage, CellHours, CellZero, CellMarkInvalid, CellQuote)
     BOOST_DESCRIBE_CLASS(Assign, (), (), (), (target, expr, flags));
+    static constexpr std::string_view const unidata_id = "Tblfm::Assign";
     org::sem::Tblfm::Expr::AxisRef target;
     hstd::Vec<org::sem::Tblfm::Expr> expr;
     hstd::Vec<org::sem::Tblfm::Assign::Flag> flags;
@@ -363,6 +389,7 @@ struct Tblfm {
   };
 
   BOOST_DESCRIBE_CLASS(Tblfm, (), (), (), (exprs));
+  static constexpr std::string_view const unidata_id = "Tblfm";
   hstd::Vec<org::sem::Tblfm::Assign> exprs;
   bool operator==(org::sem::Tblfm const& other) const;
 };
@@ -370,6 +397,7 @@ struct Tblfm {
 struct AttrValue {
   struct DimensionSpan {
     BOOST_DESCRIBE_CLASS(DimensionSpan, (), (), (), (first, last));
+    static constexpr std::string_view const unidata_id = "AttrValue::DimensionSpan";
     int first = 0;
     hstd::Opt<int> last = std::nullopt;
     bool operator==(org::sem::AttrValue::DimensionSpan const& other) const;
@@ -377,12 +405,14 @@ struct AttrValue {
 
   struct TextValue {
     BOOST_DESCRIBE_CLASS(TextValue, (), (), (), (value));
+    static constexpr std::string_view const unidata_id = "AttrValue::TextValue";
     hstd::Str value;
     bool operator==(org::sem::AttrValue::TextValue const& other) const;
   };
 
   struct FileReference {
     BOOST_DESCRIBE_CLASS(FileReference, (), (), (), (file, reference));
+    static constexpr std::string_view const unidata_id = "AttrValue::FileReference";
     hstd::Str file;
     hstd::Str reference;
     bool operator==(org::sem::AttrValue::FileReference const& other) const;
@@ -390,6 +420,7 @@ struct AttrValue {
 
   struct LispValue {
     BOOST_DESCRIBE_CLASS(LispValue, (), (), (), (code));
+    static constexpr std::string_view const unidata_id = "AttrValue::LispValue";
     org::sem::LispCode code;
     bool operator==(org::sem::AttrValue::LispValue const& other) const;
   };
@@ -400,12 +431,13 @@ struct AttrValue {
   using variant_enum_type = org::sem::AttrValue::Kind;
   using variant_data_type = org::sem::AttrValue::DataVariant;
   BOOST_DESCRIBE_CLASS(AttrValue, (), (), (), (name, varname, span, isQuoted, data));
+  static constexpr std::string_view const unidata_id = "AttrValue";
   hstd::Opt<hstd::Str> name = std::nullopt;
   hstd::Opt<hstd::Str> varname = std::nullopt;
   hstd::Vec<org::sem::AttrValue::DimensionSpan> span;
   /// \brief If the original value was explicitly quoted in the org-mode code
   bool isQuoted = false;
-  org::sem::AttrValue::DataVariant data;
+  org::sem::AttrValue::DataVariant data = DataVariant{};
   hstd::Opt<bool> getBool() const;
   hstd::Opt<int> getInt() const;
   hstd::Str getString() const;
@@ -429,6 +461,7 @@ struct AttrValue {
 
 struct HashTagFlat {
   BOOST_DESCRIBE_CLASS(HashTagFlat, (), (), (), (tags));
+  static constexpr std::string_view const unidata_id = "HashTagFlat";
   hstd::Vec<hstd::Str> tags;
   bool operator<(org::sem::HashTagFlat const& other) const;
   bool operator==(org::sem::HashTagFlat const& other) const;
@@ -438,6 +471,7 @@ struct TodoKeyword {
   enum class Transition : short int { None, NoteWithTimestamp, Timestamp, };
   BOOST_DESCRIBE_NESTED_ENUM(Transition, None, NoteWithTimestamp, Timestamp)
   BOOST_DESCRIBE_CLASS(TodoKeyword, (), (), (), (name, shortcut, onEnter, onLeave));
+  static constexpr std::string_view const unidata_id = "TodoKeyword";
   hstd::Str name;
   hstd::Opt<hstd::Str> shortcut = std::nullopt;
   org::sem::TodoKeyword::Transition onEnter;
@@ -448,6 +482,7 @@ struct TodoKeyword {
 /// \brief Single or nested inline hash-tag
 struct HashTagText {
   BOOST_DESCRIBE_CLASS(HashTagText, (), (), (), (head, subtags));
+  static constexpr std::string_view const unidata_id = "HashTagText";
   /// \brief Main part of the tag
   hstd::Str head;
   /// \brief List of nested tags
@@ -461,6 +496,7 @@ struct HashTagText {
 
 struct SubtreePath {
   BOOST_DESCRIBE_CLASS(SubtreePath, (), (), (), (path));
+  static constexpr std::string_view const unidata_id = "SubtreePath";
   hstd::Vec<hstd::Str> path;
   bool operator==(org::sem::SubtreePath const& other) const;
 };
@@ -468,24 +504,28 @@ struct SubtreePath {
 struct LinkTarget {
   struct Raw {
     BOOST_DESCRIBE_CLASS(Raw, (), (), (), (text));
+    static constexpr std::string_view const unidata_id = "LinkTarget::Raw";
     hstd::Str text;
     bool operator==(org::sem::LinkTarget::Raw const& other) const;
   };
 
   struct Id {
     BOOST_DESCRIBE_CLASS(Id, (), (), (), (text));
+    static constexpr std::string_view const unidata_id = "LinkTarget::Id";
     hstd::Str text;
     bool operator==(org::sem::LinkTarget::Id const& other) const;
   };
 
   struct CustomId {
     BOOST_DESCRIBE_CLASS(CustomId, (), (), (), (text));
+    static constexpr std::string_view const unidata_id = "LinkTarget::CustomId";
     hstd::Str text;
     bool operator==(org::sem::LinkTarget::CustomId const& other) const;
   };
 
   struct SubtreeTitle {
     BOOST_DESCRIBE_CLASS(SubtreeTitle, (), (), (), (title, level));
+    static constexpr std::string_view const unidata_id = "LinkTarget::SubtreeTitle";
     org::sem::SubtreePath title;
     int level;
     bool operator==(org::sem::LinkTarget::SubtreeTitle const& other) const;
@@ -493,12 +533,14 @@ struct LinkTarget {
 
   struct Person {
     BOOST_DESCRIBE_CLASS(Person, (), (), (), (name));
+    static constexpr std::string_view const unidata_id = "LinkTarget::Person";
     hstd::Str name;
     bool operator==(org::sem::LinkTarget::Person const& other) const;
   };
 
   struct UserProtocol {
     BOOST_DESCRIBE_CLASS(UserProtocol, (), (), (), (protocol, target));
+    static constexpr std::string_view const unidata_id = "LinkTarget::UserProtocol";
     hstd::Str protocol;
     hstd::Str target;
     bool operator==(org::sem::LinkTarget::UserProtocol const& other) const;
@@ -506,24 +548,28 @@ struct LinkTarget {
 
   struct Internal {
     BOOST_DESCRIBE_CLASS(Internal, (), (), (), (target));
+    static constexpr std::string_view const unidata_id = "LinkTarget::Internal";
     hstd::Str target;
     bool operator==(org::sem::LinkTarget::Internal const& other) const;
   };
 
   struct Footnote {
     BOOST_DESCRIBE_CLASS(Footnote, (), (), (), (target));
+    static constexpr std::string_view const unidata_id = "LinkTarget::Footnote";
     hstd::Str target;
     bool operator==(org::sem::LinkTarget::Footnote const& other) const;
   };
 
   struct File {
     BOOST_DESCRIBE_CLASS(File, (), (), (), (file));
+    static constexpr std::string_view const unidata_id = "LinkTarget::File";
     hstd::Str file;
     bool operator==(org::sem::LinkTarget::File const& other) const;
   };
 
   struct Attachment {
     BOOST_DESCRIBE_CLASS(Attachment, (), (), (), (file));
+    static constexpr std::string_view const unidata_id = "LinkTarget::Attachment";
     hstd::Str file;
     bool operator==(org::sem::LinkTarget::Attachment const& other) const;
   };
@@ -534,7 +580,8 @@ struct LinkTarget {
   using variant_enum_type = org::sem::LinkTarget::Kind;
   using variant_data_type = org::sem::LinkTarget::Data;
   BOOST_DESCRIBE_CLASS(LinkTarget, (), (), (), (data));
-  org::sem::LinkTarget::Data data;
+  static constexpr std::string_view const unidata_id = "LinkTarget";
+  org::sem::LinkTarget::Data data = Data{};
   bool operator==(org::sem::LinkTarget const& other) const;
   bool isRaw() const { return getKind() == Kind::Raw; }
   org::sem::LinkTarget::Raw const& getRaw() const { return hstd::variant_get<0>(data); }
@@ -587,6 +634,7 @@ struct SubtreeLogHead {
     };
     BOOST_DESCRIBE_NESTED_ENUM(Action, Added, Removed, Changed)
     BOOST_DESCRIBE_CLASS(Priority, (), (), (), (oldPriority, newPriority, on, action));
+    static constexpr std::string_view const unidata_id = "SubtreeLogHead::Priority";
     /// \brief Previous priority for change and removal
     hstd::Opt<hstd::Str> oldPriority;
     /// \brief New priority for change and addition
@@ -601,6 +649,7 @@ struct SubtreeLogHead {
   /// \brief Timestamped note
   struct Note {
     BOOST_DESCRIBE_CLASS(Note, (), (), (), (on));
+    static constexpr std::string_view const unidata_id = "SubtreeLogHead::Note";
     /// \brief Where log was taken
     hstd::UserTime on;
     bool operator==(org::sem::SubtreeLogHead::Note const& other) const;
@@ -609,6 +658,7 @@ struct SubtreeLogHead {
   /// \brief Refiling action
   struct Refile {
     BOOST_DESCRIBE_CLASS(Refile, (), (), (), (on, from));
+    static constexpr std::string_view const unidata_id = "SubtreeLogHead::Refile";
     /// \brief When the refiling happened
     hstd::UserTime on;
     /// \brief Link to the original subtree
@@ -619,6 +669,7 @@ struct SubtreeLogHead {
   /// \brief Clock entry `CLOCK: [2023-04-30 Sun 13:29:04]--[2023-04-30 Sun 14:51:16] => 1:22`
   struct Clock {
     BOOST_DESCRIBE_CLASS(Clock, (), (), (), (from, to));
+    static constexpr std::string_view const unidata_id = "SubtreeLogHead::Clock";
     /// \brief Clock start time
     hstd::UserTime from;
     /// \brief Optional end of the clock
@@ -629,6 +680,7 @@ struct SubtreeLogHead {
   /// \brief Change of the subtree state -- `- State "WIP" from "TODO" [2023-04-30 Sun 13:29:04]`
   struct State {
     BOOST_DESCRIBE_CLASS(State, (), (), (), (from, to, on));
+    static constexpr std::string_view const unidata_id = "SubtreeLogHead::State";
     hstd::Str from;
     hstd::Str to;
     hstd::UserTime on;
@@ -638,6 +690,7 @@ struct SubtreeLogHead {
   /// \brief Change of the subtree deadline
   struct Deadline {
     BOOST_DESCRIBE_CLASS(Deadline, (), (), (), (from, to, on));
+    static constexpr std::string_view const unidata_id = "SubtreeLogHead::Deadline";
     hstd::Opt<hstd::UserTime> from = std::nullopt;
     hstd::UserTime to;
     hstd::UserTime on;
@@ -647,6 +700,7 @@ struct SubtreeLogHead {
   /// \brief Change of the subtree Schedule
   struct Schedule {
     BOOST_DESCRIBE_CLASS(Schedule, (), (), (), (from, to, on));
+    static constexpr std::string_view const unidata_id = "SubtreeLogHead::Schedule";
     hstd::Opt<hstd::UserTime> from = std::nullopt;
     hstd::UserTime to;
     hstd::UserTime on;
@@ -656,6 +710,7 @@ struct SubtreeLogHead {
   /// \brief Assign tag to the subtree `- Tag "project##haxorg" Added on [2023-04-30 Sun 13:29:06]`
   struct Tag {
     BOOST_DESCRIBE_CLASS(Tag, (), (), (), (on, tag, added));
+    static constexpr std::string_view const unidata_id = "SubtreeLogHead::Tag";
     /// \brief When the log was assigned
     hstd::UserTime on;
     /// \brief Tag in question
@@ -668,6 +723,7 @@ struct SubtreeLogHead {
   /// \brief Unknown subtree log entry kind
   struct Unknown {
     BOOST_DESCRIBE_CLASS(Unknown, (), (), (), ());
+    static constexpr std::string_view const unidata_id = "SubtreeLogHead::Unknown";
     bool operator==(org::sem::SubtreeLogHead::Unknown const& other) const;
   };
 
@@ -677,6 +733,7 @@ struct SubtreeLogHead {
   using variant_enum_type = org::sem::SubtreeLogHead::Kind;
   using variant_data_type = org::sem::SubtreeLogHead::LogEntry;
   BOOST_DESCRIBE_CLASS(SubtreeLogHead, (), (), (), (log));
+  static constexpr std::string_view const unidata_id = "SubtreeLogHead";
   org::sem::SubtreeLogHead::LogEntry log = Note{};
   SubtreeLogHead(org::sem::SubtreeLogHead::LogEntry const& log) : log{log} {  }
   SubtreeLogHead() {  }
@@ -718,6 +775,7 @@ struct SubtreeLogHead {
 /// \brief Completion status of the subtree list element
 struct SubtreeCompletion {
   BOOST_DESCRIBE_CLASS(SubtreeCompletion, (), (), (), (done, full, isPercent));
+  static constexpr std::string_view const unidata_id = "SubtreeCompletion";
   /// \brief Number of completed tasks
   int done = 0;
   /// \brief Full number of tasks
@@ -729,12 +787,14 @@ struct SubtreeCompletion {
 
 struct AttrList {
   BOOST_DESCRIBE_CLASS(AttrList, (), (), (), (items));
+  static constexpr std::string_view const unidata_id = "AttrList";
   hstd::Vec<org::sem::AttrValue> items;
   bool operator==(org::sem::AttrList const& other) const;
 };
 
 struct AttrGroup {
   BOOST_DESCRIBE_CLASS(AttrGroup, (), (), (), (positional, named));
+  static constexpr std::string_view const unidata_id = "AttrGroup";
   /// \brief Positional arguments with no keys
   org::sem::AttrList positional;
   /// \brief Stored key-value mapping
@@ -763,6 +823,7 @@ struct AttrGroup {
 struct OrgCodeEvalInput {
   struct Var {
     BOOST_DESCRIBE_CLASS(Var, (), (), (), (name, value));
+    static constexpr std::string_view const unidata_id = "OrgCodeEvalInput::Var";
     hstd::Str name;
     org::sem::OrgJson value;
     Var(hstd::Str const& name, org::sem::OrgJson const& value = {}) : name{name}, value{value} {  }
@@ -800,14 +861,15 @@ struct OrgCodeEvalInput {
   /// \brief What to do with the final evaluation results
   enum class ResultHandling : short int { None, Replace, Silent, Discard, Append, Prepend, };
   BOOST_DESCRIBE_NESTED_ENUM(ResultHandling, None, Replace, Silent, Discard, Append, Prepend)
-  BOOST_DESCRIBE_CLASS(OrgCodeEvalInput, (), (), (), (blockAttrs,
-                                                      tangledCode,
-                                                      exportType,
-                                                      resultType,
-                                                      resultFormat,
-                                                      resultHandling,
-                                                      language,
-                                                      argList));
+  BOOST_DESCRIBE_CLASS(OrgCodeEvalInput, (), (), (), (blockAttrs
+                                                      , tangledCode
+                                                      , exportType
+                                                      , resultType
+                                                      , resultFormat
+                                                      , resultHandling
+                                                      , language
+                                                      , argList));
+  static constexpr std::string_view const unidata_id = "OrgCodeEvalInput";
   org::sem::AttrGroup blockAttrs;
   hstd::Str tangledCode;
   hstd::Opt<hstd::Str> exportType = std::nullopt;
@@ -822,13 +884,14 @@ struct OrgCodeEvalInput {
 
 /// \brief Single command/subprocess executed to evaluate org babel code entry
 struct OrgCodeEvalOutput {
-  BOOST_DESCRIBE_CLASS(OrgCodeEvalOutput, (), (), (), (stdoutText,
-                                                       stderrText,
-                                                       code,
-                                                       cmd,
-                                                       args,
-                                                       cwd,
-                                                       appliedHeaderArg));
+  BOOST_DESCRIBE_CLASS(OrgCodeEvalOutput, (), (), (), (stdoutText
+                                                       , stderrText
+                                                       , code
+                                                       , cmd
+                                                       , args
+                                                       , cwd
+                                                       , appliedHeaderArg));
+  static constexpr std::string_view const unidata_id = "OrgCodeEvalOutput";
   hstd::Str stdoutText;
   hstd::Str stderrText;
   int code = 0;
@@ -849,6 +912,7 @@ struct ColumnView {
       enum class Kind : short int { IfAllNested, AggregateFractionRec, AggregatePercentRec, };
       BOOST_DESCRIBE_NESTED_ENUM(Kind, IfAllNested, AggregateFractionRec, AggregatePercentRec)
       BOOST_DESCRIBE_CLASS(CheckboxAggregate, (), (), (), (kind));
+      static constexpr std::string_view const unidata_id = "ColumnView::Summary::CheckboxAggregate";
       org::sem::ColumnView::Summary::CheckboxAggregate::Kind kind;
       bool operator==(org::sem::ColumnView::Summary::CheckboxAggregate const& other) const;
     };
@@ -857,6 +921,7 @@ struct ColumnView {
       enum class Kind : short int { Min, Max, Mean, Sum, LowHighEst, };
       BOOST_DESCRIBE_NESTED_ENUM(Kind, Min, Max, Mean, Sum, LowHighEst)
       BOOST_DESCRIBE_CLASS(MathAggregate, (), (), (), (kind, formatDigits, formatPrecision));
+      static constexpr std::string_view const unidata_id = "ColumnView::Summary::MathAggregate";
       org::sem::ColumnView::Summary::MathAggregate::Kind kind;
       hstd::Opt<int> formatDigits = std::nullopt;
       hstd::Opt<int> formatPrecision = std::nullopt;
@@ -869,7 +934,8 @@ struct ColumnView {
     using variant_enum_type = org::sem::ColumnView::Summary::Kind;
     using variant_data_type = org::sem::ColumnView::Summary::Data;
     BOOST_DESCRIBE_CLASS(Summary, (), (), (), (data));
-    org::sem::ColumnView::Summary::Data data;
+    static constexpr std::string_view const unidata_id = "ColumnView::Summary";
+    org::sem::ColumnView::Summary::Data data = Data{};
     bool operator==(org::sem::ColumnView::Summary const& other) const;
     bool isCheckboxAggregate() const { return getKind() == Kind::CheckboxAggregate; }
     org::sem::ColumnView::Summary::CheckboxAggregate const& getCheckboxAggregate() const { return hstd::variant_get<0>(data); }
@@ -886,6 +952,7 @@ struct ColumnView {
 
   struct Column {
     BOOST_DESCRIBE_CLASS(Column, (), (), (), (summary, width, property, propertyTitle));
+    static constexpr std::string_view const unidata_id = "ColumnView::Column";
     hstd::Opt<org::sem::ColumnView::Summary> summary = std::nullopt;
     hstd::Opt<int> width = std::nullopt;
     hstd::Opt<hstd::Str> property = std::nullopt;
@@ -894,6 +961,7 @@ struct ColumnView {
   };
 
   BOOST_DESCRIBE_CLASS(ColumnView, (), (), (), (columns));
+  static constexpr std::string_view const unidata_id = "ColumnView";
   hstd::Vec<org::sem::ColumnView::Column> columns;
   bool operator==(org::sem::ColumnView const& other) const;
 };
@@ -902,18 +970,21 @@ struct BlockCodeLine {
   struct Part {
     struct Raw {
       BOOST_DESCRIBE_CLASS(Raw, (), (), (), (code));
+      static constexpr std::string_view const unidata_id = "BlockCodeLine::Part::Raw";
       hstd::Str code;
       bool operator==(org::sem::BlockCodeLine::Part::Raw const& other) const;
     };
 
     struct Callout {
       BOOST_DESCRIBE_CLASS(Callout, (), (), (), (name));
+      static constexpr std::string_view const unidata_id = "BlockCodeLine::Part::Callout";
       hstd::Str name;
       bool operator==(org::sem::BlockCodeLine::Part::Callout const& other) const;
     };
 
     struct Tangle {
       BOOST_DESCRIBE_CLASS(Tangle, (), (), (), (target));
+      static constexpr std::string_view const unidata_id = "BlockCodeLine::Part::Tangle";
       hstd::Str target;
       bool operator==(org::sem::BlockCodeLine::Part::Tangle const& other) const;
     };
@@ -924,7 +995,8 @@ struct BlockCodeLine {
     using variant_enum_type = org::sem::BlockCodeLine::Part::Kind;
     using variant_data_type = org::sem::BlockCodeLine::Part::Data;
     BOOST_DESCRIBE_CLASS(Part, (), (), (), (data));
-    org::sem::BlockCodeLine::Part::Data data;
+    static constexpr std::string_view const unidata_id = "BlockCodeLine::Part";
+    org::sem::BlockCodeLine::Part::Data data = Data{};
     bool operator==(org::sem::BlockCodeLine::Part const& other) const;
     bool isRaw() const { return getKind() == Kind::Raw; }
     org::sem::BlockCodeLine::Part::Raw const& getRaw() const { return hstd::variant_get<0>(data); }
@@ -943,6 +1015,7 @@ struct BlockCodeLine {
   };
 
   BOOST_DESCRIBE_CLASS(BlockCodeLine, (), (), (), (parts));
+  static constexpr std::string_view const unidata_id = "BlockCodeLine";
   /// \brief parts of the single line
   hstd::Vec<org::sem::BlockCodeLine::Part> parts;
   bool operator==(org::sem::BlockCodeLine const& other) const;
@@ -951,6 +1024,7 @@ struct BlockCodeLine {
 struct DocumentExportConfig {
   struct TaskExport {
     BOOST_DESCRIBE_CLASS(TaskExport, (), (), (), (taskWhitelist));
+    static constexpr std::string_view const unidata_id = "DocumentExportConfig::TaskExport";
     hstd::Vec<hstd::Str> taskWhitelist;
     TaskExport(hstd::Vec<hstd::Str> const& taskWhitelist) : taskWhitelist{taskWhitelist} {  }
     TaskExport() {  }
@@ -989,12 +1063,14 @@ struct DocumentExportConfig {
   BOOST_DESCRIBE_NESTED_ENUM(ArchivedTrees, Skip, Headline, All)
   struct DoExport {
     BOOST_DESCRIBE_CLASS(DoExport, (), (), (), (exportToc));
+    static constexpr std::string_view const unidata_id = "DocumentExportConfig::DoExport";
     bool exportToc;
     bool operator==(org::sem::DocumentExportConfig::DoExport const& other) const;
   };
 
   struct ExportFixed {
     BOOST_DESCRIBE_CLASS(ExportFixed, (), (), (), (exportLevels));
+    static constexpr std::string_view const unidata_id = "DocumentExportConfig::ExportFixed";
     int exportLevels;
     bool operator==(org::sem::DocumentExportConfig::ExportFixed const& other) const;
   };
@@ -1004,39 +1080,40 @@ struct DocumentExportConfig {
   BOOST_DESCRIBE_NESTED_ENUM(TocExportKind, DoExport, ExportFixed)
   using variant_enum_type = org::sem::DocumentExportConfig::TocExportKind;
   using variant_data_type = org::sem::DocumentExportConfig::TocExport;
-  BOOST_DESCRIBE_CLASS(DocumentExportConfig, (), (), (), (inlinetasks,
-                                                          footnotes,
-                                                          clock,
-                                                          author,
-                                                          emphasis,
-                                                          specialStrings,
-                                                          propertyDrawers,
-                                                          statisticsCookies,
-                                                          todoText,
-                                                          smartQuotes,
-                                                          fixedWidth,
-                                                          timestamps,
-                                                          preserveBreaks,
-                                                          subSuperscripts,
-                                                          expandLinks,
-                                                          creator,
-                                                          drawers,
-                                                          date,
-                                                          entities,
-                                                          email,
-                                                          sectionNumbers,
-                                                          planning,
-                                                          priority,
-                                                          latex,
-                                                          timestamp,
-                                                          title,
-                                                          tables,
-                                                          headlineLevels,
-                                                          brokenLinks,
-                                                          tagExport,
-                                                          taskFiltering,
-                                                          archivedTrees,
-                                                          tocExport));
+  BOOST_DESCRIBE_CLASS(DocumentExportConfig, (), (), (), (inlinetasks
+                                                          , footnotes
+                                                          , clock
+                                                          , author
+                                                          , emphasis
+                                                          , specialStrings
+                                                          , propertyDrawers
+                                                          , statisticsCookies
+                                                          , todoText
+                                                          , smartQuotes
+                                                          , fixedWidth
+                                                          , timestamps
+                                                          , preserveBreaks
+                                                          , subSuperscripts
+                                                          , expandLinks
+                                                          , creator
+                                                          , drawers
+                                                          , date
+                                                          , entities
+                                                          , email
+                                                          , sectionNumbers
+                                                          , planning
+                                                          , priority
+                                                          , latex
+                                                          , timestamp
+                                                          , title
+                                                          , tables
+                                                          , headlineLevels
+                                                          , brokenLinks
+                                                          , tagExport
+                                                          , taskFiltering
+                                                          , archivedTrees
+                                                          , tocExport));
+  static constexpr std::string_view const unidata_id = "DocumentExportConfig";
   /// \brief Toggle inclusion of inlinetasks
   hstd::Opt<bool> inlinetasks = std::nullopt;
   /// \brief Toggle the inclusion of footnotes
@@ -1097,7 +1174,7 @@ struct DocumentExportConfig {
   org::sem::DocumentExportConfig::TagExport tagExport = TagExport::NotInToc;
   org::sem::DocumentExportConfig::TaskFiltering taskFiltering = TaskFiltering::All;
   org::sem::DocumentExportConfig::ArchivedTrees archivedTrees = ArchivedTrees::Headline;
-  org::sem::DocumentExportConfig::TocExport tocExport;
+  org::sem::DocumentExportConfig::TocExport tocExport = TocExport{};
   DocumentExportConfig(hstd::Opt<bool> const& inlinetasks, hstd::Opt<bool> const& footnotes = std::nullopt, hstd::Opt<bool> const& clock = std::nullopt, hstd::Opt<bool> const& author = std::nullopt, hstd::Opt<bool> const& emphasis = std::nullopt, hstd::Opt<bool> const& specialStrings = std::nullopt, hstd::Opt<bool> const& propertyDrawers = std::nullopt, hstd::Opt<bool> const& statisticsCookies = std::nullopt, hstd::Opt<bool> const& todoText = std::nullopt, hstd::Opt<bool> const& smartQuotes = std::nullopt, hstd::Opt<bool> const& fixedWidth = std::nullopt, hstd::Opt<bool> const& timestamps = std::nullopt, hstd::Opt<bool> const& preserveBreaks = std::nullopt, hstd::Opt<bool> const& subSuperscripts = std::nullopt, hstd::Opt<bool> const& expandLinks = std::nullopt, hstd::Opt<bool> const& creator = std::nullopt, hstd::Opt<bool> const& drawers = std::nullopt, hstd::Opt<bool> const& date = std::nullopt, hstd::Opt<bool> const& entities = std::nullopt, hstd::Opt<bool> const& email = std::nullopt, hstd::Opt<bool> const& sectionNumbers = std::nullopt, hstd::Opt<bool> const& planning = std::nullopt, hstd::Opt<bool> const& priority = std::nullopt, hstd::Opt<bool> const& latex = std::nullopt, hstd::Opt<bool> const& timestamp = std::nullopt, hstd::Opt<bool> const& title = std::nullopt, hstd::Opt<bool> const& tables = std::nullopt, hstd::Opt<int> const& headlineLevels = std::nullopt, org::sem::DocumentExportConfig::BrokenLinks const& brokenLinks = {}, org::sem::DocumentExportConfig::TagExport const& tagExport = {}, org::sem::DocumentExportConfig::TaskFiltering const& taskFiltering = {}, org::sem::DocumentExportConfig::ArchivedTrees const& archivedTrees = {}, org::sem::DocumentExportConfig::TocExport const& tocExport = {}) : inlinetasks{inlinetasks}, footnotes{footnotes}, clock{clock}, author{author}, emphasis{emphasis}, specialStrings{specialStrings}, propertyDrawers{propertyDrawers}, statisticsCookies{statisticsCookies}, todoText{todoText}, smartQuotes{smartQuotes}, fixedWidth{fixedWidth}, timestamps{timestamps}, preserveBreaks{preserveBreaks}, subSuperscripts{subSuperscripts}, expandLinks{expandLinks}, creator{creator}, drawers{drawers}, date{date}, entities{entities}, email{email}, sectionNumbers{sectionNumbers}, planning{planning}, priority{priority}, latex{latex}, timestamp{timestamp}, title{title}, tables{tables}, headlineLevels{headlineLevels}, brokenLinks{brokenLinks}, tagExport{tagExport}, taskFiltering{taskFiltering}, archivedTrees{archivedTrees}, tocExport{tocExport} {  }
   DocumentExportConfig() {  }
   bool operator==(org::sem::DocumentExportConfig const& other) const;
@@ -1135,6 +1212,7 @@ struct SubtreePeriod {
   };
   BOOST_DESCRIBE_NESTED_ENUM(Kind, Clocked, Closed, Scheduled, Titled, Deadline, Created, Repeated)
   BOOST_DESCRIBE_CLASS(SubtreePeriod, (), (), (), (kind, from, to));
+  static constexpr std::string_view const unidata_id = "SubtreePeriod";
   /// \brief Time period kind -- not associated with point/range distinction
   org::sem::SubtreePeriod::Kind kind;
   /// \brief Clock start time
@@ -1150,6 +1228,7 @@ struct SubtreePeriod {
 struct NamedProperty {
   struct Nonblocking {
     BOOST_DESCRIBE_CLASS(Nonblocking, (), (), (), (isBlocking));
+    static constexpr std::string_view const unidata_id = "NamedProperty::Nonblocking";
     bool isBlocking;
     Nonblocking(bool const& isBlocking) : isBlocking{isBlocking} {  }
     Nonblocking() {  }
@@ -1158,6 +1237,7 @@ struct NamedProperty {
 
   struct ArchiveTime {
     BOOST_DESCRIBE_CLASS(ArchiveTime, (), (), (), (time));
+    static constexpr std::string_view const unidata_id = "NamedProperty::ArchiveTime";
     hstd::UserTime time;
     ArchiveTime(hstd::UserTime const& time) : time{time} {  }
     ArchiveTime() {  }
@@ -1166,18 +1246,21 @@ struct NamedProperty {
 
   struct ArchiveFile {
     BOOST_DESCRIBE_CLASS(ArchiveFile, (), (), (), (file));
+    static constexpr std::string_view const unidata_id = "NamedProperty::ArchiveFile";
     hstd::Str file;
     bool operator==(org::sem::NamedProperty::ArchiveFile const& other) const;
   };
 
   struct ArchiveOlpath {
     BOOST_DESCRIBE_CLASS(ArchiveOlpath, (), (), (), (path));
+    static constexpr std::string_view const unidata_id = "NamedProperty::ArchiveOlpath";
     org::sem::SubtreePath path;
     bool operator==(org::sem::NamedProperty::ArchiveOlpath const& other) const;
   };
 
   struct ArchiveTarget {
     BOOST_DESCRIBE_CLASS(ArchiveTarget, (), (), (), (path, pattern));
+    static constexpr std::string_view const unidata_id = "NamedProperty::ArchiveTarget";
     org::sem::SubtreePath path;
     hstd::Str pattern;
     bool operator==(org::sem::NamedProperty::ArchiveTarget const& other) const;
@@ -1185,23 +1268,27 @@ struct NamedProperty {
 
   struct ArchiveCategory {
     BOOST_DESCRIBE_CLASS(ArchiveCategory, (), (), (), (category));
+    static constexpr std::string_view const unidata_id = "NamedProperty::ArchiveCategory";
     hstd::Str category;
     bool operator==(org::sem::NamedProperty::ArchiveCategory const& other) const;
   };
 
   struct ArchiveTodo {
     BOOST_DESCRIBE_CLASS(ArchiveTodo, (), (), (), (todo));
+    static constexpr std::string_view const unidata_id = "NamedProperty::ArchiveTodo";
     hstd::Str todo;
     bool operator==(org::sem::NamedProperty::ArchiveTodo const& other) const;
   };
 
   struct Trigger {
     BOOST_DESCRIBE_CLASS(Trigger, (), (), (), ());
+    static constexpr std::string_view const unidata_id = "NamedProperty::Trigger";
     bool operator==(org::sem::NamedProperty::Trigger const& other) const;
   };
 
   struct ExportLatexClass {
     BOOST_DESCRIBE_CLASS(ExportLatexClass, (), (), (), (latexClass));
+    static constexpr std::string_view const unidata_id = "NamedProperty::ExportLatexClass";
     hstd::Str latexClass;
     bool operator==(org::sem::NamedProperty::ExportLatexClass const& other) const;
   };
@@ -1209,6 +1296,7 @@ struct NamedProperty {
   /// \brief `:COOKIE_DATA:` for the subtree completion calculation
   struct CookieData {
     BOOST_DESCRIBE_CLASS(CookieData, (), (), (), (isRecursive, source));
+    static constexpr std::string_view const unidata_id = "NamedProperty::CookieData";
     bool isRecursive;
     org::sem::SubtreeTodoSource source;
     bool operator==(org::sem::NamedProperty::CookieData const& other) const;
@@ -1216,6 +1304,7 @@ struct NamedProperty {
 
   struct ExportLatexClassOptions {
     BOOST_DESCRIBE_CLASS(ExportLatexClassOptions, (), (), (), (options));
+    static constexpr std::string_view const unidata_id = "NamedProperty::ExportLatexClassOptions";
     hstd::Vec<hstd::Str> options;
     ExportLatexClassOptions(hstd::Vec<hstd::Str> const& options) : options{options} {  }
     ExportLatexClassOptions() {  }
@@ -1224,6 +1313,7 @@ struct NamedProperty {
 
   struct ExportLatexHeader {
     BOOST_DESCRIBE_CLASS(ExportLatexHeader, (), (), (), (header));
+    static constexpr std::string_view const unidata_id = "NamedProperty::ExportLatexHeader";
     hstd::Str header;
     ExportLatexHeader(hstd::Str const& header) : header{header} {  }
     ExportLatexHeader() {  }
@@ -1232,6 +1322,7 @@ struct NamedProperty {
 
   struct ExportLatexCompiler {
     BOOST_DESCRIBE_CLASS(ExportLatexCompiler, (), (), (), (compiler));
+    static constexpr std::string_view const unidata_id = "NamedProperty::ExportLatexCompiler";
     hstd::Str compiler;
     ExportLatexCompiler(hstd::Str const& compiler) : compiler{compiler} {  }
     ExportLatexCompiler() {  }
@@ -1240,6 +1331,7 @@ struct NamedProperty {
 
   struct Ordered {
     BOOST_DESCRIBE_CLASS(Ordered, (), (), (), (isOrdered));
+    static constexpr std::string_view const unidata_id = "NamedProperty::Ordered";
     bool isOrdered;
     Ordered(bool const& isOrdered) : isOrdered{isOrdered} {  }
     Ordered() {  }
@@ -1248,6 +1340,7 @@ struct NamedProperty {
 
   struct Effort {
     BOOST_DESCRIBE_CLASS(Effort, (), (), (), (hours, minutes));
+    static constexpr std::string_view const unidata_id = "NamedProperty::Effort";
     int hours = 0;
     int minutes = 0;
     Effort(int const& hours, int const& minutes = 0) : hours{hours}, minutes{minutes} {  }
@@ -1259,12 +1352,14 @@ struct NamedProperty {
     enum class Level : short int { Folded, Children, Content, All, };
     BOOST_DESCRIBE_NESTED_ENUM(Level, Folded, Children, Content, All)
     BOOST_DESCRIBE_CLASS(Visibility, (), (), (), (level));
+    static constexpr std::string_view const unidata_id = "NamedProperty::Visibility";
     org::sem::NamedProperty::Visibility::Level level;
     bool operator==(org::sem::NamedProperty::Visibility const& other) const;
   };
 
   struct ExportOptions {
     BOOST_DESCRIBE_CLASS(ExportOptions, (), (), (), (backend, values));
+    static constexpr std::string_view const unidata_id = "NamedProperty::ExportOptions";
     hstd::Str backend;
     hstd::UnorderedMap<hstd::Str, hstd::Str> values;
     ExportOptions(hstd::Str const& backend, hstd::UnorderedMap<hstd::Str, hstd::Str> const& values = {}) : backend{backend}, values{values} {  }
@@ -1274,6 +1369,7 @@ struct NamedProperty {
 
   struct Blocker {
     BOOST_DESCRIBE_CLASS(Blocker, (), (), (), (blockers));
+    static constexpr std::string_view const unidata_id = "NamedProperty::Blocker";
     hstd::Vec<hstd::Str> blockers;
     Blocker(hstd::Vec<hstd::Str> const& blockers) : blockers{blockers} {  }
     Blocker() {  }
@@ -1282,11 +1378,13 @@ struct NamedProperty {
 
   struct Unnumbered {
     BOOST_DESCRIBE_CLASS(Unnumbered, (), (), (), ());
+    static constexpr std::string_view const unidata_id = "NamedProperty::Unnumbered";
     bool operator==(org::sem::NamedProperty::Unnumbered const& other) const;
   };
 
   struct Created {
     BOOST_DESCRIBE_CLASS(Created, (), (), (), (time));
+    static constexpr std::string_view const unidata_id = "NamedProperty::Created";
     org::sem::TimeValue time;
     Created(org::sem::TimeValue const& time) : time{time} {  }
     Created() {  }
@@ -1296,6 +1394,7 @@ struct NamedProperty {
   /// \brief Radio target ID
   struct RadioId {
     BOOST_DESCRIBE_CLASS(RadioId, (), (), (), (words));
+    static constexpr std::string_view const unidata_id = "NamedProperty::RadioId";
     hstd::Vec<hstd::Str> words;
     RadioId(hstd::Vec<hstd::Str> const& words) : words{words} {  }
     RadioId() {  }
@@ -1305,6 +1404,7 @@ struct NamedProperty {
   /// \brief Definition of a hashtag entry
   struct HashtagDef {
     BOOST_DESCRIBE_CLASS(HashtagDef, (), (), (), (hashtag));
+    static constexpr std::string_view const unidata_id = "NamedProperty::HashtagDef";
     org::sem::HashTagText hashtag;
     HashtagDef(org::sem::HashTagText const& hashtag) : hashtag{hashtag} {  }
     HashtagDef() {  }
@@ -1314,6 +1414,7 @@ struct NamedProperty {
   /// \brief Custom property with unparsed arguments
   struct CustomArgs {
     BOOST_DESCRIBE_CLASS(CustomArgs, (), (), (), (name, sub, attrs));
+    static constexpr std::string_view const unidata_id = "NamedProperty::CustomArgs";
     /// \brief Original name of the property
     hstd::Str name;
     /// \brief Property target specialization
@@ -1328,6 +1429,7 @@ struct NamedProperty {
   /// \brief Custom property with unparsed arguments
   struct CustomRaw {
     BOOST_DESCRIBE_CLASS(CustomRaw, (), (), (), (name, value));
+    static constexpr std::string_view const unidata_id = "NamedProperty::CustomRaw";
     /// \brief Original name of the property
     hstd::Str name;
     /// \brief Property value
@@ -1340,6 +1442,7 @@ struct NamedProperty {
   /// \brief Custom property with unparsed arguments
   struct CustomId {
     BOOST_DESCRIBE_CLASS(CustomId, (), (), (), (value));
+    static constexpr std::string_view const unidata_id = "NamedProperty::CustomId";
     /// \brief Property value
     hstd::Str value;
     CustomId(hstd::Str const& value) : value{value} {  }
@@ -1350,6 +1453,7 @@ struct NamedProperty {
   /// \brief Free-form JSON
   struct CustomSubtreeJson {
     BOOST_DESCRIBE_CLASS(CustomSubtreeJson, (), (), (), (name, value));
+    static constexpr std::string_view const unidata_id = "NamedProperty::CustomSubtreeJson";
     hstd::Str name;
     org::sem::OrgJson value;
     CustomSubtreeJson(hstd::Str const& name, org::sem::OrgJson const& value = {}) : name{name}, value{value} {  }
@@ -1360,6 +1464,7 @@ struct NamedProperty {
   /// \brief Free-form flags
   struct CustomSubtreeFlags {
     BOOST_DESCRIBE_CLASS(CustomSubtreeFlags, (), (), (), (name, value));
+    static constexpr std::string_view const unidata_id = "NamedProperty::CustomSubtreeFlags";
     hstd::Str name;
     org::sem::AttrGroup value;
     CustomSubtreeFlags(hstd::Str const& name, org::sem::AttrGroup const& value = {}) : name{name}, value{value} {  }
@@ -1373,7 +1478,8 @@ struct NamedProperty {
   using variant_enum_type = org::sem::NamedProperty::Kind;
   using variant_data_type = org::sem::NamedProperty::Data;
   BOOST_DESCRIBE_CLASS(NamedProperty, (), (), (), (data));
-  org::sem::NamedProperty::Data data;
+  static constexpr std::string_view const unidata_id = "NamedProperty";
+  org::sem::NamedProperty::Data data = Data{};
   /// \brief Check if property matches specified kind and optional subkind. Built-in property checking is also done with this function -- 'created' etc.
   bool isMatching(hstd::Str const& kind, hstd::Opt<hstd::Str> const& subKind = std::nullopt) const;
   /// \brief Get non-normalized name of the property (for built-in and user)
@@ -1475,15 +1581,16 @@ struct NamedProperty {
 struct OrgDiagnostics {
   /// \brief Parser errors for situations when failure can be attributed to specific token
   struct ParseTokenError {
-    BOOST_DESCRIBE_CLASS(ParseTokenError, (), (), (), (brief,
-                                                       detail,
-                                                       parserFunction,
-                                                       parserLine,
-                                                       tokenKind,
-                                                       tokenText,
-                                                       loc,
-                                                       errName,
-                                                       errCode));
+    BOOST_DESCRIBE_CLASS(ParseTokenError, (), (), (), (brief
+                                                       , detail
+                                                       , parserFunction
+                                                       , parserLine
+                                                       , tokenKind
+                                                       , tokenText
+                                                       , loc
+                                                       , errName
+                                                       , errCode));
+    static constexpr std::string_view const unidata_id = "OrgDiagnostics::ParseTokenError";
     hstd::Str brief;
     hstd::Str detail;
     hstd::Str parserFunction;
@@ -1500,13 +1607,14 @@ struct OrgDiagnostics {
 
   /// \brief General parser errors
   struct ParseError {
-    BOOST_DESCRIBE_CLASS(ParseError, (), (), (), (brief,
-                                                  detail,
-                                                  parserFunction,
-                                                  parserLine,
-                                                  errName,
-                                                  errCode,
-                                                  loc));
+    BOOST_DESCRIBE_CLASS(ParseError, (), (), (), (brief
+                                                  , detail
+                                                  , parserFunction
+                                                  , parserLine
+                                                  , errName
+                                                  , errCode
+                                                  , loc));
+    static constexpr std::string_view const unidata_id = "OrgDiagnostics::ParseError";
     hstd::Str brief;
     hstd::Str detail;
     hstd::Str parserFunction;
@@ -1522,6 +1630,7 @@ struct OrgDiagnostics {
   /// \brief Cannot convert parsed tree into
   struct IncludeError {
     BOOST_DESCRIBE_CLASS(IncludeError, (), (), (), (brief, targetPath, workingFile));
+    static constexpr std::string_view const unidata_id = "OrgDiagnostics::IncludeError";
     hstd::Str brief;
     hstd::Str targetPath;
     hstd::Str workingFile;
@@ -1532,14 +1641,15 @@ struct OrgDiagnostics {
 
   /// \brief Cannot convert parsed tree into
   struct ConvertError {
-    BOOST_DESCRIBE_CLASS(ConvertError, (), (), (), (brief,
-                                                    detail,
-                                                    convertFunction,
-                                                    convertLine,
-                                                    convertFile,
-                                                    errName,
-                                                    errCode,
-                                                    loc));
+    BOOST_DESCRIBE_CLASS(ConvertError, (), (), (), (brief
+                                                    , detail
+                                                    , convertFunction
+                                                    , convertLine
+                                                    , convertFile
+                                                    , errName
+                                                    , errCode
+                                                    , loc));
+    static constexpr std::string_view const unidata_id = "OrgDiagnostics::ConvertError";
     hstd::Str brief;
     hstd::Str detail;
     hstd::Str convertFunction;
@@ -1556,6 +1666,7 @@ struct OrgDiagnostics {
   /// \brief Internal implementation error: should not be visible to the end-user.
   struct InternalError {
     BOOST_DESCRIBE_CLASS(InternalError, (), (), (), (message, function, line, file, loc));
+    static constexpr std::string_view const unidata_id = "OrgDiagnostics::InternalError";
     hstd::Str message;
     hstd::Str function;
     int line;
@@ -1572,7 +1683,8 @@ struct OrgDiagnostics {
   using variant_enum_type = org::sem::OrgDiagnostics::Kind;
   using variant_data_type = org::sem::OrgDiagnostics::Data;
   BOOST_DESCRIBE_CLASS(OrgDiagnostics, (), (), (), (data));
-  org::sem::OrgDiagnostics::Data data;
+  static constexpr std::string_view const unidata_id = "OrgDiagnostics";
+  org::sem::OrgDiagnostics::Data data = Data{};
   OrgDiagnostics(org::sem::OrgDiagnostics::Data const& data) : data{data} {  }
   OrgDiagnostics() {  }
   bool operator==(org::sem::OrgDiagnostics const& other) const;
