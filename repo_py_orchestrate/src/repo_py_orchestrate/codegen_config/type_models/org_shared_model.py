@@ -1116,7 +1116,12 @@ class AttrValue(M.Class):
         config=ClassConfig(
             cpp=model_update(
                 _CXX_SHARED_AGGREGATE.cpp,
-                variants=dict(data=CppVariantConfig(variant_name="DataVariant")),
+                variants=dict(
+                    data=CppVariantConfig(
+                        variant_name="DataVariant",
+                        default="DataVariant{}",
+                    )
+                ),
             ),
         ),
     )
@@ -1696,6 +1701,7 @@ class DocumentExportConfig(M.Class):
                     tocExport=CppVariantConfig(
                         variant_name="TocExport",
                         kind_getter="getTocExportKind",
+                        default="TocExport{}",
                     ),
                 ),
             ),

@@ -144,6 +144,8 @@ def sync_environment(
         project_name,
         "--group",
         "dev",
+        "--link-mode",
+        "symlink",
     ]
 
     if not editable:
@@ -447,14 +449,21 @@ def validate_package(
                 shutil.rmtree(environment_path)
 
             environment_path.mkdir(parents=True)
+            stack.callback(shutil.rmtree, environment_path)
         else:
             temporary = stack.enter_context(
-                tempfile.TemporaryDirectory(prefix="verify_pkg_")
+                tempfile.TemporaryDirectory(
+                    prefix="verify_pkg_",
+                    delete=True,
+                )
             )
             environment_path = Path(temporary) / ".venv"
 
         env = os.environ.copy()
         env["UV_PROJECT_ENVIRONMENT"] = str(environment_path)
+        # By default, UV will attempt to hardlink, fail and copy everything
+        # to the TMP directory.
+        env["UV_LINK_MODE"] = "symlink"
         env["PYTHON_COLORS"] = "0"
 
         if conan_profile is not None:

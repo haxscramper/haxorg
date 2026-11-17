@@ -184,6 +184,7 @@ conan_clean_all:
   conan cache clean
   conan remove "*" -c
 
+# Run python validation and refresh the wheel build
 py_validate target *args:
   rm -rf {{HAXORG_ROOT}}/build/logs/{{target}}
   mkdir -p {{HAXORG_ROOT}}/build/logs/{{target}}
@@ -192,6 +193,8 @@ py_validate target *args:
     --conan-profile={{CONAN_PROFILE}} \
     --output-dir={{HAXORG_ROOT}}/build/logs/{{target}} \
     {{args}}
+
+  uv build --wheel {{target}}
 
 format_validation_results:
   uv run repo_py_orchestrate/src/repo_py_orchestrate/standalone_scripts/parse_validation/main.py \

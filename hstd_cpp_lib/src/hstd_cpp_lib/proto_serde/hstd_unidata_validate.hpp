@@ -11,6 +11,7 @@
 #include <hstd_cpp_lib/stdlib/containers/Pair.hpp>
 #include <hstd_cpp_lib/stdlib/containers/Vec.hpp>
 #include <hstd_cpp_lib/stdlib/formatting/Formatter.hpp>
+#include <hstd_cpp_lib/stdlib/formatting/specializations/PairFormatter.hpp>
 #include <hstd_cpp_lib/stdlib/formatting/specializations/VariantFormatter.hpp>
 #include <hstd_cpp_lib/system/exceptions.hpp>
 #include <hstd_cpp_lib/system/reflection.hpp>
@@ -213,7 +214,7 @@ struct VerifyResultCollection {
 
 template <typename T>
 concept IsUnidataClass = requires {
-    requires std::same_as<std::remove_cv_t<decltype(T::unidata_id)>, std::string>;
+    requires std::same_as<std::remove_cv_t<decltype(T::unidata_id)>, std::string_view>;
     requires std::is_pointer_v<decltype(&T::unidata_id)>;
 };
 
@@ -251,12 +252,15 @@ hstd::Vec<VerifyResult> verify_one_with_bases(
             class_id = data.get_unidata_runtime_type();
         }
 
+        OP_TRACER_MESSAGE_SCOPE(context, "Verify class at {}", class_id);
+
         auto const& checks = data.get_unidata_checks()->checks;
         QName       name{.name = class_id, .scope = {}};
         VerifyKey   class_key{name, std::nullopt};
 
         if (checks.contains(class_key)) {
             for (auto const& check : checks.at(class_key)) {
+
                 result.push_back(check(&context, &data));
             }
         }
@@ -264,6 +268,7 @@ hstd::Vec<VerifyResult> verify_one_with_bases(
         hstd::for_each_field_no_base<T>([&](auto const& field) {
             VerifyKey field_key{name, std::string{field.name}};
             if (checks.contains(field_key)) {
+                OP_TRACER_MESSAGE_SCOPE(context, "Verify field {}", field_key);
                 for (auto const& check : checks.at(field_key)) {
                     result.push_back(check(&context, &data));
                 }

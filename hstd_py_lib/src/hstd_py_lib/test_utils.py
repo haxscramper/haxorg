@@ -131,15 +131,22 @@ def redirect_traceback_handler_to_string(
         "Cannot format a pytest exception report because call.excinfo is None."
     )
 
+    exception = exc_info.value
+    if (
+        isinstance(exception, pytest.Collector.CollectError)
+        and exception.__cause__ is not None
+    ):
+        exception = exception.__cause__
+
     frames_info = collect_traceback_frames(
-        exc_info.value.__traceback__,
+        exception.__traceback__,
         show_args=False,
     )
 
     formatted_traceback = format_traceback(
         frames_info,
-        exc_info.type,
-        exc_info.value,
+        type(exception),
+        exception,
         console=Console(force_terminal=False),
         show_args=False,
         use_python_syntax=False,

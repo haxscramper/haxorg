@@ -495,6 +495,7 @@ class Time(Org, M.Class):
                     time=CppVariantConfig(
                         variant_name="TimeVariant",
                         kind_getter="getTimeKind",
+                        default="TimeVariant{}",
                     ),
                 ),
             ),
