@@ -117,7 +117,8 @@ TEST(TestFiles, AllNodeCoverage) {
         Vec<org::sem::OrgSemKind> diff;
         for (auto const& v : expectedNodes - foundNodes) { diff.push_back(v); }
         std::string missing = join(
-            ", ", map(diff, [](org::sem::OrgSemKind value) { return fmt1(value); }));
+            ", "_str_view,
+            map(diff, [](org::sem::OrgSemKind value) { return fmt1(value); }));
         FAIL() << "'all.org' test file missing node coverage for " << diff.size()
                << " nodes: '" << missing << "'";
     }

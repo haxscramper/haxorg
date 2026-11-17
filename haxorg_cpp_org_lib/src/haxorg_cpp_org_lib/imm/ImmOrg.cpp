@@ -929,7 +929,7 @@ hstd::SPtr<graph::gv::GraphGroup> org::imm::toGraphviz(
                                         }
                                     }
 
-                                    field("attrs", hstd::join("\n", attrs));
+                                    field("attrs", hstd::join("\n"_str_view, attrs));
                                 }
                                 return;
                             }
@@ -945,7 +945,7 @@ hstd::SPtr<graph::gv::GraphGroup> org::imm::toGraphviz(
                         }
                     });
 
-                node->setLabel(join("\n", label));
+                node->setLabel(join("\n"_str_view, label));
             }
 
             return gvNodes.at(id);

@@ -27,7 +27,7 @@ def _get_exporter_methods(
             fields: List[GenTuField] = [
                 field
                 for field in (value.Fields + get_type_base_fields(value, type_map))
-                if field.IsExposedForWrap
+                if field.IsExposedForWrap and not field.IsStatic
             ]
 
             scoped_target = t_cr(

@@ -169,7 +169,15 @@ def rec_expand_type(
                 converted.append(rec_expand_type(ast, item))
 
             case codegen_ir.GenTuTypeGroup():
-                for res in rec_expand_group(ast, item, typ.declarationQualName()):
+                parent_class = typ.declarationQualName()
+                expanded = rec_expand_group(ast, item, parent_class)
+                is_target = str(parent_class) == "org::sem::Time"
+                # logger.info(f"Type group under {parent_class}")
+
+                for res in expanded:
+                    # if is_target:
+                    #     logger.info(f"{res}")
+
                     if isinstance(res, codegen_ir.GenTuField):
                         fields.append(res)
 
@@ -409,10 +417,29 @@ def rec_expand_group(
 
 
 @beartype
+def rec_expand_type_entries(
+    ast: cpp.ASTBuilder, types: Sequence[codegen_ir.GenTuEntry]
+) -> Sequence[codegen_ir.GenTuEntry]:
+    result = list()
+    for T in types:
+        if isinstance(T, codegen_ir.GenTuStruct):
+            result.append(rec_expand_type(ast, T))
+
+        else:
+            result.append(T)
+
+    return result
+
+
+@beartype
 def expand_type_groups(
     ast: cpp.ASTBuilder, types: Sequence[codegen_ir.GenTuStruct]
 ) -> List[codegen_ir.GenTuStruct]:
-    return [rec_expand_type(ast, T) for T in types]
+    result = list()
+    for T in types:
+        result.append(rec_expand_type(ast, T))
+
+    return result
 
 
 @beartype

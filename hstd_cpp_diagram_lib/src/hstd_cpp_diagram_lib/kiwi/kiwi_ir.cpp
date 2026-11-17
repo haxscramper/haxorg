@@ -399,7 +399,7 @@ Str AlignConstraint::getRepr(hstd::Opt<KiwiCtx> const& rects) const {
 
     joined.append(getBuildRepr(rects));
 
-    return hstd::join("\n", joined);
+    return hstd::join("\n"_str_view, joined);
 }
 
 SeparateConstraint::SeparateConstraint(
@@ -760,7 +760,7 @@ Str RelativeConstraint::getRepr(hstd::Opt<KiwiCtx> const& rects) const {
     joined.push_back(hstd::fmt("  anchor_relative {}", anchor_relative));
     joined.append(getBuildRepr(rects));
 
-    return hstd::join("\n", joined);
+    return hstd::join("\n"_str_view, joined);
 
     // Str wf = x_factor.has_value() ? fmt::format("{:g}",
     // x_factor.value())
@@ -864,7 +864,7 @@ Str EvenGapConstraint::getRepr(hstd::Opt<KiwiCtx> const& rects) const {
     }
 
     joined.append(getBuildRepr(rects));
-    return hstd::join("\n", joined);
+    return hstd::join("\n"_str_view, joined);
 }
 
 EqualSizeConstraint::EqualSizeConstraint(
@@ -955,7 +955,7 @@ Str LinearConstraint::getRepr(hstd::Opt<KiwiCtx> const& rects) const {
     joined.push_back(fmt::format("LinearConstraint({} ..., strength={})", rel, strength));
     joined.append(getBuildRepr(rects));
 
-    return hstd::join("\n", joined);
+    return hstd::join("\n"_str_view, joined);
 }
 
 Layout::Layout(hstd::SPtr<KiwiCtx> ctx, Vec<hstd::SPtr<ConstraintBase>> constraints)
@@ -1211,7 +1211,7 @@ void Layout::to_graphviz(hstd::fs::path const& path) {
                 rect_info.push_back(hstd::fmt("  height0 {}", rect->height0.value()));
             }
 
-            node->setLabel(hstd::join("\n", rect_info));
+            node->setLabel(hstd::join("\n"_str_view, rect_info));
             node->setNodeShape(graph::gv::NodeShape::rectangle);
             rectNodes.insert_or_assign({rect_id, axis}, node);
         }

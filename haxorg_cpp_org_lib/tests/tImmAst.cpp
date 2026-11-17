@@ -358,7 +358,7 @@ struct ImmOrgApiAppModel : ImmOrgApiTestBase {
 
     Row buildRow(imm::ImmAdapterT<imm::ImmSubtree> tree) {
         Row result;
-        result.name       = join(" ", flatWords(tree.getTitle()));
+        result.name       = join(" "_str_view, flatWords(tree.getTitle()));
         result.nameOrigin = tree.getTitle();
         for (auto const& sub : tree.subAs<imm::ImmList>()) {
             if (sub.isDescriptionList()) {
@@ -367,7 +367,7 @@ struct ImmOrgApiAppModel : ImmOrgApiTestBase {
                     for (auto const& word : flat) {
                         if (word == "story_event") {
                             result.storyEventOrigin = item.at(0);
-                            result.storyEvent       = join(" ", flatWords(item.at(0)));
+                            result.storyEvent = join(" "_str_view, flatWords(item.at(0)));
                         }
                     }
                 }

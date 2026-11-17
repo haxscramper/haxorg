@@ -11,6 +11,7 @@ from hstd_py_codegen.gen_cpp.codegen_ir import (
     GenUnit,
     QualType,
 )
+from hstd_py_codegen.gen_cpp.codegen_type_order import rec_expand_type_entries
 from hstd_py_codegen.gen_cpp.codegen_write import gen_description_files
 from hstd_py_lib.script_logging import get_custom_traceback_handler
 from hstd_py_text_layout.base.wrap import TextLayout
@@ -27,6 +28,7 @@ def main(root_dir: Path):
     model = HstdModel.get_typed()
     converter = ModelToGenTu(model, ast=builder)
     types = converter.convert()
+    types = rec_expand_type_entries(builder, types)
 
     sources = GenFiles(
         [

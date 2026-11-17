@@ -20,13 +20,6 @@ std::string join(std::string_view sep, Iterable const& list) {
     return os;
 }
 
-template <typename Iterable>
-[[deprecated("Use join with string literal argument")]] std::string join(
-    char const*     sep,
-    Iterable const& list) {
-    return join(std::string_view{sep}, list);
-}
-
 /// \brief Small insanity to allow for `os << "[" << join(os, "", "wer")
 /// <<` and other stuff without having to break everything into multiple
 /// lines. Yes, this overload makes zero sense but whatever.

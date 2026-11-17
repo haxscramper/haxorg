@@ -1,4 +1,6 @@
+import json
 from collections.abc import Sequence
+from pathlib import Path
 
 import glom
 import hstd_py_codegen.lang_build.astbuilder_cpp as cpp
@@ -23,8 +25,8 @@ from hstd_py_codegen.gen_cpp.codegen_ir import (
 )
 from hstd_py_codegen.gen_cpp.codegen_type_order import (
     expand_type_groups,
-    rec_expand_group,
 )
+from hstd_py_lib.script_logging import to_debug_json
 from hstd_py_lib.type_utils import glom_check
 from hstd_py_text_layout.base.wrap import TextLayout
 from hstd_py_unidata.model_index import ModelIndex
@@ -245,20 +247,21 @@ class ModelToGenTu:
         if options.return_const_ref:
             result_type = result_type.asConstRef()
 
-        is_constructor = item.is_constructor
         return GenTuFunction(
-            Name=(owner.qname.name if is_constructor else (options.name or item.name)),
+            Name=(
+                owner.qname.name if item.is_constructor else (options.name or item.name)
+            ),
             ReturnType=result_type,
             Doc=GenTuDoc(item.doc),
             Args=args,
             Body=options.body,
             IsConst=(
-                (not item.is_static and not is_constructor)
+                not (item.is_static or item.is_constructor)
                 if options.is_const is None
                 else options.is_const
             ),
             IsStatic=item.is_static,
-            IsConstructor=is_constructor,
+            IsConstructor=item.is_constructor,
             IsVirtual=options.is_virtual,
             IsPureVirtual=options.is_pure_virtual,
             IsOverride=options.is_override,
@@ -534,6 +537,7 @@ class ModelToGenTu:
                 IsStatic=True,
                 IsConst=True,
                 IsConstexpr=True,
+                IsExposedForDescribe=False,
             )
         )
 
@@ -592,17 +596,7 @@ class ModelToGenTu:
         functions.extend(util_functions)
 
         for variant in item.variants:
-            type_group = self.variant(item, variant)
-            for entry in rec_expand_group(self.ast, type_group, parent_class=DeclClass):
-                match entry:
-                    case GenTuField():
-                        fields.append(entry)
-
-                    case GenTuFunction():
-                        functions.append(entry)
-
-                    case _:
-                        nested.append(entry)
+            nested.append(self.variant(item, variant))
 
         # Section code follows generated variants, so constructors can refer
         # to generated aliases such as NamedProperty::Data.
@@ -828,6 +822,9 @@ def get_pyhaxorg_type_groups_via_dsl(ast: cpp.ASTBuilder) -> PyhaxorgTypeGroups:
 
     shared = get_shared_model()
     sem_model = get_ast_model()
+
+    Path("/tmp/result.json").write_text(sem_model.model_dump_json(indent=2))
+
     converters = [
         ModelToGenTu(shared, ast=ast),
         ModelToGenTu(sem_model, dependencies=[shared], ast=ast),
@@ -868,7 +865,13 @@ def get_pyhaxorg_type_groups_via_dsl(ast: cpp.ASTBuilder) -> PyhaxorgTypeGroups:
                         "expected a group compatible with the declaration kind"
                     )
 
+    logger.info("Collected type groups from the model")
+    Path("/tmp/sem_types.json").write_text(
+        json.dumps(to_debug_json(sem_types, skip_cyclic_data=False), indent=2)
+    )
+
     result = PyhaxorgTypeGroups()
+
     result.shared_types = expand_type_groups(ast, shared_types)
     populate_immutable_type_groups(ast, result, sem_types)
 

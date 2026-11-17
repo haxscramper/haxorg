@@ -12,6 +12,7 @@ from hstd_py_codegen.gen_cpp.codegen_type_order import (
     expand_type_groups,
 )
 from hstd_py_codegen.read_cpp.refl_read import ConvTu
+from loguru import logger
 
 
 class OrgTypeGroup(Enum):
@@ -82,6 +83,7 @@ def populate_immutable_type_groups(
     res.adapter_specializations = gen_imm.generate_adapter_specializations(
         ast, res.sem_node_definitions
     )
+    logger.info("Calling expand type groups on immutable elements")
     res.imm_node_definitions = expand_type_groups(
         ast, gen_imm.rewrite_to_immutable(sem_types)
     )

@@ -9,6 +9,7 @@ from hstd_py_codegen.gen_cpp.codegen_ir import GenTuField, QualType
 from hstd_py_lib.algorithm import iterate_object_tree
 from hstd_py_text_layout.astbuilder import astbuilder_utils
 from hstd_py_text_layout.base.wrap import BlockId
+from loguru import logger
 
 
 @beartype
@@ -205,12 +206,7 @@ def rewrite_struct_to_immutable(obj: codegen_ir.GenTuStruct) -> codegen_ir.GenTu
 
 @beartype
 def rewrite_any_to_immutable(
-    it: codegen_ir.GenTuUnion
-    | codegen_ir.GenTuTypeGroup
-    | QualType
-    | list
-    | None
-    | codegen_ir.GenTuTypeGroup,
+    it: codegen_ir.GenTuUnion | codegen_ir.GenTuTypeGroup | QualType | list | None,
 ) -> Any:
     """
     Recursively rewrite any input item to the immutable AST version
@@ -245,6 +241,7 @@ def rewrite_any_to_immutable(
             return [rewrite_any_to_immutable(i) for i in it]
 
         case codegen_ir.GenTuTypeGroup():
+            logger.info(f"Converting type group {it.enumName} {it.variantName}")
             return replace(
                 it,
                 types=rewrite_any_to_immutable(it.types),
@@ -253,7 +250,11 @@ def rewrite_any_to_immutable(
             )
 
         case codegen_ir.GenTuTypedef():
-            return replace(it, Base=rewrite_any_to_immutable(it.Base))
+            return replace(
+                it,
+                Base=rewrite_any_to_immutable(it.Base),
+                Name=rewrite_any_to_immutable(it.Name),
+            )
 
         case _:
             raise TypeError(f"Unexpected input type for immutable rewrite: {type(it)}")

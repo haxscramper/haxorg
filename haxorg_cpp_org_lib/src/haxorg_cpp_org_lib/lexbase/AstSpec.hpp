@@ -52,7 +52,7 @@ hstd::Str toPath(N const& ast, hstd::Vec<int> const& path) {
         return result;
     };
 
-    return join(".", aux(ast, path));
+    return join("."_str_view, aux(ast, path));
 }
 
 

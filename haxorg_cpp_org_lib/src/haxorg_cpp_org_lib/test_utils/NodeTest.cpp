@@ -92,7 +92,7 @@ struct verbose_convert {
                     fmt::format(
                         "Unexpected field name '{}', expected {}",
                         name,
-                        join(" or ", knownFieldCache.keys())));
+                        join(" or "_str_view, knownFieldCache.keys())));
             }
         }
 

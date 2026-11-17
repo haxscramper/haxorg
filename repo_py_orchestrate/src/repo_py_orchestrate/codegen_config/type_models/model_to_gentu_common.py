@@ -2,7 +2,6 @@ import json
 from dataclasses import dataclass
 from typing import Sequence, overload
 
-import glom
 from beartype import beartype
 from beartype.typing import Any, Dict, List, Optional
 from hstd_py_codegen.gen_cpp.codegen_ir import (
@@ -38,7 +37,6 @@ from hstd_py_unidata.model_ir import (
     UnresolvedT,
     VariantT,
 )
-from loguru import logger
 
 CPP_SPACE_T = QualType(
     Name="unidata",
@@ -356,8 +354,7 @@ class TypeTranslation:
 
     def type(self, typ: TypeRef, package: str, space: QualType = CPP_SPACE_T) -> QualType:
         def wrap_result(result: QualType) -> QualType:
-            if glom.glom(typ, "annotation.backend.cpp.is_ref", default=None):
-                logger.info("Got ref annotation")
+            if typ.annotation.config.cpp.is_ref:
                 return result.asConstRef()
 
             else:

@@ -1825,7 +1825,10 @@ OrgConverter::ConvResult<CmdTblfm> OrgConverter::convertCmdTblfm(__args) {
     } else {
         return SemError(
             a,
-            MakeConvert(a, error_table.TableExpressionFail, join("\n", result.errors())));
+            MakeConvert(
+                a,
+                error_table.TableExpressionFail,
+                join("\n"_str_view, result.errors())));
     }
 }
 
@@ -2495,7 +2498,8 @@ OrgConverter::ConvResult<CmdColumns> OrgConverter::convertCmdColumns(__args) {
     } else {
         return SemError(
             a,
-            MakeConvert(a, error_table.ColumnExpressionFail, join("\n", spec.errors())));
+            MakeConvert(
+                a, error_table.ColumnExpressionFail, join("\n"_str_view, spec.errors())));
     }
 
     return result;

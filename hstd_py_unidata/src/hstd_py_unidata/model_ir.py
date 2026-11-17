@@ -481,7 +481,7 @@ class CppMethodConfig(FrozenModel):
     is_override: bool = False
     attributes: list[str] = Field(default_factory=list)
     is_pure_virtual: bool = False
-    is_const: Optional[bool] = False
+    is_const: Optional[bool] = None
     "Tri-state to allow all methods to default to 'const' for non-static/constructors"
     return_const_ref: bool = False
     name: Optional[str] = None

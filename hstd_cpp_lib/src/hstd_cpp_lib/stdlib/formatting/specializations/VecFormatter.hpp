@@ -1,5 +1,6 @@
 #pragma once
 
+#include <hstd_cpp_lib/stdlib/containers/Array.hpp>
 #include <hstd_cpp_lib/stdlib/containers/Vec.hpp>
 #include <hstd_cpp_lib/stdlib/formatting/Formatter.hpp>
 
@@ -15,3 +16,7 @@ struct fmt::formatter<std::vector<T>>
 template <typename T, int Size>
 struct fmt::formatter<hstd::SmallVec<T, Size>>
     : hstd::std_item_iterator_formatter<T, hstd::SmallVec<T, Size>> {};
+
+template <typename T, int Size>
+struct fmt::formatter<hstd::Array<T, Size>>
+    : hstd::std_item_iterator_formatter<T, hstd::Array<T, Size>> {};

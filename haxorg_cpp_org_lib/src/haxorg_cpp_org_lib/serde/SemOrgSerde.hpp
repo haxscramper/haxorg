@@ -1,5 +1,7 @@
 #pragma once
 
+#include "haxorg_cpp_org_lib/sem/SemOrgTypes.hpp"
+#include "hstd_cpp_lib/stdlib/Time.hpp"
 #include <haxorg_cpp_org_lib/sem/SemOrg.hpp>
 #include <hstd_cpp_lib/proto_serde/hstd_serde.hpp>
 
@@ -414,6 +416,31 @@ struct proto_serde<Proto, org::sem::Cmd> {
     static void read(Proto const& out, proto_write_accessor<org::sem::Cmd> in);
 };
 
+template <typename Proto>
+struct proto_serde<Proto, org::sem::LineCommand> {
+    static void write(Proto* out, org::sem::LineCommand const& in);
+    static void read(Proto const& out, proto_write_accessor<org::sem::LineCommand> in);
+};
+
+template <typename Proto>
+struct proto_serde<Proto, org::sem::Attached> {
+    static void write(Proto* out, org::sem::Attached const& in);
+    static void read(Proto const& out, proto_write_accessor<org::sem::Attached> in);
+};
+
+template <typename Proto>
+struct proto_serde<Proto, org::sem::Inline> {
+    static void write(Proto* out, org::sem::Inline const& in);
+    static void read(Proto const& out, proto_write_accessor<org::sem::Inline> in);
+};
+
+
+template <typename Proto>
+struct proto_serde<Proto, org::sem::Markup> {
+    static void write(Proto* out, org::sem::Markup const& in);
+    static void read(Proto const& out, proto_write_accessor<org::sem::Markup> in);
+};
+
 
 template <>
 struct proto_serde<::orgproto::OrgJson, org::sem::OrgJson> {
@@ -457,13 +484,15 @@ struct proto_serde<orgproto::hstd::UserTime, hstd::UserTime> {
     static void read(
         orgproto::hstd::UserTime const&      out,
         proto_write_accessor<hstd::UserTime> in) {
-        in.get().time = unix_timestamp_to_civil_second(out.time());
-        if (out.has_zone()) {
-            cctz::time_zone tz;
-            if (!cctz::load_time_zone(out.zone(), &tz)) {}
-            in.get().zone = tz;
-        }
-        in.get().align = static_cast<hstd::UserTime::Alignment>(out.align());
+        in.modify([&out](hstd::UserTime& value) {
+            value.time = unix_timestamp_to_civil_second(out.time());
+            if (out.has_zone()) {
+                cctz::time_zone tz;
+                if (!cctz::load_time_zone(out.zone(), &tz)) {}
+                value.zone = tz;
+            }
+            value.align = static_cast<hstd::UserTime::Alignment>(out.align());
+        });
     }
 };
 

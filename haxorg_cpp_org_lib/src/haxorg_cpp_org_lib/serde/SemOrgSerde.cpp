@@ -1,3 +1,4 @@
+#include "haxorg_cpp_org_lib/sem/SemOrgEnums.hpp"
 #include <haxorg_cpp_org_lib/serde/SemOrgSerde.hpp>
 #include <haxorg_cpp_org_lib/serde/SemOrgSerdeDeclarations.hpp>
 #include <hstd_cpp_lib/stdlib/serde/JsonUse.hpp>
@@ -11,7 +12,9 @@ using namespace hstd;
 void proto_serde<::orgproto::OrgJson, org::sem::OrgJson>::read(
     orgproto::OrgJson const&           out,
     proto_write_accessor<sem::OrgJson> in) {
-    in.get() = org::sem::OrgJson(json::parse(out.raw()));
+    in.modify([&out](sem::OrgJson& value) {
+        value = org::sem::OrgJson(json::parse(out.raw()));
+    });
 }
 
 void proto_serde<::orgproto::OrgJson, org::sem::OrgJson>::write(
@@ -42,17 +45,26 @@ void proto_serde<orgproto::AnyNode, org::sem::SemId<org::sem::Org>>::write(
 void proto_serde<orgproto::AnyNode, org::sem::SemId<org::sem::Org>>::read(
     orgproto::AnyNode const&                   out,
     proto_write_accessor<sem::SemId<sem::Org>> in) {
+
+    auto for_kind = [&]<typename OrgType, typename ProtoType>(auto method_ptr) {
+        in.modify([&](sem::SemId<sem::Org>& value) {
+            if (value.isNil()) { value = sem::SemId<OrgType>::New(); }
+
+            sem::SemId<OrgType> tmp_id = value.as<OrgType>();
+            proto_serde<ProtoType, sem::SemId<OrgType>>::read(
+                (out.*method_ptr)(),
+                proto_write_accessor<sem::SemId<OrgType>>::for_ref(tmp_id));
+
+            LOGIC_ASSERTION_CHECK(!value.isNil(), "");
+        });
+    };
+
 #    define _case(_fieldEnum, _field, __Kind)                                            \
         case orgproto::AnyNode::KindCase::_fieldEnum: {                                  \
-            if (in.get().isNil()) { in.get() = sem::SemId<sem::__Kind>::New(); }         \
-            sem::SemId<sem::__Kind> tmp_id = in.get().as<sem::__Kind>();                 \
-            proto_serde<orgproto::__Kind, sem::SemId<sem::__Kind>>::read(                \
-                out._field(),                                                            \
-                proto_write_accessor<sem::SemId<sem::__Kind>>::for_ref(tmp_id));         \
-                                                                                         \
+            for_kind.template operator()<sem::__Kind, orgproto::__Kind>(                 \
+                &orgproto::AnyNode::_field);                                             \
             break;                                                                       \
         }
-
 
     orgproto::AnyNode result;
 
@@ -66,7 +78,7 @@ void proto_serde<orgproto::AnyNode, org::sem::SemId<org::sem::Org>>::read(
                 "the node type can be determined.");
         }
     }
-    LOGIC_ASSERTION_CHECK(!in.get().isNil(), "");
+
 
 #    undef _case
 }
@@ -87,15 +99,21 @@ void proto_serde<Proto, sem::Cmd>::read(
     }
 }
 
-template <typename Proto>
-void proto_serde<Proto, sem::Block>::write(Proto* out, sem::Block const& in) {}
-
-template <typename Proto>
-void proto_serde<Proto, sem::Block>::read(
-    Proto const&                     out,
-    proto_write_accessor<sem::Block> in) {}
+// clang-format off
+template <typename Proto> void proto_serde<Proto, sem::Block>::write(Proto *out, sem::Block const &in) {}
+template <typename Proto> void proto_serde<Proto, sem::Block>::read(Proto const &out, proto_write_accessor<sem::Block> in) {}
+template <typename Proto> void proto_serde<Proto, org::sem::LineCommand>::write(Proto *out, org::sem::LineCommand const &in) {}
+template <typename Proto> void proto_serde<Proto, org::sem::LineCommand>::read(Proto const &out, proto_write_accessor<org::sem::LineCommand> in) {}
+template <typename Proto> void proto_serde<Proto, org::sem::Attached>::write(Proto *out, org::sem::Attached const &in) {}
+template <typename Proto> void proto_serde<Proto, org::sem::Attached>::read(Proto const &out, proto_write_accessor<org::sem::Attached> in) {}
+template <typename Proto> void proto_serde<Proto, org::sem::Inline>::write(Proto *out, org::sem::Inline const &in) {}
+template <typename Proto> void proto_serde<Proto, org::sem::Inline>::read(Proto const &out, proto_write_accessor<org::sem::Inline> in) {}
+template <typename Proto> void proto_serde<Proto, org::sem::Markup>::write(Proto *out, org::sem::Markup const &in) {}
+template <typename Proto> void proto_serde<Proto, org::sem::Markup>::read(Proto const &out, proto_write_accessor<org::sem::Markup> in) {}
+// clang-format on
 
 namespace hstd::serde {
+
 
 template class proto_serde<::orgproto::BlockVerse, sem::Block>;
 template class proto_serde<::orgproto::BlockExport, sem::Block>;
@@ -129,6 +147,33 @@ template class proto_serde<::orgproto::BlockQuote, sem::Cmd>;
 template class proto_serde<::orgproto::CmdCustomArgs, sem::Cmd>;
 template class proto_serde<::orgproto::CmdColumns, sem::Cmd>;
 template class proto_serde<::orgproto::CmdExport, sem::Cmd>;
+
+template class proto_serde<orgproto::CmdCaption, org::sem::Attached>;
+template class proto_serde<orgproto::CmdCaption, org::sem::LineCommand>;
+template class proto_serde<orgproto::CmdColumns, org::sem::Attached>;
+template class proto_serde<orgproto::CmdColumns, org::sem::LineCommand>;
+template class proto_serde<orgproto::CmdName, org::sem::Attached>;
+template class proto_serde<orgproto::CmdName, org::sem::LineCommand>;
+template class proto_serde<orgproto::CmdCall, org::sem::Attached>;
+template class proto_serde<orgproto::CmdCall, org::sem::LineCommand>;
+template class proto_serde<orgproto::BlockCenter, org::sem::Block>;
+template class proto_serde<orgproto::BlockQuote, org::sem::Block>;
+template class proto_serde<orgproto::HashTag, org::sem::Inline>;
+template class proto_serde<orgproto::InlineFootnote, org::sem::Inline>;
+template class proto_serde<orgproto::InlineExport, org::sem::Inline>;
+template class proto_serde<orgproto::Bold, org::sem::Markup>;
+template class proto_serde<orgproto::Underline, org::sem::Markup>;
+template class proto_serde<orgproto::Monospace, org::sem::Markup>;
+template class proto_serde<orgproto::MarkQuote, org::sem::Markup>;
+template class proto_serde<orgproto::Verbatim, org::sem::Markup>;
+template class proto_serde<orgproto::Italic, org::sem::Markup>;
+template class proto_serde<orgproto::Strike, org::sem::Markup>;
+template class proto_serde<orgproto::Par, org::sem::Markup>;
+template class proto_serde<orgproto::Table, org::sem::Block>;
+template class proto_serde<orgproto::CmdAttr, org::sem::Attached>;
+template class proto_serde<orgproto::CmdAttr, org::sem::LineCommand>;
+template class proto_serde<orgproto::CmdExport, org::sem::Attached>;
+template class proto_serde<orgproto::CmdExport, org::sem::LineCommand>;
 
 } // namespace hstd::serde
 #endif

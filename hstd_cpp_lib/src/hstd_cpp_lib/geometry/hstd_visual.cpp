@@ -475,7 +475,7 @@ struct SvgWriter {
                             is_empty(group.custom.extra)
                                 ? ""
                                 : hstd::fmt(" extra={}", group.custom.extra.dump())),
-                        hstd::fmt("path={}", hstd::join("/", path)),
+                        hstd::fmt("path={}", hstd::join("/"_str_view, path)),
                         bbox_fmt,
                     },
                     DebugConf{
@@ -606,7 +606,7 @@ ColText VisGroup::treeRepr() const {
                   int                   level,
                   hstd::Vec<int> const& path) -> void {
         os.indent(level * 2);
-        os << hstd::fmt("group [{}] {}", hstd::join("/", path), group.offset);
+        os << hstd::fmt("group [{}] {}", hstd::join("/"_str_view, path), group.offset);
 
         if (!is_empty(group.custom.extra)) {
             os.newline();

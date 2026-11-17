@@ -563,7 +563,9 @@ gv::Record org::graph::MapGraph::GvConfig::getNodeLabel(
             [&](ImmSubtree const& tree) {
                 rec.setEscaped(
                     "Title",
-                    join(" ", flatWords(node.ctx.lock()->adaptUnrooted(tree.title))));
+                    join(
+                        " "_str_view,
+                        flatWords(node.ctx.lock()->adaptUnrooted(tree.title))));
             },
             [&](ImmParagraph const& tree) { add_field_text("Text", node.id); },
             [&]<typename K>(K const& value) {

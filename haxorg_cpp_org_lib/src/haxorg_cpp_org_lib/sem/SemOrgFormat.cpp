@@ -30,7 +30,9 @@ std::string FormatTimeDelta(long delta_seconds) {
     return fmt::format("{}:{:02}", hours, minutes);
 }
 
-std::string FormatPath(org::sem::SubtreePath const& path) { return join("/", path.path); }
+std::string FormatPath(org::sem::SubtreePath const& path) {
+    return join("/"_str_view, path.path);
+}
 
 } // namespace
 
@@ -1407,7 +1409,8 @@ auto Formatter::toString(SemId<Subtree> id, Context const& ctx) -> Res {
                 case P::Kind::RadioId: {
                     add(head,
                         str(hstd::fmt(
-                            ":radio_id: {}", join(" ", prop.getRadioId().words))));
+                            ":radio_id: {}",
+                            join(" "_str_view, prop.getRadioId().words))));
                     break;
                 }
                 case P::Kind::Unnumbered: {

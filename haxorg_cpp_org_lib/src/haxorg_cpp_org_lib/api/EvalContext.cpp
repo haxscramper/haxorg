@@ -295,7 +295,7 @@ struct EvalContext {
             }
         }
 
-        input.tangledCode = join("\n", buf);
+        input.tangledCode = join("\n"_str_view, buf);
 
         for (auto const& res : res.block.getAttrs("results")) {
             auto norm = normalize(res.getString());

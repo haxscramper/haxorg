@@ -429,7 +429,7 @@ def get_custom_traceback_handler(
     show_argument_type_annotated: bool = False,
     show_argument_type_runtime: bool = False,
     use_python_syntax: bool = sys.stdout.isatty(),
-    ignore_junk_traceback: bool = False,
+    ignore_junk_traceback: bool = True,
 ) -> Callable[
     [type[BaseException], BaseException, TracebackType | None],
     None,

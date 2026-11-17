@@ -162,7 +162,7 @@ struct fmt::formatter<hstd::ext::ImmSet<T>> {
     constexpr auto parse(fmt::format_parse_context& ctx) { return ctx.begin(); }
     hstd::fmt_iter format(hstd::ext::ImmSet<T> const& p, fmt::format_context& ctx) const {
         hstd::fmt_ctx("{", ctx);
-        hstd::fmt_ctx(join(", ", p), ctx);
+        hstd::fmt_ctx(join(", "_str_view, p), ctx);
         return hstd::fmt_ctx("}", ctx);
     }
 };
