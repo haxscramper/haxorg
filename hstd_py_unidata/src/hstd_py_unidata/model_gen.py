@@ -234,11 +234,15 @@ class ValueGenerator:
                 )
                 return self.gen_record(concrete, depth, {})
             case VariantT():
-                case_def = self.rng.choice(self.index.variant(t).cases)
+                case_index = (
+                    0
+                    if self.config.max_depth <= depth
+                    else self.rng.randrange(len(t.cases))
+                )
                 return VariantValue(
                     variant=t,
-                    tag=case_def.tag,
-                    case=self.gen_record(case_def.case, depth, {}),
+                    index=case_index,
+                    item=self.gen(t.cases[case_index], depth + 1),
                 )
             case ExternalT():
                 raise GenerationError(

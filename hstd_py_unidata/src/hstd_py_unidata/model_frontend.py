@@ -13,6 +13,7 @@ from hstd_py_unidata.model_ir import (
     EnumValueDef,
     ExprNode,
     ExternalT,
+    FieldConfig,
     MethodConfig,
     QName,
     RecordKind,
@@ -37,7 +38,6 @@ class DslAttr(enum.StrEnum):
 class DslInjected(enum.StrEnum):
     "Elements injected into the metaclas namespace"
 
-    VARIANT = "__variant__"
     CONFIG = "__config__"
     CHECK = "__check__"
 
@@ -121,6 +121,24 @@ FixedArray = FixedArrayFactory()
 
 
 @beartype
+@dataclass(frozen=True)
+class VariantMeta:
+    cases: Tuple[Any, ...]
+
+
+@beartype
+class VariantFactory:
+    """Annotation factory used as `Variant[A, B, ...]` for explicit sum types."""
+
+    def __getitem__(self, params: Any) -> VariantMeta:
+        cases = params if isinstance(params, tuple) else (params,)
+        return VariantMeta(cases=cases)
+
+
+Variant = VariantFactory()
+
+
+@beartype
 class EnFieldAnnotation(BaseModel):
     """Documentation attached to an enum value through `Annotated`."""
 
@@ -165,15 +183,9 @@ class RawField:
     check: Optional[ExprNode]
     message: Optional[ExprNode]
     loc: SourceLoc
-
-
-@beartype
-@dataclass
-class RawVariant:
-    cases: Tuple[Any, ...]
-    field: str
-    kind: str
-    loc: SourceLoc
+    config: FieldConfig = field(default_factory=FieldConfig)
+    is_variant: bool = False
+    kind: Any = None
 
 
 @beartype
@@ -209,7 +221,6 @@ class RawRecord:
     module_globals: Dict[str, Any]
     fields: List[RawField] = field(default_factory=list)
     enum_values: List[EnumValueDef] = field(default_factory=list)
-    variants: List[RawVariant] = field(default_factory=list)
     checks: List[RawCheck] = field(default_factory=list)
     methods: List[RawMethod] = field(default_factory=list)
     hash_func: Optional[Callable[..., Any]] = None

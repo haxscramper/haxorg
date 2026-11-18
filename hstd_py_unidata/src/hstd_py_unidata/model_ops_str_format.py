@@ -1288,11 +1288,11 @@ class FormatRenderer:
             )
 
         nested = self.value(
-            value.case,
+            value.item,
             FormatOptions(offset=options.offset),
             debug=True,
         )
-        return "variant(" + nested + ")"
+        return f"variant({value.index}, " + nested + ")"
 
     def scalar(
         self,

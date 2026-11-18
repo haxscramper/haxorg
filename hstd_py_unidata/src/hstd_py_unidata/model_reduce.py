@@ -31,7 +31,6 @@ from hstd_py_unidata.model_value import (
     VariantValue,
     default_value,
     positions,
-    record_default,
     replace_at,
     value_key,
     value_size,
@@ -156,7 +155,7 @@ class Reducer:
             if isinstance(pos.value, OptValue) and pos.value.value is not None:
                 yield self.place(root, pos, OptValue(value=None))
         for pos in found:
-            if pos.is_case_record:
+            if pos.is_case_item:
                 continue
             try:
                 trivial = default_value(self.index, pos.type)
@@ -184,7 +183,7 @@ class Reducer:
 
     def hoist(self, root: Value, pos: Position, found: List[Position]) -> Iterator[Value]:
         """Replaces a record or list by a nested value that fits the same slot."""
-        if pos.is_case_record:
+        if pos.is_case_item:
             return
         for inner in found:
             if inner.path == pos.path or not pos.path.is_prefix_of(inner.path):
@@ -203,21 +202,20 @@ class Reducer:
         """Earlier variant cases with trivial data, and base records keeping the shared field values."""
         match pos.value:
             case VariantValue():
-                vdef = self.index.variant(pos.value.variant)
-                tags = [c.tag for c in vdef.cases]
-                for c in vdef.cases[: tags.index(pos.value.tag)]:
+                cases = pos.value.variant.cases
+                for case_index in range(pos.value.index):
                     yield self.place(
                         root,
                         pos,
                         VariantValue(
                             variant=pos.value.variant,
-                            tag=c.tag,
-                            case=record_default(self.index, c.case),
+                            index=case_index,
+                            item=default_value(self.index, cases[case_index]),
                         ),
                     )
             case RecordValue() if (
                 isinstance(pos.type, NamedT)
-                and not pos.is_case_record
+                and not pos.is_case_item
                 and pos.value.qname != pos.type.qname
             ):
                 for anc in self.index.ancestors(pos.value.qname)[1:]:

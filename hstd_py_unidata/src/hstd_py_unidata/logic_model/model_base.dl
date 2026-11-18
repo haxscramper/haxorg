@@ -4,8 +4,6 @@
 .decl record(qname: QName, kind: RecordKind)
 .decl inherits(sub: QName, sup: QName)
 .decl field(qname: QName, name: FieldName, t: Type)
-.decl variant_case(owner: QName, vfield: FieldName, tag: CaseTag, case_qname: QName)
-.decl variant_kind(owner: QName, vfield: FieldName, kind_enum: QName)
 .decl enum_value(qname: QName, name: EnumName)
 .decl qname_text(qname: QName, text: symbol)
 .decl prim_text(prim: Prim, text: symbol)
@@ -41,8 +39,8 @@ related(A, B) :- derived_from(B, A).
 .decl effective_field(qname: QName, name: FieldName, t: Type)
 effective_field(Q, N, T) :- derived_from(Q, B), field(B, N, T).
 
-.decl variant_field(owner: QName, vfield: FieldName, name: FieldName, t: Type)
-variant_field(O, F, N, T) :- variant_case(O, F, _, C), effective_field(C, N, T).
+.decl variant_field(cases: TypeList, name: FieldName, t: Type)
+variant_field(Cases, N, T) :- tlist_elem(Cases, $TNamed(C)), effective_field(C, N, T).
 
 .decl is_enum(qname: QName)
 is_enum(Q) :- record(Q, "enum").
@@ -91,8 +89,8 @@ expr_type(E, T) :-
 expr_type(E, T) :-
     expr(E, "get_field"),
     expr_str(E, N),
-    operand(E, 0, $TVariant(O, F)),
-    variant_field(O, F, as(N, FieldName), T).
+    operand(E, 0, $TVariant(Cases)),
+    variant_field(Cases, as(N, FieldName), T).
 
 .decl compatible_operands(e: ExprId)
 compatible_operands(E) :- operand(E, 0, T), operand(E, 1, T).
@@ -216,10 +214,12 @@ expr_type(E, T) :- expr(E, "opt_value"), operand(E, 0, $TOpt(T)).
 
 expr_type(E, $TPrim($PBool())) :-
     expr(E, "case_is"),
-    expr_str(E, Tag),
-    operand(E, 0, $TVariant(O, F)),
-    variant_case(O, F, as(Tag, CaseTag), _).
-expr_type(E, $TNamed(K)) :- expr(E, "case_which"), operand(E, 0, $TVariant(O, F)), variant_kind(O, F, K).
+    expr_type_val(E, P),
+    operand(E, 0, $TVariant(Cases)),
+    tlist_elem(Cases, P).
+expr_type(E, $TPrim($PInt64())) :-
+    expr(E, "case_which"),
+    operand(E, 0, $TVariant(_)).
 expr_type(E, $TPrim($PBool())) :-
     expr(E, "enum_is"),
     expr_str(E, N),
@@ -246,9 +246,11 @@ type_seen(V) :- type_seen($TMap(_, V)).
 type_seen(E) :- type_seen($TOpt(E)).
 type_seen(R) :- type_seen($TDyn(R)).
 type_seen(T) :- type_seen($TTuple(L)), tlist_elem(L, T).
+type_seen(T) :- type_seen($TVariant(L)), tlist_elem(L, T).
 
 .decl tlist_seen(l: TypeList)
 tlist_seen(L) :- type_seen($TTuple(L)).
+tlist_seen(L) :- type_seen($TVariant(L)).
 tlist_seen(T) :- tlist_seen($TCons(_, T)).
 
 .decl tlist_elem(l: TypeList, t: Type)
@@ -272,7 +274,7 @@ reach(R, T) :- reach(R, $TOpt(T)).
 reach(R, T) :- reach(R, $TTuple(L)), tlist_elem(L, T).
 reach(R, $TNamed(D)) :- reach(R, $TNamed(Q)), derived_from(D, Q).
 reach(R, T) :- reach(R, $TNamed(Q)), effective_field(Q, _, T).
-reach(R, $TNamed(C)) :- reach(R, $TVariant(O, F)), variant_case(O, F, _, C).
+reach(R, T) :- reach(R, $TVariant(Cases)), tlist_elem(Cases, T).
 
 .decl case_subject(e: ExprId, t: Type)
 case_subject(C, T) :- expr(P, "type_cond"), expr_arg(P, I, C), 0 < I, operand(P, 0, T).
@@ -289,6 +291,10 @@ dyn_case_reachable(C) :-
 type_case_compatible(C) :- dyn_case_reachable(C).
 type_case_compatible(C) :- case_subject(C, $TNamed(Q)), expr_type_val(C, $TNamed(P)), related(Q, P).
 type_case_compatible(C) :- case_subject(C, T), expr_type_val(C, T).
+type_case_compatible(C) :-
+    case_subject(C, $TVariant(Cases)),
+    expr_type_val(C, P),
+    tlist_elem(Cases, P).
 
 binder_type(B, T) :- expr(E, "type_case"), binds(E, 0, B), expr_type_val(E, T).
 expr_type(E, T) :- expr(E, "type_case"), type_case_compatible(E), operand(E, 0, T).
@@ -309,17 +315,12 @@ expr_type(E, T) :-
     expr_arity(E, N),
     type_cond_prefix(E, N, T).
 
-.decl type_key(t: Type, key: symbol)
-type_key(T, S) :- type_seen(T), T = $TNamed(Q), qname_text(Q, S).
-type_key(T, cat(S, "#", F)) :- type_seen(T), T = $TVariant(O, F), qname_text(O, S).
-type_key(T, S) :- type_seen(T), T = $TDyn($TNamed(Q)), qname_text(Q, S).
-
 .decl record_like(t: Type)
 record_like(T) :- type_seen(T), T = $TNamed(Q), record(Q, K), K != "enum".
-record_like(T) :- type_seen(T), T = $TVariant(_, _).
+record_like(T) :- type_seen(T), T = $TVariant(_).
 
 .decl variant_like(t: Type)
-variant_like(T) :- type_seen(T), T = $TVariant(_, _).
+variant_like(T) :- type_seen(T), T = $TVariant(_).
 
 .decl enum_like(t: Type)
 enum_like(T) :- type_seen(T), T = $TNamed(Q), is_enum(Q).

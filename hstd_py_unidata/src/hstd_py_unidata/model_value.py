@@ -85,9 +85,11 @@ class EnumValue:
 
 @dataclass(frozen=True)
 class VariantValue:
+    """Value of a sum type: the declared variant type, the active case index and its payload."""
+
     variant: VariantT
-    tag: str
-    case: RecordValue
+    index: int
+    item: Value
     path: Optional[ItemPath] = field(default=None, compare=False)
 
 
@@ -154,7 +156,7 @@ class Position:
     value: Value
     rebuild: Callable[[Value], Value]
     """Wraps a replacement for this position into the value stored at the path."""
-    is_case_record: bool = False
+    is_case_item: bool = False
 
 
 @beartype
@@ -199,7 +201,7 @@ def value_text(value: Value) -> str:
             inner = ", ".join(f"{n}: {key_text(v)}" for n, v in value.fields.items())
             return f"{value.qname.to_id()}{{{inner}}}"
         case VariantValue():
-            return f"{value.tag}({value_text(value.case)})"
+            return f"{value.index}:{value_text(value.item)}"
         case ExternalValue():
             return json.dumps(value.payload, sort_keys=True, default=str)
         case AnyValue():
@@ -282,7 +284,7 @@ def value_key(index: ModelIndex, value: Value) -> Any:
                 None if value.value is None else value_key(index, value.value),
             )
         case VariantValue():
-            return ("variant", value.tag, value_key(index, value.case))
+            return ("variant", value.index, value_key(index, value.item))
         case ExternalValue():
             return (
                 "ext",
@@ -372,9 +374,8 @@ def default_value(index: ModelIndex, t: TypeRef, stack: Tuple[QName, ...] = ()) 
         case NamedT():
             return record_default(index, t.qname, stack)
         case VariantT():
-            first = index.variant(t).cases[0]
             return VariantValue(
-                variant=t, tag=first.tag, case=record_default(index, first.case, stack)
+                variant=t, index=0, item=default_value(index, t.cases[0], stack)
             )
         case ExternalT():
             return ExternalValue(type=t, payload=None)
@@ -595,26 +596,30 @@ def decode_record(
 def decode_variant(
     index: ModelIndex, t: VariantT, data: Any, path: ItemPath
 ) -> VariantValue:
-    vdef = index.variant(t)
-    tags = ", ".join(c.tag for c in vdef.cases)
-    if not isinstance(data, dict) or "kind" not in data:
+    cases = ", ".join(f"{i}: {type_text(c)}" for i, c in enumerate(t.cases))
+    if not isinstance(data, dict) or "index" not in data:
         raise ValueDecodeError(
             path,
-            f'expected an object {{"kind": <tag>, "value": {{...}}}} for \'{type_text(t)}\' with tag one of: {tags}',
+            f'expected an object {{"index": <int>, "item": <case value>}} for \'{type_text(t)}\' with cases: {cases or "(none)"}',
         )
-    extra = [k for k in data if k not in ("kind", "value")]
+    extra = [k for k in data if k not in ("index", "item")]
     if extra:
         raise ValueDecodeError(
             path,
-            f"variant object accepts only 'kind' and 'value' keys, got extra {', '.join(map(repr, extra))}",
+            f"variant object accepts only 'index' and 'item' keys, got extra {', '.join(map(repr, extra))}",
         )
-    for c in vdef.cases:
-        if c.tag == data["kind"]:
-            case = decode_record(index, c.case, data.get("value", {}), path)
-            return VariantValue(variant=t, tag=c.tag, case=case)
-    raise ValueDecodeError(
-        path,
-        f"{data['kind']!r} is not a case of '{type_text(t)}', expected one of: {tags}",
+    case_index = data["index"]
+    if isinstance(case_index, bool) or not isinstance(case_index, int):
+        raise ValueDecodeError(
+            path,
+            f"variant case index must be an integer, got {type(case_index).__name__} {case_index!r}",
+        )
+    return VariantValue(
+        variant=t,
+        index=case_index,
+        item=decode_json(
+            index, index.variant_case(t, case_index), data.get("item"), path
+        ),
     )
 
 
@@ -669,12 +674,11 @@ def encode_json(index: ModelIndex, t: TypeRef, value: Value) -> Any:
                 result[f.name] = encode_json(index, f.type, value.fields[f.name])
             return result
         case VariantValue():
-            case_value = encode_json(
-                index,
-                NamedT(qname=index.variant_case(value.variant, value.tag).case),
-                value.case,
-            )
-            return {"kind": value.tag, "value": case_value}
+            case_type = index.variant_case(value.variant, value.index)
+            return {
+                "index": value.index,
+                "item": encode_json(index, case_type, value.item),
+            }
     raise TypeError(
         f"Value {value_text(value)} does not match declared type '{type_text(t)}'"
     )
@@ -720,9 +724,8 @@ def value_size(index: ModelIndex, value: Value) -> Tuple[int, int]:
                 if cur.value is not None:
                     pending.append(cur.value)
             case VariantValue():
-                tags = [c.tag for c in index.variant(cur.variant).cases]
-                magnitude += tags.index(cur.tag)
-                pending.append(cur.case)
+                magnitude += cur.index
+                pending.append(cur.item)
             case ExternalValue() | AnyValue():
                 magnitude += (
                     0
@@ -749,10 +752,10 @@ def positions_rec(
     value: Value,
     path: ItemPath,
     rebuild: Callable[[Value], Value],
-    is_case_record: bool,
+    is_case_item: bool,
 ) -> Iterator[Position]:
     yield Position(
-        path=path, type=t, value=value, rebuild=rebuild, is_case_record=is_case_record
+        path=path, type=t, value=value, rebuild=rebuild, is_case_item=is_case_item
     )
     match value, t:
         case RecordValue(), _:
@@ -796,10 +799,10 @@ def positions_rec(
             variant_value = value
             yield from positions_rec(
                 index,
-                NamedT(qname=index.variant_case(t, value.tag).case),
-                value.case,
+                index.variant_case(t, value.index),
+                value.item,
                 path,
-                lambda v: rebuild(dataclasses.replace(variant_value, case=v)),
+                lambda v: rebuild(dataclasses.replace(variant_value, item=v)),
                 True,
             )
         case _:
@@ -823,9 +826,7 @@ def replace_rec(
         case OptValue(), _ if cur.value is not None:
             return OptValue(value=replace_rec(cur.value, segs, new, full))
         case VariantValue(), FieldSeg():
-            case = replace_rec(cur.case, segs, new, full)
-            assert isinstance(case, RecordValue)
-            return dataclasses.replace(cur, case=case)
+            return dataclasses.replace(cur, item=replace_rec(cur.item, segs, new, full))
         case RecordValue(), FieldSeg() if seg.name in cur.fields:
             fields = dict(cur.fields)
             fields[seg.name] = replace_rec(cur.fields[seg.name], segs[1:], new, full)
@@ -885,10 +886,11 @@ def locate(value: Value, path: ItemPath = ItemPath()) -> Value:
                 path=path,
             )
         case VariantValue():
-            case = locate(value.case, path)
-            assert isinstance(case, RecordValue)
             return VariantValue(
-                variant=value.variant, tag=value.tag, case=case, path=path
+                variant=value.variant,
+                index=value.index,
+                item=locate(value.item, path),
+                path=path,
             )
         case _:
             return dataclasses.replace(value, path=path)
@@ -914,7 +916,7 @@ def walk_values(value: Value) -> List[Value]:
                 if cur.value is not None:
                     pending.append(cur.value)
             case VariantValue():
-                pending.append(cur.case)
+                pending.append(cur.item)
             case _:
                 result.append(cur)
     return result

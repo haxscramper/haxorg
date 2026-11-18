@@ -22,8 +22,8 @@ diag("unknown-field", E, 0, $TextDetail(N), T, $SomeType(T)) :-
     expr(E, "get_field"),
     expr_str(E, N),
     operand(E, 0, T),
-    T = $TVariant(O, F),
-    !variant_field(O, F, as(N, FieldName), _).
+    T = $TVariant(Cases),
+    !variant_field(Cases, as(N, FieldName), _).
 
 diag("field-on-non-record", E, 0, $TextDetail(N), T, $NoType()) :-
     expr(E, "get_field"),
@@ -35,17 +35,17 @@ diag("ambiguous-case-field", E, 0, $TextDetail(N), T, $SomeType(T)) :-
     expr(E, "get_field"),
     expr_str(E, N),
     operand(E, 0, T),
-    T = $TVariant(O, F),
-    variant_field(O, F, as(N, FieldName), T1),
-    variant_field(O, F, as(N, FieldName), T2),
+    T = $TVariant(Cases),
+    variant_field(Cases, as(N, FieldName), T1),
+    variant_field(Cases, as(N, FieldName), T2),
     T1 != T2.
 
-diag("invalid-case-tag", E, 0, $TextDetail(Tag), T, $SomeType(T)) :-
+diag("invalid-case-type", E, 0, $TypeDetail(P), T, $SomeType(T)) :-
     expr(E, "case_is"),
-    expr_str(E, Tag),
+    expr_type_val(E, P),
     operand(E, 0, T),
-    T = $TVariant(O, F),
-    !variant_case(O, F, as(Tag, CaseTag), _).
+    T = $TVariant(Cases),
+    !tlist_elem(Cases, P).
 
 diag("not-a-variant", E, 0, $NoDetail(), T, $NoType()) :-
     expr(E, Op),

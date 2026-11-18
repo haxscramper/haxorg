@@ -21,6 +21,7 @@ from beartype.typing import (
     Tuple,
     TypeVar,
     Union,
+    cast,
     get_args,
     get_origin,
 )
@@ -44,6 +45,9 @@ from hstd_py_unidata.model_frontend import (
     UInt16,
     UInt32,
     UInt64,
+    Variant,
+    VariantFactory,
+    VariantMeta,
 )
 from hstd_py_unidata.model_index import ModelIndex
 from hstd_py_unidata.model_ir import (
@@ -78,8 +82,6 @@ from hstd_py_unidata.model_ir import (
     TypeParamT,
     TypeRef,
     UnresolvedT,
-    VariantCaseDef,
-    VariantDef,
     VariantT,
     type_text,
 )
@@ -124,6 +126,7 @@ BUILTIN_NAMES: Dict[str, Any] = {
     "tuple": tuple,
     "Optional": Optional,
     "Annotated": Annotated,
+    "Variant": Variant,
 }
 
 
@@ -197,6 +200,8 @@ def map_leaves(t: TypeRef, fn: Callable[[TypeRef], TypeRef]) -> TypeRef:
             return OptT(elem=map_leaves(t.elem, fn))
         case TupleT():
             return TupleT(elems=tuple(map_leaves(e, fn) for e in t.elems))
+        case VariantT():
+            return VariantT(cases=tuple(map_leaves(c, fn) for c in t.cases))
         case DynT():
             return DynT(root=map_leaves(t.root, fn))
         case _:
@@ -245,9 +250,17 @@ class AnnotationResolver:
                     return ann
                 return self.resolve_text(ann.text, scope, globals_map, type_params)
 
-            case ListT() | ArrayT() | MapT() | OptT() | TupleT() | DynT():
+            case ListT() | ArrayT() | MapT() | OptT() | TupleT() | VariantT() | DynT():
                 return map_leaves(
                     ann, lambda u: self.resolve(u, scope, globals_map, type_params)
+                )
+
+            case VariantMeta():
+                return VariantT(
+                    cases=tuple(
+                        self.resolve(c, scope, globals_map, type_params)
+                        for c in ann.cases
+                    )
                 )
 
             case ExternalT() if self.lookup is not None and ann.package == self.package:
@@ -260,7 +273,7 @@ class AnnotationResolver:
             ):
                 return self.resolve(args[1], scope, globals_map, type_params)
 
-            case PrimT() | NamedT() | ExternalT() | VariantT() | TypeParamT():
+            case PrimT() | NamedT() | ExternalT() | TypeParamT():
                 return ann
 
             case None:
@@ -342,8 +355,8 @@ class AnnotationResolver:
             )
         names = " | ".join(getattr(a, "__name__", repr(a)) for a in args)
         raise AnnotationError(
-            f"untagged union '{names}' is not supported because variant cases need stable tags; "
-            f"declare the cases as M.Case records and use __variant__(...) in the class body instead"
+            f"untagged union '{names}' is not supported; declare the alternatives explicitly with "
+            f"Variant[A, B, ...] instead"
         )
 
     def resolve_text(
@@ -469,6 +482,8 @@ class AnnotationResolver:
             return OptT(elem=res(args[0]))
         if base is Annotated:
             return res(args[0])
+        if isinstance(base, VariantFactory):
+            return VariantT(cases=tuple(res(a) for a in args))
         if isinstance(base, FixedArrayFactory):
             expect_count(2)
             if not isinstance(args[1], int):
@@ -591,27 +606,15 @@ class ModelFinalizer:
                 continue
             self.by_qname[raw.qname] = raw
             self.lookup.add(raw.qname)
-        variant_records: Dict[QName, List[EnumDef]] = {}
-        variant_defs: Dict[QName, List[VariantDef]] = {}
-        variant_fields: Dict[QName, List[FieldDef]] = {}
-        for raw in self.raws:
-            if raw.kind != RecordKind.ENUM:
-                self.resolve_variants(raw, variant_records, variant_defs, variant_fields)
+        kind_values = self.resolve_variant_kinds()
         records: List[RecordDef] = []
         enums: List[EnumDef] = []
 
         for raw in self.raws:
             if raw.kind == RecordKind.ENUM:
-                enums.append(self.resolve_enum(raw))
+                enums.append(self.resolve_enum(raw, kind_values))
             else:
-                records.append(
-                    self.resolve_record(
-                        raw,
-                        variant_defs.get(raw.qname, []),
-                        variant_fields.get(raw.qname, []),
-                    )
-                )
-                enums.extend(variant_records.get(raw.qname, []))
+                records.append(self.resolve_record(raw))
 
         if self.issues:
             raise DslModelError(self.package, self.issues)
@@ -626,7 +629,9 @@ class ModelFinalizer:
             raise DslModelError(self.package, self.issues)
         return model
 
-    def resolve_enum(self, raw: RawRecord) -> EnumDef:
+    def resolve_enum(
+        self, raw: RawRecord, kind_values: Dict[QName, List[EnumValueDef]]
+    ) -> EnumDef:
         name = raw.qname.to_id()
         if raw.bases:
             bases = ", ".join(base.to_id() for base in raw.bases)
@@ -638,11 +643,6 @@ class ModelFinalizer:
             self.issue(
                 check.loc,
                 f"enum '{name}' cannot declare check '{check.id}' because checks apply to records and fields",
-            )
-        for variant in raw.variants:
-            self.issue(
-                variant.loc,
-                f"enum '{name}' cannot declare variant field '{variant.field}' because variants belong to records",
             )
         for method in raw.methods:
             self.issue(
@@ -669,106 +669,39 @@ class ModelFinalizer:
         return EnumDef(
             qname=raw.qname,
             doc=raw.doc,
-            enum_values=tuple(raw.enum_values),
+            enum_values=tuple(kind_values.get(raw.qname, raw.enum_values)),
             config=raw.config,
             loc=raw.loc,
         )
 
-    def resolve_variants(
-        self,
-        raw: RawRecord,
-        variant_records: Dict[QName, List[EnumDef]],
-        variant_defs: Dict[QName, List[VariantDef]],
-        variant_fields: Dict[QName, List[FieldDef]],
-    ) -> None:
-        field_names = {f.name for f in raw.fields}
-        for rv in raw.variants:
-            cases: List[VariantCaseDef] = []
-            for case in rv.cases:
+    def resolve_variant_kinds(self) -> Dict[QName, List[EnumValueDef]]:
+        """Members of the kind enums declared by variant fields, one member per case in declaration order."""
+        result: Dict[QName, List[EnumValueDef]] = {}
+        for raw in self.raws:
+            if raw.kind == RecordKind.ENUM:
+                continue
+            for rf in raw.fields:
+                if not rf.is_variant:
+                    continue
+                # Failures are reported by `resolve_field`, which resolves the same annotations.
                 try:
-                    t = self.resolver.resolve(case, raw.qname, raw.module_globals)
-                except AnnotationError as err:
-                    self.issue(
-                        rv.loc,
-                        f"variant case of '{raw.qname.to_id()}.{rv.field}' cannot be resolved: {err}",
+                    kind = self.resolver.resolve(rf.kind, raw.qname, raw.module_globals)
+                    ftype = self.resolver.resolve(
+                        rf.annotation, raw.qname, raw.module_globals
                     )
+                except AnnotationError:
                     continue
-                if not isinstance(t, NamedT) or t.qname not in self.by_qname:
-                    self.issue(
-                        rv.loc,
-                        f"variant case '{type_text(t)}' of '{raw.qname.to_id()}.{rv.field}' must be a record declared in this model",
+                if not isinstance(kind, NamedT) or not isinstance(ftype, VariantT):
+                    continue
+                result[kind.qname] = [
+                    EnumValueDef(
+                        name=cast(NamedT, case).qname.name, value=index, loc=rf.loc
                     )
-                    continue
-                case_raw = self.by_qname[t.qname]
-                if case_raw.kind != RecordKind.CASE:
-                    self.issue(
-                        rv.loc,
-                        f"variant case '{t.qname.to_id()}' of '{raw.qname.to_id()}.{rv.field}' must be declared as M.Case, it is declared as M.{case_raw.kind.value.capitalize()} at {case_raw.loc.render()}",
-                    )
-                    continue
-                if any(c.tag == t.qname.name for c in cases):
-                    self.issue(
-                        rv.loc,
-                        f"variant '{raw.qname.to_id()}.{rv.field}' lists case tag '{t.qname.name}' twice; case tags are the short case class names and must be unique",
-                    )
-                    continue
-                cases.append(VariantCaseDef(tag=t.qname.name, case=t.qname))
-            if len(cases) == 0:
-                self.issue(
-                    rv.loc,
-                    f"variant '{raw.qname.to_id()}.{rv.field}' has no valid cases",
-                )
-                continue
-            if rv.field in field_names:
-                self.issue(
-                    rv.loc,
-                    f"variant data field '{rv.field}' clashes with a declared field of '{raw.qname.to_id()}'; pass field=\"...\" to __variant__ to choose another name",
-                )
-                continue
-            field_names.add(rv.field)
-            kind_q = raw.qname.nested(rv.kind)
-            clash = self.lookup.member(raw.qname, rv.kind)
-            if clash is not None:
-                where = (
-                    self.by_qname[clash].loc.render()
-                    if clash in self.by_qname
-                    else "another __variant__"
-                )
-                self.issue(
-                    rv.loc,
-                    f"generated kind enum '{rv.kind}' for variant field '{rv.field}' clashes with nested declaration '{clash.to_id()}' from {where}; pass kind=\"...\" to __variant__ to choose another name",
-                )
-                continue
-            self.lookup.add(kind_q)
-            variant_records.setdefault(raw.qname, []).append(
-                EnumDef(
-                    qname=kind_q,
-                    doc=f"Case tags of variant field '{rv.field}' in '{raw.qname.to_id()}'.",
-                    enum_values=tuple(
-                        EnumValueDef(name=c.tag, value=i, loc=rv.loc)
-                        for i, c in enumerate(cases)
-                    ),
-                    loc=rv.loc,
-                )
-            )
+                    for index, case in enumerate(ftype.cases)
+                ]
+        return result
 
-            variant_defs.setdefault(raw.qname, []).append(
-                VariantDef(
-                    field=rv.field, kind_enum=kind_q, cases=tuple(cases), loc=rv.loc
-                )
-            )
-            variant_fields.setdefault(raw.qname, []).append(
-                FieldDef(
-                    name=rv.field,
-                    type=VariantT(owner=raw.qname, field=rv.field),
-                    doc=f"Variant data, active case is one of {', '.join(c.tag for c in cases)}.",
-                    loc=rv.loc,
-                )
-            )
-
-    def resolve_record(
-        self, raw: RawRecord, variants: List[VariantDef], extra_fields: List[FieldDef]
-    ) -> RecordDef:
+    def resolve_record(self, raw: RawRecord) -> RecordDef:
         from hstd_py_unidata.model_expr import to_node
 
         fields: List[FieldDef] = []
@@ -795,7 +728,6 @@ class ModelFinalizer:
 
             fields.append(fdef)
 
-        fields.extend(extra_fields)
         seen_ids: Dict[str, SourceLoc] = {c.id: c.loc for c in checks}
         for idx, rc in enumerate(raw.checks):
             check_id = rc.id or f"check-{idx}"
@@ -834,13 +766,11 @@ class ModelFinalizer:
                 )
         nested = tuple(self.lookup.members.get(raw.qname, {}).values())
         return RecordDef(
-            kind=raw.kind,
             qname=raw.qname,
             doc=raw.doc,
             bases=raw.bases,
             fields=tuple(fields),
             nested=nested,
-            variants=tuple(variants),
             methods=tuple(methods),
             checks=tuple(checks),
             config=raw.config,
@@ -887,8 +817,34 @@ class ModelFinalizer:
                 f"type of field '{rf.name}' in '{raw.qname.to_id()}' cannot be resolved: {err}",
             )
             return None
+        kind_enum: Optional[QName] = None
+        if rf.kind is not None:
+            try:
+                kind = self.resolver.resolve(rf.kind, raw.qname, raw.module_globals)
+            except AnnotationError as err:
+                self.issue(
+                    rf.loc,
+                    f"kind enum of field '{rf.name}' in '{raw.qname.to_id()}' cannot be resolved: {err}",
+                )
+                return None
+            if not isinstance(kind, NamedT):
+                self.issue(
+                    rf.loc,
+                    f"kind of field '{rf.name}' in '{raw.qname.to_id()}' must be an enum declared in this model, got '{type_text(kind)}'",
+                )
+                return None
+            kind_enum = kind.qname
         default = None if rf.default is NO_DEFAULT else ExplicitDefault(value=rf.default)
-        return FieldDef(name=rf.name, type=ftype, doc=rf.doc, default=default, loc=rf.loc)
+        return FieldDef(
+            name=rf.name,
+            type=ftype,
+            doc=rf.doc,
+            default=default,
+            loc=rf.loc,
+            config=rf.config,
+            is_variant=rf.is_variant,
+            kind_enum=kind_enum,
+        )
 
     def resolve_method(self, raw: RawRecord, rm: RawMethod) -> Optional[MethodDef]:
         func = rm.func
@@ -988,10 +944,10 @@ class ModelFinalizer:
                     f"type argument of '{node.op.value}' cannot be resolved: {err}",
                 )
         match node.op:
-            case OpId.TYPE_CASE if not isinstance(type_val, (NamedT, PrimT)):
+            case OpId.TYPE_CASE if not isinstance(type_val, (NamedT, PrimT, VariantT)):
                 self.issue(
                     node.loc,
-                    f"type_case pattern '{type_text(type_val) if type_val else '?'}' must be a record, enum or primitive type, "
+                    f"type_case pattern '{type_text(type_val) if type_val else '?'}' must be a record, enum, primitive or variant type, "
                     f"because container values carry no runtime element type; match the element type instead",
                 )
             case OpId.IS_DERIVED if not (
@@ -1079,9 +1035,8 @@ class ModelFinalizer:
         )
         normalized_index = ModelIndex(normalized_model)
         for rec in normalized_model.records:
-            if rec.kind != RecordKind.ENUM:
-                try:
-                    record_default(normalized_index, rec.qname)
-                except TypeError as err:
-                    self.issue(rec.loc, str(err))
+            try:
+                record_default(normalized_index, rec.qname)
+            except TypeError as err:
+                self.issue(rec.loc, str(err))
         return normalized_model

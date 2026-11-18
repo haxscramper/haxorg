@@ -248,8 +248,9 @@ class CaseOps:
         self.target = target
 
     @frontend_entry
-    def is_case(self, tag: str) -> Expr:
-        return make_node(OpId.CASE_IS, (self.target.node,), str_val=tag)
+    def is_case(self, case: Any) -> Expr:
+        """Check that the active variant case has exactly this type."""
+        return make_node(OpId.CASE_IS, (self.target.node,), type_val=type_arg(case))
 
     @frontend_entry
     def which_case(self) -> Expr:

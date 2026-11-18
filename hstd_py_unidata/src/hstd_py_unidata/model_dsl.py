@@ -51,7 +51,6 @@ from hstd_py_unidata.model_frontend import (
     RawField,
     RawMethod,
     RawRecord,
-    RawVariant,
 )
 from hstd_py_unidata.model_gen import (
     GenConfig,
@@ -89,7 +88,6 @@ from hstd_py_unidata.model_value import Value, decode_json, encode_json
 
 DIRECTIVE_NAMES = (
     DslInjected.CHECK.value,
-    DslInjected.VARIANT.value,
     DslInjected.CONFIG.value,
 )
 
@@ -105,6 +103,8 @@ class FieldSpec:
     message: Optional[Expr]
     loc: SourceLoc
     config: FieldConfig = field(default_factory=FieldConfig)
+    is_variant: bool = False
+    kind: Any = None
 
 
 @beartype
@@ -114,7 +114,6 @@ class ClassBuildState:
 
     kind: RecordKind
     checks: List[RawCheck] = field(default_factory=list)
-    variants: List[RawVariant] = field(default_factory=list)
     decl_config: ClassConfig | EnumConfig | None = None
 
     def __post_init__(self):
@@ -163,16 +162,6 @@ class ClassBuildState:
         )
 
     @frontend_entry
-    def variant(self, *cases: Any, field: str = "data", kind: str = "Kind") -> None:
-        if not field.isidentifier() or not kind.isidentifier():
-            raise ValueError(
-                f"__variant__ field name {field!r} and kind enum name {kind!r} must be valid identifiers"
-            )
-        self.variants.append(
-            RawVariant(cases=cases, field=field, kind=kind, loc=current_loc())
-        )
-
-    @frontend_entry
     def config(self, config: ClassConfig | EnumConfig) -> None:
         self.decl_config = config
 
@@ -180,7 +169,7 @@ class ClassBuildState:
 @beartype
 def directive_outside_class(name: str) -> None:
     raise RuntimeError(
-        f"{name}(...) was called outside of a DSL class body; directives are only available directly in the body of classes deriving from M.Class, M.Case or M.Enum"
+        f"{name}(...) was called outside of a DSL class body; directives are only available directly in the body of classes deriving from M.Class or M.Enum"
     )
 
 
@@ -188,18 +177,13 @@ def __check__(
     cond: Any, message: Any = "", id: str = "", level: Severity = Severity.ERROR
 ) -> None:
     """Declares a check of the enclosing class, the class body version shadows this one."""
-    directive_outside_class(DslAttr.CHECK.value)
-
-
-def __variant__(*cases: Any, field: str = "data", kind: str = "Kind") -> None:
-    """Declares a variant field with a generated kind enum, the class body version shadows this one."""
-    directive_outside_class(DslAttr.VARIANT.value)
+    directive_outside_class(DslInjected.CHECK.value)
 
 
 def __config__(config: ClassConfig | EnumConfig = ClassConfig()) -> None:
     """Attaches opaque backend data to the enclosing class, the class body version shadows this one."""
     # Actual implementation is in the ClassBuldState.config() method
-    directive_outside_class(DslAttr.CONFIG.value)
+    directive_outside_class(DslInjected.CONFIG.value)
 
 
 @beartype
@@ -262,7 +246,6 @@ class DslMeta(type):
             DslAttr.BUILD: state,
             DslAttr.KIND: kind,
             DslInjected.CHECK.value: state.check,
-            DslInjected.VARIANT.value: state.variant,
             DslInjected.CONFIG.value: state.config,
         }
 
@@ -274,7 +257,7 @@ class DslMeta(type):
 
         if len(kinds) != 1:
             raise TypeError(
-                f"Class {where} mixes declaration kinds {sorted(k.value for k in kinds)}; derive from one of M.Class, M.Case or M.Enum"
+                f"Class {where} mixes declaration kinds {sorted(k.value for k in kinds)}; derive from one of M.Class or M.Enum"
             )
 
         kind: RecordKind = next(iter(kinds))
@@ -289,7 +272,7 @@ class DslMeta(type):
         }
         if len(models) != 1:
             raise TypeError(
-                f"Class {where} must derive from declarations of exactly one DSL model (M.Class, M.Case, M.Enum or their subclasses), got {len(models)} model(s)"
+                f"Class {where} must derive from declarations of exactly one DSL model (M.Class, M.Enum or their subclasses), got {len(models)} model(s)"
             )
         model: DslModel = next(iter(models.values()))
 
@@ -360,6 +343,9 @@ class DslMeta(type):
                             check=None if value.check is None else value.check.node,
                             message=None if value.message is None else value.message.node,
                             loc=value.loc,
+                            config=value.config,
+                            is_variant=value.is_variant,
+                            kind=value.kind,
                         )
                     )
                 case _:
@@ -412,7 +398,6 @@ class DslMeta(type):
             loc=loc,
             module_globals=module_globals,
             checks=state.checks,
-            variants=state.variants,
             config=state.decl_config,
         )
 
@@ -495,7 +480,6 @@ class DslModel:
         self.cached_model: Optional[ModelDef] = None
         self.cached_index: Optional[ModelIndex] = None
         self.Class = self.make_root("Class", RecordKind.CLASS)
-        self.Case = self.make_root("Case", RecordKind.CASE)
         self.Enum = self.make_root("Enum", RecordKind.ENUM)
         self._T = ExternalTypeLookup(package)
 
@@ -536,6 +520,9 @@ class DslModel:
         check: Optional[Expr] = None,
         message: Optional[Expr | str] = None,
         config: FieldConfig = FieldConfig(),
+        *,
+        isVariant: bool = False,
+        kind: Any = None,
         # Use `Any` to make type checkers work
     ) -> Any:
 
@@ -564,6 +551,8 @@ class DslModel:
             message=conv_message,
             loc=current_loc(),
             config=config,
+            is_variant=isVariant,
+            kind=kind,
         )
 
     @frontend_entry

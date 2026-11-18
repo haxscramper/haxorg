@@ -20,20 +20,18 @@ from hstd_py_unidata.model_ir import (
     PrimT,
     QName,
     RecordDef,
-    RecordKind,
     TupleT,
     TypeParamT,
     TypeRef,
     UnresolvedT,
-    VariantCaseDef,
-    VariantDef,
     VariantT,
+    type_text,
 )
 
 
 @beartype
 class ModelIndex:
-    """Derived lookup tables over a finalized model: ancestry, effective fields, variants, checks."""
+    """Derived lookup tables over a finalized model: ancestry, effective fields, variants and checks."""
 
     def __init__(self, model: ModelDef) -> None:
         self.model = model
@@ -111,12 +109,8 @@ class ModelIndex:
         return sup in self.ancestors(sub)
 
     def descendants(self, qname: QName) -> List[QName]:
-        """Every non-enum record deriving from the given one, including itself, in declaration order."""
-        return [
-            r.qname
-            for r in self.model.records
-            if r.kind != RecordKind.ENUM and self.derived_from(r.qname, qname)
-        ]
+        """Every record deriving from the given one, including itself, in declaration order."""
+        return [r.qname for r in self.model.records if self.derived_from(r.qname, qname)]
 
     def effective_fields(self, qname: QName) -> Tuple[FieldDef, ...]:
         """Fields of all bases first, followed by the own fields of the record."""
@@ -137,24 +131,14 @@ class ModelIndex:
                 return f
         return None
 
-    def variant(self, vt: VariantT) -> VariantDef:
-        for v in self.record(vt.owner).variants:
-            if v.field == vt.field:
-                return v
-        declared = ", ".join(v.field for v in self.record(vt.owner).variants) or "(none)"
-        raise KeyError(
-            f"Record '{vt.owner.to_id()}' has no variant stored in field '{vt.field}'; declared variant fields: {declared}"
-        )
-
-    def variant_case(self, vt: VariantT, tag: str) -> VariantCaseDef:
-        vdef = self.variant(vt)
-        for c in vdef.cases:
-            if c.tag == tag:
-                return c
-        tags = ", ".join(c.tag for c in vdef.cases)
-        raise KeyError(
-            f"Variant '{vt.owner.to_id()}.{vt.field}' has no case '{tag}'; expected one of: {tags}"
-        )
+    def variant_case(self, vt: VariantT, index: int) -> TypeRef:
+        """Case type at the alternative index, the same order as the `Variant[...]` declaration."""
+        if not (0 <= index < len(vt.cases)):
+            names = ", ".join(type_text(c) for c in vt.cases) or "(none)"
+            raise KeyError(
+                f"Variant '{type_text(vt)}' has no case with index {index}; declared cases: {names}"
+            )
+        return vt.cases[index]
 
     def enum_values(self, qname: QName) -> Tuple[EnumValueDef, ...]:
         if qname not in self.enums:
@@ -201,7 +185,7 @@ class ModelIndex:
                 case DynT():
                     pending.append(cur.root)
                 case VariantT():
-                    pending.extend(NamedT(qname=c.case) for c in self.variant(cur).cases)
+                    pending.extend(cur.cases)
                 case NamedT() if not self.is_enum(cur.qname):
                     for desc in self.descendants(cur.qname):
                         pending.append(NamedT(qname=desc))

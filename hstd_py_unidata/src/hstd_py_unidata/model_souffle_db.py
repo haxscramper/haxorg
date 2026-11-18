@@ -77,6 +77,7 @@ MODEL_ADT_REGISTRY = AdtRegistry(
     field_shapes={
         (model_ir.QName, "scope"): OptionalShape("NoScope", "SomeScope"),
         (model_ir.TupleT, "elems"): SequenceShape("TNil", "TCons"),
+        (model_ir.VariantT, "cases"): SequenceShape("TNil", "TCons"),
     },
 )
 
@@ -174,23 +175,6 @@ class InputField(InputBase):
     qname: Mapped[model_ir.QName] = adt_column(QNAME_CODEC)
     name: Mapped[FactText]
     t: Mapped[model_ir.TypeRef] = adt_column(TYPE_CODEC)
-
-
-class InputVariantCase(InputBase):
-    __tablename__ = "input_variant_case"
-
-    owner: Mapped[model_ir.QName] = adt_column(QNAME_CODEC)
-    vfield: Mapped[FactText]
-    tag: Mapped[FactText]
-    case_qname: Mapped[model_ir.QName] = adt_column(QNAME_CODEC)
-
-
-class InputVariantKind(InputBase):
-    __tablename__ = "input_variant_kind"
-
-    owner: Mapped[model_ir.QName] = adt_column(QNAME_CODEC)
-    vfield: Mapped[FactText]
-    kind_enum: Mapped[model_ir.QName] = adt_column(QNAME_CODEC)
 
 
 class InputEnumValue(InputBase):

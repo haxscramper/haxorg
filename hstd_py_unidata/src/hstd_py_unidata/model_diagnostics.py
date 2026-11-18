@@ -12,6 +12,7 @@ from hstd_py_lib.external_packages.rich_utils import render_rich
 
 from hstd_py_unidata.model_index import ModelIndex
 from hstd_py_unidata.model_ir import (
+    BaseType,
     DynT,
     NamedT,
     OpId,
@@ -32,7 +33,7 @@ class DiagCode(enum.StrEnum):
     UNKNOWN_FIELD = "unknown-field"
     FIELD_ON_NON_RECORD = "field-on-non-record"
     AMBIGUOUS_CASE_FIELD = "ambiguous-case-field"
-    INVALID_CASE_TAG = "invalid-case-tag"
+    INVALID_CASE_TYPE = "invalid-case-type"
     NOT_A_VARIANT = "not-a-variant"
     INVALID_ENUM_VALUE = "invalid-enum-value"
     NOT_AN_ENUM = "not-an-enum"
@@ -186,31 +187,31 @@ class DiagnosticBuilder:
         ]
 
     def record_fields(self, subject_type: TypeRef) -> str:
-        subject: str = type_text(subject_type)
-        if "#" in subject:
-            split = subject.split("#", 1)
-            assert len(split) == 2, f"{subject}, {subject_type}"
-            owner, vfield = split
-            vdef = self.index.variant(
-                VariantT(owner=self.index.by_id[owner], field=vfield)
-            )
-            per_case = [
-                f"{c.tag}: {', '.join(f.name for f in self.index.effective_fields(c.case)) or '(none)'}"
-                for c in vdef.cases
-            ]
-            return "fields per case: " + "; ".join(per_case)
-        rec = self.index.record_by_id(subject)
-        names = [f.name for f in self.index.effective_fields(rec.qname)]
-        return f"available fields: {', '.join(names) or '(none)'}"
+        match subject_type:
+            case VariantT():
+                per_case = [
+                    f"{case_index}: {self.case_fields(case)}"
+                    for case_index, case in enumerate(subject_type.cases)
+                ]
+                return "fields per case: " + "; ".join(per_case)
+            case NamedT():
+                return f"available fields: {self.case_fields(subject_type)}"
+            case _:
+                return f"no fields are available for type '{type_text(subject_type)}'"
 
-    def variant_tags(self, subject: VariantT) -> str:
-        vdef = self.index.variant(
-            VariantT(
-                owner=self.index.by_id[subject.owner.to_id()],
-                field=subject.field,
-            )
+    def case_fields(self, t: TypeRef) -> str:
+        match t:
+            case NamedT():
+                names = [f.name for f in self.index.effective_fields(t.qname)]
+                return ", ".join(names) or "(none)"
+            case _:
+                return "(not a record)"
+
+    def variant_cases(self, subject: VariantT) -> str:
+        return ", ".join(
+            f"{case_index}: {type_text(case)}"
+            for case_index, case in enumerate(subject.cases)
         )
-        return ", ".join(c.tag for c in vdef.cases)
 
     def describe(self, code: DiagCode, rows: List[DiagRow]) -> str:
         row = rows[0]
@@ -227,10 +228,15 @@ class DiagnosticBuilder:
                 return f"field access '{row.detail}' requires a record or variant operand, but the operand has type '{act_t()}'"
             case DiagCode.AMBIGUOUS_CASE_FIELD:
                 return f"field '{row.detail}' is declared with different types in several cases of '{act_t()}'; {self.record_fields(row.subject)}"
-            case DiagCode.INVALID_CASE_TAG:
-                return f"'{row.detail}' is not a case of '{act_t()}'; expected one of: {self.variant_tags(row.subject)}"
+            case DiagCode.INVALID_CASE_TYPE:
+                pattern = (
+                    type_text(row.detail)
+                    if isinstance(row.detail, BaseType)
+                    else str(row.detail)
+                )
+                return f"'{pattern}' is not a case of '{act_t()}'; declared cases: {self.variant_cases(row.subject)}"
             case DiagCode.NOT_A_VARIANT:
-                return f"'{op}' requires a variant operand (a field created by __variant__), but the operand has type '{act_t()}'"
+                return f"'{op}' requires a variant operand (a value of a type declared as Variant[...]), but the operand has type '{act_t()}'"
             case DiagCode.INVALID_ENUM_VALUE:
                 names = ", ".join(
                     ev.name
@@ -276,7 +282,7 @@ class DiagnosticBuilder:
                 )
                 return f"type_case pattern '{row.detail}' can never match because no value of that type or of its subtypes is reachable from '{act_t()}'; reachable declarations: {reachable}"
             case DiagCode.INCOMPATIBLE_TYPE_CASE:
-                return f"type_case pattern '{row.detail}' is unrelated to the subject type '{act_t()}'; the pattern must be the subject type, one of its subtypes or one of its bases"
+                return f"type_case pattern '{row.detail}' is unrelated to the subject type '{act_t()}'; the pattern must be the subject type, one of its subtypes, one of its bases or one of the cases of a variant subject"
             case DiagCode.NOT_DERIVABLE:
                 return f"'{act_t()}' and '{row.detail}' are unrelated by inheritance, so the derivation test is always false"
             case DiagCode.UNTYPED:

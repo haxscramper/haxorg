@@ -375,13 +375,15 @@ class GetFieldOp(Operator):
         match target:
             case RecordValue() if name in target.fields:
                 return target.fields[name]
-            case VariantValue() if name in target.case.fields:
-                return target.case.fields[name]
+            case VariantValue() if (
+                isinstance(target.item, RecordValue) and name in target.item.fields
+            ):
+                return target.item.fields[name]
             case VariantValue():
                 host.fail(
                     node,
-                    f"field '{name}' is not present on the active case '{target.tag}' of {type_text(target.variant)}, "
-                    f"active case fields: {', '.join(target.case.fields) or '(none)'}",
+                    f"field '{name}' is not present on the active case {target.index} of {type_text(target.variant)}, "
+                    f"active case type: {concrete_type_text(target.item)}",
                     target,
                 )
             case RecordValue():
@@ -934,13 +936,13 @@ class CaseIsOp(Operator):
     roles = ("variant",)
 
     def render(self, node: ExprNode, args: List[str]) -> str:
-        return f"{args[0]}._Case.is_case({json.dumps(node.str_val)})"
+        return f"{args[0]}._Case.is_case({type_arg_text(node)})"
 
     def evaluate(self, host: EvalHost, node: ExprNode, env: Env) -> Value:
         value = host.eval(node.args[0], env)
         if not isinstance(value, VariantValue):
             host.fail(node, f"expected a variant, got {concrete_type_text(value)}", value)
-        return make_bool(value.tag == node.str_val)
+        return make_bool(value.variant.cases[value.index] == node.type_val)
 
 
 class CaseWhichOp(Operator):
@@ -954,7 +956,7 @@ class CaseWhichOp(Operator):
         value = host.eval(node.args[0], env)
         if not isinstance(value, VariantValue):
             host.fail(node, f"expected a variant, got {concrete_type_text(value)}", value)
-        return EnumValue(enum=host.index.variant(value.variant).kind_enum, name=value.tag)
+        return make_int(host, node, PrimKind.INT64, value.index)
 
 
 class EnumIsOp(Operator):

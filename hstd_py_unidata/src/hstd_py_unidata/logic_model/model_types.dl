@@ -4,7 +4,6 @@
 .type BinderId <: number
 .type ArgIndex <: number
 .type FieldName <: symbol
-.type CaseTag <: symbol
 .type EnumName <: symbol
 .type OpId <: symbol
 .type RecordKind <: symbol
@@ -42,7 +41,7 @@
     | TTuple { elems: TypeList }
     | TNamed { qname: QName }
     | TExternal { package: symbol, qname: QName }
-    | TVariant { owner: QName, field: FieldName }
+    | TVariant { cases: TypeList }
     | TDyn { root: Type }
     | TParam { name: symbol }
 

@@ -195,11 +195,10 @@ class ExternalT(BaseType):
 
 @beartype
 class VariantT(BaseType):
-    """Variant created by `__variant__` on the owner record and stored in the named field."""
+    """Sum type over an explicit list of case types, declared as `Variant[A, B, ...]`."""
 
     kind: Literal["variant"] = "variant"  # noqa
-    owner: QName
-    field: str
+    cases: Tuple[TypeRef, ...]
 
 
 @beartype
@@ -264,8 +263,7 @@ def type_text(t: TypeRef) -> str:
         case ExternalT():
             return f"@{t.package}:{t.qname.to_id()}"
         case VariantT():
-            # return f"tuple<{', '.join(type_text(e) for e in t.elems)}>"
-            return f"variant<{t.owner.to_id()}.{t.field}>"
+            return f"variant<{', '.join(type_text(c) for c in t.cases)}>"
         case DynT():
             return f"dyn<{type_text(t.root)}>"
         case TypeParamT():
@@ -387,7 +385,6 @@ class CheckContext(enum.StrEnum):
 
 class RecordKind(enum.StrEnum):
     CLASS = "class"
-    CASE = "case"
     ENUM = "enum"
 
 
@@ -406,12 +403,12 @@ class CppSectionCode(FrozenModel):
 
 @beartype
 class CppVariantConfig(FrozenModel):
-    # FIXME: Variant configs should be inferred from the `__variant__`
-    # annotation, there is no need to provide a separate way to specify
-    # them in the top-level class config object, just like fields.
     variant_name: str = "Data"
+    "Name of the generated variant data member"
     kind_getter: str = "getKind"
+    "Name of the generated kind accessor"
     default: str = "Data{}"
+    "Expression used as the default value of the variant member"
 
 
 @beartype
@@ -420,6 +417,12 @@ class CppFieldConfig(FrozenModel):
     "Name of the getter method to use/generate with the field"
     setter: Optional[str] = None
     "Name of the setter method to use"
+    name: Optional[str] = None
+    "Override of the generated C++ field name"
+    default: Optional[str] = None
+    "Pass-through expression generated as the default field value"
+    variant: CppVariantConfig = Field(default_factory=CppVariantConfig)
+    "Generation options used when the field is declared as a variant"
 
 
 @beartype
@@ -436,11 +439,6 @@ class CppClassConfig(FrozenModel):
     "Generate default `operator==` for comparison"
     default_constructor: bool = False
     "Generate no-arg default constructor, can be used together with the `default_field_pass_constructor`"
-    variants: dict[str, CppVariantConfig] = Field(default_factory=dict)
-    field_names: dict[str, str] = Field(default_factory=dict)
-    "Override Mapping from the python field names to the generated C++ field names"
-    field_defaults: dict[str, str] = Field(default_factory=dict)
-    "Pass-through expressions to generate as a default field values"
 
 
 @beartype
@@ -452,7 +450,6 @@ class FieldConfig(FrozenModel):
 class ClassConfig(FrozenModel):
     dynamic_subtyping: bool = False
     cpp: CppClassConfig = Field(default_factory=CppClassConfig)
-    fields: dict[str, FieldConfig] = Field(default_factory=dict)
 
 
 @beartype
@@ -504,6 +501,11 @@ class FieldDef(FrozenModel):
     default: Optional[ExplicitDefault] = None
     loc: SourceLoc
     checks: List[CheckDef] = Field(default_factory=list)
+    config: FieldConfig = Field(default_factory=FieldConfig)
+    is_variant: bool = False
+    "Whether the field is a sum type that the backend must handle as a variant"
+    kind_enum: Optional[QName] = None
+    "Enum declared by the user, its members are populated from the variant case types"
 
 
 @beartype
@@ -511,24 +513,6 @@ class EnumValueDef(FrozenModel):
     name: str
     value: int
     doc: str = ""
-    loc: SourceLoc
-
-
-@beartype
-class VariantCaseDef(FrozenModel):
-    """Stable case tag, equal to the short name of the case record."""
-
-    tag: str
-    case: QName
-
-
-@beartype
-class VariantDef(FrozenModel):
-    """Variant data field with the generated kind enum listing the case tags."""
-
-    field: str
-    kind_enum: QName
-    cases: Tuple[VariantCaseDef, ...]
     loc: SourceLoc
 
 
@@ -585,13 +569,12 @@ class EnumDef(FrozenModel):
 
 @beartype
 class RecordDef(FrozenModel):
-    kind: Literal[RecordKind.CLASS, RecordKind.CASE]
+    kind: Literal[RecordKind.CLASS] = RecordKind.CLASS
     qname: QName
     doc: str = ""
     bases: Tuple[QName, ...] = ()
     fields: Tuple[FieldDef, ...] = ()
     nested: Tuple[QName, ...] = ()
-    variants: Tuple[VariantDef, ...] = ()
     methods: Tuple[MethodDef, ...] = ()
     checks: Tuple[CheckDef, ...] = ()
     config: ClassConfig = Field(default_factory=ClassConfig)
@@ -807,19 +790,15 @@ def record_tree_repr(value: RecordDef) -> IndentedTree:
         if field.default is not None:
             parts.append(f"default={field.default.value!r}")
 
+        if field.is_variant:
+            kind = field.kind_enum.to_id() if field.kind_enum is not None else "?"
+            parts.append(f"variant kind_enum={kind}")
+
         branch = add_tree_text(tree, " ".join(parts))
         add_tree_doc(branch, field.doc)
 
         for check in field.checks:
             add_check_tree(branch, check)
-
-    for variant in value.variants:
-        branch = add_tree_text(
-            tree,
-            f"variant {variant.field} kind_enum={variant.kind_enum}",
-        )
-        for case in variant.cases:
-            add_tree_text(branch, f"case {case.tag!r} record={case.case}")
 
     for method in value.methods:
         parts = [
@@ -919,14 +898,7 @@ def type_ast_repr(t: TypeRef) -> ast.expr:
                 qname_to_ast(t.qname),
             )
         case VariantT():
-            return generic(
-                "variant",
-                ast.Attribute(
-                    value=qname_to_ast(t.owner),
-                    attr=t.field,
-                    ctx=ast.Load(),
-                ),
-            )
+            return generic("variant", *(type_ast_repr(c) for c in t.cases))
         case DynT():
             return generic("dyn", type_ast_repr(t.root))
         case TypeParamT():

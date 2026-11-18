@@ -26,14 +26,6 @@
 .decl input_field(qname: symbol, name: FieldName, t: symbol)
 .input input_field(IO="sqlite", dbname=INPUT_DATABASE)
 
-// Variant cases retain their owner, tag and case declaration.
-.decl input_variant_case(owner: symbol, vfield: FieldName, tag: CaseTag, case_qname: symbol)
-.input input_variant_case(IO="sqlite", dbname=INPUT_DATABASE)
-
-// Variant kind enumerations are referenced by qualified name.
-.decl input_variant_kind(owner: symbol, vfield: FieldName, kind_enum: symbol)
-.input input_variant_kind(IO="sqlite", dbname=INPUT_DATABASE)
-
 // Enumeration members belong to a qualified declaration.
 .decl input_enum_value(qname: symbol, name: EnumName)
 .input input_enum_value(IO="sqlite", dbname=INPUT_DATABASE)
@@ -129,10 +121,6 @@ db_payload(S) :- input_inherits(S, _).
 db_payload(P) :- input_inherits(_, P).
 db_payload(Q) :- input_field(Q, _, _).
 db_payload(T) :- input_field(_, _, T).
-db_payload(O) :- input_variant_case(O, _, _, _).
-db_payload(C) :- input_variant_case(_, _, _, C).
-db_payload(O) :- input_variant_kind(O, _, _).
-db_payload(K) :- input_variant_kind(_, _, K).
 db_payload(Q) :- input_enum_value(Q, _).
 db_payload(Q) :- input_qname_text(Q, _).
 db_payload(P) :- input_prim_text(P, _).
@@ -179,14 +167,6 @@ field(Q, N, T) :-
     input_field(QP, N, TP),
     db_qname(QP, Q),
     db_type(TP, T).
-variant_case(O, F, T, C) :-
-    input_variant_case(OP, F, T, CP),
-    db_qname(OP, O),
-    db_qname(CP, C).
-variant_kind(O, F, K) :-
-    input_variant_kind(OP, F, KP),
-    db_qname(OP, O),
-    db_qname(KP, K).
 enum_value(Q, N) :- input_enum_value(P, N), db_qname(P, Q).
 qname_text(Q, S) :- input_qname_text(P, S), db_qname(P, Q).
 prim_text(P, S) :- input_prim_text(PP, S), db_prim(PP, P).

@@ -183,7 +183,8 @@ class Lowering:
             case NamedT() | ExternalT():
                 self.lower_qname(value.qname)
             case VariantT():
-                self.lower_qname(value.owner)
+                for case in value.cases:
+                    self.lower_type(case)
             case ListT() | ArrayT() | OptT():
                 self.lower_type(value.elem)
             case MapT():
@@ -325,26 +326,6 @@ class Lowering:
                     "t": self.lower_type(field_def.type),
                 },
             )
-
-        for variant in record.variants:
-            self.database.execute(
-                insert(db.InputVariantKind),
-                {
-                    "owner": qname,
-                    "vfield": variant.field,
-                    "kind_enum": self.lower_qname(variant.kind_enum),
-                },
-            )
-            for case in variant.cases:
-                self.database.execute(
-                    insert(db.InputVariantCase),
-                    {
-                        "owner": qname,
-                        "vfield": variant.field,
-                        "tag": case.tag,
-                        "case_qname": self.lower_qname(case.case),
-                    },
-                )
 
     def lower_check(
         self,

@@ -18,6 +18,7 @@ from hstd_py_unidata.model_ir import (
     Severity,
     SourceLoc,
     TypeRef,
+    VariantT,
 )
 from hstd_py_unidata.model_ops import (
     Env,
@@ -32,6 +33,7 @@ from hstd_py_unidata.model_value import (
     RecordValue,
     ScalarValue,
     Value,
+    VariantValue,
     locate,
     positions,
 )
@@ -81,6 +83,10 @@ class Evaluator(EvalHost):
                 return value.enum == t.qname
             case ScalarValue(), PrimT():
                 return value.prim == t.prim
+            case VariantValue(), VariantT():
+                return value.variant == t
+            case VariantValue(), _:
+                return self.matches_type(value.item, t)
             case _:
                 return False
 
