@@ -4,8 +4,8 @@ import enum
 from pathlib import Path
 
 from beartype.typing import Annotated
-from hstd_py_unidata.model_dsl import __variant__, get_dsl_model
-from hstd_py_unidata.model_frontend import EnFieldAnnotation
+from hstd_py_unidata.model_dsl import get_dsl_model
+from hstd_py_unidata.model_frontend import EnFieldAnnotation, Variant
 from hstd_py_unidata.model_index import ModelIndex
 
 M = get_dsl_model("org.sem")
@@ -36,7 +36,7 @@ class OrgTokenKind(M.Enum):
 
 
 class OrgDiagnostics(M.Class):
-    class ParseTokenError(M.Case):
+    class ParseTokenError(M.Class):
         brief: str
         detail: str
         parserFunction: str
@@ -44,7 +44,7 @@ class OrgDiagnostics(M.Class):
         tokenKind: OrgTokenKind
         tokenText: str
 
-    class ParseError(M.Case):
+    class ParseError(M.Class):
         brief: str
         detail: str
         parserFunction: str
@@ -52,7 +52,9 @@ class OrgDiagnostics(M.Class):
         errName: str
         errCode: str
 
-    __variant__(ParseTokenError, ParseError)
+    class Kind(M.Enum): ...
+
+    data: Variant[ParseTokenError, ParseError] = M.Field(isVariant=True, kind=Kind)
 
 
 def test_example_model_main(stable_test_dir: Path):

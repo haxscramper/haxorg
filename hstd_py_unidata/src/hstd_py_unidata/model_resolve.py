@@ -46,7 +46,6 @@ from hstd_py_unidata.model_frontend import (
     UInt32,
     UInt64,
     Variant,
-    VariantFactory,
     VariantMeta,
 )
 from hstd_py_unidata.model_index import ModelIndex
@@ -482,7 +481,7 @@ class AnnotationResolver:
             return OptT(elem=res(args[0]))
         if base is Annotated:
             return res(args[0])
-        if isinstance(base, VariantFactory):
+        if base is Variant:
             return VariantT(cases=tuple(res(a) for a in args))
         if isinstance(base, FixedArrayFactory):
             expect_count(2)

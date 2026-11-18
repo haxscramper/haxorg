@@ -2,11 +2,10 @@ import pytest
 from beartype.typing import List, Optional
 from hstd_py_unidata.model_dsl import (
     __check__,
-    __variant__,
     get_dsl_model,
 )
 from hstd_py_unidata.model_expr import op_all
-from hstd_py_unidata.model_frontend import Int32
+from hstd_py_unidata.model_frontend import Int32, Variant
 from hstd_py_unidata.model_ir import NamedT, RecordKind, VariantT
 from hstd_py_unidata.model_resolve import DslModelError
 
@@ -15,57 +14,53 @@ def test_variant_creates_data_field_and_kind_enum() -> None:
     M = get_dsl_model("test.variant")
 
     class Shape(M.Class):
-        class Circle(M.Case):
+        class Circle(M.Class):
             radius: Int32
 
-        class Square(M.Case):
+        class Square(M.Class):
             side: Int32
 
-        __variant__(Circle, Square)
+        class Kind(M.Enum): ...
+
+        data: Variant[Circle, Square] = M.Field(isVariant=True, kind=Kind)
 
     index = M.index
     shape = M.type_of(Shape)
     assert isinstance(shape, NamedT)
     data = index.field(shape.qname, "data")
     assert data is not None and isinstance(data.type, VariantT)
+    assert data.is_variant
+    assert data.kind_enum == index.by_id["Shape::Kind"]
     kind = index.enum_by_id("Shape::Kind")
     assert kind.kind == RecordKind.ENUM
     assert [v.name for v in kind.enum_values] == ["Circle", "Square"]
 
 
-def test_variant_field_and_kind_names_are_configurable() -> None:
+def test_variant_field_and_kind_enum_are_explicit() -> None:
     M = get_dsl_model("test.variant.names")
 
     class Element(M.Class):
-        class NoAlgo(M.Case):
+        class NoAlgo(M.Class):
             pass
 
-        class Kiwi(M.Case):
+        class Kiwi(M.Class):
             strength: float
 
-        __variant__(NoAlgo, Kiwi, field="algo", kind="AlgoKind")
+        class AlgoKind(M.Enum): ...
+
+        algo: Variant[NoAlgo, Kiwi] = M.Field(isVariant=True, kind=AlgoKind)
 
     index = M.index
     qname = M.type_of(Element).qname
-    assert index.field(qname, "algo") is not None
+    algo = index.field(qname, "algo")
+    assert algo is not None and algo.is_variant
+    assert algo.kind_enum == index.by_id["Element::AlgoKind"]
     assert index.field(qname, "data") is None
     assert index.enum_by_id("Element::AlgoKind").kind == RecordKind.ENUM
-
-
-def test_variant_kind_clash_is_a_model_error() -> None:
-    M = get_dsl_model("test.variant.clash")
-
-    class Holder(M.Class):
-        class Kind(M.Enum):
-            A: int = 0
-
-        class Only(M.Case):
-            value: int
-
-        __variant__(Only)
-
-    with pytest.raises(DslModelError, match="generated kind enum 'Kind'.*clashes"):
-        M.finalize()
+    assert [v.name for v in index.enum_by_id("Element::AlgoKind").enum_values] == [
+        "NoAlgo",
+        "Kiwi",
+    ]
 
 
 def test_none_default_requires_optional_field() -> None:
@@ -90,7 +85,7 @@ def test_untagged_union_suggests_variant() -> None:
     class Holder(M.Class):
         item: A | B
 
-    with pytest.raises(DslModelError, match="__variant__"):
+    with pytest.raises(DslModelError, match=r"Variant\[A, B, \.\.\.\]"):
         M.finalize()
 
 

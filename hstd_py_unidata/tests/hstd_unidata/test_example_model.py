@@ -11,7 +11,6 @@ from hstd_py_unidata.model_dsl import (
     GenConfig,
     __check__,
     __config__,
-    __variant__,
     get_dsl_model,
 )
 from hstd_py_unidata.model_expr import op_and, op_not, op_or
@@ -27,6 +26,7 @@ from hstd_py_unidata.model_frontend import (
     UInt16,
     UInt32,
     UInt64,
+    Variant,
 )
 from hstd_py_unidata.model_gen import GenContext
 from hstd_py_unidata.model_ir import (
@@ -81,7 +81,7 @@ class ScalarShowcase(M.Class):
 
 class ColumnView(M.Class):
     class Summary(M.Class):
-        class CheckboxAggregate(M.Case):
+        class CheckboxAggregate(M.Class):
             class Kind(M.Enum):
                 IfAllNested: Annotated[int, EnFieldAnnotation(doc="All nested")] = 0
                 AggregateFractionRec: Annotated[
@@ -91,7 +91,7 @@ class ColumnView(M.Class):
 
             kind: Kind
 
-        class MathAggregate(M.Case):
+        class MathAggregate(M.Class):
             class Kind(M.Enum):
                 Min: Annotated[int, EnFieldAnnotation(doc="Minimum")] = 0
                 Max: Annotated[int, EnFieldAnnotation(doc="Maximum")] = 1
@@ -103,7 +103,12 @@ class ColumnView(M.Class):
             formatDigits: Optional[Int32] = None
             formatPrecision: Optional[Int32] = None
 
-        __variant__(CheckboxAggregate, MathAggregate)
+        class Kind(M.Enum): ...
+
+        data: Variant[CheckboxAggregate, MathAggregate] = M.Field(
+            isVariant=True,
+            kind=Kind,
+        )
 
         def __eq__(self, other: "ColumnView.Summary") -> bool: ...
 
@@ -144,23 +149,28 @@ class ColumnView(M.Class):
 class LayoutPayload(M.Class):
     """Layout data delegated to external graphviz and kiwi models."""
 
-    class NoLayout(M.Case):
+    class NoLayout(M.Class):
         pass
 
-    class GraphvizLayout(M.Case):
+    class GraphvizLayout(M.Class):
         graphviz: Annotated[object, GvModel._T["GroupAttributePayload"]]
         graphviz2: Annotated[object, GvModel._T["some.Nested.Thing"]]
 
-    class KiwiLayout(M.Case):
+    class KiwiLayout(M.Class):
         kiwi: Annotated[object, KwModel._T["KiwiThing"]]
 
+    class LayoutKind(M.Enum): ...
+
     title: str
-    __variant__(NoLayout, GraphvizLayout, KiwiLayout, field="layout", kind="LayoutKind")
+    layout: Variant[NoLayout, GraphvizLayout, KiwiLayout] = M.Field(
+        isVariant=True,
+        kind=LayoutKind,
+    )
 
     __check__(
         id="graphviz-title",
         cond=op_or(
-            op_not(M.This["layout"]._Case.is_case("GraphvizLayout")),
+            op_not(M.This["layout"]._Case.is_case(GraphvizLayout)),
             0 < M.This["title"]._Str.size(),
         ),
         message="graphviz layouts are rendered with a title, so the title must not be empty",

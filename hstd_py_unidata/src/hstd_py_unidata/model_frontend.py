@@ -126,16 +126,12 @@ class VariantMeta:
     cases: Tuple[Any, ...]
 
 
-@beartype
-class VariantFactory:
+class Variant:
     """Annotation factory used as `Variant[A, B, ...]` for explicit sum types."""
 
-    def __getitem__(self, params: Any) -> VariantMeta:
+    def __class_getitem__(cls, params: Any) -> VariantMeta:
         cases = params if isinstance(params, tuple) else (params,)
         return VariantMeta(cases=cases)
-
-
-Variant = VariantFactory()
 
 
 @beartype

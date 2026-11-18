@@ -27,12 +27,10 @@ from hstd_py_codegen.gen_cpp.codegen_type_order import (
     expand_type_groups,
 )
 from hstd_py_lib.script_logging import to_debug_json
-from hstd_py_lib.type_utils import glom_check
 from hstd_py_text_layout.base.wrap import TextLayout
 from hstd_py_unidata.model_index import ModelIndex
 from hstd_py_unidata.model_ir import (
     CppArgConfig,
-    CppFieldConfig,
     EnumDef,
     ExternalT,
     FieldDef,
@@ -41,10 +39,11 @@ from hstd_py_unidata.model_ir import (
     NamedT,
     PrimKind,
     PrimT,
+    QName,
     RecordDef,
     TypeParamT,
     TypeRef,
-    VariantDef,
+    VariantT,
 )
 from loguru import logger
 from repo_py_orchestrate.codegen_config.codegen_type_groups import (
@@ -126,17 +125,7 @@ class ModelToGenTu:
         item: FieldDef,
         parentClass: QualType,
     ) -> Tuple[GenTuField, Optional[CheckFunction]]:
-        options = cpp_config(owner)
-        field_options = glom_check(
-            CppFieldConfig,
-            owner,
-            glom.T.config.fields[item.name].cpp,
-            default=CppFieldConfig(),
-        )
-
-        field_options = owner.config.fields.get(item.name, CppFieldConfig())
-        names = options.field_names
-        defaults = options.field_defaults
+        field_options = item.config.cpp
         check_functions: Optional[CheckFunction] = None
 
         if item.checks:
@@ -158,22 +147,25 @@ class ModelToGenTu:
                 class_field=item.name,
             )
 
-        field_type = self.type_map.type(item.type, self.model.package)
-        if "type" in field_options:
-            field_type = named_cpp_type(field_options["type"])
+        field_type = (
+            self.type_map.variant_type(self.model.package, owner.qname, item.name)
+            if item.is_variant
+            else self.type_map.type(item.type, self.model.package)
+        )
 
-        if item.name in defaults:
-            value = defaults[item.name]
-        else:
-            value = self.type_map.default_value(
+        value = (
+            field_options.default
+            if field_options.default is not None
+            else self.type_map.default_value(
                 item.type,
                 self.model.package,
                 item.default,
             )
+        )
 
         field = GenTuField(
             Type=field_type,
-            Name=names.get(item.name, item.name),
+            Name=field_options.name or item.name,
             Doc=GenTuDoc(item.doc),
             Value=value,
         )
@@ -287,26 +279,26 @@ class ModelToGenTu:
             ],
         )
 
-    def variant(self, owner: RecordDef, item: VariantDef) -> GenTuTypeGroup:
-        options = self.type_map.variant_config(
-            self.model.package,
-            owner.qname,
-            item.field,
-        )
+    def variant(self, owner: RecordDef, item: FieldDef) -> GenTuTypeGroup:
+        variant_type = cast(VariantT, item.type)
+        options = item.config.cpp.variant
         index = self.indexes[self.model.package]
 
         return GenTuTypeGroup(
-            types=[self.record(index.record(case.case)) for case in item.cases],
+            types=[
+                self.record(index.record(cast(NamedT, case).qname))
+                for case in variant_type.cases
+            ],
             enumName=self.type_map.declaration_type(
                 self.model.package,
-                item.kind_enum,
+                cast(QName, item.kind_enum),
             ),
             variantName=self.type_map.variant_type(
                 self.model.package,
                 owner.qname,
-                item.field,
+                item.name,
             ),
-            variantField=item.field,
+            variantField=item.name,
             variantValue=options.default,
             kindGetter=options.kind_getter,
         )
@@ -466,7 +458,7 @@ class ModelToGenTu:
         item: RecordDef,
         DeclClass: QualType,
     ) -> tuple[list[GenTuFunction], list[GenTuField]]:
-        variant_fields = {variant.field for variant in item.variants}
+        variant_fields = {field.name for field in item.fields if field.is_variant}
 
         fields: List[GenTuField] = list()
         impl_functions = list()
@@ -569,8 +561,15 @@ class ModelToGenTu:
         is_ast = self.type_map.is_ast(package, item.qname)
         DeclClass = self.type_map.declaration_type(package, item.qname)
 
-        variant_cases = {case.case for variant in item.variants for case in variant.cases}
-        variant_enums = {variant.kind_enum for variant in item.variants}
+        variant_fields = [field for field in item.fields if field.is_variant]
+        variant_cases = {
+            cast(NamedT, case).qname
+            for field in variant_fields
+            for case in cast(VariantT, field.type).cases
+        }
+        variant_enums = {
+            field.kind_enum for field in variant_fields if field.kind_enum is not None
+        }
 
         # Use QName.scope rather than relying on RecordDef.nested containing
         # synthetic variant enums in a particular finalizer implementation.
@@ -595,8 +594,8 @@ class ModelToGenTu:
         fields.extend(util_fields)
         functions.extend(util_functions)
 
-        for variant in item.variants:
-            nested.append(self.variant(item, variant))
+        for field in variant_fields:
+            nested.append(self.variant(item, field))
 
         # Section code follows generated variants, so constructors can refer
         # to generated aliases such as NamedProperty::Data.

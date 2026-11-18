@@ -5,18 +5,19 @@ from hstd_py_lib.pydantic_utils import model_update
 from hstd_py_unidata.model_dsl import (
     EnFieldAnnotation,
     __config__,
-    __variant__,
     get_dsl_model,
 )
-from hstd_py_unidata.model_frontend import Float32, Int32
+from hstd_py_unidata.model_frontend import Float32, Int32, Variant
 from hstd_py_unidata.model_ir import (
     ClassConfig,
     CppClassConfig,
     CppEnumConfig,
+    CppFieldConfig,
     CppMethodConfig,
     CppTypeConfig,
     CppVariantConfig,
     EnumConfig,
+    FieldConfig,
     MethodConfig,
     ModelDef,
     TypeAnnotation,
@@ -892,59 +893,61 @@ class LispCode(M.Class):
         )
     )
 
-    class Call(M.Case):
+    class Call(M.Class):
         __config__(config=_CXX_BACKEND)
 
         name: str
         args: List["LispCode"]
 
-    class Quoted(M.Case):
+    class Quoted(M.Class):
         __config__(config=_CXX_BACKEND)
 
         items: List["LispCode"]
 
-    class List(M.Case):
+    class List(M.Class):
         __config__(config=_CXX_BACKEND)
 
         items: List["LispCode"]
 
-    class Vector(M.Case):
+    class Vector(M.Class):
         __config__(config=_CXX_BACKEND)
 
         items: List["LispCode"]
 
-    class KeyValue(M.Case):
+    class KeyValue(M.Class):
         __config__(config=_CXX_BACKEND)
 
         name: str
         value: List["LispCode"]
 
-    class Number(M.Case):
+    class Number(M.Class):
         __config__(config=_CXX_BACKEND)
 
         value: Int32 = 0
 
-    class Text(M.Case):
+    class Text(M.Class):
         __config__(config=_CXX_BACKEND)
 
         value: str
 
-    class Ident(M.Case):
+    class Ident(M.Class):
         __config__(config=_CXX_BACKEND)
 
         name: str
 
-    class Boolean(M.Case):
+    class Boolean(M.Class):
         __config__(config=_CXX_BACKEND)
 
         value: bool = False
 
-    class Real(M.Case):
+    class Real(M.Class):
         __config__(config=_CXX_BACKEND)
 
         value: Float32
 
-    __variant__(
+    class Kind(M.Enum): ...
+
+    data: Variant[
         Call,
         Quoted,
         List,
@@ -955,27 +958,26 @@ class LispCode(M.Class):
         Ident,
         Boolean,
         Real,
-        field="data",
-        kind="Kind",
-    )
+    ] = M.Field(isVariant=True, kind=Kind)
 
 
 class TimeValue(M.Class):
     __config__(config=_CXX_SHARED_AGGREGATE)
 
-    class FixedTime(M.Case):
+    class FixedTime(M.Class):
         __config__(config=_CXX_BACKEND)
 
         time: Annotated[object, H._T["UserTime"]]
 
-    class DynamicTime(M.Case):
+    class DynamicTime(M.Class):
         __config__(config=_CXX_BACKEND)
 
         time: LispCode
 
-    isActive: bool = False
+    class Kind(M.Enum): ...
 
-    __variant__(FixedTime, DynamicTime, field="data", kind="Kind")
+    isActive: bool = False
+    data: Variant[FixedTime, DynamicTime] = M.Field(isVariant=True, kind=Kind)
 
 
 class Tblfm(M.Class):
@@ -984,60 +986,64 @@ class Tblfm(M.Class):
     class Expr(M.Class):
         __config__(config=_CXX_BACKEND)
 
-        class AxisRef(M.Case):
+        class AxisRef(M.Class):
             __config__(config=_CXX_BACKEND)
 
             class Position(M.Class):
                 __config__(config=_CXX_BACKEND)
 
-                class Index(M.Case):
+                class Index(M.Class):
                     __config__(config=_CXX_BACKEND)
 
                     index: Int32
 
-                class Name(M.Case):
+                class Name(M.Class):
                     __config__(config=_CXX_BACKEND)
 
                     name: str
 
-                __variant__(Index, Name, field="data", kind="Kind")
+                class Kind(M.Enum): ...
+
+                data: Variant[Index, Name] = M.Field(isVariant=True, kind=Kind)
 
             col: Position
             row: Optional[Position] = None
 
-        class AxisName(M.Case):
+        class AxisName(M.Class):
             __config__(config=_CXX_BACKEND)
 
             name: str
 
-        class IntLiteral(M.Case):
+        class IntLiteral(M.Class):
             __config__(config=_CXX_BACKEND)
 
             value: Int32
 
-        class FloatLiteral(M.Case):
+        class FloatLiteral(M.Class):
             __config__(config=_CXX_BACKEND)
 
             value: Float32
 
-        class RangeRef(M.Case):
+        class RangeRef(M.Class):
             __config__(config=_CXX_BACKEND)
 
             first: Optional["Tblfm.Expr.AxisRef"] = None
             last: Optional["Tblfm.Expr.AxisRef"] = None
 
-        class Call(M.Case):
+        class Call(M.Class):
             __config__(config=_CXX_BACKEND)
 
             name: str
             args: List["Tblfm.Expr"]
 
-        class Elisp(M.Case):
+        class Elisp(M.Class):
             __config__(config=_CXX_BACKEND)
 
             value: str
 
-        __variant__(
+        class Kind(M.Enum): ...
+
+        data: Variant[
             AxisRef,
             AxisName,
             IntLiteral,
@@ -1045,9 +1051,7 @@ class Tblfm(M.Class):
             RangeRef,
             Call,
             Elisp,
-            field="data",
-            kind="Kind",
-        )
+        ] = M.Field(isVariant=True, kind=Kind)
 
     class Assign(M.Class):
         __config__(config=_CXX_BACKEND)
@@ -1112,19 +1116,7 @@ class Tblfm(M.Class):
 
 
 class AttrValue(M.Class):
-    __config__(
-        config=ClassConfig(
-            cpp=model_update(
-                _CXX_SHARED_AGGREGATE.cpp,
-                variants=dict(
-                    data=CppVariantConfig(
-                        variant_name="DataVariant",
-                        default="DataVariant{}",
-                    )
-                ),
-            ),
-        ),
-    )
+    __config__(config=_CXX_SHARED_AGGREGATE)
 
     class DimensionSpan(M.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
@@ -1132,21 +1124,23 @@ class AttrValue(M.Class):
         first: Int32 = 0
         last: Optional[Int32] = None
 
-    class TextValue(M.Case):
+    class TextValue(M.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         value: str
 
-    class FileReference(M.Case):
+    class FileReference(M.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         file: str
         reference: str
 
-    class LispValue(M.Case):
+    class LispValue(M.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         code: LispCode
+
+    class Kind(M.Enum): ...
 
     name: Optional[str] = None
     varname: Optional[str] = None
@@ -1155,13 +1149,17 @@ class AttrValue(M.Class):
         doc="If the original value was explicitly quoted in the org-mode code",
         default=False,
     )
-
-    __variant__(
-        TextValue,
-        FileReference,
-        LispValue,
-        field="data",
-        kind="Kind",
+    data: Variant[TextValue, FileReference, LispValue] = M.Field(
+        isVariant=True,
+        kind=Kind,
+        config=FieldConfig(
+            cpp=CppFieldConfig(
+                variant=CppVariantConfig(
+                    variant_name="DataVariant",
+                    default="DataVariant{}",
+                ),
+            ),
+        ),
     )
 
     def getBool(self) -> Optional[bool]: ...
@@ -1222,59 +1220,61 @@ class SubtreePath(M.Class):
 class LinkTarget(M.Class):
     __config__(config=_CXX_SHARED_AGGREGATE)
 
-    class Raw(M.Case):
+    class Raw(M.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         text: str
 
-    class Id(M.Case):
+    class Id(M.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         text: str
 
-    class CustomId(M.Case):
+    class CustomId(M.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         text: str
 
-    class SubtreeTitle(M.Case):
+    class SubtreeTitle(M.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         title: SubtreePath
         level: Int32
 
-    class Person(M.Case):
+    class Person(M.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         name: str
 
-    class UserProtocol(M.Case):
+    class UserProtocol(M.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         protocol: str
         target: str
 
-    class Internal(M.Case):
+    class Internal(M.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         target: str
 
-    class Footnote(M.Case):
+    class Footnote(M.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         target: str
 
-    class File(M.Case):
+    class File(M.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         file: str
 
-    class Attachment(M.Case):
+    class Attachment(M.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         file: str
 
-    __variant__(
+    class Kind(M.Enum): ...
+
+    data: Variant[
         Raw,
         Id,
         CustomId,
@@ -1285,28 +1285,13 @@ class LinkTarget(M.Class):
         Footnote,
         File,
         Attachment,
-        field="data",
-        kind="Kind",
-    )
+    ] = M.Field(isVariant=True, kind=Kind)
 
 
 class SubtreeLogHead(M.Class):
-    __config__(
-        config=ClassConfig(
-            cpp=model_update(
-                _CXX_SHARED.cpp,
-                variants=dict(
-                    log=CppVariantConfig(
-                        variant_name="LogEntry",
-                        kind_getter="getLogKind",
-                        default="Note{}",
-                    ),
-                ),
-            ),
-        ),
-    )
+    __config__(config=_CXX_SHARED)
 
-    class Priority(M.Case):
+    class Priority(M.Class):
         """Priority added"""
 
         __config__(config=_CXX_SHARED_AGGREGATE)
@@ -1331,91 +1316,73 @@ class SubtreeLogHead(M.Class):
         on: Annotated[object, H._T["UserTime"]] = M.Field(doc="When priority was changed")
         action: Action = M.Field(doc="Which action taken")
 
-    class Note(M.Case):
+    class Note(M.Class):
         """Timestamped note"""
 
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         on: Annotated[object, H._T["UserTime"]] = M.Field(doc="Where log was taken")
 
-    class Refile(M.Case):
+    class Refile(M.Class):
         """Refiling action"""
 
-        __config__(
-            config=ClassConfig(
-                cpp=model_update(
-                    _CXX_SHARED_AGGREGATE.cpp, field_names=dict(from_="from")
-                )
-            ),
-        )
+        __config__(config=_CXX_SHARED_AGGREGATE)
 
         on: Annotated[object, H._T["UserTime"]] = M.Field(
             doc="When the refiling happened"
         )
-        from_: LinkTarget = M.Field(doc="Link to the original subtree")
-
-    class Clock(M.Case):
-        """Clock entry `CLOCK: [2023-04-30 Sun 13:29:04]--[2023-04-30 Sun 14:51:16] => 1:22`"""
-
-        __config__(
-            config=ClassConfig(
-                cpp=model_update(
-                    _CXX_SHARED_AGGREGATE.cpp, field_names=dict(from_="from")
-                )
-            ),
+        from_: LinkTarget = M.Field(
+            doc="Link to the original subtree",
+            config=FieldConfig(cpp=CppFieldConfig(name="from")),
         )
 
-        from_: Annotated[object, H._T["UserTime"]] = M.Field(doc="Clock start time")
+    class Clock(M.Class):
+        """Clock entry `CLOCK: [2023-04-30 Sun 13:29:04]--[2023-04-30 Sun 14:51:16] => 1:22`"""
+
+        __config__(config=_CXX_SHARED_AGGREGATE)
+
+        from_: Annotated[object, H._T["UserTime"]] = M.Field(
+            doc="Clock start time",
+            config=FieldConfig(cpp=CppFieldConfig(name="from")),
+        )
         to: Optional[Annotated[object, H._T["UserTime"]]] = M.Field(
             doc="Optional end of the clock", default=None
         )
 
-    class State(M.Case):
+    class State(M.Class):
         """Change of the subtree state -- `- State "WIP" from "TODO" [2023-04-30 Sun 13:29:04]`"""
 
-        __config__(
-            config=ClassConfig(
-                cpp=model_update(
-                    _CXX_SHARED_AGGREGATE.cpp, field_names=dict(from_="from")
-                )
-            ),
-        )
+        __config__(config=_CXX_SHARED_AGGREGATE)
 
-        from_: str
+        from_: str = M.Field(config=FieldConfig(cpp=CppFieldConfig(name="from")))
         to: str
         on: Annotated[object, H._T["UserTime"]]
 
-    class Deadline(M.Case):
+    class Deadline(M.Class):
         """Change of the subtree deadline"""
 
-        __config__(
-            config=ClassConfig(
-                cpp=model_update(
-                    _CXX_SHARED_AGGREGATE.cpp, field_names=dict(from_="from")
-                )
-            ),
-        )
+        __config__(config=_CXX_SHARED_AGGREGATE)
 
-        from_: Optional[Annotated[object, H._T["UserTime"]]] = None
+        from_: Optional[Annotated[object, H._T["UserTime"]]] = M.Field(
+            default=None,
+            config=FieldConfig(cpp=CppFieldConfig(name="from")),
+        )
         to: Annotated[object, H._T["UserTime"]]
         on: Annotated[object, H._T["UserTime"]]
 
-    class Schedule(M.Case):
+    class Schedule(M.Class):
         """Change of the subtree Schedule"""
 
-        __config__(
-            config=ClassConfig(
-                cpp=model_update(
-                    _CXX_SHARED_AGGREGATE.cpp, field_names=dict(from_="from")
-                )
-            ),
-        )
+        __config__(config=_CXX_SHARED_AGGREGATE)
 
-        from_: Optional[Annotated[object, H._T["UserTime"]]] = None
+        from_: Optional[Annotated[object, H._T["UserTime"]]] = M.Field(
+            default=None,
+            config=FieldConfig(cpp=CppFieldConfig(name="from")),
+        )
         to: Annotated[object, H._T["UserTime"]]
         on: Annotated[object, H._T["UserTime"]]
 
-    class Tag(M.Case):
+    class Tag(M.Class):
         """Assign tag to the subtree `- Tag "project##haxorg" Added on [2023-04-30 Sun 13:29:06]`"""
 
         __config__(config=_CXX_SHARED_AGGREGATE)
@@ -1424,12 +1391,14 @@ class SubtreeLogHead(M.Class):
         tag: HashTagText = M.Field(doc="Tag in question")
         added: bool = M.Field(doc="Added/removed?", default=False)
 
-    class Unknown(M.Case):
+    class Unknown(M.Class):
         """Unknown subtree log entry kind"""
 
         __config__(config=_CXX_SHARED_AGGREGATE)
 
-    __variant__(
+    class Kind(M.Enum): ...
+
+    log: Variant[
         Priority,
         Note,
         Refile,
@@ -1439,8 +1408,18 @@ class SubtreeLogHead(M.Class):
         Schedule,
         Tag,
         Unknown,
-        field="log",
-        kind="Kind",
+    ] = M.Field(
+        isVariant=True,
+        kind=Kind,
+        config=FieldConfig(
+            cpp=CppFieldConfig(
+                variant=CppVariantConfig(
+                    variant_name="LogEntry",
+                    kind_getter="getLogKind",
+                    default="Note{}",
+                ),
+            ),
+        ),
     )
 
 
@@ -1622,7 +1601,7 @@ class ColumnView(M.Class):
     class Summary(M.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
-        class CheckboxAggregate(M.Case):
+        class CheckboxAggregate(M.Class):
             __config__(config=_CXX_SHARED_AGGREGATE)
 
             class Kind(M.Enum):
@@ -1632,7 +1611,7 @@ class ColumnView(M.Class):
 
             kind: Kind
 
-        class MathAggregate(M.Case):
+        class MathAggregate(M.Class):
             __config__(config=_CXX_SHARED_AGGREGATE)
 
             class Kind(M.Enum):
@@ -1646,11 +1625,11 @@ class ColumnView(M.Class):
             formatDigits: Optional[Int32] = None
             formatPrecision: Optional[Int32] = None
 
-        __variant__(
-            CheckboxAggregate,
-            MathAggregate,
-            field="data",
-            kind="Kind",
+        class Kind(M.Enum): ...
+
+        data: Variant[CheckboxAggregate, MathAggregate] = M.Field(
+            isVariant=True,
+            kind=Kind,
         )
 
     class Column(M.Class):
@@ -1670,43 +1649,27 @@ class BlockCodeLine(M.Class):
     class Part(M.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
-        class Raw(M.Case):
+        class Raw(M.Class):
             __config__(config=_CXX_SHARED_AGGREGATE)
             code: str
 
-        class Callout(M.Case):
+        class Callout(M.Class):
             __config__(config=_CXX_SHARED_AGGREGATE)
             name: str
 
-        class Tangle(M.Case):
+        class Tangle(M.Class):
             __config__(config=_CXX_SHARED_AGGREGATE)
             target: str
 
-        __variant__(Raw, Callout, Tangle, field="data", kind="Kind")
+        class Kind(M.Enum): ...
+
+        data: Variant[Raw, Callout, Tangle] = M.Field(isVariant=True, kind=Kind)
 
     parts: List[Part] = M.Field(doc="parts of the single line")
 
 
 class DocumentExportConfig(M.Class):
-    __config__(
-        config=ClassConfig(
-            cpp=model_update(
-                _CXX_SHARED.cpp,
-                field_defaults=dict(
-                    tagExport="TagExport::NotInToc",
-                    taskFiltering="TaskFiltering::All",
-                    archivedTrees="ArchivedTrees::Headline",
-                ),
-                variants=dict(
-                    tocExport=CppVariantConfig(
-                        variant_name="TocExport",
-                        kind_getter="getTocExportKind",
-                        default="TocExport{}",
-                    ),
-                ),
-            ),
-        ),
-    )
+    __config__(config=_CXX_SHARED)
 
     class TaskExport(M.Class):
         __config__(config=_CXX_BACKEND)
@@ -1756,11 +1719,11 @@ class DocumentExportConfig(M.Class):
             int, EnFieldAnnotation(doc="Export archived trees with full content")
         ] = enum.auto()
 
-    class DoExport(M.Case):
+    class DoExport(M.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
         exportToc: bool
 
-    class ExportFixed(M.Case):
+    class ExportFixed(M.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
         exportLevels: Int32
 
@@ -1831,24 +1794,37 @@ class DocumentExportConfig(M.Class):
         doc="Set the number of headline levels for export", default=None
     )
     brokenLinks: BrokenLinks
-    tagExport: TagExport
-    taskFiltering: TaskFiltering
-    archivedTrees: ArchivedTrees
+    tagExport: TagExport = M.Field(
+        config=FieldConfig(cpp=CppFieldConfig(default="TagExport::NotInToc"))
+    )
+    taskFiltering: TaskFiltering = M.Field(
+        config=FieldConfig(cpp=CppFieldConfig(default="TaskFiltering::All"))
+    )
+    archivedTrees: ArchivedTrees = M.Field(
+        config=FieldConfig(cpp=CppFieldConfig(default="ArchivedTrees::Headline"))
+    )
 
-    __variant__(DoExport, ExportFixed, field="tocExport", kind="TocExportKind")
+    class TocExportKind(M.Enum): ...
+
+    tocExport: Variant[DoExport, ExportFixed] = M.Field(
+        isVariant=True,
+        kind=TocExportKind,
+        config=FieldConfig(
+            cpp=CppFieldConfig(
+                variant=CppVariantConfig(
+                    variant_name="TocExport",
+                    kind_getter="getTocExportKind",
+                    default="TocExport{}",
+                ),
+            ),
+        ),
+    )
 
 
 class SubtreePeriod(M.Class):
     """Type of the subtree associated time periods"""
 
-    __config__(
-        config=ClassConfig(
-            cpp=model_update(
-                _CXX_SHARED.cpp,
-                field_names=dict(from_="from"),
-            )
-        ),
-    )
+    __config__(config=_CXX_SHARED)
 
     class Kind(M.Enum):
         """Period kind"""
@@ -1885,7 +1861,10 @@ class SubtreePeriod(M.Class):
     kind: Kind = M.Field(
         doc="Time period kind -- not associated with point/range distinction"
     )
-    from_: Annotated[object, H._T["UserTime"]] = M.Field(doc="Clock start time")
+    from_: Annotated[object, H._T["UserTime"]] = M.Field(
+        doc="Clock start time",
+        config=FieldConfig(cpp=CppFieldConfig(name="from")),
+    )
     to: Optional[Annotated[object, H._T["UserTime"]]] = M.Field(
         doc="Optional end of the clock", default=None
     )
@@ -1896,52 +1875,52 @@ class NamedProperty(M.Class):
 
     __config__(config=_CXX_SHARED)
 
-    class Nonblocking(M.Case):
+    class Nonblocking(M.Class):
         __config__(config=_CXX_BACKEND)
 
         isBlocking: bool
 
-    class ArchiveTime(M.Case):
+    class ArchiveTime(M.Class):
         __config__(config=_CXX_BACKEND)
 
         time: Annotated[object, H._T["UserTime"]]
 
-    class ArchiveFile(M.Case):
+    class ArchiveFile(M.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         file: str
 
-    class ArchiveOlpath(M.Case):
+    class ArchiveOlpath(M.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         path: SubtreePath
 
-    class ArchiveTarget(M.Case):
+    class ArchiveTarget(M.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         path: SubtreePath
         pattern: str
 
-    class ArchiveCategory(M.Case):
+    class ArchiveCategory(M.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         category: str
 
-    class ArchiveTodo(M.Case):
+    class ArchiveTodo(M.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         todo: str
 
-    class Trigger(M.Case):
+    class Trigger(M.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
         pass
 
-    class ExportLatexClass(M.Case):
+    class ExportLatexClass(M.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         latexClass: str
 
-    class CookieData(M.Case):
+    class CookieData(M.Class):
         """`:COOKIE_DATA:` for the subtree completion calculation"""
 
         __config__(config=_CXX_SHARED_AGGREGATE)
@@ -1949,33 +1928,33 @@ class NamedProperty(M.Class):
         isRecursive: bool
         source: SubtreeTodoSource
 
-    class ExportLatexClassOptions(M.Case):
+    class ExportLatexClassOptions(M.Class):
         __config__(config=_CXX_BACKEND)
 
         options: List[str]
 
-    class ExportLatexHeader(M.Case):
+    class ExportLatexHeader(M.Class):
         __config__(config=_CXX_BACKEND)
 
         header: str
 
-    class ExportLatexCompiler(M.Case):
+    class ExportLatexCompiler(M.Class):
         __config__(config=_CXX_BACKEND)
 
         compiler: str
 
-    class Ordered(M.Case):
+    class Ordered(M.Class):
         __config__(config=_CXX_BACKEND)
 
         isOrdered: bool
 
-    class Effort(M.Case):
+    class Effort(M.Class):
         __config__(config=_CXX_BACKEND)
 
         hours: Int32 = 0
         minutes: Int32 = 0
 
-    class Visibility(M.Case):
+    class Visibility(M.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         class Level(M.Enum):
@@ -1986,41 +1965,41 @@ class NamedProperty(M.Class):
 
         level: Level
 
-    class ExportOptions(M.Case):
+    class ExportOptions(M.Class):
         __config__(config=_CXX_BACKEND)
 
         backend: str
         values: Dict[str, str]
 
-    class Blocker(M.Case):
+    class Blocker(M.Class):
         __config__(config=_CXX_BACKEND)
 
         blockers: List[str]
 
-    class Unnumbered(M.Case):
+    class Unnumbered(M.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
         pass
 
-    class Created(M.Case):
+    class Created(M.Class):
         __config__(config=_CXX_BACKEND)
 
         time: TimeValue
 
-    class RadioId(M.Case):
+    class RadioId(M.Class):
         """Radio target ID"""
 
         __config__(config=_CXX_BACKEND)
 
         words: List[str]
 
-    class HashtagDef(M.Case):
+    class HashtagDef(M.Class):
         """Definition of a hashtag entry"""
 
         __config__(config=_CXX_BACKEND)
 
         hashtag: HashTagText
 
-    class CustomArgs(M.Case):
+    class CustomArgs(M.Class):
         """Custom property with unparsed arguments"""
 
         __config__(config=_CXX_BACKEND)
@@ -2029,7 +2008,7 @@ class NamedProperty(M.Class):
         sub: Optional[str] = M.Field(doc="Property target specialization", default=None)
         attrs: AttrGroup = M.Field(doc="Property parameters")
 
-    class CustomRaw(M.Case):
+    class CustomRaw(M.Class):
         """Custom property with unparsed arguments"""
 
         __config__(config=_CXX_BACKEND)
@@ -2037,14 +2016,14 @@ class NamedProperty(M.Class):
         name: str = M.Field(doc="Original name of the property")
         value: str = M.Field(doc="Property value")
 
-    class CustomId(M.Case):
+    class CustomId(M.Class):
         """Custom property with unparsed arguments"""
 
         __config__(config=_CXX_BACKEND)
 
         value: str = M.Field(doc="Property value")
 
-    class CustomSubtreeJson(M.Case):
+    class CustomSubtreeJson(M.Class):
         """Free-form JSON"""
 
         __config__(config=_CXX_BACKEND)
@@ -2052,7 +2031,7 @@ class NamedProperty(M.Class):
         name: str
         value: Annotated[object, Native._T["OrgJson"]]
 
-    class CustomSubtreeFlags(M.Case):
+    class CustomSubtreeFlags(M.Class):
         """Free-form flags"""
 
         __config__(config=_CXX_BACKEND)
@@ -2060,7 +2039,9 @@ class NamedProperty(M.Class):
         name: str
         value: AttrGroup
 
-    __variant__(
+    class Kind(M.Enum): ...
+
+    data: Variant[
         Nonblocking,
         ArchiveTime,
         ArchiveFile,
@@ -2088,9 +2069,7 @@ class NamedProperty(M.Class):
         CustomId,
         CustomSubtreeJson,
         CustomSubtreeFlags,
-        field="data",
-        kind="Kind",
-    )
+    ] = M.Field(isVariant=True, kind=Kind)
 
     def isMatching(self, kind: str, subKind: Optional[str] = None) -> bool:
         """Check if property matches specified kind and optional subkind. Built-in property checking is also done with this function -- 'created' etc."""
@@ -2110,7 +2089,7 @@ class OrgDiagnostics(M.Class):
 
     __config__(config=_CXX_SHARED)
 
-    class ParseTokenError(M.Case):
+    class ParseTokenError(M.Class):
         """Parser errors for situations when failure can be attributed to specific token"""
 
         __config__(config=_CXX_BACKEND)
@@ -2125,7 +2104,7 @@ class OrgDiagnostics(M.Class):
         errName: str
         errCode: str
 
-    class ParseError(M.Case):
+    class ParseError(M.Class):
         """General parser errors"""
 
         __config__(config=_CXX_BACKEND)
@@ -2138,7 +2117,7 @@ class OrgDiagnostics(M.Class):
         errCode: str
         loc: Optional[Annotated[object, P._T["SourceLoc"]]] = None
 
-    class IncludeError(M.Case):
+    class IncludeError(M.Class):
         """Cannot convert parsed tree into"""
 
         __config__(config=_CXX_BACKEND)
@@ -2147,7 +2126,7 @@ class OrgDiagnostics(M.Class):
         targetPath: str
         workingFile: str
 
-    class ConvertError(M.Case):
+    class ConvertError(M.Class):
         """Cannot convert parsed tree into"""
 
         __config__(config=_CXX_BACKEND)
@@ -2161,7 +2140,7 @@ class OrgDiagnostics(M.Class):
         errCode: str
         loc: Optional[Annotated[object, P._T["SourceLoc"]]] = None
 
-    class InternalError(M.Case):
+    class InternalError(M.Class):
         """Internal implementation error: should not be visible to the end-user."""
 
         __config__(config=_CXX_BACKEND)
@@ -2172,15 +2151,15 @@ class OrgDiagnostics(M.Class):
         file: str
         loc: Optional[Annotated[object, P._T["SourceLoc"]]] = None
 
-    __variant__(
+    class Kind(M.Enum): ...
+
+    data: Variant[
         ParseTokenError,
         ParseError,
         IncludeError,
         ConvertError,
         InternalError,
-        field="data",
-        kind="Kind",
-    )
+    ] = M.Field(isVariant=True, kind=Kind)
 
 
 def get_model() -> ModelDef:

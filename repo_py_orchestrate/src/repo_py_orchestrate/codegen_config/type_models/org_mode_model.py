@@ -5,16 +5,17 @@ from hstd_py_unidata.model_dsl import (
     ClassConfig,
     EnFieldAnnotation,
     __config__,
-    __variant__,
     get_dsl_model,
 )
-from hstd_py_unidata.model_frontend import Int32, Int64
+from hstd_py_unidata.model_frontend import Int32, Int64, Variant
 from hstd_py_unidata.model_ir import (
     CppArgConfig,
     CppClassConfig,
+    CppFieldConfig,
     CppMethodConfig,
     CppSectionCode,
     CppVariantConfig,
+    FieldConfig,
     MethodConfig,
     ModelDef,
 )
@@ -471,32 +472,38 @@ class Time(Org, M.Class):
         period: Period = M.Field(doc="period")
         count: Int32 = M.Field(doc="count")
 
-    class Static(M.Case):
+    class Static(M.Class):
         repeat: ListType["Time.Repeat"]
         warn: Optional["Time.Repeat"] = None
         time: Annotated[object, H._T["UserTime"]]
         __config__(config=ClassConfig(cpp=CppClassConfig(default_constructor=True)))
 
-    class Dynamic(M.Case):
+    class Dynamic(M.Class):
         expr: Annotated[object, Shared._T["LispCode"]]
         __config__(config=ClassConfig(cpp=CppClassConfig(default_constructor=True)))
 
-    isActive: bool = M.Field(doc="<active> vs [inactive]", default=False)
+    class TimeKind(M.Enum): ...
 
-    __variant__(Static, Dynamic, field="time", kind="TimeKind")
+    isActive: bool = M.Field(doc="<active> vs [inactive]", default=False)
+    time: Variant[Static, Dynamic] = M.Field(
+        isVariant=True,
+        kind=TimeKind,
+        config=FieldConfig(
+            cpp=CppFieldConfig(
+                variant=CppVariantConfig(
+                    variant_name="TimeVariant",
+                    kind_getter="getTimeKind",
+                    default="TimeVariant{}",
+                ),
+            ),
+        ),
+    )
 
     __config__(
         config=ClassConfig(
             cpp=CppClassConfig(
                 extra=dict(
                     org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS,
-                ),
-                variants=dict(
-                    time=CppVariantConfig(
-                        variant_name="TimeVariant",
-                        kind_getter="getTimeKind",
-                        default="TimeVariant{}",
-                    ),
                 ),
             ),
         ),
@@ -520,7 +527,10 @@ class Time(Org, M.Class):
 class TimeRange(Org, M.Class):
     """Range of time delimited by two points"""
 
-    from_: Time = M.Field(doc="Starting time")
+    from_: Time = M.Field(
+        doc="Starting time",
+        config=FieldConfig(cpp=CppFieldConfig(name="from")),
+    )
     to: Time = M.Field(doc="Finishing time")
 
     __config__(
@@ -529,7 +539,6 @@ class TimeRange(Org, M.Class):
                 extra=dict(
                     org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS,
                 ),
-                field_names=dict(from_="from"),
             )
         ),
     )
@@ -956,7 +965,13 @@ class ListItem(Org, M.Class):
 
 
 class DocumentOptions(Org, M.Class):
-    initialVisibility: Annotated[object, Shared._T["InitialSubtreeVisibility"]]
+    initialVisibility: Annotated[object, Shared._T["InitialSubtreeVisibility"]] = M.Field(
+        config=FieldConfig(
+            cpp=CppFieldConfig(
+                default="org::sem::InitialSubtreeVisibility::ShowEverything"
+            )
+        )
+    )
     properties: ListType[Annotated[object, Shared._T["NamedProperty"]]]
     exportConfig: Annotated[object, Shared._T["DocumentExportConfig"]]
     fixedWidthSections: Optional[bool] = None
@@ -975,11 +990,6 @@ class DocumentOptions(Org, M.Class):
             cpp=CppClassConfig(
                 extra=dict(
                     org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS,
-                ),
-                field_defaults=dict(
-                    initialVisibility=(
-                        "org::sem::InitialSubtreeVisibility::ShowEverything"
-                    ),
                 ),
             ),
         ),
@@ -1071,28 +1081,34 @@ class DocumentGroup(Org, M.Class):
 
 
 class File(Org, M.Class):
-    class Document(M.Case):
+    class Document(M.Class):
         pass
 
-    class Attachment(M.Case):
+    class Attachment(M.Class):
         pass
 
-    class Source(M.Case):
+    class Source(M.Class):
         pass
+
+    class Kind(M.Enum): ...
 
     relPath: str = M.Field(doc="Relative path from the root directory")
     absPath: str = M.Field(doc="Absolute resolved path to physical file")
-
-    __variant__(Document, Attachment, Source, field="data", kind="Kind")
+    data: Variant[Document, Attachment, Source] = M.Field(
+        isVariant=True,
+        kind=Kind,
+        config=FieldConfig(
+            cpp=CppFieldConfig(
+                variant=CppVariantConfig(kind_getter="getFileKind"),
+            ),
+        ),
+    )
 
     __config__(
         config=ClassConfig(
             cpp=CppClassConfig(
                 extra=dict(
                     org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS,
-                ),
-                variants=dict(
-                    data=CppVariantConfig(kind_getter="getFileKind"),
                 ),
             ),
         ),
@@ -1118,24 +1134,24 @@ class Symlink(Org, M.Class):
 
 
 class CmdInclude(Org, M.Class):
-    class IncludeBase(M.Case):
+    class IncludeBase(M.Class):
         pass
 
-    class Example(IncludeBase, M.Case):
+    class Example(IncludeBase):
         pass
 
-    class Export(IncludeBase, M.Case):
+    class Export(IncludeBase):
         language: str = M.Field(doc="Source code language for export")
 
-    class Custom(IncludeBase, M.Case):
+    class Custom(IncludeBase):
         """Second positional argument in the include command can have any arbitrary value -- default src/export/example have additional properties, but user can provide anything else there."""
 
         blockName: str = M.Field(doc="Block name not covered by the default values")
 
-    class Src(IncludeBase, M.Case):
+    class Src(IncludeBase):
         language: str = M.Field(doc="Source code language for code block")
 
-    class OrgDocument(IncludeBase, M.Case):
+    class OrgDocument(IncludeBase):
         onlyContent: Optional[bool] = M.Field(
             doc="omits any planning lines or property drawers", default=None
         )
@@ -1160,14 +1176,16 @@ class CmdInclude(Org, M.Class):
         doc="0-based index of the last line to include", default=None
     )
 
-    __variant__(
-        Example,
-        Export,
-        Custom,
-        Src,
-        OrgDocument,
-        field="data",
-        kind="Kind",
+    class Kind(M.Enum): ...
+
+    data: Variant[Example, Export, Custom, Src, OrgDocument] = M.Field(
+        isVariant=True,
+        kind=Kind,
+        config=FieldConfig(
+            cpp=CppFieldConfig(
+                variant=CppVariantConfig(kind_getter="getIncludeKind"),
+            ),
+        ),
     )
 
     __config__(
@@ -1175,9 +1193,6 @@ class CmdInclude(Org, M.Class):
             cpp=CppClassConfig(
                 extra=dict(
                     org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS,
-                ),
-                variants=dict(
-                    data=CppVariantConfig(kind_getter="getIncludeKind"),
                 ),
             ),
         ),

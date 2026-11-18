@@ -261,8 +261,8 @@ class TypeTranslation:
         owner: QName,
         field_name: str,
     ) -> CppVariantConfig:
-        record = self.indexes[package].record(owner)
-        return cpp_config(record).variants.get(field_name, CppVariantConfig())
+        field = self.indexes[package].field(owner, field_name)
+        return field.config.cpp.variant if field is not None else CppVariantConfig()
 
     def variant_type(
         self,
@@ -347,7 +347,10 @@ class TypeTranslation:
                 return named_cpp_type("UniDynamic").withChangedSpace(space)
 
             case VariantT():
-                return self.variant_type(package, typ.owner, typ.field)
+                return named_cpp_type(
+                    "std::variant",
+                    [self.type(case, package, space=space) for case in typ.cases],
+                )
 
             case _:
                 raise TypeError(f"TODO: {type(typ)}")

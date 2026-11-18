@@ -6,7 +6,6 @@ from beartype.typing import List
 from hstd_py_unidata.model_diagnostics import DiagCode, DslTypeError
 from hstd_py_unidata.model_dsl import (
     __check__,
-    __variant__,
     get_dsl_model,
 )
 from hstd_py_unidata.model_expr import (
@@ -16,7 +15,7 @@ from hstd_py_unidata.model_expr import (
     type_case,
     type_cond,
 )
-from hstd_py_unidata.model_frontend import Int8
+from hstd_py_unidata.model_frontend import Int8, Variant
 
 pytestmark = pytest.mark.skipif(
     shutil.which("souffle") is None, reason="souffle is not installed"
@@ -107,22 +106,30 @@ def test_map_preserves_result_type(stable_test_dir: Path) -> None:
     assert "has type 'list<string>'" in err.value.diagnostics[0].message
 
 
-def test_invalid_case_tag_lists_tags(stable_test_dir: Path) -> None:
+def test_invalid_case_type_lists_cases(stable_test_dir: Path) -> None:
     M = get_dsl_model("test.tc.case")
 
+    class Triangle(M.Class):
+        side: int
+
     class Shape(M.Class):
-        class Circle(M.Case):
+        class Circle(M.Class):
             radius: int
 
-        class Square(M.Case):
+        class Square(M.Class):
             side: int
 
-        __variant__(Circle, Square)
-        __check__(cond=M.This["data"]._Case.is_case("Triangle"), message="no triangles")
+        class Kind(M.Enum): ...
+
+        data: Variant[Circle, Square] = M.Field(isVariant=True, kind=Kind)
+        __check__(
+            cond=M.This["data"]._Case.is_case(Triangle),
+            message="no triangles",
+        )
 
     diags = M.type_check_diagnostics().diagnostics
-    assert [d.code for d in diags] == [DiagCode.INVALID_CASE_TAG]
-    assert "expected one of: Circle, Square" in diags[0].message
+    assert [d.code for d in diags] == [DiagCode.INVALID_CASE_TYPE]
+    assert "declared cases: 0: Shape::Circle, 1: Shape::Square" in diags[0].message
 
 
 def test_unreachable_type_case(stable_test_dir: Path) -> None:

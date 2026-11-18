@@ -32,6 +32,7 @@ from hstd_py_unidata.model_expr import (
     type_case,
     type_cond,
 )
+from hstd_py_unidata.model_frontend import Variant
 from hstd_py_unidata.model_ir import ClassConfig
 
 M = get_dsl_model("hstd.unidata_dsl.test")
@@ -133,13 +134,15 @@ class Derived(Base):
 
 
 class Choice(M.Class):
-    class First(M.Case):
+    class First(M.Class):
         value: int
 
-    class Second(M.Case):
+    class Second(M.Class):
         label: str
 
-    __variant__(First, Second, field="data", kind="Kind")
+    class Kind(M.Enum): ...
+
+    data: Variant[First, Second] = M.Field(isVariant=True, kind=Kind)
 
 
 @beartype
@@ -422,7 +425,10 @@ class OperationChecks(M.Class):
             ),
         ),
         ("MapEmpty", op_empty_map(str, int)._Map.size() == 0),
-        ("OptHasValue", M.This["optional"]._Opt.has_value()),
+        (
+            "OptHasValue",
+            M.This["optional"]._Opt.has_value(),
+        ),
         (
             "OptValue",
             op_and(
@@ -438,16 +444,16 @@ class OperationChecks(M.Class):
         # OperationChecks.choice has a type of `Choice`
         #
         # <<unidata/direct-variant-data-field-access>>
-        ("CaseIs", M.This["choice"]["data"]._Case.is_case("First")),
+        ("CaseIs", M.This["choice"]["data"]._Case.is_case(Choice.First)),
         (
             "CaseWhich",
-            M.This["choice"]["data"]._Case.which_case()._Enum.is_val("First"),
+            M.This["choice"]["data"]._Case.which_case() == 0,
         ),
         (
             "CaseField",
             op_cond(
                 (
-                    M.This["choice"]["data"]._Case.is_case("First"),
+                    M.This["choice"]["data"]._Case.is_case(Choice.First),
                     M.This["choice"]["data"]["value"],
                 ),
                 default=-1,

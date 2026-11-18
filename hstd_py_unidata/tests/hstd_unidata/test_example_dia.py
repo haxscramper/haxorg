@@ -11,7 +11,6 @@ from hstd_py_unidata.model_dsl import (
     GenConfig,
     Severity,
     __check__,
-    __variant__,
     get_dsl_model,
 )
 from hstd_py_unidata.model_expr import (
@@ -31,7 +30,7 @@ from hstd_py_unidata.model_expr import (
     type_case,
     type_cond,
 )
-from hstd_py_unidata.model_frontend import Float64
+from hstd_py_unidata.model_frontend import Float64, Variant
 from hstd_py_unidata.model_gen import GenContext
 from hstd_py_unidata.model_ir import NamedT
 from hstd_py_unidata.model_value import (
@@ -81,21 +80,23 @@ class GraphvizEngine(M.Enum):
 
 
 class DiaElement(M.Class):
-    class NoAlgo(M.Case):
+    class NoAlgo(M.Class):
         pass
 
-    class Graphviz(M.Case):
+    class Graphviz(M.Class):
         engine: GraphvizEngine
 
-    class Kiwi(M.Case):
+    class Kiwi(M.Class):
         strength: Float64
+
+    class AlgoKind(M.Enum): ...
 
     id: str = M.Field(
         doc="Identifier, unique in the whole diagram",
         check=0 < M.This._Str.size(),
         message="element ids must not be empty",
     )
-    __variant__(NoAlgo, Graphviz, Kiwi, field="algo", kind="AlgoKind")
+    algo: Variant[NoAlgo, Graphviz, Kiwi] = M.Field(isVariant=True, kind=AlgoKind)
 
 
 class DiaNode(DiaElement, M.Class):
@@ -140,7 +141,7 @@ class DiaCluster(DiaElement, M.Class):
     __check__(
         id="algorithm-consistency",
         cond=op_or(
-            ~M.This["algo"]._Case.is_case("Kiwi"),
+            ~M.This["algo"]._Case.is_case(DiaElement.Kiwi),
             op_all(
                 op_concat(
                     op_map(
@@ -155,7 +156,7 @@ class DiaCluster(DiaElement, M.Class):
                     ),
                 ),
                 "kind",
-                ~M.Iter("kind")._Enum.is_val("Graphviz"),
+                M.Iter("kind") != 1,
             ),
         ),
         message=op_cond(
@@ -171,7 +172,7 @@ class DiaCluster(DiaElement, M.Class):
         id="ignored-edge-weight",
         level=Severity.WARNING,
         cond=op_or(
-            ~M.This["algo"]._Case.is_case("Graphviz"),
+            ~M.This["algo"]._Case.is_case(DiaElement.Graphviz),
             ~M.This["algo"]["engine"]._Enum.is_val("Circo"),
             op_all(M.This["edges"], "edge", ~M.Iter("edge")["weight"]._Opt.has_value()),
         ),
@@ -256,8 +257,8 @@ def generate_cluster(ctx: GenContext) -> Value:
     algo_type = M.index.field(cast(NamedT, M.type_of(DiaElement)).qname, "algo").type
     algo = ctx.generate(algo_type)
     node_fixed: Dict[str, Value] = {}
-    if isinstance(algo, VariantValue) and algo.tag == "Kiwi":
-        node_fixed["algo"] = ctx.decode(algo_type, {"kind": "NoAlgo"})
+    if isinstance(algo, VariantValue) and algo.index == 2:
+        node_fixed["algo"] = ctx.decode(algo_type, {"index": 0, "item": {}})
     node_qname = cast(NamedT, M.type_of(DiaNode)).qname
     nodes = [
         ctx.generate_record(node_qname, dict(node_fixed))
