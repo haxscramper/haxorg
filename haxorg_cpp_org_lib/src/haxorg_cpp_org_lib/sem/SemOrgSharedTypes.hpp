@@ -873,9 +873,9 @@ struct OrgCodeEvalInput {
   org::sem::AttrGroup blockAttrs;
   hstd::Str tangledCode;
   hstd::Opt<hstd::Str> exportType = std::nullopt;
-  org::sem::OrgCodeEvalInput::ResultType resultType;
-  org::sem::OrgCodeEvalInput::ResultFormat resultFormat;
-  org::sem::OrgCodeEvalInput::ResultHandling resultHandling;
+  org::sem::OrgCodeEvalInput::ResultType resultType = ResultType::None;
+  org::sem::OrgCodeEvalInput::ResultFormat resultFormat = ResultFormat::None;
+  org::sem::OrgCodeEvalInput::ResultHandling resultHandling = ResultHandling::None;
   hstd::Str language;
   hstd::Vec<org::sem::OrgCodeEvalInput::Var> argList;
   hstd::Opt<org::sem::OrgCodeEvalInput::Var> getVariable(hstd::Str const& name) const;

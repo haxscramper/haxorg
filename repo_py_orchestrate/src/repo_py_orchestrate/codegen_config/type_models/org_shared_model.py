@@ -1567,9 +1567,15 @@ class OrgCodeEvalInput(M.Class):
     blockAttrs: AttrGroup
     tangledCode: str
     exportType: Optional[str] = None
-    resultType: ResultType
-    resultFormat: ResultFormat
-    resultHandling: ResultHandling
+    resultType: ResultType = M.Field(
+        config=FieldConfig(cpp=CppFieldConfig(default="ResultType::None"))
+    )
+    resultFormat: ResultFormat = M.Field(
+        config=FieldConfig(cpp=CppFieldConfig(default="ResultFormat::None"))
+    )
+    resultHandling: ResultHandling = M.Field(
+        config=FieldConfig(cpp=CppFieldConfig(default="ResultHandling::None"))
+    )
     language: str
     argList: List[Var]
 

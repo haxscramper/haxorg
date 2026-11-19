@@ -203,7 +203,10 @@ std::optional<E> from_string_insensitive(std::string const& str) {
 template <DescribedEnum E>
 struct enum_serde<E> {
     static inline std::string to_string(E const& value) {
-        return ::boost::describe::enum_to_string(value, "<unnamed>");
+        std::string def = "<unnamed ";
+        def += std::to_string(static_cast<int>(value));
+        def += ">";
+        return ::boost::describe::enum_to_string(value, def.c_str());
     }
 
     static inline std::optional<E> from_string(std::string const& str) {
