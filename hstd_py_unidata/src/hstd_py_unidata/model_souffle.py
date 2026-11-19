@@ -611,6 +611,11 @@ def run_type_check(
 ) -> TypeCheckOutput:
     """Run the checker; optionally retain typed dataframe snapshots for inspection."""
 
+    if index.model.package == "hstd.ext.error_write":
+        assert index.model.config.cpp.namespace, (
+            "cpp namespace override does not propagate properly"
+        )
+
     with tempfile.TemporaryDirectory() as temporary:
         directory = Path(temporary)
         input_database = directory / "input.sqlite"

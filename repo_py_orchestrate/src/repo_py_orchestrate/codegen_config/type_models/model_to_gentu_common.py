@@ -436,7 +436,7 @@ class TypeTranslation:
         self,
         typ: NamedT | ExternalT,
         package: str,
-        value: Any,
+        value: Optional[Any],
     ) -> str:
         enum_package = typ.package if isinstance(typ, ExternalT) else package
         enum_def = self.indexes[enum_package].enums[typ.qname]
@@ -444,9 +444,13 @@ class TypeTranslation:
             self.declaration_type(enum_package, typ.qname),
         )
 
-        for member in enum_def.enum_values:
-            if value == member.name or value == member.value:
-                return f"{cpp_name}::{enum_member_name(member.name)}"
+        if value is None:
+            return f"{cpp_name}::{enum_member_name(enum_def.enum_values[0].name)}"
+
+        else:
+            for member in enum_def.enum_values:
+                if value == member.name or value == member.value:
+                    return f"{cpp_name}::{enum_member_name(member.name)}"
 
         raise ValueError(
             f"Invalid default {value!r} for enum {typ.qname.to_id()}",
@@ -467,8 +471,16 @@ class TypeTranslation:
                         return "std::nullopt"
                     case NamedT() if self.is_ast(package, typ.qname):
                         return f"{cpp_type_text(self.type(typ, package))}::Nil()"
+
                     case ExternalT() if self.is_ast(typ.package, typ.qname):
                         return f"{cpp_type_text(self.type(typ, package))}::Nil()"
+
+                    case NamedT() if self.is_enum(package, typ.qname):
+                        return self.enum_default(typ, package, None)
+
+                    case ExternalT() if self.is_enum(typ.package, typ.qname):
+                        return self.enum_default(typ, package, None)
+
                     case _:
                         return "{}"
 

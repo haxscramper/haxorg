@@ -66,6 +66,7 @@ from hstd_py_unidata.model_ir import (
     MethodArgDef,
     MethodConfig,
     MethodDef,
+    ModelConfig,
     ModelDef,
     NamedT,
     OpId,
@@ -243,6 +244,8 @@ class AnnotationResolver:
     ) -> TypeRef:
         globals_map = module_globals or {}
 
+        # logger.info(f"Attempting to resolve annotation {ann}: {type(ann)}")
+
         match ann:
             case UnresolvedT():
                 if self.lookup is None:
@@ -281,7 +284,8 @@ class AnnotationResolver:
             case str():
                 if self.lookup is None:
                     return UnresolvedT(text=ann)
-                return self.resolve_text(ann, scope, globals_map, type_params)
+                else:
+                    return self.resolve_text(ann, scope, globals_map, type_params)
 
             case ForwardRef():
                 return self.resolve(ann.__forward_arg__, scope, globals_map, type_params)
@@ -297,6 +301,7 @@ class AnnotationResolver:
                     raise AnnotationError(
                         f"type variable '{ann.__name__}' is not a type parameter of the enclosing method, declared parameters: {', '.join(type_params) or '(none)'}"
                     )
+
                 return TypeParamT(name=ann.__name__)
 
         if ann is types.NoneType:
@@ -365,44 +370,60 @@ class AnnotationResolver:
         module_globals: Dict[str, Any],
         type_params: Sequence[str],
     ) -> TypeRef:
+        """
+        Attempt to resolve annotation as a text -- if `__future__` import annotations
+        is used, the types arrive as a strings for the DSL.
+        """
+
         try:
             tree = ast.parse(text, mode="eval")
         except SyntaxError as err:
             raise AnnotationError(
                 f"annotation string {text!r} is not a valid Python expression: {err.msg}"
             ) from err
-        value = self.eval_ast(tree.body, scope, module_globals, type_params)
+
+        value = self.expr_to_type(tree.body, scope, module_globals, type_params)
         return self.resolve(value, scope, module_globals, type_params)
 
-    def eval_ast(
+    def expr_to_type(
         self,
         node: ast.expr,
         scope: Optional[QName],
         module_globals: Dict[str, Any],
         type_params: Sequence[str],
     ) -> Any:
+        """
+        Convert the AST expression to the DSL model type.
+        """
+
         assert self.lookup is not None
         match node:
             case ast.Name():
                 if node.id in type_params:
                     return TypeParamT(name=node.id)
+
                 found = self.lookup.find(node.id, scope)
+
                 if found is not None:
                     return NamedT(qname=found)
+
                 if node.id in BUILTIN_NAMES:
                     return BUILTIN_NAMES[node.id]
+
                 if node.id in module_globals:
                     return module_globals[node.id]
+
                 searched = ", ".join(
                     s.to_id() if s else "<model root>"
                     for s in self.lookup.scope_chain(scope)
                 )
+
                 raise AnnotationError(
-                    f"name '{node.id}' is not defined; searched declaration scopes {searched}, then builtin type names and module globals"
+                    f"name '{node.id}' is not defined; searched declaration scopes {searched}, then builtin type names and module global. Evaluating {ast.unparse(node)!r}"
                 )
 
             case ast.Attribute():
-                base = self.eval_ast(node.value, scope, module_globals, type_params)
+                base = self.expr_to_type(node.value, scope, module_globals, type_params)
                 if isinstance(base, NamedT):
                     found = self.lookup.member(base.qname, node.attr)
                     if found is None:
@@ -421,16 +442,31 @@ class AnnotationResolver:
                 return getattr(base, node.attr)
 
             case ast.Subscript():
-                base = self.eval_ast(node.value, scope, module_globals, type_params)
+                base = self.expr_to_type(node.value, scope, module_globals, type_params)
                 elts = (
                     node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
                 )
-                args = [
-                    self.eval_ast(e, scope, module_globals, type_params) for e in elts
-                ]
-                return self.apply_generic(
-                    base, args, node, scope, module_globals, type_params
-                )
+
+                # TODO: Remove different handling of the annotations, the enum
+                # and the external type annotations are mismatched, and only
+                # external type really requires the `Annotated[]` syntax,
+                # EnFieldAnnotation is a hack.
+                if isinstance(elts[0], ast.Name) and elts[0].id == "object":
+                    # Resolve `Annotated[object, Model._T["External"]]` tot the
+                    # second type.
+                    return self.expr_to_type(elts[1], scope, module_globals, type_params)
+
+                else:
+                    args = [
+                        e.value
+                        if isinstance(e, ast.Constant)
+                        else self.expr_to_type(e, scope, module_globals, type_params)
+                        for e in elts
+                    ]
+
+                    return self.apply_generic(
+                        base, args, node, scope, module_globals, type_params
+                    )
 
             case ast.Constant():
                 if isinstance(node.value, str):
@@ -440,8 +476,8 @@ class AnnotationResolver:
                 return node.value
 
             case ast.BinOp() if isinstance(node.op, ast.BitOr):
-                left = self.eval_ast(node.left, scope, module_globals, type_params)
-                right = self.eval_ast(node.right, scope, module_globals, type_params)
+                left = self.expr_to_type(node.left, scope, module_globals, type_params)
+                right = self.expr_to_type(node.right, scope, module_globals, type_params)
                 return self.resolve_union(
                     [left, right], scope, module_globals, type_params
                 )
@@ -459,6 +495,7 @@ class AnnotationResolver:
         module_globals: Dict[str, Any],
         type_params: Sequence[str],
     ) -> Any:
+
         def res(value: Any) -> TypeRef:
             return self.resolve(value, scope, module_globals, type_params)
 
@@ -471,27 +508,36 @@ class AnnotationResolver:
         if base is list or base is List:
             expect_count(1)
             return ListT(elem=res(args[0]))
+
         if base is dict or base is Dict:
             expect_count(2)
             return MapT(key=res(args[0]), value=res(args[1]))
+
         if base is tuple or base is Tuple:
             return TupleT(elems=tuple(res(a) for a in args))
+
         if base is Optional:
             expect_count(1)
             return OptT(elem=res(args[0]))
+
         if base is Annotated:
             return res(args[0])
+
         if base is Variant:
             return VariantT(cases=tuple(res(a) for a in args))
+
         if isinstance(base, FixedArrayFactory):
             expect_count(2)
             if not isinstance(args[1], int):
                 raise AnnotationError(
                     f"FixedArray size in '{ast.unparse(node)}' must be an integer literal, got {args[1]!r}"
                 )
+
             return ArrayT(elem=res(args[0]), size=args[1])
+
         if hasattr(base, "__getitem__"):
             return base[args[0] if len(args) == 1 else tuple(args)]
+
         raise AnnotationError(
             f"'{ast.unparse(node)}' subscripts {base!r}, which is not a generic type"
         )
@@ -582,7 +628,11 @@ class ModelFinalizer:
     """Resolves collected declarations into a `ModelDef`, reporting every issue at once."""
 
     def __init__(
-        self, package: str, raws: Sequence[RawRecord], table: Dict[OpId, Operator]
+        self,
+        package: str,
+        raws: Sequence[RawRecord],
+        table: Dict[OpId, Operator],
+        config: ModelConfig,
     ) -> None:
         self.package = package
         self.raws = list(raws)
@@ -591,6 +641,7 @@ class ModelFinalizer:
         self.lookup = NameLookup()
         self.resolver = AnnotationResolver(self.lookup, package)
         self.by_qname: Dict[QName, RawRecord] = {}
+        self.config = config
 
     def issue(self, loc: SourceLoc, message: str) -> None:
         self.issues.append(ModelIssue(loc=loc, message=message))
@@ -622,10 +673,13 @@ class ModelFinalizer:
             package=self.package,
             records=tuple(records),
             enums=tuple(enums),
+            config=self.config,
         )
+
         model = self.verify_with_index(model)
         if self.issues:
             raise DslModelError(self.package, self.issues)
+
         return model
 
     def resolve_enum(
@@ -1031,6 +1085,7 @@ class ModelFinalizer:
             package=model.package,
             records=tuple(records),
             enums=model.enums,
+            config=self.config,
         )
         normalized_index = ModelIndex(normalized_model)
         for rec in normalized_model.records:

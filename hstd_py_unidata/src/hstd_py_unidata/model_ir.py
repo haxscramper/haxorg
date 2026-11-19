@@ -583,11 +583,23 @@ class RecordDef(FrozenModel):
     loc: SourceLoc
 
 
+@beartype
+class CppModelConfig(FrozenModel):
+    namespace: Optional[Tuple[str, ...]] = Field(default_factory=tuple)
+    "Namespace override for the generated model"
+
+
+@beartype
+class ModelConfig(FrozenModel):
+    cpp: CppModelConfig = Field(default_factory=CppModelConfig)
+
+
 class ModelDef(FrozenModel):
     """Finalized, backend-independent model with every name and type resolved."""
 
     package: str
     records: Tuple[RecordDef, ...]
+    config: ModelConfig
     enums: Tuple[EnumDef, ...] = ()
 
 

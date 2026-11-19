@@ -66,6 +66,9 @@ from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import
     named_cpp_type,
 )
 
+# TODO: REmove this fixed configuration and move model-specific
+# elements to the ModelConfig to override the namespaces generated
+# for the specific model.
 DEFAULT_NAMESPACES: dict[str, tuple[str, ...]] = {
     "org.sem.shared": ("org", "sem"),
     "org.sem.model": ("org", "sem"),
@@ -100,8 +103,21 @@ class ModelToGenTu:
             package: ModelIndex(item) for package, item in self.models.items()
         }
 
+        extended_override = DEFAULT_NAMESPACES
+        for package, item in self.models.items():
+            if package == "hstd.ext.error_write":
+                assert item.config.cpp.namespace, (
+                    "cpp namespace override does not propagate properly"
+                )
+
+            if item.config.cpp.namespace:
+                logger.debug(
+                    f"Package {package} using namespace {item.config.cpp.namespace}"
+                )
+                extended_override[package] = item.config.cpp.namespace
+
         self.type_map = TypeTranslation(
-            namespaces=DEFAULT_NAMESPACES,
+            namespaces=extended_override,
             indexes=self.indexes,
             models=self.models,
             is_internal_codegen=False,

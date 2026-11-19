@@ -1,66 +1,56 @@
-#pragma once
-
+/* clang-format off */
 #if HSTD_CPP_BUILD_WITH_PROTOBUF
-
-#    include <hstd_cpp_lib/geometry/hstd_geometry.hpp>
-#    include <hstd_cpp_lib/hstd_geometry.pb.h>
-#    include <hstd_cpp_lib/proto_serde/hstd_serde.hpp>
-
-namespace hstd::serde {
-
+#pragma once
+#include <hstd_cpp_lib/geometry/hstd_geometry.hpp>
+#include <hstd_cpp_lib/hstd_geometry.pb.h>
+#include <hstd_cpp_lib/proto_serde/hstd_serde.hpp>
 template <>
-struct proto_serde<ext::geometry::proto::Point, ext::geometry::Point> {
-    static void write(ext::geometry::proto::Point* out, ext::geometry::Point const& in);
-    static void read(ext::geometry::proto::Point const& in, ext::geometry::Point* out);
+struct hstd::serde::proto_serde<::orgproto::hstd::ext::geometry::Padding, hstd::ext::geometry::Padding> {
+  static void write(::orgproto::hstd::ext::geometry::Padding* out, hstd::ext::geometry::Padding const& in);
+  static void read_fields(::orgproto::hstd::ext::geometry::Padding const& out, proto_write_accessor<hstd::ext::geometry::Padding> in);
+  static void read(::orgproto::hstd::ext::geometry::Padding const& out, proto_write_accessor<hstd::ext::geometry::Padding> in);
 };
 
-template <>
-struct proto_serde<ext::geometry::proto::Point, ext::geometry::Size> {
-    static void write(ext::geometry::proto::Point* out, ext::geometry::Size const& in);
-    static void read(ext::geometry::proto::Point const& in, ext::geometry::Size* out);
-};
 
 template <>
-struct proto_serde<ext::geometry::proto::Rect, ext::geometry::Rect> {
-    static void write(ext::geometry::proto::Rect* out, ext::geometry::Rect const& in);
-    static void read(ext::geometry::proto::Rect const& in, ext::geometry::Rect* out);
+struct hstd::serde::proto_serde<::orgproto::hstd::ext::geometry::Rect, hstd::ext::geometry::Rect> {
+  static void write(::orgproto::hstd::ext::geometry::Rect* out, hstd::ext::geometry::Rect const& in);
+  static void read_fields(::orgproto::hstd::ext::geometry::Rect const& out, proto_write_accessor<hstd::ext::geometry::Rect> in);
+  static void read(::orgproto::hstd::ext::geometry::Rect const& out, proto_write_accessor<hstd::ext::geometry::Rect> in);
 };
 
-template <>
-struct proto_serde<ext::geometry::proto::Polygon, ext::geometry::Polygon> {
-    static void write(
-        ext::geometry::proto::Polygon* out,
-        ext::geometry::Polygon const&  in);
-    static void read(
-        ext::geometry::proto::Polygon const& in,
-        ext::geometry::Polygon*              out);
-};
 
 template <>
-struct proto_serde<ext::geometry::proto::Path::Command, ext::geometry::Path::Command> {
-    static void write(
-        ext::geometry::proto::Path::Command* out,
-        ext::geometry::Path::Command const&  in);
-    static void read(
-        ext::geometry::proto::Path::Command const& in,
-        ext::geometry::Path::Command*              out);
+struct hstd::serde::proto_serde<::orgproto::hstd::ext::geometry::Point, hstd::ext::geometry::Point> {
+  static void write(::orgproto::hstd::ext::geometry::Point* out, hstd::ext::geometry::Point const& in);
+  static void read_fields(::orgproto::hstd::ext::geometry::Point const& out, proto_write_accessor<hstd::ext::geometry::Point> in);
+  static void read(::orgproto::hstd::ext::geometry::Point const& out, proto_write_accessor<hstd::ext::geometry::Point> in);
 };
 
-template <>
-struct proto_serde<ext::geometry::proto::Path, ext::geometry::Path> {
-    static void write(ext::geometry::proto::Path* out, ext::geometry::Path const& in);
-    static void read(ext::geometry::proto::Path const& in, ext::geometry::Path* out);
-};
 
 template <>
-struct proto_serde<ext::geometry::proto::Padding, ext::geometry::Padding> {
-    static void write(
-        ext::geometry::proto::Padding* out,
-        ext::geometry::Padding const&  in);
-    static void read(
-        ext::geometry::proto::Padding const& in,
-        ext::geometry::Padding*              out);
+struct hstd::serde::proto_serde<::orgproto::hstd::ext::geometry::Path::Command, hstd::ext::geometry::Path::Command> {
+  static void write(::orgproto::hstd::ext::geometry::Path::Command* out, hstd::ext::geometry::Path::Command const& in);
+  static void read_fields(::orgproto::hstd::ext::geometry::Path::Command const& out, proto_write_accessor<hstd::ext::geometry::Path::Command> in);
+  static void read(::orgproto::hstd::ext::geometry::Path::Command const& out, proto_write_accessor<hstd::ext::geometry::Path::Command> in);
 };
-} // namespace hstd::serde
+
+
+template <>
+struct hstd::serde::proto_serde<::orgproto::hstd::ext::geometry::Path, hstd::ext::geometry::Path> {
+  static void write(::orgproto::hstd::ext::geometry::Path* out, hstd::ext::geometry::Path const& in);
+  static void read_fields(::orgproto::hstd::ext::geometry::Path const& out, proto_write_accessor<hstd::ext::geometry::Path> in);
+  static void read(::orgproto::hstd::ext::geometry::Path const& out, proto_write_accessor<hstd::ext::geometry::Path> in);
+};
+
+
+template <>
+struct hstd::serde::proto_serde<::orgproto::hstd::ext::geometry::Polygon, hstd::ext::geometry::Polygon> {
+  static void write(::orgproto::hstd::ext::geometry::Polygon* out, hstd::ext::geometry::Polygon const& in);
+  static void read_fields(::orgproto::hstd::ext::geometry::Polygon const& out, proto_write_accessor<hstd::ext::geometry::Polygon> in);
+  static void read(::orgproto::hstd::ext::geometry::Polygon const& out, proto_write_accessor<hstd::ext::geometry::Polygon> in);
+};
+
 
 #endif
+/* clang-format on */

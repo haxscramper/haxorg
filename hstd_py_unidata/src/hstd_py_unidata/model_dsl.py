@@ -65,6 +65,7 @@ from hstd_py_unidata.model_ir import (
     EnumValueDef,
     FieldConfig,
     MethodConfig,
+    ModelConfig,
     ModelDef,
     NamedT,
     OpId,
@@ -308,6 +309,7 @@ class DslMeta(type):
         for fname, ann in annotations.items():
             if is_class_var(ann):
                 continue
+
             value = ns.get(fname, NO_DEFAULT)
             if kind == RecordKind.ENUM:
                 if isinstance(value, (int, enum.auto)):
@@ -470,7 +472,10 @@ class DslModel:
     """Declarations of one model package with type checking, validation, generation and reduction."""
 
     def __init__(
-        self, package: str, operators: Optional[Sequence[Operator]] = None
+        self,
+        package: str,
+        config: ModelConfig,
+        operators: Optional[Sequence[Operator]] = None,
     ) -> None:
         self.package = package
         self.table: Dict[OpId, Operator] = operator_table(
@@ -481,6 +486,12 @@ class DslModel:
         self.cached_index: Optional[ModelIndex] = None
         self.Class = self.make_root("Class", RecordKind.CLASS)
         self.Enum = self.make_root("Enum", RecordKind.ENUM)
+        self.config = config
+        if package == "hstd.ext.error_write":
+            assert config.cpp.namespace, (
+                "cpp namespace override does not propagate properly"
+            )
+
         self._T = ExternalTypeLookup(package)
 
     def make_root(self, name: str, kind: RecordKind) -> type:
@@ -576,9 +587,20 @@ class DslModel:
                 self.package,
                 self.raws,
                 self.table,
+                config=self.config,
             ).finalize()
 
+            assert self.config == self.cached_model.config, (
+                f"{self.package} {self.config} {self.cached_model.config}"
+            )
+
+            if self.cached_model.package == "hstd.ext.error_write":
+                assert self.cached_model.config.cpp.namespace, (
+                    "cpp namespace override does not propagate properly"
+                )
+
             self.cached_index = ModelIndex(self.cached_model)
+
         return self.cached_model
 
     @property
@@ -588,11 +610,18 @@ class DslModel:
         return self.cached_index
 
     def type_check_diagnostics(self, capture_databases: bool = False) -> TypeDiagResult:
+
+        if self.index.model.package == "hstd.ext.error_write":
+            assert self.index.model.config.cpp.namespace, (
+                "cpp namespace override does not propagate properly"
+            )
+
         output = run_type_check(
             self.index,
             self.table,
             capture_databases=capture_databases,
         )
+
         return TypeDiagResult(
             diagnostics=build_diagnostics(self.index, self.table, output),
             type_check=output,
@@ -604,6 +633,12 @@ class DslModel:
         raise_on_type_error: bool = True,
     ) -> TypeDiagResult:
         """Raises `DslTypeError` with one diagnostic per root cause when any check expression is ill-typed."""
+
+        if self.package == "hstd.ext.error_write":
+            assert self.config.cpp.namespace, (
+                "cpp namespace override does not propagate properly"
+            )
+
         diagnostics = self.type_check_diagnostics(capture_databases=capture_databases)
 
         # Path("/tmp/debug.dl").write_text(render_program(diagnostics.type_check.program))
@@ -699,7 +734,9 @@ class DslModel:
 
 @beartype
 def get_dsl_model(
-    package: str = "", operators: Optional[Sequence[Operator]] = None
+    package: str = "",
+    operators: Optional[Sequence[Operator]] = None,
+    config: ModelConfig = ModelConfig(),
 ) -> DslModel:
     """New model for the package; types of other packages are referenced through `model._T[...]`."""
-    return DslModel(package, operators)
+    return DslModel(package=package, operators=operators, config=config)
