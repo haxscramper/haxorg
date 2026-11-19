@@ -4,12 +4,12 @@ thirdparty
 profdata_merger.sql
 build
 
-hstd_cpp_lib/cpp/hstd_cpp_lib/geometry/hstd_geometry_serde.cpp
-hstd_cpp_lib/cpp/hstd_cpp_lib/geometry/hstd_geometry_serde.hpp
 hstd_cpp_lib/proto/hstd_cpp_lib/error_write.proto
 hstd_cpp_lib/proto/hstd_cpp_lib/hstd_geometry.proto
 hstd_cpp_lib/src/hstd_cpp_lib/extra/error_format/error_write_proto.cpp
 hstd_cpp_lib/src/hstd_cpp_lib/extra/error_format/error_write_proto.hpp
+hstd_cpp_lib/src/hstd_cpp_lib/geometry/hstd_geometry_serde.cpp
+hstd_cpp_lib/src/hstd_cpp_lib/geometry/hstd_geometry_serde.hpp
 hstd_cpp_lib/tests/tUnidataDSLModel.cpp
 hstd_cpp_lib/tests/tUnidataDSLModel.hpp
 

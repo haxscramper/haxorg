@@ -273,8 +273,8 @@ test_dsl_generate target_output:
   uv run repo_py_orchestrate/src/repo_py_orchestrate/gen_hstd_types.py {{target_output}}
   uv run repo_py_orchestrate/src/repo_py_orchestrate/gen_hstd_unidata_test.py {{HAXORG_ROOT}}
   uv run repo_py_orchestrate/src/repo_py_orchestrate/gen_haxorg_lib.py {{target_output}}
-  just py_validate hstd_py_unidata --editable
   just conan_validate hstd_cpp_lib --editable
+  just py_validate hstd_py_unidata --editable
   just conan_validate haxorg_cpp_org_lib --editable
 
 test_dsl_unidata:

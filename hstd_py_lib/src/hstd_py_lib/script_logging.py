@@ -7,7 +7,6 @@ from pprint import pformat
 from types import FrameType, TracebackType
 from typing import Literal
 
-import plumbum
 from beartype import beartype
 from beartype.typing import Any, Callable, Optional, Set
 from rich.console import Console
@@ -155,26 +154,30 @@ def pprint_to_file_json(value: Any, path: str | Path, width: int = 120) -> None:
     """
     Convert the document to the debug JSON and print it to the document
     """
-    import json
 
-    formatted = json.dumps(to_debug_json(value), indent=2)
-    Path(path).write_text(formatted)
-    try:
-        # Attempt to pretty-print JSON if the FracturedJSON is installed in the system.
-        # Install fjson with `cargo install fracturedjson`
-        cmd = plumbum.local["fjson"]
-        cmd.run(
-            [
-                "--comments",
-                "preserve",
-                "--max-width",
-                str(width),
-                str(path),
-            ]
+    from hstd_py_lib.pydantic_utils import format_json_with_fjson
+
+    Path(path).write_text(
+        format_json_with_fjson(
+            to_debug_json(value),
+            indent=2,
+            max_width=width,
         )
+    )
 
-    except plumbum.CommandNotFound:
-        pass
+
+def pformat_to_str_json(value: Any, width: int = 120) -> str:
+    """
+    Convert the document to the debug JSON and print it to the document
+    """
+
+    from hstd_py_lib.pydantic_utils import format_json_with_fjson
+
+    return format_json_with_fjson(
+        to_debug_json(value),
+        indent=2,
+        max_width=width,
+    )
 
 
 def pprint_to_string(value: Any, width: int = 120) -> str:

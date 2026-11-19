@@ -590,8 +590,15 @@ class CppModelConfig(FrozenModel):
 
 
 @beartype
+class ProtoModelConfig(FrozenModel):
+    package: Optional[Tuple[str, ...]] = Field(default_factory=tuple)
+    "Override name of the generated protobuf package"
+
+
+@beartype
 class ModelConfig(FrozenModel):
     cpp: CppModelConfig = Field(default_factory=CppModelConfig)
+    proto: ProtoModelConfig = Field(default_factory=ProtoModelConfig)
 
 
 class ModelDef(FrozenModel):

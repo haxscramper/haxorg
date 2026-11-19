@@ -345,6 +345,8 @@ def try_parse_json(value: Any):
 
 
 def first_by_field_value(obj: list[T], field: str, value: Any) -> Optional[T]:
+    import glom
+
     return glom.glom(
         obj,
         glom.Iter().first(
@@ -450,6 +452,9 @@ def format_json_with_fjson(
         command = command[arg]
 
     payload = json.dumps(value, default=str)
+    # TODO: Check if fjson is installed, if not, generate a warning and
+    # format the code using the default dumps fallback adopting some
+    # of the provided configurations.
 
     try:
         _, stdout, _ = (command << payload).run(retcode=0)
@@ -488,6 +493,8 @@ def model_update_glom[T](model: T, updates: Iterable[tuple[Any, Any]]) -> T:
     ```
     """
 
+    import glom
+
     def update_path(
         current: Any,
         parts: Sequence[str | int],
@@ -509,7 +516,7 @@ def model_update_glom[T](model: T, updates: Iterable[tuple[Any, Any]]) -> T:
         raise TypeError(f"Cannot apply path segment {part!r} to {type(current).__name__}")
 
     for path, value in updates:
-        parts = tuple(Path(path).values())
+        parts = tuple(glom.Path(path).values())
         if not parts:
             raise ValueError("Update path cannot be empty")
 

@@ -179,6 +179,9 @@ class ProtoBuilder:
                 assert False, type(it)
 
     def build_struct(self, it: codegen_ir.GenTuStruct, indent: int) -> BlockId:
+        # if it.Name.Name == "CodeSpan":
+        #     logger.info(f"{pformat_to_str_json(it)}")
+
         return self.braced(
             "message " + it.Name.Name,
             cast_check(
@@ -306,6 +309,18 @@ class ProtoBuilder:
             case "int":
                 return "int32"
 
+            case (
+                "int64_t"
+                | "int32_t"
+                | "int16_t"
+                | "int8_t"
+                | "uint64_t"
+                | "uint32_t"
+                | "uint16_t"
+                | "uint8_t"
+            ):
+                return it.Name.removesuffix("_t")
+
             case "Opt" | "optional":
                 if it.Params[0].Name == "Vec":
                     return self.rewrite_for_proto_grammar(it.Params[0])
@@ -337,7 +352,7 @@ class ProtoBuilder:
 
                 spaces2 = self.namespace_mapping.get(spaces, spaces)
                 # logger.info(
-                #     f"{spaces}+{parent_class} -> {spaces2}+{parent_class} "
+                #     f"{spaces}+{parent_class}+{it.Name} -> {spaces2}+{parent_class} "
                 #     f"via {self.namespace_mapping} from {it.Spaces}"
                 # )
                 spaces = spaces2
