@@ -237,6 +237,21 @@ class QualType(BaseModel, extra="forbid"):
 
         return list(itertools.chain(*[aux(S) for S in self.Spaces]))
 
+    def flatQualNameSegmented(self) -> tuple[tuple[str, ...], tuple[str, ...]]:
+        """
+        Segment qualified type name into parts, startin with the namespaces and then
+        The flat part of the name.
+        """
+        import more_itertools
+
+        spaces_t, parent_class_t = more_itertools.before_and_after(
+            lambda t: t.IsNamespace, self.Spaces
+        )
+        spaces = tuple(t.Name for t in spaces_t)
+        parent_class = tuple(t.Name for t in parent_class_t)
+
+        return spaces, parent_class
+
     def flatQualName(self) -> List[str]:
         return self.flatSpaceNames() + [self.Name]
 
@@ -289,6 +304,13 @@ class QualType(BaseModel, extra="forbid"):
                     IsGlobalNamespace=False,
                 )
             ],
+            IsGlobalNamespace=self.IsGlobalNamespace,
+        )
+
+    def withSpaces(self, other: Sequence[Union["QualType", str]]) -> "QualType":
+        "Replace the spaces with the new list"
+        return self.copy_update(
+            Spaces=[t if isinstance(t, QualType) else QualType.ForName(t) for t in other],
             IsGlobalNamespace=self.IsGlobalNamespace,
         )
 

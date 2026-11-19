@@ -13,6 +13,9 @@ from repo_py_orchestrate.codegen_config.gen_haxorg.exporter import (
     gen_exporter_methods,
     gen_exporter_template,
 )
+from repo_py_orchestrate.codegen_config.gen_haxorg.sem_proto_schema import (
+    OrgProtoBuilderConfig,
+)
 from repo_py_orchestrate.codegen_config.org_codegen_data import *
 
 
@@ -146,10 +149,9 @@ def _gen_sem_org_serde(
     type_map: GenTypeMap,
 ) -> GenUnit:
 
+    wrapped = groups.get_protobuf_target_entires()
     proto = pb.ProtoBuilder(
-        wrapped=groups.get_protobuf_target_entires(),
-        ast=ast,
-        type_map=type_map,
+        wrapped=wrapped, ast=ast, type_map=type_map, config=OrgProtoBuilderConfig(wrapped)
     )
 
     protobuf_writer_declarations, protobuf_writer_implementation = (

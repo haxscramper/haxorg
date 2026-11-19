@@ -1,10 +1,12 @@
 import sys
 from pathlib import Path
+from typing import Sequence
 
 import click
 import glom
 import hstd_py_codegen.lang_build.astbuilder_cpp as cpp
 import hstd_py_codegen.lang_build.astbuilder_proto as pb
+from hstd_py_codegen.gen_cpp import codegen_ir
 from hstd_py_codegen.gen_cpp.codegen_ir import (
     GenFiles,
     GenTuUnion,
@@ -35,6 +37,38 @@ def get_proto_package(model: DslModel | ModelDef) -> tuple[str, ...]:
         return tuple(model.package.split(".") + ["proto"])
 
 
+class HstdProtoBulderConfig(pb.ProtoBuilderConfig):
+    def __init__(
+        self,
+        model: ModelDef,
+        wrapped: Sequence[codegen_ir.GenTuUnion],
+        namespace_mapping: dict[tuple[str, ...], tuple[str, ...]] = dict(),
+    ) -> None:
+        super().__init__(wrapped, namespace_mapping)
+        self.model = model
+
+    def get_native_cpp_type(self, it: codegen_ir.QualType) -> codegen_ir.QualType:
+        if self.model.config.cpp.namespace:
+            spaces, parent_class = it.flatQualNameSegmented()
+            unmapped_dsl_package = tuple(self.model.package.split("."))
+            if spaces == unmapped_dsl_package:
+                return it.withSpaces(self.model.config.cpp.namespace + parent_class)
+
+        return super().get_native_cpp_type(it)
+
+    def rewrite_for_proto_grammar(self, it: codegen_ir.QualType) -> str:
+        spaces, parent_class = it.flatQualNameSegmented()
+        unmapped_dsl_package = tuple(self.model.package.split("."))
+        if spaces == unmapped_dsl_package:
+            return super().rewrite_for_proto_grammar(
+                it.withSpaces(
+                    get_proto_package(self.model) + parent_class,
+                )
+            )
+        else:
+            return super().rewrite_for_proto_grammar(it)
+
+
 def map_model(
     base_model: DslModel,
     builder: cpp.ASTBuilder,
@@ -42,20 +76,40 @@ def map_model(
 ) -> GenFiles:
     model = base_model.get_typed()
 
-    model = model_update_glom(
-        model, [(glom.T.config.cpp.namespace, get_proto_package(model))]
-    )
+    # This override is necessary to ensure the mapping of the generated
+    # types to the specific protobuf packages happens later on. Right
+    # now the conversion first happens to the C++ code with the namespace
+    # collapsed, and after that the code attempts to perform the mapping
+    # to the protobuf -- which won't work. Without this line, the code
+    # would have mappings for DSL->C++, DSL->Proto, but the protobuf
+    # conversion layer will attempt to apply DSL->C++->Proto, and it
+    # won't work.
+    #
+    # This is caused by the data flow; the protobuf is not generated
+    # independently, and for org-mode all C++ and protobuf were created
+    # in sync without any issues. But with the models like e.g. error_write
+    # that reuse the existing C++ classes, the mapping from the DSL package
+    # to the C++ class must not interfere with the auto-generatd package
+    # names for the protobuf
+    model = model_update_glom(model, [(glom.T.config.cpp.namespace, None)])
 
     converter = ModelToGenTu(model, ast=builder)
     types = converter.convert()
     only_types = filter_type(GenTuUnion, types)
     type_map = GenTypeMap.FromTypes(only_types)
+
+    config = HstdProtoBulderConfig(
+        model=model,
+        wrapped=only_types,
+    )
+
     protobuf = pb.ProtoBuilder(
         wrapped=only_types,
         ast=builder,
         type_map=type_map,
         gen_debug_fields=False,
-        namespace_mapping={tuple(model.package.split(".")): get_proto_package(model)},
+        config=config,
+        # namespace_mapping={tuple(model.package.split(".")): get_proto_package(model)},
     )
 
     return GenFiles(list(protobuf.build_protobuf_all(builder, protobuf_gen_config)))

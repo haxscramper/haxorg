@@ -6,11 +6,27 @@ from repo_py_orchestrate.codegen_config.codegen_type_groups import (
 from repo_py_orchestrate.codegen_config.org_codegen_data import *
 
 
+class OrgProtoBuilderConfig(pb.ProtoBuilderConfig):
+    def get_proto_cpp_type(self, typ: cpp.QualType) -> cpp.QualType:
+        if "sem" in str(typ):
+            org_cleaned = (
+                typ.withoutSpace("sem").withoutSpace("org").withExtraSpace("orgproto")
+            )
+
+            return org_cleaned.withGlobalSpace()
+        else:
+            return super().get_proto_cpp_type(typ)
+
+
 def gen(ast: cpp.ASTBuilder, groups: PyhaxorgTypeGroups, proto_out_root: Path):
+    wrapped = groups.get_protobuf_target_entires()
     proto = pb.ProtoBuilder(
-        wrapped=groups.get_protobuf_target_entires(),
+        wrapped=wrapped,
         ast=ast,
         type_map=groups.type_map,
+        config=OrgProtoBuilderConfig(
+            wrapped=wrapped,
+        ),
     )
 
     protobuf = proto.build_protobuf()

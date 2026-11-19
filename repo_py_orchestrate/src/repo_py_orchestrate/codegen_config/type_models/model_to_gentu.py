@@ -105,11 +105,6 @@ class ModelToGenTu:
 
         extended_override = DEFAULT_NAMESPACES
         for package, item in self.models.items():
-            if package == "hstd.ext.error_write":
-                assert item.config.cpp.namespace, (
-                    "cpp namespace override does not propagate properly"
-                )
-
             if item.config.cpp.namespace:
                 logger.debug(
                     f"Package {package} using namespace {item.config.cpp.namespace}"

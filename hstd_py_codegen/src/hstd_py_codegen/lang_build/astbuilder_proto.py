@@ -2,7 +2,6 @@ import itertools
 from dataclasses import dataclass
 from pathlib import Path
 
-import more_itertools
 from beartype import beartype
 from beartype.typing import (
     Any,
@@ -39,28 +38,15 @@ def make_full_enumerator() -> Generator[int]:
 
 
 @beartype
-class ProtoBuilder:
+class ProtoBuilderConfig:
     def __init__(
         self,
         wrapped: Sequence[codegen_ir.GenTuUnion],
-        ast: cpp.ASTBuilder,
-        type_map: codegen_ir.GenTypeMap,
-        gen_debug_fields: bool = True,
         namespace_mapping: dict[tuple[str, ...], tuple[str, ...]] = dict(),
-    ):
-        self.type_map = type_map
-        self.ast = ast
-        self.t = ast.b
-
+    ) -> None:
+        self.namespace_mapping = namespace_mapping
         self.enum_type_list: List[QualType] = []
         self.variant_type_list: Dict[Tuple[str, ...], codegen_ir.GenTuTypedef] = {}
-        self.types_list = wrapped
-        self.namespace_mapping = namespace_mapping
-
-        self.field_name_width = 32
-        self.field_type_width = 48
-        self.gen_debug_fields = gen_debug_fields
-        self.enum_field_width = self.field_name_width + self.field_type_width
 
         context: List[QualType] = []
 
@@ -73,7 +59,175 @@ class ProtoBuilder:
                 if obj.Base.Name == "variant":
                     self.variant_type_list[tuple(obj.Name.flatQualName())] = obj
 
-        iterate_object_tree(self.types_list, context, pre_visit=find_enums)
+        iterate_object_tree(wrapped, context, pre_visit=find_enums)
+
+    @beartype
+    def get_native_cpp_type(self, it: QualType) -> QualType:
+        """
+        Get the native C++ type matching the input
+        """
+        return it
+
+    @beartype
+    def get_proto_cpp_type(self, typ: QualType) -> QualType:
+        "Get corresponding generated C++ type for the given input"
+
+        def aux_parameters(typ: QualType) -> List[QualType]:
+            return [self.get_proto_cpp_type(p) for p in typ.Params]
+
+        match typ:
+            case QualType(Name="SemId", Params=[nodeType]):
+                if nodeType.Name == "Org":
+                    return QualType.ForName("AnyNode").withExtraSpace("orgproto")
+
+                else:
+                    return (
+                        nodeType.withoutSpace("sem")
+                        .withoutSpace("org")
+                        .withExtraSpace("orgproto")
+                    )
+
+            case QualType(Name="bool"):
+                return typ
+
+            case QualType(Name="Str"):
+                return QualType.ForName("string").withExtraSpace("std")
+
+            case QualType(Name="int"):
+                return QualType.ForName("int32_t").withGlobalSpace()
+
+            case QualType(Name="Vec"):
+                if typ.Params[0].Name in ["int", "bool"]:
+                    wrap_type = "RepeatedField"
+
+                else:
+                    wrap_type = "RepeatedPtrField"
+
+                return typ.copy_update(
+                    Params=aux_parameters(typ),
+                    Name=wrap_type,
+                    Spaces=[QualType.ForName("google"), QualType.ForName("protobuf")],
+                    IsGlobalNamespace=True,
+                )
+
+            case QualType(Name="UnorderedMap"):
+                return typ.copy_update(
+                    Params=aux_parameters(typ),
+                    Name="Map",
+                    Spaces=[QualType.ForName("google"), QualType.ForName("protobuf")],
+                    IsGlobalNamespace=True,
+                )
+
+            case _:
+                if codegen_ir.in_type_list(typ, self.enum_type_list):
+                    return QualType.ForName(
+                        "_".join(
+                            typ.withoutSpace("sem").withoutSpace("org").flatQualName()
+                        )
+                    ).withExtraSpace("orgproto")
+
+                # FIXME Undocumented hardcoded list of types, easily breaking
+                # when adding new data shared between cxx and protobuf type
+                # definitions.
+                elif typ.Name == "SourceLoc":
+                    result = typ.copy_update(
+                        Params=aux_parameters(typ),
+                        Spaces=[
+                            QualType.ForName("orgproto"),
+                            QualType.ForName("org_parse"),
+                        ],
+                    )
+
+                    return result
+
+                else:
+                    result = typ.copy_update(Params=aux_parameters(typ))
+                    if "sem" in result.flatSpaceNames() or typ.Name in ["UserTime"]:
+                        result = (
+                            result.withoutSpace("sem")
+                            .withoutSpace("org")
+                            .withExtraSpace("orgproto")
+                        )
+
+                    return result
+
+    @beartype
+    def rewrite_for_proto_grammar(self, it: QualType) -> str:
+        match it.Name:
+            case "Vec":
+                return "repeated " + self.rewrite_for_proto_grammar(it.Params[0])
+
+            case "Str" | "string":
+                return "string"
+
+            case "int":
+                return "int32"
+
+            case (
+                "int64_t"
+                | "int32_t"
+                | "int16_t"
+                | "int8_t"
+                | "uint64_t"
+                | "uint32_t"
+                | "uint16_t"
+                | "uint8_t"
+            ):
+                return it.Name.removesuffix("_t")
+
+            case "Opt" | "optional":
+                if it.Params[0].Name == "Vec":
+                    return self.rewrite_for_proto_grammar(it.Params[0])
+
+                else:
+                    return "optional " + self.rewrite_for_proto_grammar(it.Params[0])
+
+            case "UnorderedMap":
+                return "map<{}, {}>".format(
+                    self.rewrite_for_proto_grammar(it.Params[0]),
+                    self.rewrite_for_proto_grammar(it.Params[1]),
+                )
+
+            case "SemId":
+                par0 = it.par0()
+                assert par0, "SemId template type must have a template parameter"
+                if par0.Name == "Org":
+                    return "AnyNode"
+
+                else:
+                    return self.rewrite_for_proto_grammar(it.Params[0])
+
+            case _:
+                spaces, parent_class = it.flatQualNameSegmented()
+                spaces2 = self.namespace_mapping.get(spaces, spaces)
+                spaces = spaces2
+                assert "sem" not in spaces, (
+                    "TODO: replace the hardcoded sem type mapping with override pass"
+                )
+                return ".".join(list(spaces) + list(parent_class) + [it.Name])
+
+
+@beartype
+class ProtoBuilder:
+    def __init__(
+        self,
+        wrapped: Sequence[codegen_ir.GenTuUnion],
+        ast: cpp.ASTBuilder,
+        type_map: codegen_ir.GenTypeMap,
+        config: ProtoBuilderConfig,
+        gen_debug_fields: bool = True,
+    ):
+        self.type_map = type_map
+        self.ast = ast
+        self.t = ast.b
+        self.config = config
+
+        self.types_list = wrapped
+
+        self.field_name_width = 32
+        self.field_type_width = 48
+        self.gen_debug_fields = gen_debug_fields
+        self.enum_field_width = self.field_name_width + self.field_type_width
 
     def oneof_field_name(self, it: codegen_ir.GenTuField) -> str:
         if it.Type and it.Type.Name == "Variant":
@@ -104,7 +258,7 @@ class ProtoBuilder:
             type_width = self.field_type_width - (2 * indent)
             idx = next(indexer)
             return self.t.text(
-                f"{self.rewrite_for_proto_grammar(it.Type):<{type_width}} {it.Name:<{self.field_name_width}} = {idx + 1};"
+                f"{self.config.rewrite_for_proto_grammar(it.Type):<{type_width}} {it.Name:<{self.field_name_width}} = {idx + 1};"
             )
 
     def aux_enum(
@@ -298,155 +452,6 @@ class ProtoBuilder:
         )
 
     @beartype
-    def rewrite_for_proto_grammar(self, it: QualType) -> str:
-        match it.Name:
-            case "Vec":
-                return "repeated " + self.rewrite_for_proto_grammar(it.Params[0])
-
-            case "Str" | "string":
-                return "string"
-
-            case "int":
-                return "int32"
-
-            case (
-                "int64_t"
-                | "int32_t"
-                | "int16_t"
-                | "int8_t"
-                | "uint64_t"
-                | "uint32_t"
-                | "uint16_t"
-                | "uint8_t"
-            ):
-                return it.Name.removesuffix("_t")
-
-            case "Opt" | "optional":
-                if it.Params[0].Name == "Vec":
-                    return self.rewrite_for_proto_grammar(it.Params[0])
-
-                else:
-                    return "optional " + self.rewrite_for_proto_grammar(it.Params[0])
-
-            case "UnorderedMap":
-                return "map<{}, {}>".format(
-                    self.rewrite_for_proto_grammar(it.Params[0]),
-                    self.rewrite_for_proto_grammar(it.Params[1]),
-                )
-
-            case "SemId":
-                par0 = it.par0()
-                assert par0, "SemId template type must have a template parameter"
-                if par0.Name == "Org":
-                    return "AnyNode"
-
-                else:
-                    return self.rewrite_for_proto_grammar(it.Params[0])
-
-            case _:
-                spaces_t, parent_class_t = more_itertools.before_and_after(
-                    lambda t: t.IsNamespace, it.Spaces
-                )
-                spaces = tuple(t.Name for t in spaces_t)
-                parent_class = tuple(t.Name for t in parent_class_t)
-
-                spaces2 = self.namespace_mapping.get(spaces, spaces)
-                # logger.info(
-                #     f"{spaces}+{parent_class}+{it.Name} -> {spaces2}+{parent_class} "
-                #     f"via {self.namespace_mapping} from {it.Spaces}"
-                # )
-                spaces = spaces2
-                assert "sem" not in spaces, (
-                    "TODO: replace the hardcoded sem type mapping with override pass"
-                )
-                return ".".join(list(spaces) + list(parent_class) + [it.Name])
-
-    @beartype
-    def rewrite_for_proto_serde(
-        self,
-        typ: QualType,
-    ) -> QualType:
-
-        def aux_parameters(typ: QualType) -> List[QualType]:
-            return [self.rewrite_for_proto_serde(p) for p in typ.Params]
-
-        match typ:
-            case QualType(Name="SemId", Params=[nodeType]):
-                if nodeType.Name == "Org":
-                    return QualType.ForName("AnyNode").withExtraSpace("orgproto")
-
-                else:
-                    return (
-                        nodeType.withoutSpace("sem")
-                        .withoutSpace("org")
-                        .withExtraSpace("orgproto")
-                    )
-
-            case QualType(Name="bool"):
-                return typ
-
-            case QualType(Name="Str"):
-                return QualType.ForName("string").withExtraSpace("std")
-
-            case QualType(Name="int"):
-                return QualType.ForName("int32_t").withGlobalSpace()
-
-            case QualType(Name="Vec"):
-                if typ.Params[0].Name in ["int", "bool"]:
-                    wrap_type = "RepeatedField"
-
-                else:
-                    wrap_type = "RepeatedPtrField"
-
-                return typ.copy_update(
-                    Params=aux_parameters(typ),
-                    Name=wrap_type,
-                    Spaces=[QualType.ForName("google"), QualType.ForName("protobuf")],
-                    IsGlobalNamespace=True,
-                )
-
-            case QualType(Name="UnorderedMap"):
-                return typ.copy_update(
-                    Params=aux_parameters(typ),
-                    Name="Map",
-                    Spaces=[QualType.ForName("google"), QualType.ForName("protobuf")],
-                    IsGlobalNamespace=True,
-                )
-
-            case _:
-                if codegen_ir.in_type_list(typ, self.enum_type_list):
-                    return QualType.ForName(
-                        "_".join(
-                            typ.withoutSpace("sem").withoutSpace("org").flatQualName()
-                        )
-                    ).withExtraSpace("orgproto")
-
-                # FIXME Undocumented hardcoded list of types, easily breaking
-                # when adding new data shared between cxx and protobuf type
-                # definitions.
-                elif typ.Name == "SourceLoc":
-                    result = typ.copy_update(
-                        Params=aux_parameters(typ),
-                        Spaces=[
-                            QualType.ForName("orgproto"),
-                            QualType.ForName("org_parse"),
-                        ],
-                    )
-
-                    return result
-
-                else:
-                    result = typ.copy_update(Params=aux_parameters(typ))
-                    if "sem" in result.flatSpaceNames() or typ.Name in ["UserTime"]:
-                        result = (
-                            result.withoutSpace("sem")
-                            .withoutSpace("org")
-                            .withExtraSpace("orgproto")
-                        )
-
-                    return result
-
-    @beartype
     def build_protobuf_cxx_field_read(
         self,
         field: codegen_ir.GenTuField,
@@ -468,8 +473,8 @@ class ProtoBuilder:
         #          self.t.text(").get())")])
         #     field_type = field_type.Parameters[0]
 
-        field_proto_type = self.rewrite_for_proto_serde(field_type)
-        is_enum_field = codegen_ir.in_type_list(field_type, self.enum_type_list)
+        field_proto_type = self.config.get_proto_cpp_type(field_type)
+        is_enum_field = codegen_ir.in_type_list(field_type, self.config.enum_type_list)
 
         if not is_read_getter and is_enum_field:
             field_read = self.ast.XCall(
@@ -481,7 +486,7 @@ class ProtoBuilder:
         return (field_read, field_type, field_proto_type)
 
     def is_enum_type(self, typ: QualType) -> bool:
-        return codegen_ir.in_type_list(typ, self.enum_type_list)
+        return codegen_ir.in_type_list(typ, self.config.enum_type_list)
 
     def is_direct_set_type(self, typ: QualType) -> bool:
         return typ.Name in ["int", "string", "bool", "float"] or self.is_enum_type(typ)
@@ -670,13 +675,15 @@ class ProtoBuilder:
                 [field_ptr],
             )
         flat = tuple(field.Type.flatQualName())
-        if flat in self.variant_type_list or field.Type.Name in [
+        if flat in self.config.variant_type_list or field.Type.Name in [
             "variant",
             "Variant",
             "Var",
         ]:
-            is_typedef = flat in self.variant_type_list
-            variant = self.variant_type_list[flat].Base if is_typedef else field.Type
+            is_typedef = flat in self.config.variant_type_list
+            variant = (
+                self.config.variant_type_list[flat].Base if is_typedef else field.Type
+            )
             assert variant is not None, "Variant type must not be None"
             if is_typedef:
                 reader_switch = cpp.SwitchStmtParams(
@@ -809,7 +816,9 @@ class ProtoBuilder:
     ) -> Iterable[codegen_ir.GenTuField]:
         return (
             codegen_ir.GenTuField(
-                Name=self.rewrite_for_proto_grammar(sub.withoutAllScopeQualifiers())
+                Name=self.config.rewrite_for_proto_grammar(
+                    sub.withoutAllScopeQualifiers()
+                )
                 .lower()
                 .replace(" ", "_"),
                 Type=sub,
@@ -980,13 +989,8 @@ class ProtoBuilder:
                 if it.IsAbstract:
                     return []
 
-                org_cleaned = (
-                    it.Name.withoutSpace("sem")
-                    .withoutSpace("org")
-                    .withExtraSpace("orgproto")
-                )
-                proto_param_type = org_cleaned.withGlobalSpace()
-                org_param_type = it.Name
+                proto_param_type = self.config.get_proto_cpp_type(it.Name)
+                org_param_type = self.config.get_native_cpp_type(it.Name)
 
                 for sub in it.Nested:
                     assert isinstance(

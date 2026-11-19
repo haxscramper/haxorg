@@ -487,11 +487,6 @@ class DslModel:
         self.Class = self.make_root("Class", RecordKind.CLASS)
         self.Enum = self.make_root("Enum", RecordKind.ENUM)
         self.config = config
-        if package == "hstd.ext.error_write":
-            assert config.cpp.namespace, (
-                "cpp namespace override does not propagate properly"
-            )
-
         self._T = ExternalTypeLookup(package)
 
     def make_root(self, name: str, kind: RecordKind) -> type:
@@ -594,11 +589,6 @@ class DslModel:
                 f"{self.package} {self.config} {self.cached_model.config}"
             )
 
-            if self.cached_model.package == "hstd.ext.error_write":
-                assert self.cached_model.config.cpp.namespace, (
-                    "cpp namespace override does not propagate properly"
-                )
-
             self.cached_index = ModelIndex(self.cached_model)
 
         return self.cached_model
@@ -610,12 +600,6 @@ class DslModel:
         return self.cached_index
 
     def type_check_diagnostics(self, capture_databases: bool = False) -> TypeDiagResult:
-
-        if self.index.model.package == "hstd.ext.error_write":
-            assert self.index.model.config.cpp.namespace, (
-                "cpp namespace override does not propagate properly"
-            )
-
         output = run_type_check(
             self.index,
             self.table,
@@ -633,12 +617,6 @@ class DslModel:
         raise_on_type_error: bool = True,
     ) -> TypeDiagResult:
         """Raises `DslTypeError` with one diagnostic per root cause when any check expression is ill-typed."""
-
-        if self.package == "hstd.ext.error_write":
-            assert self.config.cpp.namespace, (
-                "cpp namespace override does not propagate properly"
-            )
-
         diagnostics = self.type_check_diagnostics(capture_databases=capture_databases)
 
         # Path("/tmp/debug.dl").write_text(render_program(diagnostics.type_check.program))
