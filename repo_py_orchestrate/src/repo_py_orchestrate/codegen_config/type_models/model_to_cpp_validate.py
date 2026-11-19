@@ -516,8 +516,8 @@ class CheckGen:
             case OpId.CASE_IS:
                 index = self.indexes[self.model.package]
                 # logger.info(f"{render_rich(expr_tree_repr(expr))}")
-                vardef = index.variant_case(expr.args[0].typed_as, expr.str_val)
-                return ret([*expr.args, from_type(NamedT(qname=vardef.case))])
+                # vardef = index.variant_case(expr.args[0].typed_as, expr.type_val)
+                return ret([*expr.args, from_type(expr.type_val)])
 
             case OpId.IS_DERIVED:
                 assert expr.type_val is not None

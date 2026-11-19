@@ -258,7 +258,7 @@ run_to_output_strace_command target *ARGS:
 
 # ./repo_py_orchestrate/remap_conan_error_paths.py build/target_result.log
 
-# generate haxorg sources from fixed python config
+# generate haxorg sources from fixed python cowwnfig
 generate_haxorg_sources target_dir=HAXORG_ROOT:
   uv run repo_py_orchestrate/src/repo_py_orchestrate/gen_haxorg_lib.py {{target_dir}}
 
@@ -273,9 +273,9 @@ test_dsl_generate target_output:
   uv run repo_py_orchestrate/src/repo_py_orchestrate/gen_hstd_types.py {{target_output}}
   uv run repo_py_orchestrate/src/repo_py_orchestrate/gen_hstd_unidata_test.py {{HAXORG_ROOT}}
   uv run repo_py_orchestrate/src/repo_py_orchestrate/gen_haxorg_lib.py {{target_output}}
+  just py_validate hstd_py_unidata --editable
   just conan_validate hstd_cpp_lib --editable
   just conan_validate haxorg_cpp_org_lib --editable
-  just py_validate hstd_py_unidata --editable
 
 test_dsl_unidata:
   #!/usr/bin/env bash

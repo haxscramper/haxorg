@@ -1,4 +1,5 @@
 import fcntl
+import importlib.util
 import json
 import os
 import shlex
@@ -18,6 +19,20 @@ from hatchling.plugin import hookimpl
 class ConanBuildHook(BuildHookInterface):
     PLUGIN_NAME = "conan"
 
+    def _validate_conan_dependency(self) -> None:
+        if importlib.util.find_spec("conan") is None:
+            pyproject = Path(self.root) / "pyproject.toml"
+            raise RuntimeError(
+                f"Cannot run the Conan build hook for {self.root}: "
+                f"Conan is not installed in the build environment "
+                f"using Python {sys.executable}. "
+                f"Add 'conan' to [build-system].requires in "
+                f"{pyproject}. A workspace dependency or an external "
+                f"'conan' executable does not supply Conan to an isolated "
+                f"build environment. Conan does not need to be a runtime "
+                f"dependency of this package or hstd_py_lib."
+            )
+
     def initialize(
         self,
         version: str,
@@ -25,6 +40,8 @@ class ConanBuildHook(BuildHookInterface):
     ) -> None:
         if self.target_name != "wheel":
             return
+
+        self._validate_conan_dependency()
 
         reference = self.config["reference"]
         protobuf_config = self.config.get("protobuf")
