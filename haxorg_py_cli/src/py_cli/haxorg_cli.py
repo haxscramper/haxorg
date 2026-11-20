@@ -13,7 +13,7 @@ from hstd_py_lib.toml_config_profiler import (
     pack_context,
 )
 from hstd_py_lib.tracer import TraceCollector
-from loguru import logger
+from loguru import logger as logger
 
 from py_cli.haxorg_opts import RootOptions
 

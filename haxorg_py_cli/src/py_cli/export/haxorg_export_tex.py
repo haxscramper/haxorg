@@ -9,7 +9,7 @@ from beartype.typing import Any, List
 from haxorg_py_lib.exporters.export_tex import ExporterLatex
 from haxorg_py_lib.exporters.export_utils.texoutparse import LatexLogParser
 from hstd_py_text_layout.base.wrap import BlockId, TextOptions
-from loguru import logger
+from loguru import logger as logger
 
 from py_cli import haxorg_cli, haxorg_opts
 

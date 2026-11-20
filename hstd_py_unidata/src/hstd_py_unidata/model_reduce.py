@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 from beartype import beartype
 from beartype.typing import Callable, Dict, Iterator, List, Tuple
-from loguru import logger
+from loguru import logger as logger
 
 from hstd_py_unidata.model_eval import errors_only, validate
 from hstd_py_unidata.model_index import ModelIndex

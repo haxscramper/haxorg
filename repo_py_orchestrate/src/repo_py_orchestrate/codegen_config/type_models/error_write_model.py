@@ -5,9 +5,11 @@ from typing import Annotated, Optional
 from hstd_py_unidata.model_dsl import (
     get_dsl_model,
 )
-from hstd_py_unidata.model_frontend import UInt64
+from hstd_py_unidata.model_frontend import Int32, UInt64
 from hstd_py_unidata.model_ir import (
+    CppFieldConfig,
     CppModelConfig,
+    FieldConfig,
     ModelConfig,
     ProtoModelConfig,
 )
@@ -43,8 +45,8 @@ class ReportLabelId(M.Class):
 
 
 class IntSlice(M.Class):
-    first: int
-    last: int
+    first: Int32
+    last: Int32
 
 
 class CodeSpan(M.Class):
@@ -53,21 +55,23 @@ class CodeSpan(M.Class):
 
 
 class ReportSourceLine(M.Class):
-    offset: int
-    len: int
+    offset: Int32
+    len: Int32
 
 
 class ReportSource(M.Class):
     # The C++ getFileSource callback is runtime behavior and cannot be
     # represented in protobuf.
     lines: list[ReportSourceLine]
-    len: int
+    len: Int32
     content: Annotated[object, HstdModel._T["ColText"]]
 
     class OffsetLine(M.Class):
-        line: ReportSourceLine
-        idx: int
-        col: int
+        line: ReportSourceLine = M.Field(
+            config=FieldConfig(cpp=CppFieldConfig(getter="getLine", setter="setLine"))
+        )
+        idx: Int32
+        col: Int32
 
 
 class ReportCharacters(M.Class):
@@ -106,8 +110,8 @@ class ReportLabel(M.Class):
     id: ReportLabelId
     span: CodeSpan
     msg: Optional[Annotated[object, HstdModel._T["ColText"]]]
-    order: int = 0
-    priority: int = 0
+    order: Int32 = 0
+    priority: Int32 = 0
 
 
 class LabelInfo(M.Class):
@@ -148,7 +152,7 @@ class ReportRenderConfig(M.Class):
     underlines: bool
     multiline_arrows: bool
     color: bool
-    tab_width: int
+    tab_width: Int32
     debug_writes = bool
     debug_scopes = bool
     debug_report_info = bool

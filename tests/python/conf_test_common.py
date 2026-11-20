@@ -5,7 +5,7 @@ import plumbum
 import pytest
 from beartype import beartype
 from beartype.typing import List, Optional
-from loguru import logger
+from loguru import logger as logger
 from py_repository.code_analysis.gen_coverage_cxx import (
     ProfdataCookie,
     ProfdataFullProfile,

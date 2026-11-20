@@ -14,14 +14,17 @@ from hstd_py_text_layout.base.wrap import BlockId
 from hstd_py_unidata.model_index import ModelIndex
 from hstd_py_unidata.model_ir import (
     ArrayT,
+    ClassConfig,
     CppClassConfig,
     CppEnumConfig,
     CppMethodConfig,
     CppVariantConfig,
     DynT,
+    EnumConfig,
     EnumDef,
     ExplicitDefault,
     ExternalT,
+    FieldDef,
     ListT,
     MapT,
     MethodDef,
@@ -37,9 +40,7 @@ from hstd_py_unidata.model_ir import (
     TypeRef,
     UnresolvedT,
     VariantT,
-    type_text,
 )
-from loguru import logger
 
 CPP_SPACE_T = QualType(
     Name="unidata",
@@ -49,6 +50,9 @@ CPP_SPACE_T = QualType(
         QualType(Name="ext", IsNamespace=True),
     ],
 )
+
+
+DSL_CONFIG_ATTR = "__dsl_config__"
 
 
 def CPP_RESULT_T(space: QualType = CPP_SPACE_T) -> QualType:
@@ -221,7 +225,12 @@ class TypeTranslation:
         else:
             return tuple(package.split("."))
 
-    def declaration_type(self, package: str, qname: QName) -> QualType:
+    def declaration_type(
+        self,
+        package: str,
+        qname: QName,
+        class_config: ClassConfig | EnumConfig | None = None,
+    ) -> QualType:
         namespaces = self.namespace(package)
         result = qualified_type(
             (*namespaces, *qname.parts()),
@@ -231,6 +240,9 @@ class TypeTranslation:
 
         while outer.scope is not None:
             outer = outer.scope
+
+        if class_config:
+            result.Meta[DSL_CONFIG_ATTR] = class_config.decl_type_config
 
         if self.is_ast(package, outer):
             if qname.scope is None:
@@ -264,8 +276,16 @@ class TypeTranslation:
         owner: QName,
         field_name: str,
     ) -> CppVariantConfig:
-        field = self.indexes[package].field(owner, field_name)
+        field = self.field(package, owner, field_name)
         return field.config.cpp.variant if field is not None else CppVariantConfig()
+
+    def field(
+        self,
+        package: str,
+        owner: QName,
+        field_name: str,
+    ) -> FieldDef | None:
+        return self.indexes[package].field(owner, field_name)
 
     def variant_type(
         self,
@@ -275,18 +295,22 @@ class TypeTranslation:
     ) -> QualType:
         options = self.variant_config(package, owner, field_name)
         name = options.variant_name
-        return self.declaration_type(package, owner.nested(name))
+        result = self.declaration_type(package, owner.nested(name))
+        result.Meta = result.Meta | {
+            DSL_CONFIG_ATTR: self.field(package, owner, field_name).variant_type_config
+        }
+        return result
 
     def get_type_name(
         self, typ: TypeRef, package: str, space: QualType = CPP_SPACE_T
     ) -> QualType:
-        if "Style" in str(typ):
-            logger.info(f"{type_text(typ)}: [{typ.annotation}]")
+
+        def wrap_result(result: QualType):
+            result.Meta[DSL_CONFIG_ATTR] = typ.annotation.config
+            return result
 
         if typ.annotation.config.cpp.gen_type:
-            result = parse_qual_type(typ.annotation.config.cpp.gen_type)
-            logger.info(f"Overriding {typ} -> {result}")
-            return result
+            return wrap_result(parse_qual_type(typ.annotation.config.cpp.gen_type))
 
         match typ:
             case PrimT():
@@ -314,53 +338,55 @@ class TypeTranslation:
                         "PrimKind.ANY requires an explicit C++ type mapping",
                     )
 
-                return named_cpp_type(primitive_types[typ.prim])
+                return wrap_result(named_cpp_type(primitive_types[typ.prim]))
 
             case NamedT():
-                return self.reference_type(package, typ.qname)
+                return wrap_result(self.reference_type(package, typ.qname))
 
             case ExternalT():
-                return self.reference_type(typ.package, typ.qname)
+                return wrap_result(self.reference_type(typ.package, typ.qname))
 
             case ListT():
                 if self.is_internal_codegen:
-                    return named_cpp_type("UniVec").withChangedSpace(space)
+                    return wrap_result(named_cpp_type("UniVec").withChangedSpace(space))
 
                 else:
-                    return named_cpp_type("hstd::Vec")
+                    return wrap_result(named_cpp_type("hstd::Vec"))
 
             case ArrayT():
                 if self.is_internal_codegen:
-                    return named_cpp_type("UniArray").withChangedSpace(space)
+                    return wrap_result(named_cpp_type("UniArray").withChangedSpace(space))
                 else:
-                    return named_cpp_type("hstd::Array")
+                    return wrap_result(named_cpp_type("hstd::Array"))
 
             case MapT():
                 if self.is_internal_codegen:
-                    return named_cpp_type("UniMap").withChangedSpace(space)
+                    return wrap_result(named_cpp_type("UniMap").withChangedSpace(space))
                 else:
-                    return named_cpp_type("hstd::UnorderedMap")
+                    return wrap_result(named_cpp_type("hstd::UnorderedMap"))
 
             case OptT():
                 if self.is_internal_codegen:
-                    return named_cpp_type("UniOpt").withChangedSpace(space)
+                    return wrap_result(named_cpp_type("UniOpt").withChangedSpace(space))
                 else:
-                    return named_cpp_type("hstd::Opt")
+                    return wrap_result(named_cpp_type("hstd::Opt"))
 
             case TupleT():
                 if self.is_internal_codegen:
-                    return named_cpp_type("UniTuple").withChangedSpace(space)
+                    return wrap_result(named_cpp_type("UniTuple").withChangedSpace(space))
 
                 else:
-                    return named_cpp_type("hstd::Tuple")
+                    return wrap_result(named_cpp_type("hstd::Tuple"))
 
             case DynT():
-                return named_cpp_type("UniDynamic").withChangedSpace(space)
+                return wrap_result(named_cpp_type("UniDynamic").withChangedSpace(space))
 
             case VariantT():
-                return named_cpp_type(
-                    "std::variant",
-                    [self.type(case, package, space=space) for case in typ.cases],
+                return wrap_result(
+                    named_cpp_type(
+                        "std::variant",
+                        [self.type(case, package, space=space) for case in typ.cases],
+                    )
                 )
 
             case _:
@@ -368,6 +394,8 @@ class TypeTranslation:
 
     def type(self, typ: TypeRef, package: str, space: QualType = CPP_SPACE_T) -> QualType:
         def wrap_result(result: QualType) -> QualType:
+            result.Meta[DSL_CONFIG_ATTR] = typ.annotation.config
+
             if typ.annotation.config.cpp.is_ref:
                 return result.asConstRef()
 

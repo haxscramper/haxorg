@@ -15,7 +15,7 @@ from hstd_py_lib.external_packages.sqlalchemy_utils import (
     database_engine_scope,
     load_database_as_dataframe_structure,
 )
-from loguru import logger
+from loguru import logger as logger
 from plumbum import local
 from sqlalchemy import insert, select
 from sqlalchemy.engine import Connection

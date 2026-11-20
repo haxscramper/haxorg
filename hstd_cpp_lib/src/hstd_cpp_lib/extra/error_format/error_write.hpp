@@ -124,6 +124,12 @@ struct ReportSource {
         int                     idx = 0;
         int                     col = 0;
         DESC_FIELDS(OffsetLine, (idx, col));
+
+        ReportSourceLine const& getLine() const { return line; }
+
+        void setLine(ReportSourceLine const& line) {
+            LOGIC_ASSERTION_CHECK(false, "OffsetLine.line is a read-only reference");
+        }
     };
 
     /// \brief Get access to a specific, zero-indexed ReportSourceLine.

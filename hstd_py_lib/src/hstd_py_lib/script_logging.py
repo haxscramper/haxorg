@@ -1,7 +1,7 @@
 import enum
 import sys
 import traceback
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from pprint import pformat
 from types import FrameType, TracebackType
@@ -143,6 +143,7 @@ def pprint_to_file(value: Any, path: str | Path, width: int = 120) -> None:
     """
     with open(path, "w") as file:
         print("# pyright: reportUndefinedVariable=false", file=file)
+        print("# pyright: reportUnusedExpression=false", file=file)
         from hstd_py_lib.external_packages.rich_utils import (
             render_rich_pprint,
         )
@@ -257,13 +258,21 @@ def should_ignore_traceback_frame(frame: FrameType) -> bool:
 
 
 @beartype
+@dataclass
+class TracebackFormatConfig:
+    truncate_value: bool = True
+    show_args: bool = False
+    show_argument_type_annotated: bool = False
+    show_argument_type_runtime: bool = False
+    use_python_syntax: bool = field(default_factory=lambda: sys.stdout.isatty())
+    ignore_junk_traceback: bool = True
+
+
+@beartype
 def collect_traceback_frames(
     exc_traceback: TracebackType | None,
     *,
-    show_args: bool = True,
-    show_argument_type_annotated: bool = False,
-    show_argument_type_runtime: bool = False,
-    ignore_junk_traceback: bool = True,
+    config: TracebackFormatConfig,
 ) -> list[FrameInfo]:
     frames_info: list[FrameInfo] = []
     current_tb = exc_traceback
@@ -271,12 +280,12 @@ def collect_traceback_frames(
     while current_tb is not None:
         frame = current_tb.tb_frame
 
-        if not ignore_junk_traceback or not should_ignore_traceback_frame(frame):
+        if not config.ignore_junk_traceback or not should_ignore_traceback_frame(frame):
             args: dict[str, Any] = {}
             arg_types: dict[str, str] = {}
             runtime_types: dict[str, str] = {}
 
-            if show_args:
+            if config.show_args:
                 arg_names = frame.f_code.co_varnames[: frame.f_code.co_argcount]
 
                 for arg_name in arg_names:
@@ -284,10 +293,10 @@ def collect_traceback_frames(
                         arg_value = frame.f_locals[arg_name]
                         args[arg_name] = arg_value
 
-                        if show_argument_type_runtime:
+                        if config.show_argument_type_runtime:
                             runtime_types[arg_name] = type(arg_value).__name__
 
-                if show_argument_type_annotated:
+                if config.show_argument_type_annotated:
                     arg_types = get_function_annotations(frame)
 
             extracted_frame = traceback.extract_tb(current_tb, limit=1)[0]
@@ -314,13 +323,9 @@ def format_traceback_frame(
     *,
     width: int,
     max_arg_name_width: int,
-    truncate_value: bool,
-    show_args: bool,
-    show_argument_type_annotated: bool,
-    show_argument_type_runtime: bool,
-    use_python_syntax: bool,
+    config: TracebackFormatConfig,
 ) -> str:
-    if use_python_syntax:
+    if config.use_python_syntax:
         header = (
             f'File "{frame_info.filename}", line {frame_info.line_no}, '
             f"in {frame_info.func_name}"
@@ -333,14 +338,14 @@ def format_traceback_frame(
 
     lines = [f"{header} : {frame_info.code_line}"]
 
-    if show_args:
+    if config.show_args:
         for arg_name, arg_value in frame_info.args.items():
             type_info = ""
 
-            if show_argument_type_annotated and arg_name in frame_info.arg_types:
+            if config.show_argument_type_annotated and arg_name in frame_info.arg_types:
                 type_info = f": {frame_info.arg_types[arg_name]}"
 
-            if show_argument_type_runtime and arg_name in frame_info.runtime_types:
+            if config.show_argument_type_runtime and arg_name in frame_info.runtime_types:
                 runtime_type = frame_info.runtime_types[arg_name]
                 if type_info:
                     type_info += f" ({runtime_type})"
@@ -350,7 +355,7 @@ def format_traceback_frame(
             prefix = f"  {arg_name:<{max_arg_name_width}}{type_info} = "
             available_width = max(1, width - len(prefix))
 
-            if truncate_value:
+            if config.truncate_value:
                 arg_repr = repr(arg_value)
                 if available_width < len(arg_repr):
                     ellipsis = "." * min(3, available_width)
@@ -373,27 +378,28 @@ def format_traceback_frame(
 @beartype
 def format_traceback(
     frames_info: list[FrameInfo],
-    exc_type: type[BaseException],
-    exc_value: BaseException,
+    exc_type: type[BaseException] | None,
+    exc_value: BaseException | None,
     *,
     console: Console,
-    truncate_value: bool = True,
-    show_args: bool = True,
-    show_argument_type_annotated: bool = False,
-    show_argument_type_runtime: bool = False,
-    use_python_syntax: bool = sys.stdout.isatty(),
+    config: TracebackFormatConfig,
 ) -> str:
-    exception_message = f"{exc_type.__name__} : {exc_value}"
+
+    exception_message = (
+        f"{exc_type.__name__} : {exc_value}"
+        if exc_type and exc_value
+        else "<no exception>"
+    )
 
     if not frames_info:
-        return exception_message
+        return f"No frames for: {exception_message}"
 
     max_arg_name_width = (
         max(
             (len(arg_name) for frame_info in frames_info for arg_name in frame_info.args),
             default=0,
         )
-        if show_args
+        if config.show_args
         else 0
     )
 
@@ -401,12 +407,8 @@ def format_traceback(
         format_traceback_frame(
             frame_info,
             width=console.width,
+            config=config,
             max_arg_name_width=max_arg_name_width,
-            truncate_value=truncate_value,
-            show_args=show_args,
-            show_argument_type_annotated=show_argument_type_annotated,
-            show_argument_type_runtime=show_argument_type_runtime,
-            use_python_syntax=use_python_syntax,
         )
         for frame_info in frames_info
     ]
@@ -427,12 +429,7 @@ def format_traceback(
 
 @beartype
 def get_custom_traceback_handler(
-    truncate_value: bool = True,
-    show_args: bool = True,
-    show_argument_type_annotated: bool = False,
-    show_argument_type_runtime: bool = False,
-    use_python_syntax: bool = sys.stdout.isatty(),
-    ignore_junk_traceback: bool = True,
+    config: TracebackFormatConfig = TracebackFormatConfig(),
 ) -> Callable[
     [type[BaseException], BaseException, TracebackType | None],
     None,
@@ -446,13 +443,7 @@ def get_custom_traceback_handler(
         exc_traceback: TracebackType | None,
     ) -> None:
         """Collect and print the formatted traceback."""
-        frames_info = collect_traceback_frames(
-            exc_traceback,
-            show_args=show_args,
-            show_argument_type_annotated=show_argument_type_annotated,
-            show_argument_type_runtime=show_argument_type_runtime,
-            ignore_junk_traceback=ignore_junk_traceback,
-        )
+        frames_info = collect_traceback_frames(exc_traceback, config=config)
 
         print(
             format_traceback(
@@ -460,12 +451,31 @@ def get_custom_traceback_handler(
                 exc_type,
                 exc_value,
                 console=Console(),
-                truncate_value=truncate_value,
-                show_args=show_args,
-                show_argument_type_annotated=show_argument_type_annotated,
-                show_argument_type_runtime=show_argument_type_runtime,
-                use_python_syntax=use_python_syntax,
+                config=config,
             )
         )
 
     return impl
+
+
+@beartype
+def format_current_traceback(
+    config: TracebackFormatConfig = TracebackFormatConfig(),
+) -> str:
+
+    frame = sys._getframe()
+    tb = None
+
+    while frame is not None:
+        tb = TracebackType(tb, frame, frame.f_lasti, frame.f_lineno)
+        frame = frame.f_back
+
+    frames_info = collect_traceback_frames(tb, config=config)
+
+    return format_traceback(
+        frames_info,
+        None,
+        None,
+        console=Console(),
+        config=config,
+    )

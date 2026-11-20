@@ -14,7 +14,7 @@ import plumbum
 import pytest
 import tomli_w
 from beartype import beartype
-from loguru import logger
+from loguru import logger as logger
 
 
 class ExPackage(enum.Enum):

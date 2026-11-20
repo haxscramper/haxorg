@@ -7,7 +7,8 @@ import plumbum
 import rich_click as click
 from beartype import beartype
 from beartype.typing import Any, Optional
-from loguru import logger, pprint_to_file, to_debug_json
+from loguru import logger as logger
+from loguru import pprint_to_file, to_debug_json
 
 from py_cli import haxorg_cli, haxorg_opts
 from py_cli.generate.mind_map import (

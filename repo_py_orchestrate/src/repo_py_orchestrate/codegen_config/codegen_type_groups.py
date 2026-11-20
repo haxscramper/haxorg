@@ -12,7 +12,7 @@ from hstd_py_codegen.gen_cpp.codegen_type_order import (
     expand_type_groups,
 )
 from hstd_py_codegen.read_cpp.refl_read import ConvTu
-from loguru import logger
+from loguru import logger as logger
 
 
 class OrgTypeGroup(Enum):

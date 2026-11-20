@@ -1,7 +1,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from loguru import logger
+from loguru import logger as logger
 from plumbum import CommandNotFound, local
 
 import haxorg_py_lib.pyhaxorg_wrap as org

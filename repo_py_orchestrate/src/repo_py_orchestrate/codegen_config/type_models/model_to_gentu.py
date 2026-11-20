@@ -45,7 +45,7 @@ from hstd_py_unidata.model_ir import (
     TypeRef,
     VariantT,
 )
-from loguru import logger
+from loguru import logger as logger
 from repo_py_orchestrate.codegen_config.codegen_type_groups import (
     OrgTypeGroup,
     PyhaxorgTypeGroups,
@@ -140,7 +140,7 @@ class ModelToGenTu:
         check_functions: Optional[CheckFunction] = None
 
         if item.checks:
-            logger.info(f"Have checks for the field {item.name}")
+            # logger.info(f"Have checks for the field {item.name}")
             impl_cb = list()
             for ch in item.checks:
                 impl_cb.append(
@@ -164,6 +164,9 @@ class ModelToGenTu:
             else self.type_map.type(item.type, self.model.package)
         )
 
+        # if "style" == item.name:
+        assert field_type.Meta
+
         value = (
             field_options.default
             if field_options.default is not None
@@ -179,6 +182,8 @@ class ModelToGenTu:
             Name=field_options.name or item.name,
             Doc=GenTuDoc(item.doc),
             Value=value,
+            Getter=field_options.getter,
+            Setter=field_options.setter,
         )
 
         return (field, check_functions)
@@ -272,13 +277,18 @@ class ModelToGenTu:
             ParentClass=self.type_map.declaration_type(
                 self.model.package,
                 owner.qname,
+                class_config=owner.config,
             ),
         )
 
     def enum(self, item: EnumDef) -> GenTuEnum:
         names = cpp_config(item).extra.get("value_names", {})
         return GenTuEnum(
-            Name=self.type_map.declaration_type(self.model.package, item.qname),
+            Name=self.type_map.declaration_type(
+                self.model.package,
+                item.qname,
+                class_config=item.config,
+            ),
             Doc=GenTuDoc(item.doc),
             Fields=[
                 GenTuEnumField(
@@ -570,7 +580,11 @@ class ModelToGenTu:
         index = self.indexes[package]
         options = cpp_config(item)
         is_ast = self.type_map.is_ast(package, item.qname)
-        DeclClass = self.type_map.declaration_type(package, item.qname)
+        DeclClass = self.type_map.declaration_type(
+            package,
+            item.qname,
+            class_config=item.config,
+        )
 
         variant_fields = [field for field in item.fields if field.is_variant]
         variant_cases = {
@@ -635,6 +649,8 @@ class ModelToGenTu:
             IsAbstract=options.abstract,
             IsDescribedRecord=True,
         )
+
+        assert result.Name.Meta
 
         default_constructor = options.default_constructor
 

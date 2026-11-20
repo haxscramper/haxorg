@@ -34,7 +34,5 @@ def main(root_dir: Path):
 
 
 if __name__ == "__main__":
-    sys.excepthook = get_custom_traceback_handler(
-        show_args=False,
-    )
+    sys.excepthook = get_custom_traceback_handler()
     main()

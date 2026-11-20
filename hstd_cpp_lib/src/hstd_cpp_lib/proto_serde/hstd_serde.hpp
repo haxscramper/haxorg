@@ -298,7 +298,7 @@ struct proto_serde<google::protobuf::Map<ProtoKey, ProtoVal>, hstd::UnorderedMap
 
 template <typename Proto, hstd::DescribedEnum T>
 struct proto_serde<Proto, T> {
-    static void write(Proto* out, T const& in) { *out = static_cast<Proto>(in.value); }
+    static void write(Proto* out, T const& in) { *out = static_cast<Proto>(in); }
 
     static void read(Proto const& out, T* in) { *in = static_cast<T>(out); }
 
@@ -324,22 +324,22 @@ struct proto_serde<hstd::Opt<Proto>, hstd::Opt<T>> {
 };
 
 template <typename Proto, typename T>
-struct proto_serde<google::protobuf::RepeatedPtrField<Proto>, hstd::IntSet<T>> {
+struct proto_serde<google::protobuf::RepeatedField<Proto>, hstd::IntSet<T>> {
 
     static void write(
-        google::protobuf::RepeatedPtrField<Proto>* out,
-        hstd::IntSet<T> const&                     in) {
+        google::protobuf::RepeatedField<Proto>* out,
+        hstd::IntSet<T> const&                  in) {
         for (auto const& it : in) { proto_serde<Proto, T>::write(out->Add(), it); }
     }
 
     static void read(
-        google::protobuf::RepeatedPtrField<Proto> const& out,
-        proto_write_accessor<hstd::IntSet<T>>            in) {
+        google::protobuf::RepeatedField<Proto> const& out,
+        proto_write_accessor<hstd::IntSet<T>>         in) {
         in.modify([&out](hstd::IntSet<T>& values) {
             for (auto const& it : out) {
-                auto& value = hstd::SerdeDefaultProvider<T>::get();
+                auto value = hstd::SerdeDefaultProvider<T>::get();
                 proto_serde<Proto, T>::read(it, proto_write_accessor<T>::for_ref(value));
-                values.add(value);
+                values.incl(value);
             }
         });
     }

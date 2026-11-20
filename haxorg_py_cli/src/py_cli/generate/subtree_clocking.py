@@ -12,7 +12,7 @@ from beartype import beartype
 from beartype.typing import Any, List, Optional, Tuple
 from haxorg_py_lib.exporters.export_ultraplain import ExporterUltraplain
 from haxorg_py_lib.pyhaxorg_utils import evalDateTime, getFlatTags
-from loguru import logger
+from loguru import logger as logger
 from pydantic import BaseModel, Field
 
 from py_cli import haxorg_cli, haxorg_opts

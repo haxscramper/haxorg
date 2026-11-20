@@ -26,7 +26,7 @@ from hstd_py_codegen.lang_convert.conv_c import (
     gen_typedef,
 )
 from hstd_py_lib.script_logging import pprint_to_file_json
-from loguru import logger
+from loguru import logger as logger
 
 
 @beartype

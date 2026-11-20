@@ -16,7 +16,7 @@ from beartype.typing import (
     Union,
     Unpack,
 )
-from loguru import logger
+from loguru import logger as logger
 
 from hstd_py_lib.algorithm import remove_ansi
 

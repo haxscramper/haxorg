@@ -10,7 +10,7 @@ from pathlib import Path
 from beartype import beartype
 from beartype.typing import Any, Dict, List, Optional, Tuple, cast
 from hstd_py_lib.os_utils import which_all
-from loguru import logger
+from loguru import logger as logger
 from plumbum import local
 from pydantic import BaseModel, Field
 

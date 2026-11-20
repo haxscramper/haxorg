@@ -39,7 +39,7 @@ from hstd_py_unidata.model_ir import (
     model_tree_repr,
 )
 from hstd_py_unidata.model_value import Value
-from loguru import logger
+from loguru import logger as logger
 
 GvModel = get_dsl_model("graphviz.pkg")
 KwModel = get_dsl_model("kiwi.pkg")

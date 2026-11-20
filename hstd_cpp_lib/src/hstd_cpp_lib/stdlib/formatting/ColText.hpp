@@ -260,6 +260,11 @@ struct ColText : hstd::Vec<ColRune> {
     ColText leftAligned(int n, ColRune c = hstd::ColRune{' '}) const;
 
     hstd::Vec<hstd::ColText> split(Str const& delimiter) const;
+
+    hstd::Vec<ColRune> const& getRunes() const { return *this; }
+    void                      setRunes(hstd::Vec<ColRune> const& values) {
+        *static_cast<hstd::Vec<ColRune>*>(this) = values;
+    }
 };
 
 

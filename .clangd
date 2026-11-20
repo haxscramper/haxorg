@@ -16,6 +16,8 @@ CompileFlags:
     - "-Wno-reorder-init-list"
     - -Wno-clazy-non-pod-global-static
 If:
-  PathMatch: build/.*
+  PathMatch:
+    - build/.*
+    - \.conan2/.*
 Index:
   Background: Skip

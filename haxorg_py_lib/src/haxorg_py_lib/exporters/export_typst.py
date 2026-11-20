@@ -4,7 +4,7 @@ from pathlib import Path
 import toml
 from beartype.typing import Any, Dict, List
 from hstd_py_text_layout.base.wrap import BlockId
-from loguru import logger
+from loguru import logger as logger
 from pydantic import BaseModel, Field
 
 import haxorg_py_lib.astbuilder.astbuilder_typst as typ

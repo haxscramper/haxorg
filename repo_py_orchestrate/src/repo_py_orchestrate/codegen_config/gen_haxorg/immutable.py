@@ -9,7 +9,7 @@ from hstd_py_codegen.gen_cpp.codegen_ir import GenTuField, QualType
 from hstd_py_lib.algorithm import iterate_object_tree
 from hstd_py_text_layout.astbuilder import astbuilder_utils
 from hstd_py_text_layout.base.wrap import BlockId
-from loguru import logger
+from loguru import logger as logger
 
 
 @beartype

@@ -17,7 +17,7 @@ from hstd_py_lib.algorithm import drop_none, iterate_object_tree
 from hstd_py_lib.pydantic_utils import model_update
 from hstd_py_lib.type_utils import cast_check
 from hstd_py_text_layout.base.wrap import BlockId
-from loguru import logger
+from loguru import logger as logger
 
 import hstd_py_codegen.lang_build.astbuilder_cpp as cpp
 from hstd_py_codegen.gen_cpp import codegen_ir
@@ -103,7 +103,6 @@ class ProtoBuilderConfig:
                 return QualType.ForName("int32_t").withGlobalSpace()
 
             case QualType(Name="IntSet"):
-                logger.info(f"vasdf INt set: {typ}")
                 return typ.copy_update(
                     Params=aux_parameters(typ),
                     # Int set can contain only integer-like types (integrals or
@@ -508,7 +507,20 @@ class ProtoBuilder:
         return codegen_ir.in_type_list(typ, self.config.enum_type_list)
 
     def is_direct_set_type(self, typ: QualType) -> bool:
-        return typ.Name in ["int", "string", "bool", "float"] or self.is_enum_type(typ)
+        return typ.Name in [
+            "int",
+            "string",
+            "bool",
+            "float",
+            "int64_t",
+            "int32_t",
+            "int16_t",
+            "int8_t",
+            "uint64_t",
+            "uint32_t",
+            "uint16_t",
+            "uint8_t",
+        ] or self.is_enum_type(typ)
 
     def get_field_read_op(
         self,

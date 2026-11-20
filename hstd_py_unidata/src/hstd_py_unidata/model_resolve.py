@@ -26,7 +26,7 @@ from beartype.typing import (
     get_origin,
 )
 from hstd_py_lib.pydantic_utils import model_update
-from loguru import logger
+from loguru import logger as logger
 
 from hstd_py_unidata.model_frontend import (
     NO_DEFAULT,

@@ -6,10 +6,13 @@ from hstd_py_unidata.model_dsl import (
     get_dsl_model,
 )
 from hstd_py_unidata.model_ir import (
+    CppFieldConfig,
     CppModelConfig,
     CppTypeConfig,
+    FieldConfig,
     ModelConfig,
     ProtoModelConfig,
+    ProtoTypeConfig,
     TypeAnnotation,
     TypeConfig,
 )
@@ -85,7 +88,13 @@ class ColStyle(HstdModel.Class):
     style: Annotated[
         list[Style],
         TypeAnnotation(
-            config=TypeConfig(cpp=CppTypeConfig(gen_type="hstd::IntSet[hstd::Style]"))
+            config=TypeConfig(
+                cpp=CppTypeConfig(gen_type="hstd::IntSet[hstd::Style]"),
+                proto=ProtoTypeConfig(
+                    proto_cpp_type="Vec[int]",
+                    proto_grammar_type="repeated hstd.common.proto.Style",
+                ),
+            )
         ),
     ]
 
@@ -96,4 +105,8 @@ class ColRune(HstdModel.Class):
 
 
 class ColText(HstdModel.Class):
-    runes: list[ColRune]
+    # C++ code for col text is derived from the vector of runes
+    # the model has to interact with data via getters/setters.
+    runes: list[ColRune] = HstdModel.Field(
+        config=FieldConfig(cpp=CppFieldConfig(getter="getRunes", setter="setRunes"))
+    )

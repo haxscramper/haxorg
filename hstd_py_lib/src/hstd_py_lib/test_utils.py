@@ -9,6 +9,7 @@ from beartype import beartype
 from rich.console import Console
 
 from hstd_py_lib.script_logging import (
+    TracebackFormatConfig,
     collect_traceback_frames,
     format_traceback,
 )
@@ -138,9 +139,14 @@ def redirect_traceback_handler_to_string(
     ):
         exception = exception.__cause__
 
+    config = TracebackFormatConfig(
+        show_args=False,
+        use_python_syntax=False,
+    )
+
     frames_info = collect_traceback_frames(
         exception.__traceback__,
-        show_args=False,
+        config=config,
     )
 
     formatted_traceback = format_traceback(
@@ -148,8 +154,7 @@ def redirect_traceback_handler_to_string(
         type(exception),
         exception,
         console=Console(force_terminal=False),
-        show_args=False,
-        use_python_syntax=False,
+        config=config,
     )
 
     report.longrepr = f"\n{formatted_traceback}\n"

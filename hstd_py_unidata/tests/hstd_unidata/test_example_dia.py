@@ -41,7 +41,7 @@ from hstd_py_unidata.model_value import (
     VariantValue,
     walk_values,
 )
-from loguru import logger
+from loguru import logger as logger
 
 M = get_dsl_model("dia.model")
 

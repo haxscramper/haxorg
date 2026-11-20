@@ -8,7 +8,7 @@ from hstd_py_codegen.read_cpp.refl_read import conv_proto_file
 from hstd_py_lib.os_utils import latest_file
 from hstd_py_lib.script_logging import get_custom_traceback_handler
 from hstd_py_text_layout.base.wrap import TextLayout
-from loguru import logger
+from loguru import logger as logger
 
 from repo_py_orchestrate.codegen_config.codegen import (
     gen_haxorg_base_sources1,
@@ -78,7 +78,5 @@ def main(source_dir: Path, out_dir: Path):
 
 
 if __name__ == "__main__":
-    sys.excepthook = get_custom_traceback_handler(
-        show_args=False,
-    )
+    sys.excepthook = get_custom_traceback_handler()
     main()

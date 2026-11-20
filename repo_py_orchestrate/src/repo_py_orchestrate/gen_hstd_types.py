@@ -14,14 +14,15 @@ from hstd_py_codegen.gen_cpp.codegen_ir import (
     GenFiles,
     GenTuUnion,
     GenTypeMap,
+    parse_qual_type,
 )
 from hstd_py_codegen.gen_cpp.codegen_write import gen_description_files
 from hstd_py_lib.pydantic_utils import model_update_glom
-from hstd_py_lib.script_logging import get_custom_traceback_handler
-from hstd_py_lib.type_utils import filter_type
+from hstd_py_lib.script_logging import get_custom_traceback_handler, pprint_to_file
+from hstd_py_lib.type_utils import filter_type, glom_check
 from hstd_py_text_layout.base.wrap import TextLayout
 from hstd_py_unidata.model_ir import ModelDef
-from loguru import logger
+from loguru import logger as logger
 
 from repo_py_orchestrate.codegen_config.type_models.common_model import (
     HstdExtModel,
@@ -34,6 +35,9 @@ from repo_py_orchestrate.codegen_config.type_models.hstd_geometry_model import (
     M as GeometryModel,
 )
 from repo_py_orchestrate.codegen_config.type_models.model_to_gentu import ModelToGenTu
+from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import (
+    DSL_CONFIG_ATTR,
+)
 
 
 @beartype
@@ -106,7 +110,17 @@ class HstdProtoBulderConfig(pb.ProtoBuilderConfig):
             return None
 
     def get_proto_cpp_type(self, typ: cpp.QualType) -> cpp.QualType:
-        if split := self.get_split_for_type(typ):
+        if override := glom_check(
+            str | None,
+            typ,
+            glom.T.Meta[DSL_CONFIG_ATTR].proto.proto_cpp_type,
+            default=None,
+            # dump_value_on_error=True,
+        ):
+            logger.info(f"{override}")
+            return super().get_proto_cpp_type(parse_qual_type(override))
+
+        elif split := self.get_split_for_type(typ):
             result = typ.withSpaces(get_proto_package(split.model) + split.parent_class)
             # logger.debug(f"Mapping {typ} -> {result} for proto type")
             return result
@@ -123,6 +137,14 @@ class HstdProtoBulderConfig(pb.ProtoBuilderConfig):
             return super().get_native_cpp_type(it)
 
     def rewrite_for_proto_grammar(self, it: codegen_ir.QualType) -> str:
+        if override := glom_check(
+            str | None,
+            it,
+            glom.T.Meta[DSL_CONFIG_ATTR].proto.proto_grammar_type,
+            default=None,
+        ):
+            return override
+
         if split := self.get_split_for_type(it):
             result = it.withSpaces(get_proto_package(split.model) + split.parent_class)
             # logger.debug(f"Mapped for proto {it} -> {result}")
@@ -157,6 +179,9 @@ def map_model(
 
     converter = ModelToGenTu(model, ast=builder)
     types = converter.convert()
+
+    pprint_to_file(types, Path(f"/tmp/conver_types_{model.package}.py"))
+
     only_types = filter_type(GenTuUnion, types)
     type_map = GenTypeMap.FromTypes(only_types)
 
@@ -274,6 +299,7 @@ def main(root_dir: Path):
             ],
             source_includes=[
                 "hstd_cpp_lib/extra/error_format/error_write_proto.hpp",
+                "hstd_cpp_lib/stdlib/common_serde.hpp",
             ],
             imports=[
                 "hstd_cpp_lib/hstd_common.proto",
@@ -287,7 +313,5 @@ def main(root_dir: Path):
 
 
 if __name__ == "__main__":
-    sys.excepthook = get_custom_traceback_handler(
-        show_args=False,
-    )
+    sys.excepthook = get_custom_traceback_handler()
     main()

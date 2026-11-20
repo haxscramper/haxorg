@@ -32,7 +32,7 @@ from hstd_py_unidata.model_ir import (
     expr_tree_repr,
     type_text,
 )
-from loguru import logger
+from loguru import logger as logger
 from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import (
     CPP_AUTO_T,
     CPP_CONTEXT_T,

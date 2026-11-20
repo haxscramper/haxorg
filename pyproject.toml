@@ -73,6 +73,7 @@ ignore = [
          # etc.
   "B009",
   "RUF100", # unnecessary noqa
+  "PLC0414", # import does not rename
 ]
 
 [tool.ruff.format]

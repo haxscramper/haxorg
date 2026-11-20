@@ -118,8 +118,21 @@ class CppTypeConfig(FrozenModel):
 
 
 @beartype
+class ProtoTypeConfig(FrozenModel):
+    proto_cpp_type: Optional[str] = None
+    """
+    Override generated protobuf type, uses the QualType string literal
+    syntax to describe the C++ type e.g. `Vec<hstd::common::proto::Style>`.
+    This overrides C++-generated type.
+    """
+    proto_grammar_type: Optional[str] = None
+    "Override the type used in the protobuf grammar for this type"
+
+
+@beartype
 class TypeConfig(FrozenModel):
     cpp: CppTypeConfig = Field(default_factory=CppTypeConfig)
+    proto: ProtoTypeConfig = Field(default_factory=ProtoTypeConfig)
 
 
 @beartype
@@ -451,6 +464,8 @@ class FieldConfig(FrozenModel):
 class ClassConfig(FrozenModel):
     dynamic_subtyping: bool = False
     cpp: CppClassConfig = Field(default_factory=CppClassConfig)
+    decl_type_config: TypeConfig = Field(default_factory=TypeConfig)
+    "Configuration for the declared qualified name for the type"
 
 
 @beartype
@@ -462,6 +477,7 @@ class CppEnumConfig(FrozenModel):
 @beartype
 class EnumConfig(FrozenModel):
     cpp: CppEnumConfig = Field(default_factory=CppEnumConfig)
+    decl_type_config: TypeConfig = Field(default_factory=TypeConfig)
 
 
 @beartype
@@ -503,6 +519,12 @@ class FieldDef(FrozenModel):
     loc: SourceLoc
     checks: List[CheckDef] = Field(default_factory=list)
     config: FieldConfig = Field(default_factory=FieldConfig)
+    variant_type_config: Optional[TypeConfig] = None
+    """
+    Optional configuration that might be used for the C++ backend
+    when it introduces the `using <variant-type> = std::variant` declaration
+    into the class context.
+    """
     is_variant: bool = False
     "Whether the field is a sum type that the backend must handle as a variant"
     kind_enum: Optional[QName] = None
