@@ -173,6 +173,7 @@ if(HSTD_CPP_BUILD_WITH_PROTOBUF)
             "${CMAKE_CURRENT_LIST_DIR}/proto/hstd_cpp_lib/error_write.proto"
             "${CMAKE_CURRENT_LIST_DIR}/proto/hstd_cpp_lib/hstd_geometry_test_ir.proto"
             "${CMAKE_CURRENT_LIST_DIR}/proto/hstd_cpp_lib/hstd_geometry.proto"
+            "${CMAKE_CURRENT_LIST_DIR}/proto/hstd_cpp_lib/hstd_common.proto"
             "${CMAKE_CURRENT_LIST_DIR}/proto/hstd_cpp_lib/hstd_visual.proto"
         PUBLIC_LIBRARIES
             ${HSTD_PROTO_PUBLIC_LIBRARIES}

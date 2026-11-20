@@ -1,5 +1,5 @@
 import itertools
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from beartype import beartype
@@ -1073,6 +1073,7 @@ class ProtoBuilder:
         source_includes: list[str]
         header_guard: str
         with_any_node: bool = True
+        imports: list[str] = field(default_factory=list)
 
     @beartype
     def build_protobuf_all(
@@ -1088,6 +1089,10 @@ class ProtoBuilder:
             self.build_protobuf_writer()
         )
 
+        proto_imports = list()
+        for i in config.imports:
+            proto_imports.append(codegen_ir.GenTuPass(f'import "{i}";'))
+
         return (
             codegen_ir.GenUnit(
                 header=codegen_ir.GenTu(
@@ -1095,6 +1100,7 @@ class ProtoBuilder:
                     [
                         codegen_ir.GenTuPass('syntax = "proto3";'),
                         codegen_ir.GenTuPass(f"package {config.protobuf_package_name};"),
+                        *proto_imports,
                         codegen_ir.GenTuPass(
                             self.build_protobuf(
                                 with_any_node=config.with_any_node,

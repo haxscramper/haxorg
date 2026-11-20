@@ -1,4 +1,5 @@
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
 
@@ -6,6 +7,8 @@ import click
 import glom
 import hstd_py_codegen.lang_build.astbuilder_cpp as cpp
 import hstd_py_codegen.lang_build.astbuilder_proto as pb
+from beartype import beartype
+from beartype.typing import Callable, Optional, Tuple
 from hstd_py_codegen.gen_cpp import codegen_ir
 from hstd_py_codegen.gen_cpp.codegen_ir import (
     GenFiles,
@@ -17,9 +20,13 @@ from hstd_py_lib.pydantic_utils import model_update_glom
 from hstd_py_lib.script_logging import get_custom_traceback_handler
 from hstd_py_lib.type_utils import filter_type
 from hstd_py_text_layout.base.wrap import TextLayout
-from hstd_py_unidata.model_dsl import DslModel
 from hstd_py_unidata.model_ir import ModelDef
+from loguru import logger
 
+from repo_py_orchestrate.codegen_config.type_models.common_model import (
+    HstdExtModel,
+    HstdModel,
+)
 from repo_py_orchestrate.codegen_config.type_models.error_write_model import (
     M as ErrorWriteModel,
 )
@@ -29,7 +36,8 @@ from repo_py_orchestrate.codegen_config.type_models.hstd_geometry_model import (
 from repo_py_orchestrate.codegen_config.type_models.model_to_gentu import ModelToGenTu
 
 
-def get_proto_package(model: DslModel | ModelDef) -> tuple[str, ...]:
+@beartype
+def get_proto_package(model: ModelDef) -> tuple[str, ...]:
     if model.config.proto.package:
         return model.config.proto.package
 
@@ -37,45 +45,92 @@ def get_proto_package(model: DslModel | ModelDef) -> tuple[str, ...]:
         return tuple(model.package.split(".") + ["proto"])
 
 
+@beartype
 class HstdProtoBulderConfig(pb.ProtoBuilderConfig):
     def __init__(
         self,
-        model: ModelDef,
+        models: list[ModelDef],
         wrapped: Sequence[codegen_ir.GenTuUnion],
         namespace_mapping: dict[tuple[str, ...], tuple[str, ...]] = dict(),
     ) -> None:
         super().__init__(wrapped, namespace_mapping)
-        self.model = model
+        self.models = models
+
+    @beartype
+    @dataclass
+    class _NameSplit:
+        spaces: Tuple[str, ...]
+        parent_class: Tuple[str, ...]
+        typ: codegen_ir.QualType
+        model: ModelDef
+
+    def get_split_for_model_type(
+        self, typ: cpp.QualType, model: ModelDef
+    ) -> Optional[_NameSplit]:
+        spaces, parent_class = typ.flatQualNameSegmented()
+        unmapped_dsl_package = tuple(model.package.split("."))
+        if spaces == unmapped_dsl_package:
+            return HstdProtoBulderConfig._NameSplit(
+                spaces=spaces,
+                parent_class=parent_class,
+                typ=typ,
+                model=model,
+            )
+
+        else:
+            return None
+
+    def get_split_for_type(
+        self,
+        typ: codegen_ir.QualType,
+        use_model: Callable[[ModelDef], bool] = lambda it: True,
+    ) -> Optional[_NameSplit]:
+        result: list[HstdProtoBulderConfig._NameSplit] = list()
+        for m in self.models:
+            if use_model(m) and (split := self.get_split_for_model_type(typ, m)):
+                result.append(split)
+
+        assert len(result) <= 1, (
+            f"{typ} has ambiguous split mapping, matching models:{[m.model.package for m in result]}"
+        )
+        if result:
+            return result[0]
+
+        else:
+            return None
+
+    def get_proto_cpp_type(self, typ: cpp.QualType) -> cpp.QualType:
+        if split := self.get_split_for_type(typ):
+            result = typ.withSpaces(get_proto_package(split.model) + split.parent_class)
+            # logger.debug(f"Mapping {typ} -> {result} for proto type")
+            return result
+        else:
+            return super().get_proto_cpp_type(typ)
 
     def get_native_cpp_type(self, it: codegen_ir.QualType) -> codegen_ir.QualType:
-        if self.model.config.cpp.namespace:
-            spaces, parent_class = it.flatQualNameSegmented()
-            unmapped_dsl_package = tuple(self.model.package.split("."))
-            if spaces == unmapped_dsl_package:
-                return it.withSpaces(self.model.config.cpp.namespace + parent_class)
+        if split := self.get_split_for_type(it, lambda m: bool(m.config.cpp.namespace)):
+            result = it.withSpaces(split.model.config.cpp.namespace + split.parent_class)
+            # logger.debug(f"Mapping {it} -> {result} for C++ type")
+            return result
 
-        return super().get_native_cpp_type(it)
+        else:
+            return super().get_native_cpp_type(it)
 
     def rewrite_for_proto_grammar(self, it: codegen_ir.QualType) -> str:
-        spaces, parent_class = it.flatQualNameSegmented()
-        unmapped_dsl_package = tuple(self.model.package.split("."))
-        if spaces == unmapped_dsl_package:
-            return super().rewrite_for_proto_grammar(
-                it.withSpaces(
-                    get_proto_package(self.model) + parent_class,
-                )
-            )
+        if split := self.get_split_for_type(it):
+            result = it.withSpaces(get_proto_package(split.model) + split.parent_class)
+            # logger.debug(f"Mapped for proto {it} -> {result}")
+            return super().rewrite_for_proto_grammar(result)
         else:
             return super().rewrite_for_proto_grammar(it)
 
 
 def map_model(
-    base_model: DslModel,
+    model: ModelDef,
     builder: cpp.ASTBuilder,
     protobuf_gen_config: pb.ProtoBuilder.BuildProtobufAllConfig,
+    context_models: list[ModelDef],
 ) -> GenFiles:
-    model = base_model.get_typed()
-
     # This override is necessary to ensure the mapping of the generated
     # types to the specific protobuf packages happens later on. Right
     # now the conversion first happens to the C++ code with the namespace
@@ -91,6 +146,7 @@ def map_model(
     # that reuse the existing C++ classes, the mapping from the DSL package
     # to the C++ class must not interfere with the auto-generatd package
     # names for the protobuf
+    pre_updated_model = model
     model = model_update_glom(model, [(glom.T.config.cpp.namespace, None)])
 
     converter = ModelToGenTu(model, ast=builder)
@@ -99,7 +155,10 @@ def map_model(
     type_map = GenTypeMap.FromTypes(only_types)
 
     config = HstdProtoBulderConfig(
-        model=model,
+        # Using the old copy of the model to retain all the namespace
+        # mappsings. Override in the `.cpp.namespace` was required to
+        # also retain the mappings in the DSL->C++ conversion
+        models=[pre_updated_model] + context_models,
         wrapped=only_types,
     )
 
@@ -115,26 +174,64 @@ def map_model(
     return GenFiles(list(protobuf.build_protobuf_all(builder, protobuf_gen_config)))
 
 
-def run_for_model(model: DslModel, config: pb.ProtoBuilder.BuildProtobufAllConfig):
+def run_for_model(
+    model: ModelDef,
+    config: pb.ProtoBuilder.BuildProtobufAllConfig,
+    context_models: list[ModelDef],
+):
     t = TextLayout()
     builder = cpp.ASTBuilder(t)
-    sources = map_model(model, builder, config)
+
+    sources = map_model(
+        model,
+        builder,
+        config,
+        context_models=context_models,
+    )
     gen_description_files(sources, builder, t)
 
 
 @click.command()
 @click.argument("root_dir", type=Path)
 def main(root_dir: Path):
+    logger.add("/tmp/gen_hstd_types.log", level="TRACE", mode="w")
+
     _hstd_proto = Path("hstd_cpp_lib/proto/hstd_cpp_lib")
     _hstd_cpp = Path("hstd_cpp_lib/src/hstd_cpp_lib")
 
+    geometry_typed = GeometryModel.get_typed()
+    error_write_typed = ErrorWriteModel.get_typed()
+    hstd_typed = HstdModel.get_typed()
+    hstd_ext_model = HstdExtModel.get_typed()
+
     run_for_model(
-        GeometryModel,
+        hstd_typed,
+        pb.ProtoBuilder.BuildProtobufAllConfig(
+            protobuf_file_path=root_dir / _hstd_proto / "hstd_common.proto",
+            header_path=root_dir / _hstd_cpp / "stdlib/common_serde.hpp",
+            source_path=root_dir / _hstd_cpp / "stdlib/common_serde.cpp",
+            protobuf_package_name=f"{'.'.join(get_proto_package(hstd_typed))}",
+            with_any_node=False,
+            header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
+            header_includes=[
+                "hstd_cpp_lib/stdlib/formatting/ColText.hpp",
+                "hstd_cpp_lib/proto_serde/hstd_serde.hpp",
+                "hstd_cpp_lib/hstd_common.pb.h",
+            ],
+            source_includes=[
+                "hstd_cpp_lib/stdlib/common_serde.hpp",
+            ],
+        ),
+        context_models=[],
+    )
+
+    run_for_model(
+        geometry_typed,
         pb.ProtoBuilder.BuildProtobufAllConfig(
             protobuf_file_path=root_dir / _hstd_proto / "hstd_geometry.proto",
             header_path=root_dir / _hstd_cpp / "geometry/hstd_geometry_serde.hpp",
             source_path=root_dir / _hstd_cpp / "geometry/hstd_geometry_serde.cpp",
-            protobuf_package_name=f"{'.'.join(get_proto_package(GeometryModel))}",
+            protobuf_package_name=f"{'.'.join(get_proto_package(geometry_typed))}",
             with_any_node=False,
             header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
             header_includes=[
@@ -145,16 +242,23 @@ def main(root_dir: Path):
             source_includes=[
                 "hstd_cpp_lib/geometry/hstd_geometry_serde.hpp",
             ],
+            imports=[
+                "hstd_cpp_lib/hstd_common.proto",
+            ],
         ),
+        context_models=[
+            hstd_typed,
+            hstd_ext_model,
+        ],
     )
 
     run_for_model(
-        ErrorWriteModel,
+        error_write_typed,
         pb.ProtoBuilder.BuildProtobufAllConfig(
             protobuf_file_path=root_dir / _hstd_proto / "error_write.proto",
             header_path=root_dir / _hstd_cpp / "extra/error_format/error_write_proto.hpp",
             source_path=root_dir / _hstd_cpp / "extra/error_format/error_write_proto.cpp",
-            protobuf_package_name=f"{'.'.join(get_proto_package(ErrorWriteModel))}",
+            protobuf_package_name=f"{'.'.join(get_proto_package(error_write_typed))}",
             with_any_node=False,
             header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
             header_includes=[
@@ -165,7 +269,14 @@ def main(root_dir: Path):
             source_includes=[
                 "hstd_cpp_lib/extra/error_format/error_write_proto.hpp",
             ],
+            imports=[
+                "hstd_cpp_lib/hstd_common.proto",
+            ],
         ),
+        context_models=[
+            hstd_typed,
+            hstd_ext_model,
+        ],
     )
 
 

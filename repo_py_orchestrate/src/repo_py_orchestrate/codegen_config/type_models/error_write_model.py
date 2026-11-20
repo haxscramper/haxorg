@@ -1,16 +1,17 @@
 from __future__ import annotations
 
-from typing import Optional
+from typing import Annotated, Optional
 
 from hstd_py_unidata.model_dsl import (
     get_dsl_model,
 )
-from hstd_py_unidata.model_frontend import Int32, UInt64
+from hstd_py_unidata.model_frontend import UInt64
 from hstd_py_unidata.model_ir import (
     CppModelConfig,
     ModelConfig,
     ProtoModelConfig,
 )
+from repo_py_orchestrate.codegen_config.type_models.common_model import HstdModel
 
 M = get_dsl_model(
     "hstd.ext.error_write",
@@ -31,33 +32,6 @@ M = get_dsl_model(
         ),
     ),
 )
-
-
-class TermColorFg8Bit(M.Class):
-    value: Int32
-
-
-class TermColorBg8Bit(M.Class):
-    value: Int32
-
-
-class Style(M.Class):
-    value: Int32
-
-
-class ColStyle(M.Class):
-    fg: TermColorFg8Bit
-    bg: TermColorBg8Bit
-    style: list[Style]
-
-
-class ColRune(M.Class):
-    rune: str
-    style: ColStyle
-
-
-class ColText(M.Class):
-    runes: list[ColRune]
 
 
 class ReportSourceId(M.Class):
@@ -88,7 +62,7 @@ class ReportSource(M.Class):
     # represented in protobuf.
     lines: list[ReportSourceLine]
     len: int
-    content: ColText
+    content: Annotated[object, HstdModel._T["ColText"]]
 
     class OffsetLine(M.Class):
         line: ReportSourceLine
@@ -131,7 +105,7 @@ class LabelKind(M.Enum):
 class ReportLabel(M.Class):
     id: ReportLabelId
     span: CodeSpan
-    msg: Optional[ColText]
+    msg: Optional[Annotated[object, HstdModel._T["ColText"]]]
     order: int = 0
     priority: int = 0
 
@@ -161,12 +135,12 @@ class LabelAttach(M.Enum):
 
 
 class ReportRenderConfig(M.Class):
-    error_color: ColStyle
-    warning_color: ColStyle
-    advice_color: ColStyle
-    margin_color: ColStyle
-    unimportant_color: ColStyle
-    note_color: ColStyle
+    error_color: Annotated[object, HstdModel._T["ColStyle"]]
+    warning_color: Annotated[object, HstdModel._T["ColStyle"]]
+    advice_color: Annotated[object, HstdModel._T["ColStyle"]]
+    margin_color: Annotated[object, HstdModel._T["ColStyle"]]
+    unimportant_color: Annotated[object, HstdModel._T["ColStyle"]]
+    note_color: Annotated[object, HstdModel._T["ColStyle"]]
 
     cross_gap: bool
     label_attach: LabelAttach
@@ -184,8 +158,8 @@ class ReportRenderConfig(M.Class):
 class Report(M.Class):
     kind: ReportKind
     code: Optional[str]
-    msg: Optional[ColText]
-    note: list[ColText]
-    help: list[ColText]
+    msg: Optional[Annotated[object, HstdModel._T["ColText"]]]
+    note: list[Annotated[object, HstdModel._T["ColText"]]]
+    help: list[Annotated[object, HstdModel._T["ColText"]]]
     labels: list[ReportLabel]
     config: ReportRenderConfig
