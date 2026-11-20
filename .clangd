@@ -15,3 +15,7 @@ CompileFlags:
     - "-Wno-missing-field-initializers"
     - "-Wno-reorder-init-list"
     - -Wno-clazy-non-pod-global-static
+If:
+  PathMatch: build/.*
+Index:
+  Background: Skip

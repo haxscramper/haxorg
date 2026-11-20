@@ -27,6 +27,10 @@
 
 namespace hstd::ext {
 
+// Typedef is necessary to write the unidata model for the error write
+// and have a consistent error generation.
+using IntSlice = Slice<int>;
+
 class ReportSource;
 
 /// \brief A trait implemented by `Source` caches.

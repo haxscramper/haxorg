@@ -8,6 +8,7 @@ from hstd_py_codegen.gen_cpp.codegen_ir import (
     GenTuFunction,
     QualType,
     QualTypeKind,
+    parse_qual_type,
 )
 from hstd_py_text_layout.base.wrap import BlockId
 from hstd_py_unidata.model_index import ModelIndex
@@ -36,7 +37,9 @@ from hstd_py_unidata.model_ir import (
     TypeRef,
     UnresolvedT,
     VariantT,
+    type_text,
 )
+from loguru import logger
 
 CPP_SPACE_T = QualType(
     Name="unidata",
@@ -277,6 +280,14 @@ class TypeTranslation:
     def get_type_name(
         self, typ: TypeRef, package: str, space: QualType = CPP_SPACE_T
     ) -> QualType:
+        if "Style" in str(typ):
+            logger.info(f"{type_text(typ)}: [{typ.annotation}]")
+
+        if typ.annotation.config.cpp.gen_type:
+            result = parse_qual_type(typ.annotation.config.cpp.gen_type)
+            logger.info(f"Overriding {typ} -> {result}")
+            return result
+
         match typ:
             case PrimT():
                 primitive_types = {

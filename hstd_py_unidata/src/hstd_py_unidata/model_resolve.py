@@ -25,6 +25,8 @@ from beartype.typing import (
     get_args,
     get_origin,
 )
+from hstd_py_lib.pydantic_utils import model_update
+from loguru import logger
 
 from hstd_py_unidata.model_frontend import (
     NO_DEFAULT,
@@ -191,19 +193,21 @@ def map_leaves(t: TypeRef, fn: Callable[[TypeRef], TypeRef]) -> TypeRef:
         case UnresolvedT() | ExternalT():
             return fn(t)
         case ListT():
-            return ListT(elem=map_leaves(t.elem, fn))
+            return model_update(t, elem=map_leaves(t.elem, fn))
         case ArrayT():
-            return ArrayT(elem=map_leaves(t.elem, fn), size=t.size)
+            return model_update(t, elem=map_leaves(t.elem, fn), size=t.size)
         case MapT():
-            return MapT(key=map_leaves(t.key, fn), value=map_leaves(t.value, fn))
+            return model_update(
+                t, key=map_leaves(t.key, fn), value=map_leaves(t.value, fn)
+            )
         case OptT():
-            return OptT(elem=map_leaves(t.elem, fn))
+            return model_update(t, elem=map_leaves(t.elem, fn))
         case TupleT():
-            return TupleT(elems=tuple(map_leaves(e, fn) for e in t.elems))
+            return model_update(t, elems=tuple(map_leaves(e, fn) for e in t.elems))
         case VariantT():
-            return VariantT(cases=tuple(map_leaves(c, fn) for c in t.cases))
+            return model_update(t, cases=tuple(map_leaves(c, fn) for c in t.cases))
         case DynT():
-            return DynT(root=map_leaves(t.root, fn))
+            return model_update(t, root=map_leaves(t.root, fn))
         case _:
             return t
 
@@ -451,10 +455,49 @@ class AnnotationResolver:
                 # and the external type annotations are mismatched, and only
                 # external type really requires the `Annotated[]` syntax,
                 # EnFieldAnnotation is a hack.
-                if isinstance(elts[0], ast.Name) and elts[0].id == "object":
+                if (
+                    len(elts) == 2
+                    and isinstance(elts[0], ast.Name)
+                    and elts[0].id == "object"
+                ):
                     # Resolve `Annotated[object, Model._T["External"]]` tot the
                     # second type.
                     return self.expr_to_type(elts[1], scope, module_globals, type_params)
+
+                elif (
+                    len(elts) == 2
+                    and isinstance(annotation := elts[1], ast.Call)
+                    and (
+                        isinstance(annotation.func, ast.Name)
+                        and annotation.func.id == "TypeAnnotation"
+                        or isinstance(annotation.func, ast.Attribute)
+                        and annotation.func.attr == "TypeAnnotation"
+                    )
+                ):
+                    config: ast.expr = next(
+                        keyword.value
+                        for keyword in annotation.keywords
+                        if keyword.arg == "config"
+                    )
+
+                    annotation_value = eval(
+                        compile(
+                            ast.fix_missing_locations(ast.Expression(body=annotation)),
+                            filename="<type annotation>",
+                            mode="eval",
+                        ),
+                        module_globals,
+                    )
+
+                    result = self.expr_to_type(
+                        elts[0], scope, module_globals, type_params
+                    )
+
+                    logger.info(
+                        f"Detected config {type_text(result)} -> {annotation_value}"
+                    )
+                    result = model_update(result, annotation=annotation_value)
+                    return result
 
                 else:
                     args = [

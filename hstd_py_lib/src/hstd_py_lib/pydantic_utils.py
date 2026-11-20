@@ -467,14 +467,14 @@ def format_json_with_fjson(
 
 
 @beartype
-def model_update[T](value: T, **kwargs) -> T:
+def model_update[T](__value: T, **kwargs) -> T:
     from dataclasses import replace
 
-    if is_dataclass(value):
-        return replace(value, **kwargs)
+    if is_dataclass(__value):
+        return replace(__value, **kwargs)
 
     else:
-        return value.model_copy(update=dict(**kwargs))
+        return __value.model_copy(update=dict(**kwargs))
 
 
 @beartype

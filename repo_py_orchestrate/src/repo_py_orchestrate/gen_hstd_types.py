@@ -84,9 +84,15 @@ class HstdProtoBulderConfig(pb.ProtoBuilderConfig):
         self,
         typ: codegen_ir.QualType,
         use_model: Callable[[ModelDef], bool] = lambda it: True,
+        verbose: bool = False,
     ) -> Optional[_NameSplit]:
         result: list[HstdProtoBulderConfig._NameSplit] = list()
+        if verbose:
+            logger.trace(f"Mapping type for the result {typ}")
+
         for m in self.models:
+            if verbose:
+                logger.trace(f"  Considering model {m.package}")
             if use_model(m) and (split := self.get_split_for_model_type(typ, m)):
                 result.append(split)
 

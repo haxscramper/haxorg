@@ -266,13 +266,16 @@ generate_haxorg_sources target_dir=HAXORG_ROOT:
 generate_haxorg_wrappers target_dir=HAXORG_ROOT:
   uv run repo_py_orchestrate/src/repo_py_orchestrate/gen_haxorg_wrappers.py {{HAXORG_ROOT}} {{target_dir}}
 
+gen_no_reflection_code target_output:
+  uv run repo_py_orchestrate/src/repo_py_orchestrate/gen_hstd_types.py {{target_output}}
+  uv run repo_py_orchestrate/src/repo_py_orchestrate/gen_hstd_unidata_test.py {{HAXORG_ROOT}}
+  uv run repo_py_orchestrate/src/repo_py_orchestrate/gen_haxorg_lib.py {{target_output}}
+
 test_dsl_generate target_output:
   #!/usr/bin/env bash
   set -e
   rm -rf /tmp/haxorg_tests/codegen
-  uv run repo_py_orchestrate/src/repo_py_orchestrate/gen_hstd_types.py {{target_output}}
-  uv run repo_py_orchestrate/src/repo_py_orchestrate/gen_hstd_unidata_test.py {{HAXORG_ROOT}}
-  uv run repo_py_orchestrate/src/repo_py_orchestrate/gen_haxorg_lib.py {{target_output}}
+  jsut gen_no_reflection_code {{target_output}}
   just conan_validate hstd_cpp_lib --editable
   just py_validate hstd_py_unidata --editable
   just conan_validate haxorg_cpp_org_lib --editable

@@ -776,6 +776,10 @@ def run_type_check(
         return updated
 
     for record in index.model.records:
+        for f in record.fields:
+            if f"{record.qname.name}::{f.name}" == "ColStyle::style":
+                assert "IntSet" in str(f.type.annotation), f"{f.type.annotation}"
+
         records.append(
             record.model_copy(
                 update={

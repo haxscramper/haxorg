@@ -1957,3 +1957,83 @@ def sanitize_ident(
         result = "_empty_"
 
     return result
+
+
+@beartype
+def parse_qual_type(text: str) -> QualType:
+    """Parse a qualified type with recursive square-bracket parameters."""
+    position = 0
+
+    def skip_whitespace() -> None:
+        nonlocal position
+        while position < len(text) and text[position].isspace():
+            position += 1
+
+    def expect(token: str) -> None:
+        nonlocal position
+        skip_whitespace()
+        if not text.startswith(token, position):
+            raise ValueError(
+                f"Cannot parse qualified type {text!r} at offset {position}: "
+                f"expected {token!r}, got {text[position : position + 1]!r}"
+            )
+        position += len(token)
+
+    def parse_type() -> QualType:
+        nonlocal position
+        segments: list[QualType] = []
+
+        while True:
+            skip_whitespace()
+            start = position
+
+            while position < len(text) and text[position] not in "[],:":
+                position += 1
+
+            name = text[start:position].strip()
+            if not name:
+                raise ValueError(
+                    f"Cannot parse qualified type {text!r} at offset {start}: "
+                    "expected a type or namespace name before a delimiter "
+                    "or the end of input"
+                )
+
+            segment = QualType(Name=name)
+            skip_whitespace()
+
+            if text.startswith("[", position):
+                position += 1
+                skip_whitespace()
+
+                if not text.startswith("]", position):
+                    while True:
+                        segment.Params.append(parse_type())
+                        skip_whitespace()
+                        if not text.startswith(",", position):
+                            break
+                        position += 1
+
+                expect("]")
+
+            segments.append(segment)
+            skip_whitespace()
+
+            if not text.startswith("::", position):
+                break
+            position += 2
+
+        result = segments[-1]
+        result.Spaces = segments[:-1]
+        return result
+
+    result = parse_type()
+    skip_whitespace()
+
+    if position != len(text):
+        raise ValueError(
+            f"Cannot parse qualified type {text!r} at offset {position}: "
+            f"expected '::' or end of input after the type, "
+            f"got {text[position:]!r}"
+        )
+
+    return result

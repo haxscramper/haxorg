@@ -14,8 +14,10 @@ from beartype.typing import (
     Tuple,
 )
 from hstd_py_lib.algorithm import drop_none, iterate_object_tree
+from hstd_py_lib.pydantic_utils import model_update
 from hstd_py_lib.type_utils import cast_check
 from hstd_py_text_layout.base.wrap import BlockId
+from loguru import logger
 
 import hstd_py_codegen.lang_build.astbuilder_cpp as cpp
 from hstd_py_codegen.gen_cpp import codegen_ir
@@ -64,13 +66,17 @@ class ProtoBuilderConfig:
     @beartype
     def get_native_cpp_type(self, it: QualType) -> QualType:
         """
-        Get the native C++ type matching the input
+        Get the native C++ type matching the input, this method
+        is used to intercept references to the original C++ types.
+
+        Default implementation performs recursive rewrite of the parameters
+        derived overides need to intercept only the specific patterns.
         """
-        return it
+        return model_update(it, Params=[self.get_native_cpp_type(p) for p in it.Params])
 
     @beartype
     def get_proto_cpp_type(self, typ: QualType) -> QualType:
-        "Get corresponding generated C++ type for the given input"
+        "Get corresponding generated protobuf C++ type for the given input"
 
         def aux_parameters(typ: QualType) -> List[QualType]:
             return [self.get_proto_cpp_type(p) for p in typ.Params]
@@ -95,6 +101,17 @@ class ProtoBuilderConfig:
 
             case QualType(Name="int"):
                 return QualType.ForName("int32_t").withGlobalSpace()
+
+            case QualType(Name="IntSet"):
+                logger.info(f"vasdf INt set: {typ}")
+                return typ.copy_update(
+                    Params=aux_parameters(typ),
+                    # Int set can contain only integer-like types (integrals or
+                    # enumerations)
+                    Name="RepeatedField",
+                    Spaces=[QualType.ForName("google"), QualType.ForName("protobuf")],
+                    IsGlobalNamespace=True,
+                )
 
             case QualType(Name="Vec"):
                 if typ.Params[0].Name in ["int", "bool"]:
@@ -452,12 +469,18 @@ class ProtoBuilder:
         )
 
     @beartype
+    @dataclass
+    class _ProtoFieldRead:
+        field_read_expr: BlockId
+        field_unmapped_type: QualType
+
+    @beartype
     def build_protobuf_cxx_field_read(
         self,
         field: codegen_ir.GenTuField,
         dot_field: BlockId,
         is_read_getter: bool,
-    ) -> Tuple[BlockId, QualType, QualType]:
+    ) -> _ProtoFieldRead:
         assert field.Type
         if not is_read_getter and field.Type.Name in ["Opt"]:
             field_read = self.t.line([self.t.text("*"), dot_field])
@@ -467,23 +490,19 @@ class ProtoBuilder:
             field_read = dot_field
             field_type = field.Type
 
-        # if not is_read_getter and field_type.name == "SemId":
-        #     field_read = self.t.line(
-        #         [self.t.text("*(("), field_read,
-        #          self.t.text(").get())")])
-        #     field_type = field_type.Parameters[0]
-
-        field_proto_type = self.config.get_proto_cpp_type(field_type)
         is_enum_field = codegen_ir.in_type_list(field_type, self.config.enum_type_list)
 
         if not is_read_getter and is_enum_field:
             field_read = self.ast.XCall(
                 "static_cast",
                 args=[field_read],
-                Params=[field_proto_type],
+                Params=[self.config.get_proto_cpp_type(field_type)],
             )
 
-        return (field_read, field_type, field_proto_type)
+        return ProtoBuilder._ProtoFieldRead(
+            field_read_expr=field_read,
+            field_unmapped_type=field_type,
+        )
 
     def is_enum_type(self, typ: QualType) -> bool:
         return codegen_ir.in_type_list(typ, self.config.enum_type_list)
@@ -498,7 +517,7 @@ class ProtoBuilder:
         parent_field: Optional[codegen_ir.GenTuField] = None,
         initialize_when_absent: bool = False,
     ) -> BlockId:
-        field_read, field_type, field_proto_type = self.build_protobuf_cxx_field_read(
+        res = self.build_protobuf_cxx_field_read(
             field,
             dot_field,
             is_read_getter=True,
@@ -522,10 +541,12 @@ class ProtoBuilder:
             QualType(
                 Name="proto_field_reader",
                 Params=[
-                    field_proto_type,
-                    field_type,
+                    self.config.get_proto_cpp_type(res.field_unmapped_type),
+                    self.config.get_native_cpp_type(res.field_unmapped_type),
                     QualType.ForExpr(
-                        "true" if self.is_direct_set_type(field_type) else "false"
+                        "true"
+                        if self.is_direct_set_type(res.field_unmapped_type)
+                        else "false"
                     ),
                     QualType.ForExpr("true" if initialize_when_absent else "false"),
                 ],
@@ -533,7 +554,7 @@ class ProtoBuilder:
             "read",
             [
                 self.ast.XCallRef(proto_value, getter_name),
-                field_read,
+                res.field_read_expr,
                 present,
             ],
             Stmt=True,
@@ -545,17 +566,17 @@ class ProtoBuilder:
         dot_field: BlockId,
         parent_field: Optional[codegen_ir.GenTuField] = None,
     ) -> BlockId:
-        field_read, field_type, field_proto_type = self.build_protobuf_cxx_field_read(
+        res = self.build_protobuf_cxx_field_read(
             field,
             dot_field,
             is_read_getter=False,
         )
 
-        if self.is_direct_set_type(field_type):
+        if self.is_direct_set_type(res.field_unmapped_type):
             write_op = self.ast.XCallPtr(
                 self.ast.b.text(PROTO_VALUE_NAME),
                 "set_" + self.sanitize_ident_for_protobuf(field.Name),
-                [field_read],
+                [res.field_read_expr],
                 Stmt=True,
             )
 
@@ -572,10 +593,16 @@ class ProtoBuilder:
             write_op = self.ast.CallStatic(
                 QualType(
                     Name="proto_serde",
-                    Params=[field_proto_type, field_type],
+                    Params=[
+                        self.config.get_proto_cpp_type(res.field_unmapped_type),
+                        self.config.get_native_cpp_type(res.field_unmapped_type),
+                    ],
                 ),
                 "write",
-                [self.ast.XCallPtr(self.ast.b.text(PROTO_VALUE_NAME), opc), field_read],
+                [
+                    self.ast.XCallPtr(self.ast.b.text(PROTO_VALUE_NAME), opc),
+                    res.field_read_expr,
+                ],
                 Stmt=True,
             )
 

@@ -114,6 +114,7 @@ def numeric_join(left: PrimKind, right: PrimKind) -> PrimKind:
 @beartype
 class CppTypeConfig(FrozenModel):
     is_ref: bool = False
+    gen_type: Optional[str] = None
 
 
 @beartype

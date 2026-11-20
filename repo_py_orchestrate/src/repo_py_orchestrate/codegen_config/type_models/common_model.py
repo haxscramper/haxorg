@@ -1,13 +1,17 @@
 from __future__ import annotations
 
+from typing import Annotated
+
 from hstd_py_unidata.model_dsl import (
     get_dsl_model,
 )
-from hstd_py_unidata.model_frontend import Int32
 from hstd_py_unidata.model_ir import (
     CppModelConfig,
+    CppTypeConfig,
     ModelConfig,
     ProtoModelConfig,
+    TypeAnnotation,
+    TypeConfig,
 )
 
 HstdExtModel = get_dsl_model(
@@ -30,28 +34,60 @@ HstdModel = get_dsl_model(
             package=(
                 "hstd",
                 "common",
+                "proto",
             )
         ),
     ),
 )
 
 
-class TermColorFg8Bit(HstdModel.Class):
-    value: Int32
+class TermColorFg8Bit(HstdModel.Enum):
+    Black: int = 1
+    Red: int = 2
+    Green: int = 3
+    Yellow: int = 4
+    Blue: int = 5
+    Magenta: int = 6
+    Cyan: int = 7
+    White: int = 8
+    EightBit: int = 9
+    Default: int = 10
 
 
-class TermColorBg8Bit(HstdModel.Class):
-    value: Int32
+class TermColorBg8Bit(HstdModel.Enum):
+    Black: int = 1
+    Red: int = 2
+    Green: int = 3
+    Yellow: int = 4
+    Blue: int = 5
+    Magenta: int = 6
+    Cyan: int = 7
+    White: int = 8
+    EightBit: int = 9
+    Default: int = 10
 
 
-class Style(HstdModel.Class):
-    value: Int32
+class Style(HstdModel.Enum):
+    Bright: int = 1
+    Dim: int = 2
+    Italic: int = 3
+    Underscore: int = 4
+    Blink: int = 5
+    BlinkRapid: int = 6
+    Reverse: int = 7
+    Hidden: int = 8
+    Strikethrough: int = 9
 
 
 class ColStyle(HstdModel.Class):
     fg: TermColorFg8Bit
     bg: TermColorBg8Bit
-    style: list[Style]
+    style: Annotated[
+        list[Style],
+        TypeAnnotation(
+            config=TypeConfig(cpp=CppTypeConfig(gen_type="hstd::IntSet[hstd::Style]"))
+        ),
+    ]
 
 
 class ColRune(HstdModel.Class):

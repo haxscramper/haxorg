@@ -1,5 +1,6 @@
 #pragma once
 
+#include "hstd_cpp_lib/system/basic_templates.hpp"
 #ifndef HSTD_CPP_BUILD_WITH_PROTOBUF
 #    error HSTD_CPP_BUILD_WITH_PROTOBUF must be explicitly defined as 0 or 1 for the hstd::hstd_cpp_lib serde header.
 #endif
@@ -12,6 +13,7 @@
 #    include <google/protobuf/util/json_util.h>
 #    include <hstd_cpp_lib/stdlib/Filesystem.hpp>
 #    include <hstd_cpp_lib/stdlib/Str.hpp>
+#    include <hstd_cpp_lib/stdlib/containers/IntSet.hpp>
 #    include <hstd_cpp_lib/stdlib/containers/Map.hpp>
 #    include <hstd_cpp_lib/stdlib/containers/Opt.hpp>
 #    include <hstd_cpp_lib/stdlib/containers/Variant.hpp>
@@ -322,6 +324,28 @@ struct proto_serde<hstd::Opt<Proto>, hstd::Opt<T>> {
 };
 
 template <typename Proto, typename T>
+struct proto_serde<google::protobuf::RepeatedPtrField<Proto>, hstd::IntSet<T>> {
+
+    static void write(
+        google::protobuf::RepeatedPtrField<Proto>* out,
+        hstd::IntSet<T> const&                     in) {
+        for (auto const& it : in) { proto_serde<Proto, T>::write(out->Add(), it); }
+    }
+
+    static void read(
+        google::protobuf::RepeatedPtrField<Proto> const& out,
+        proto_write_accessor<hstd::IntSet<T>>            in) {
+        in.modify([&out](hstd::IntSet<T>& values) {
+            for (auto const& it : out) {
+                auto& value = hstd::SerdeDefaultProvider<T>::get();
+                proto_serde<Proto, T>::read(it, proto_write_accessor<T>::for_ref(value));
+                values.add(value);
+            }
+        });
+    }
+};
+
+template <typename Proto, typename T>
 struct proto_serde<google::protobuf::RepeatedPtrField<Proto>, hstd::Vec<T>> {
 
     static void write(
@@ -359,30 +383,33 @@ struct proto_serde<std::string, std::string> {
     }
 };
 
-template <>
-struct proto_serde<bool, bool> {
-    static void read(bool const& out, proto_write_accessor<bool> in) { in.set(out); }
+
+template <typename Proto, typename Base>
+struct proto_serde_trivial {
+    static void write(Proto* out, Base const& in) { *out = in; }
+    static void read(Proto const& out, proto_write_accessor<Base> in) { in.set(out); }
 };
 
 template <>
-struct proto_serde<int, int> {
-    static void read(int const& out, proto_write_accessor<int> in) { in.set(out); }
-};
+struct proto_serde<float, float> : proto_serde_trivial<float, float> {};
 
 template <>
-struct proto_serde<float, float> {
-    static void write(float* out, float const& in) { *out = in; }
-
-    static void read(float const& out, proto_write_accessor<float> in) { in.set(out); }
-};
+struct proto_serde<double, double> : proto_serde_trivial<double, double> {};
 
 template <>
-struct proto_serde<double, double> {
-    static void write(double* out, double const& in) { *out = in; }
+struct proto_serde<hstd::u64, hstd::u64> : proto_serde_trivial<hstd::u64, hstd::u64> {};
 
-    static void read(double const& out, proto_write_accessor<double> in) { in.set(out); }
-};
+template <>
+struct proto_serde<hstd::i64, hstd::i64> : proto_serde_trivial<hstd::i64, hstd::i64> {};
 
+template <>
+struct proto_serde<hstd::u32, hstd::u32> : proto_serde_trivial<hstd::u32, hstd::u32> {};
+
+template <>
+struct proto_serde<int, int> : proto_serde_trivial<int, int> {};
+
+template <>
+struct proto_serde<bool, bool> : proto_serde_trivial<bool, bool> {};
 
 #    define CASE_PROTO_ENUM_SENTINEL(__enum_type)                                        \
         case __enum_type##_INT_MIN_SENTINEL_DO_NOT_USE_:                                 \
