@@ -18,14 +18,14 @@ namespace hstd {
 template <typename... Args>
 struct arg_pack {};
 
-typedef int8_t             i8;
-typedef unsigned char      u8;
-typedef int16_t            i16;
-typedef unsigned short     u16;
-typedef int32_t            i32;
-typedef unsigned int       u32;
-typedef int64_t            i64;
-typedef unsigned long long u64;
+typedef int8_t   i8;
+typedef uint8_t  u8;
+typedef int16_t  i16;
+typedef uint16_t u16;
+typedef int32_t  i32;
+typedef uint32_t u32;
+typedef int64_t  i64;
+typedef uint64_t u64;
 // clang-format off
 
 static_assert(sizeof(u32) == 4, "Expected 4 bytes for u32");

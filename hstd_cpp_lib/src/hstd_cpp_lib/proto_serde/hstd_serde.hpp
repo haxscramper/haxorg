@@ -240,7 +240,6 @@ struct proto_field_reader {
     static void read(Source const& out, proto_write_accessor<T> in, bool present = true) {
         if (!present) {
             if constexpr (InitializeWhenAbsent) { in.ensure(); }
-
             return;
         }
 
@@ -313,6 +312,22 @@ struct proto_serde<Proto, T> {
 
 template <typename Proto, typename T>
 struct proto_serde<hstd::Opt<Proto>, hstd::Opt<T>> {
+    static void write(Proto* out, hstd::Opt<T> const& in) {
+        proto_serde<Proto, T>::write(out, in.value());
+    }
+
+    static void read(Proto const& out, proto_write_accessor<hstd::Opt<T>> in) {
+        in.modify([&out](hstd::Opt<T>& value) {
+            proto_init<hstd::Opt<T>>::init_default(value);
+
+            proto_serde<Proto, T>::read(
+                out, proto_write_accessor<T>::for_ref(value.value()));
+        });
+    }
+};
+
+template <typename Proto, typename T>
+struct proto_serde<Proto, hstd::Opt<T>> {
     static void write(Proto* out, hstd::Opt<T> const& in) {
         proto_serde<Proto, T>::write(out, in.value());
     }

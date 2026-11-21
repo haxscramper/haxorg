@@ -17,7 +17,7 @@ message SourceManager {
 }
 
 message ParseReport {
-  .hstd.ext.error_write.Report report =1;
+  .hstd.ext.error_write.proto.Report report =1;
   string formatted = 2;
 }
 

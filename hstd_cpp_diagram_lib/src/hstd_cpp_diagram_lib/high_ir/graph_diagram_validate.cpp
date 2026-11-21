@@ -24,8 +24,8 @@ struct JsonSerde<ext::geometry::GeometryError>
 
 
 template <>
-struct JsonSerde<ext::geometry::proto::GeometryCheck>
-    : public JsonSerdeProtobufValue<ext::geometry::proto::GeometryCheck> {};
+struct JsonSerde<ext::geometry_test::proto::GeometryCheck>
+    : public JsonSerdeProtobufValue<ext::geometry_test::proto::GeometryCheck> {};
 } // namespace hstd
 
 namespace hstd::ext::graph::diagram {
@@ -50,8 +50,8 @@ hstd::ext::geometry::proto::Rect translateRect(
     hstd::ext::geometry::proto::Rect const& input,
     Offset                                  offset) {
     hstd::ext::geometry::proto::Rect result = input;
-    result.set_x(input.x() + offset.x);
-    result.set_y(input.y() + offset.y);
+    result.set_min_x(input.min_x() + offset.x);
+    result.set_min_y(input.min_y() + offset.y);
     return result;
 }
 
@@ -120,8 +120,8 @@ boost::outcome_v2::result<void, geometry::GeometryError> appendCluster(
     output.push_back(makeRectElement(cluster.id(), absoluteClusterRect));
 
     Offset clusterContentOffset{
-        .x = absoluteClusterRect.x(),
-        .y = absoluteClusterRect.y(),
+        .x = absoluteClusterRect.min_x(),
+        .y = absoluteClusterRect.min_y(),
     };
 
     for (auto const& node : cluster.nodes()) {

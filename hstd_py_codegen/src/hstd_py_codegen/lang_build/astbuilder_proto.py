@@ -39,6 +39,24 @@ def make_full_enumerator() -> Generator[int]:
     return full_enumerator()
 
 
+def is_integral_type(typ: QualType) -> bool:
+    return typ.Name in [
+        "bool",
+        "float",
+        "float64",
+        "double",
+        "int64_t",
+        "int32_t",
+        "int16_t",
+        "int8_t",
+        "uint64_t",
+        "uint32_t",
+        "uint16_t",
+        "uint8_t",
+        "int",
+    ]
+
+
 @beartype
 class ProtoBuilderConfig:
     def __init__(
@@ -106,6 +124,9 @@ class ProtoBuilderConfig:
 
             case QualType(Name="int"):
                 return QualType.ForName("int32_t").withGlobalSpace()
+
+            case QualType(Name="Opt") if is_integral_type(typ.par0()):
+                return self.get_proto_cpp_type(typ.par0())
 
             case QualType(Name="IntSet"):
                 return typ.copy_update(
@@ -513,22 +534,14 @@ class ProtoBuilder:
         return codegen_ir.in_type_list(typ, self.config.enum_type_list)
 
     def is_direct_set_type(self, typ: QualType) -> bool:
-        return typ.Name in [
-            "int",
-            "string",
-            "bool",
-            "float",
-            "float64",
-            "double",
-            "int64_t",
-            "int32_t",
-            "int16_t",
-            "int8_t",
-            "uint64_t",
-            "uint32_t",
-            "uint16_t",
-            "uint8_t",
-        ] or self.is_enum_type(typ)
+        return (
+            typ.Name
+            in [
+                "string",
+            ]
+            or is_integral_type(typ)
+            or self.is_enum_type(typ)
+        )
 
     def get_field_read_op(
         self,
