@@ -25,10 +25,10 @@ class Padding(M.Class):
 
 
 class Rect(M.Class):
-    x: Float64 = M.Field(config=_get_set_field("x"))
-    y: Float64 = M.Field(config=_get_set_field("y"))
-    width: Float64 = M.Field(config=_get_set_field("width"))
-    height: Float64 = M.Field(config=_get_set_field("height"))
+    min_x: Float64 = M.Field(config=_get_set_field("minX"))
+    max_x: Float64 = M.Field(config=_get_set_field("maxX"))
+    min_y: Float64 = M.Field(config=_get_set_field("minY"))
+    max_y: Float64 = M.Field(config=_get_set_field("maxY"))
 
 
 class Point(M.Class):

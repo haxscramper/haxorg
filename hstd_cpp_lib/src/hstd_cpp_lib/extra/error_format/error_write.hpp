@@ -415,7 +415,7 @@ struct ReportRenderConfig {
 class [[refl(R"({"default-constructor": false})")]] Report {
   public:
     ReportKind                     kind     = ReportKind::Error;
-    std::optional<std::string>     code     = std::nullopt;
+    std::optional<hstd::Str>       code     = std::nullopt;
     std::optional<ColText>         msg      = std::nullopt;
     hstd::Vec<ColText>             note     = {};
     hstd::Vec<ColText>             help     = {};

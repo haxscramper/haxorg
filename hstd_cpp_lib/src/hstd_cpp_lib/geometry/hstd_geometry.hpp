@@ -65,6 +65,11 @@ namespace bg = boost::geometry;
 struct Point : public bg::model::d2::point_xy<double> {
     using bg::model::d2::point_xy<double>::point_xy;
 
+    double getX() const { return this->x(); }
+    double getY() const { return this->y(); }
+    void   setX(double value) { this->x(value); }
+    void   setY(double value) { this->y(value); }
+
     Point& operator+=(Point const& other) {
         this->x(this->x() + other.x());
         this->y(this->y() + other.y());
@@ -247,7 +252,7 @@ struct Path {
         }
     };
 
-    std::vector<Command> commands;
+    hstd::Vec<Command> commands;
 
   private:
     template <typename Cmd, typename Fn>
@@ -375,6 +380,16 @@ namespace hstd::ext::geometry {
 struct Polygon : public bg::model::polygon<Point> {
     using base_t = bg::model::polygon<Point>;
     using base_t::base_t;
+
+    hstd::Vec<Point> getPoints() const {
+        hstd::Vec<Point> res;
+        bg::for_each_point(*this, [&res](Point const& p) { res.push_back(p); });
+        return res;
+    }
+
+    void setPoints(hstd::Vec<Point> const& value) {
+        for (auto const& p : value) { push_back(p); }
+    }
 
     auto begin() const { return base_t::outer().begin(); }
     auto end() const { return base_t::outer().end(); }
@@ -552,6 +567,16 @@ struct Rect : bg::model::box<Point> {
     Point upper_left() const { return Point(min_x(), min_y()); }
     Point lower_right() const { return Point(max_x(), max_y()); }
     Point center() const { return Point{center_x(), center_y()}; }
+
+    double getMinX() const { return min_x(); }
+    double getMaxX() const { return max_x(); }
+    double getMinY() const { return min_y(); }
+    double getMaxY() const { return min_y(); }
+
+    void setMinX(double value) { bg::set<bg::min_corner, 0>(*this, value); }
+    void setMaxX(double value) { bg::set<bg::max_corner, 0>(*this, value); }
+    void setMinY(double value) { bg::set<bg::min_corner, 1>(*this, value); }
+    void setMaxY(double value) { bg::set<bg::max_corner, 1>(*this, value); }
 
     Rect move(Point const& other) const {
         return Rect::FromUpperLeftWH(this->upper_left() + other, width(), height());

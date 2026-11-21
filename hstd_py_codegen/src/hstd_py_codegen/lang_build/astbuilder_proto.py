@@ -512,6 +512,8 @@ class ProtoBuilder:
             "string",
             "bool",
             "float",
+            "float64",
+            "double",
             "int64_t",
             "int32_t",
             "int16_t",
