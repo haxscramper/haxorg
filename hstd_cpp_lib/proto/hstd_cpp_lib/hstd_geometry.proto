@@ -1,6 +1,7 @@
 /* clang-format off */
 syntax = "proto3";
 package hstd.ext.geometry.proto;
+import "hstd_cpp_lib/hstd_common.proto";
 message Padding {
   double                                           top                              = 1;
   double                                           bottom                           = 2;
@@ -9,10 +10,10 @@ message Padding {
 }
 
 message Rect {
-  double                                           x                                = 1;
-  double                                           y                                = 2;
-  double                                           width                            = 3;
-  double                                           height                           = 4;
+  double                                           min_x                            = 1;
+  double                                           max_x                            = 2;
+  double                                           min_y                            = 3;
+  double                                           max_y                            = 4;
 }
 
 message Point {

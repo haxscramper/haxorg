@@ -1,629 +1,271 @@
-#include "error_write_proto.hpp"
-
+/* clang-format off */
+/* Auto-generated file for model hstd.ext.error_write */
 #if HSTD_CPP_BUILD_WITH_PROTOBUF
-
-namespace hstd::serde {
-
-void proto_serde<error_write_proto::TermColorFg8Bit, hstd::TermColorFg8Bit>::write(
-    error_write_proto::TermColorFg8Bit* out,
-    hstd::TermColorFg8Bit const&        in) {
-    out->set_value(static_cast<int32_t>(in));
+#include <hstd_cpp_lib/extra/error_format/error_write_proto.hpp>
+#include <hstd_cpp_lib/stdlib/common_serde.hpp>
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportSourceId, hstd::ext::ReportSourceId>::write(hstd::ext::error_write::proto::ReportSourceId* out, hstd::ext::ReportSourceId const& in) {
+  out->set_value(in.value);
 }
 
-void proto_serde<error_write_proto::TermColorFg8Bit, hstd::TermColorFg8Bit>::read(
-    error_write_proto::TermColorFg8Bit const& in,
-    hstd::TermColorFg8Bit*                    out) {
-    *out = static_cast<hstd::TermColorFg8Bit>(in.value());
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportSourceId, hstd::ext::ReportSourceId>::read_fields(hstd::ext::error_write::proto::ReportSourceId const& out, proto_write_accessor<hstd::ext::ReportSourceId> in) {
+  proto_field_reader<uint64_t, uint64_t, true, false>::read(out.value(), in.for_field(&hstd::ext::ReportSourceId::value), true);
 }
 
-void proto_serde<error_write_proto::TermColorBg8Bit, hstd::TermColorBg8Bit>::write(
-    error_write_proto::TermColorBg8Bit* out,
-    hstd::TermColorBg8Bit const&        in) {
-    out->set_value(static_cast<int32_t>(in));
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportSourceId, hstd::ext::ReportSourceId>::read(hstd::ext::error_write::proto::ReportSourceId const& out, proto_write_accessor<hstd::ext::ReportSourceId> in) {
+  proto_record_reader<hstd::ext::error_write::proto::ReportSourceId, hstd::ext::ReportSourceId>::read(out, in, &read_fields);
 }
 
-void proto_serde<error_write_proto::TermColorBg8Bit, hstd::TermColorBg8Bit>::read(
-    error_write_proto::TermColorBg8Bit const& in,
-    hstd::TermColorBg8Bit*                    out) {
-    *out = static_cast<hstd::TermColorBg8Bit>(in.value());
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportLabelId, hstd::ext::ReportLabelId>::write(hstd::ext::error_write::proto::ReportLabelId* out, hstd::ext::ReportLabelId const& in) {
+  out->set_value(in.value);
 }
 
-void proto_serde<error_write_proto::Style, hstd::Style>::write(
-    error_write_proto::Style* out,
-    hstd::Style const&        in) {
-    out->set_value(static_cast<int32_t>(in));
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportLabelId, hstd::ext::ReportLabelId>::read_fields(hstd::ext::error_write::proto::ReportLabelId const& out, proto_write_accessor<hstd::ext::ReportLabelId> in) {
+  proto_field_reader<uint64_t, uint64_t, true, false>::read(out.value(), in.for_field(&hstd::ext::ReportLabelId::value), true);
 }
 
-void proto_serde<error_write_proto::Style, hstd::Style>::read(
-    error_write_proto::Style const& in,
-    hstd::Style*                    out) {
-    *out = static_cast<hstd::Style>(in.value());
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportLabelId, hstd::ext::ReportLabelId>::read(hstd::ext::error_write::proto::ReportLabelId const& out, proto_write_accessor<hstd::ext::ReportLabelId> in) {
+  proto_record_reader<hstd::ext::error_write::proto::ReportLabelId, hstd::ext::ReportLabelId>::read(out, in, &read_fields);
 }
 
-void proto_serde<error_write_proto::ColStyle, hstd::ColStyle>::write(
-    error_write_proto::ColStyle* out,
-    hstd::ColStyle const&        in) {
-    proto_serde<error_write_proto::TermColorFg8Bit, hstd::TermColorFg8Bit>::write(
-        out->mutable_fg(), in.fg);
-
-    proto_serde<error_write_proto::TermColorBg8Bit, hstd::TermColorBg8Bit>::write(
-        out->mutable_bg(), in.bg);
-
-    out->clear_style();
-    for (hstd::Style const value : in.style) {
-        proto_serde<error_write_proto::Style, hstd::Style>::write(
-            out->add_style(), value);
-    }
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::IntSlice, hstd::ext::IntSlice>::write(hstd::ext::error_write::proto::IntSlice* out, hstd::ext::IntSlice const& in) {
+  out->set_first(in.first);
+  out->set_last(in.last);
 }
 
-void proto_serde<error_write_proto::ColStyle, hstd::ColStyle>::read(
-    error_write_proto::ColStyle const& in,
-    hstd::ColStyle*                    out) {
-    proto_serde<error_write_proto::TermColorFg8Bit, hstd::TermColorFg8Bit>::read(
-        in.fg(), &out->fg);
-
-    proto_serde<error_write_proto::TermColorBg8Bit, hstd::TermColorBg8Bit>::read(
-        in.bg(), &out->bg);
-
-    out->style = {};
-    for (error_write_proto::Style const& value : in.style()) {
-        hstd::Style style;
-        proto_serde<error_write_proto::Style, hstd::Style>::read(value, &style);
-        out->style.incl(style);
-    }
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::IntSlice, hstd::ext::IntSlice>::read_fields(hstd::ext::error_write::proto::IntSlice const& out, proto_write_accessor<hstd::ext::IntSlice> in) {
+  proto_field_reader<::int32_t, int, true, false>::read(out.first(), in.for_field(&hstd::ext::IntSlice::first), true);
+  proto_field_reader<::int32_t, int, true, false>::read(out.last(), in.for_field(&hstd::ext::IntSlice::last), true);
 }
 
-void proto_serde<error_write_proto::ColRune, hstd::ColRune>::write(
-    error_write_proto::ColRune* out,
-    hstd::ColRune const&        in) {
-    out->set_rune(in.rune);
-    proto_serde<error_write_proto::ColStyle, hstd::ColStyle>::write(
-        out->mutable_style(), in.style);
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::IntSlice, hstd::ext::IntSlice>::read(hstd::ext::error_write::proto::IntSlice const& out, proto_write_accessor<hstd::ext::IntSlice> in) {
+  proto_record_reader<hstd::ext::error_write::proto::IntSlice, hstd::ext::IntSlice>::read(out, in, &read_fields);
 }
 
-void proto_serde<error_write_proto::ColRune, hstd::ColRune>::read(
-    error_write_proto::ColRune const& in,
-    hstd::ColRune*                    out) {
-    out->rune = in.rune();
-    proto_serde<error_write_proto::ColStyle, hstd::ColStyle>::read(
-        in.style(), &out->style);
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::CodeSpan, hstd::ext::CodeSpan>::write(hstd::ext::error_write::proto::CodeSpan* out, hstd::ext::CodeSpan const& in) {
+  proto_serde<hstd::ext::error_write::proto::ReportSourceId, hstd::ext::ReportSourceId>::write(out->mutable_id(), in.id);
+  proto_serde<hstd::ext::error_write::proto::IntSlice, hstd::ext::IntSlice>::write(out->mutable_range(), in.range);
 }
 
-void proto_serde<error_write_proto::ColText, hstd::ColText>::write(
-    error_write_proto::ColText* out,
-    hstd::ColText const&        in) {
-    out->clear_runes();
-    for (hstd::ColRune const& rune : in) {
-        proto_serde<error_write_proto::ColRune, hstd::ColRune>::write(
-            out->add_runes(), rune);
-    }
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::CodeSpan, hstd::ext::CodeSpan>::read_fields(hstd::ext::error_write::proto::CodeSpan const& out, proto_write_accessor<hstd::ext::CodeSpan> in) {
+  proto_field_reader<hstd::ext::error_write::proto::ReportSourceId, hstd::ext::ReportSourceId, false, false>::read(out.id(), in.for_field(&hstd::ext::CodeSpan::id), true);
+  proto_field_reader<hstd::ext::error_write::proto::IntSlice, hstd::ext::IntSlice, false, false>::read(out.range(), in.for_field(&hstd::ext::CodeSpan::range), true);
 }
 
-void proto_serde<error_write_proto::ColText, hstd::ColText>::read(
-    error_write_proto::ColText const& in,
-    hstd::ColText*                    out) {
-    out->clear();
-    out->reserve(in.runes_size());
-
-    for (error_write_proto::ColRune const& rune : in.runes()) {
-        hstd::ColRune value;
-        proto_serde<error_write_proto::ColRune, hstd::ColRune>::read(rune, &value);
-        out->push_back(std::move(value));
-    }
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::CodeSpan, hstd::ext::CodeSpan>::read(hstd::ext::error_write::proto::CodeSpan const& out, proto_write_accessor<hstd::ext::CodeSpan> in) {
+  proto_record_reader<hstd::ext::error_write::proto::CodeSpan, hstd::ext::CodeSpan>::read(out, in, &read_fields);
 }
 
-void proto_serde<error_write_proto::ReportSourceId, hstd::ext::ReportSourceId>::write(
-    error_write_proto::ReportSourceId* out,
-    hstd::ext::ReportSourceId const&   in) {
-    out->set_value(static_cast<uint64_t>(in.getValue()));
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportSourceLine, hstd::ext::ReportSourceLine>::write(hstd::ext::error_write::proto::ReportSourceLine* out, hstd::ext::ReportSourceLine const& in) {
+  out->set_offset(in.offset);
+  out->set_len(in.len);
 }
 
-void proto_serde<error_write_proto::ReportSourceId, hstd::ext::ReportSourceId>::read(
-    error_write_proto::ReportSourceId const& in,
-    hstd::ext::ReportSourceId*               out) {
-    *out = hstd::ext::ReportSourceId{static_cast<std::size_t>(in.value())};
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportSourceLine, hstd::ext::ReportSourceLine>::read_fields(hstd::ext::error_write::proto::ReportSourceLine const& out, proto_write_accessor<hstd::ext::ReportSourceLine> in) {
+  proto_field_reader<::int32_t, int, true, false>::read(out.offset(), in.for_field(&hstd::ext::ReportSourceLine::offset), true);
+  proto_field_reader<::int32_t, int, true, false>::read(out.len(), in.for_field(&hstd::ext::ReportSourceLine::len), true);
 }
 
-void proto_serde<error_write_proto::ReportLabelId, hstd::ext::ReportLabelId>::write(
-    error_write_proto::ReportLabelId* out,
-    hstd::ext::ReportLabelId const&   in) {
-    out->set_value(static_cast<uint64_t>(in.getValue()));
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportSourceLine, hstd::ext::ReportSourceLine>::read(hstd::ext::error_write::proto::ReportSourceLine const& out, proto_write_accessor<hstd::ext::ReportSourceLine> in) {
+  proto_record_reader<hstd::ext::error_write::proto::ReportSourceLine, hstd::ext::ReportSourceLine>::read(out, in, &read_fields);
 }
 
-void proto_serde<error_write_proto::ReportLabelId, hstd::ext::ReportLabelId>::read(
-    error_write_proto::ReportLabelId const& in,
-    hstd::ext::ReportLabelId*               out) {
-    *out = hstd::ext::ReportLabelId{static_cast<std::size_t>(in.value())};
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportSource::OffsetLine, hstd::ext::ReportSource::OffsetLine>::write(hstd::ext::error_write::proto::ReportSource::OffsetLine* out, hstd::ext::ReportSource::OffsetLine const& in) {
+  proto_serde<hstd::ext::error_write::proto::ReportSourceLine, hstd::ext::ReportSourceLine>::write(out->mutable_line(), in.getLine());
+  out->set_idx(in.idx);
+  out->set_col(in.col);
 }
 
-void proto_serde<error_write_proto::IntSlice, hstd::Slice<int>>::write(
-    error_write_proto::IntSlice* out,
-    hstd::Slice<int> const&      in) {
-    out->set_first(in.first);
-    out->set_last(in.last);
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportSource::OffsetLine, hstd::ext::ReportSource::OffsetLine>::read_fields(hstd::ext::error_write::proto::ReportSource::OffsetLine const& out, proto_write_accessor<hstd::ext::ReportSource::OffsetLine> in) {
+  proto_field_reader<hstd::ext::error_write::proto::ReportSourceLine, hstd::ext::ReportSourceLine, false, false>::read(out.line(), in.for_property(&hstd::ext::ReportSource::OffsetLine::getLine, &hstd::ext::ReportSource::OffsetLine::setLine), true);
+  proto_field_reader<::int32_t, int, true, false>::read(out.idx(), in.for_field(&hstd::ext::ReportSource::OffsetLine::idx), true);
+  proto_field_reader<::int32_t, int, true, false>::read(out.col(), in.for_field(&hstd::ext::ReportSource::OffsetLine::col), true);
 }
 
-void proto_serde<error_write_proto::IntSlice, hstd::Slice<int>>::read(
-    error_write_proto::IntSlice const& in,
-    hstd::Slice<int>*                  out) {
-    out->first = in.first();
-    out->last  = in.last();
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportSource::OffsetLine, hstd::ext::ReportSource::OffsetLine>::read(hstd::ext::error_write::proto::ReportSource::OffsetLine const& out, proto_write_accessor<hstd::ext::ReportSource::OffsetLine> in) {
+  proto_record_reader<hstd::ext::error_write::proto::ReportSource::OffsetLine, hstd::ext::ReportSource::OffsetLine>::read(out, in, &read_fields);
 }
 
-void proto_serde<error_write_proto::CodeSpan, hstd::ext::CodeSpan>::write(
-    error_write_proto::CodeSpan* out,
-    hstd::ext::CodeSpan const&   in) {
-    proto_serde<error_write_proto::ReportSourceId, hstd::ext::ReportSourceId>::write(
-        out->mutable_id(), in.id);
-
-    proto_serde<error_write_proto::IntSlice, hstd::Slice<int>>::write(
-        out->mutable_range(), in.range);
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportSource, hstd::ext::ReportSource>::write(hstd::ext::error_write::proto::ReportSource* out, hstd::ext::ReportSource const& in) {
+  proto_serde<::google::protobuf::RepeatedPtrField<hstd::ext::error_write::proto::ReportSourceLine>, hstd::Vec<hstd::ext::ReportSourceLine>>::write(out->mutable_lines(), in.lines);
+  out->set_len(in.len);
+  proto_serde<hstd::common::proto::ColText, hstd::ColText>::write(out->mutable_content(), in.content);
 }
 
-void proto_serde<error_write_proto::CodeSpan, hstd::ext::CodeSpan>::read(
-    error_write_proto::CodeSpan const& in,
-    hstd::ext::CodeSpan*               out) {
-    proto_serde<error_write_proto::ReportSourceId, hstd::ext::ReportSourceId>::read(
-        in.id(), &out->id);
-
-    proto_serde<error_write_proto::IntSlice, hstd::Slice<int>>::read(
-        in.range(), &out->range);
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportSource, hstd::ext::ReportSource>::read_fields(hstd::ext::error_write::proto::ReportSource const& out, proto_write_accessor<hstd::ext::ReportSource> in) {
+  proto_field_reader<::google::protobuf::RepeatedPtrField<hstd::ext::error_write::proto::ReportSourceLine>, hstd::Vec<hstd::ext::ReportSourceLine>, false, false>::read(out.lines(), in.for_field(&hstd::ext::ReportSource::lines), true);
+  proto_field_reader<::int32_t, int, true, false>::read(out.len(), in.for_field(&hstd::ext::ReportSource::len), true);
+  proto_field_reader<hstd::common::proto::ColText, hstd::ColText, false, false>::read(out.content(), in.for_field(&hstd::ext::ReportSource::content), true);
 }
 
-void proto_serde<error_write_proto::ReportSourceCache, hstd::ext::ReportSourceCache>::
-    write(error_write_proto::ReportSourceCache*, hstd::ext::ReportSourceCache const&) {}
-
-void proto_serde<error_write_proto::ReportSourceCache, hstd::ext::ReportSourceCache>::
-    read(error_write_proto::ReportSourceCache const&, hstd::ext::ReportSourceCache*) {}
-
-void proto_serde<error_write_proto::ReportSourceLine, hstd::ext::ReportSourceLine>::write(
-    error_write_proto::ReportSourceLine* out,
-    hstd::ext::ReportSourceLine const&   in) {
-    out->set_offset(in.offset);
-    out->set_len(in.len);
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportSource, hstd::ext::ReportSource>::read(hstd::ext::error_write::proto::ReportSource const& out, proto_write_accessor<hstd::ext::ReportSource> in) {
+  proto_record_reader<hstd::ext::error_write::proto::ReportSource, hstd::ext::ReportSource>::read(out, in, &read_fields);
 }
 
-void proto_serde<error_write_proto::ReportSourceLine, hstd::ext::ReportSourceLine>::read(
-    error_write_proto::ReportSourceLine const& in,
-    hstd::ext::ReportSourceLine*               out) {
-    out->offset = in.offset();
-    out->len    = in.len();
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportCharacters, hstd::ext::ReportCharacters>::write(hstd::ext::error_write::proto::ReportCharacters* out, hstd::ext::ReportCharacters const& in) {
+  proto_serde<std::string, hstd::Str>::write(out->mutable_hbar(), in.hbar);
+  proto_serde<std::string, hstd::Str>::write(out->mutable_vbar(), in.vbar);
+  proto_serde<std::string, hstd::Str>::write(out->mutable_xbar(), in.xbar);
+  proto_serde<std::string, hstd::Str>::write(out->mutable_vbar_break(), in.vbar_break);
+  proto_serde<std::string, hstd::Str>::write(out->mutable_vbar_gap(), in.vbar_gap);
+  proto_serde<std::string, hstd::Str>::write(out->mutable_uarrow(), in.uarrow);
+  proto_serde<std::string, hstd::Str>::write(out->mutable_rarrow(), in.rarrow);
+  proto_serde<std::string, hstd::Str>::write(out->mutable_ltop(), in.ltop);
+  proto_serde<std::string, hstd::Str>::write(out->mutable_mtop(), in.mtop);
+  proto_serde<std::string, hstd::Str>::write(out->mutable_rtop(), in.rtop);
+  proto_serde<std::string, hstd::Str>::write(out->mutable_lbot(), in.lbot);
+  proto_serde<std::string, hstd::Str>::write(out->mutable_rbot(), in.rbot);
+  proto_serde<std::string, hstd::Str>::write(out->mutable_mbot(), in.mbot);
+  proto_serde<std::string, hstd::Str>::write(out->mutable_lbox(), in.lbox);
+  proto_serde<std::string, hstd::Str>::write(out->mutable_rbox(), in.rbox);
+  proto_serde<std::string, hstd::Str>::write(out->mutable_lcross(), in.lcross);
+  proto_serde<std::string, hstd::Str>::write(out->mutable_rcross(), in.rcross);
+  proto_serde<std::string, hstd::Str>::write(out->mutable_underbar(), in.underbar);
+  proto_serde<std::string, hstd::Str>::write(out->mutable_underline(), in.underline);
 }
 
-void proto_serde<
-    error_write_proto::ReportSource::OffsetLine,
-    hstd::ext::ReportSource::OffsetLine>::
-    write(
-        error_write_proto::ReportSource::OffsetLine* out,
-        hstd::ext::ReportSource::OffsetLine const&   in) {
-    proto_serde<error_write_proto::ReportSourceLine, hstd::ext::ReportSourceLine>::write(
-        out->mutable_line(), in.line);
-
-    out->set_idx(in.idx);
-    out->set_col(in.col);
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportCharacters, hstd::ext::ReportCharacters>::read_fields(hstd::ext::error_write::proto::ReportCharacters const& out, proto_write_accessor<hstd::ext::ReportCharacters> in) {
+  proto_field_reader<std::string, hstd::Str, false, false>::read(out.hbar(), in.for_field(&hstd::ext::ReportCharacters::hbar), true);
+  proto_field_reader<std::string, hstd::Str, false, false>::read(out.vbar(), in.for_field(&hstd::ext::ReportCharacters::vbar), true);
+  proto_field_reader<std::string, hstd::Str, false, false>::read(out.xbar(), in.for_field(&hstd::ext::ReportCharacters::xbar), true);
+  proto_field_reader<std::string, hstd::Str, false, false>::read(out.vbar_break(), in.for_field(&hstd::ext::ReportCharacters::vbar_break), true);
+  proto_field_reader<std::string, hstd::Str, false, false>::read(out.vbar_gap(), in.for_field(&hstd::ext::ReportCharacters::vbar_gap), true);
+  proto_field_reader<std::string, hstd::Str, false, false>::read(out.uarrow(), in.for_field(&hstd::ext::ReportCharacters::uarrow), true);
+  proto_field_reader<std::string, hstd::Str, false, false>::read(out.rarrow(), in.for_field(&hstd::ext::ReportCharacters::rarrow), true);
+  proto_field_reader<std::string, hstd::Str, false, false>::read(out.ltop(), in.for_field(&hstd::ext::ReportCharacters::ltop), true);
+  proto_field_reader<std::string, hstd::Str, false, false>::read(out.mtop(), in.for_field(&hstd::ext::ReportCharacters::mtop), true);
+  proto_field_reader<std::string, hstd::Str, false, false>::read(out.rtop(), in.for_field(&hstd::ext::ReportCharacters::rtop), true);
+  proto_field_reader<std::string, hstd::Str, false, false>::read(out.lbot(), in.for_field(&hstd::ext::ReportCharacters::lbot), true);
+  proto_field_reader<std::string, hstd::Str, false, false>::read(out.rbot(), in.for_field(&hstd::ext::ReportCharacters::rbot), true);
+  proto_field_reader<std::string, hstd::Str, false, false>::read(out.mbot(), in.for_field(&hstd::ext::ReportCharacters::mbot), true);
+  proto_field_reader<std::string, hstd::Str, false, false>::read(out.lbox(), in.for_field(&hstd::ext::ReportCharacters::lbox), true);
+  proto_field_reader<std::string, hstd::Str, false, false>::read(out.rbox(), in.for_field(&hstd::ext::ReportCharacters::rbox), true);
+  proto_field_reader<std::string, hstd::Str, false, false>::read(out.lcross(), in.for_field(&hstd::ext::ReportCharacters::lcross), true);
+  proto_field_reader<std::string, hstd::Str, false, false>::read(out.rcross(), in.for_field(&hstd::ext::ReportCharacters::rcross), true);
+  proto_field_reader<std::string, hstd::Str, false, false>::read(out.underbar(), in.for_field(&hstd::ext::ReportCharacters::underbar), true);
+  proto_field_reader<std::string, hstd::Str, false, false>::read(out.underline(), in.for_field(&hstd::ext::ReportCharacters::underline), true);
 }
 
-void proto_serde<
-    error_write_proto::ReportSource::OffsetLine,
-    hstd::ext::ReportSource::OffsetLine>::
-    read(
-        error_write_proto::ReportSource::OffsetLine const& in,
-        hstd::ext::ReportSource::OffsetLine*               out) {
-    proto_serde<error_write_proto::ReportSourceLine, hstd::ext::ReportSourceLine>::read(
-        in.line(), const_cast<hstd::ext::ReportSourceLine*>(&out->line));
-
-    out->idx = in.idx();
-    out->col = in.col();
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportCharacters, hstd::ext::ReportCharacters>::read(hstd::ext::error_write::proto::ReportCharacters const& out, proto_write_accessor<hstd::ext::ReportCharacters> in) {
+  proto_record_reader<hstd::ext::error_write::proto::ReportCharacters, hstd::ext::ReportCharacters>::read(out, in, &read_fields);
 }
 
-void proto_serde<error_write_proto::ReportSource, hstd::ext::ReportSource>::write(
-    error_write_proto::ReportSource* out,
-    hstd::ext::ReportSource const&   in) {
-    out->clear_lines();
-    for (hstd::ext::ReportSourceLine const& line : in.lines) {
-        proto_serde<error_write_proto::ReportSourceLine, hstd::ext::ReportSourceLine>::
-            write(out->add_lines(), line);
-    }
-
-    out->set_len(in.len);
-
-    proto_serde<error_write_proto::ColText, hstd::ColText>::write(
-        out->mutable_content(), in.content);
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportLabel, hstd::ext::ReportLabel>::write(hstd::ext::error_write::proto::ReportLabel* out, hstd::ext::ReportLabel const& in) {
+  proto_serde<hstd::ext::error_write::proto::ReportLabelId, hstd::ext::ReportLabelId>::write(out->mutable_id(), in.id);
+  proto_serde<hstd::ext::error_write::proto::CodeSpan, hstd::ext::CodeSpan>::write(out->mutable_span(), in.span);
+  if (in.msg) {
+    proto_serde<hstd::common::proto::ColText, hstd::ColText>::write(out->mutable_msg(), *in.msg);
+  }
+  out->set_order(in.order);
+  out->set_priority(in.priority);
 }
 
-void proto_serde<error_write_proto::ReportSource, hstd::ext::ReportSource>::read(
-    error_write_proto::ReportSource const& in,
-    hstd::ext::ReportSource*               out) {
-    out->lines.clear();
-    out->lines.reserve(in.lines_size());
-
-    for (error_write_proto::ReportSourceLine const& line : in.lines()) {
-        hstd::ext::ReportSourceLine value;
-        proto_serde<error_write_proto::ReportSourceLine, hstd::ext::ReportSourceLine>::
-            read(line, &value);
-        out->lines.push_back(std::move(value));
-    }
-
-    out->len = in.len();
-
-    proto_serde<error_write_proto::ColText, hstd::ColText>::read(
-        in.content(), &out->content);
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportLabel, hstd::ext::ReportLabel>::read_fields(hstd::ext::error_write::proto::ReportLabel const& out, proto_write_accessor<hstd::ext::ReportLabel> in) {
+  proto_field_reader<hstd::ext::error_write::proto::ReportLabelId, hstd::ext::ReportLabelId, false, false>::read(out.id(), in.for_field(&hstd::ext::ReportLabel::id), true);
+  proto_field_reader<hstd::ext::error_write::proto::CodeSpan, hstd::ext::CodeSpan, false, false>::read(out.span(), in.for_field(&hstd::ext::ReportLabel::span), true);
+  proto_field_reader<hstd::Opt<hstd::common::proto::ColText>, hstd::Opt<hstd::ColText>, false, false>::read(out.msg(), in.for_field(&hstd::ext::ReportLabel::msg), out.has_msg());
+  proto_field_reader<::int32_t, int, true, false>::read(out.order(), in.for_field(&hstd::ext::ReportLabel::order), true);
+  proto_field_reader<::int32_t, int, true, false>::read(out.priority(), in.for_field(&hstd::ext::ReportLabel::priority), true);
 }
 
-void proto_serde<
-    error_write_proto::ReportSourceStrCache,
-    hstd::ext::ReportSourceStrCache>::
-    write(
-        error_write_proto::ReportSourceStrCache* out,
-        hstd::ext::ReportSourceStrCache const&   in) {
-    out->clear_sources();
-    out->clear_names();
-
-    for (auto const& [id, source] : in.sources) {
-        auto* entry = out->add_sources();
-
-        proto_serde<error_write_proto::ReportSourceId, hstd::ext::ReportSourceId>::write(
-            entry->mutable_id(), id);
-
-        proto_serde<error_write_proto::ReportSource, hstd::ext::ReportSource>::write(
-            entry->mutable_source(), *source);
-    }
-
-    for (auto const& [id, source] : in.sources) {
-        std::optional<std::string> const name = in.names.get_right(id);
-        if (name) {
-            auto* entry = out->add_names();
-
-            proto_serde<error_write_proto::ReportSourceId, hstd::ext::ReportSourceId>::
-                write(entry->mutable_id(), id);
-
-            entry->set_name(*name);
-        }
-    }
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportLabel, hstd::ext::ReportLabel>::read(hstd::ext::error_write::proto::ReportLabel const& out, proto_write_accessor<hstd::ext::ReportLabel> in) {
+  proto_record_reader<hstd::ext::error_write::proto::ReportLabel, hstd::ext::ReportLabel>::read(out, in, &read_fields);
 }
 
-void proto_serde<
-    error_write_proto::ReportSourceStrCache,
-    hstd::ext::ReportSourceStrCache>::
-    read(
-        error_write_proto::ReportSourceStrCache const& in,
-        hstd::ext::ReportSourceStrCache*               out) {
-    out->sources.clear();
-
-    for (auto const& entry : in.sources()) {
-        auto id = hstd::ext::ReportSourceId::FromValue(entry.id().value());
-
-        auto source = std::make_shared<hstd::ext::ReportSource>("");
-        proto_serde<error_write_proto::ReportSource, hstd::ext::ReportSource>::read(
-            entry.source(), source.get());
-
-        out->sources[id] = std::move(source);
-    }
-
-    for (auto const& entry : in.names()) {
-        auto id = hstd::ext::ReportSourceId::FromValue(entry.id().value());
-        out->names.add_unique(id, entry.name());
-    }
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::LabelInfo, hstd::ext::LabelInfo>::write(hstd::ext::error_write::proto::LabelInfo* out, hstd::ext::LabelInfo const& in) {
+  out->set_kind(static_cast<hstd::ext::error_write::proto::LabelKind>(in.kind));
+  proto_serde<hstd::ext::error_write::proto::ReportLabel, hstd::ext::ReportLabel>::write(out->mutable_label(), in.label);
 }
 
-void proto_serde<error_write_proto::ReportCharacters, hstd::ext::ReportCharacters>::write(
-    error_write_proto::ReportCharacters* out,
-    hstd::ext::ReportCharacters const&   in) {
-    out->set_hbar(in.hbar);
-    out->set_vbar(in.vbar);
-    out->set_xbar(in.xbar);
-    out->set_vbar_break(in.vbar_break);
-    out->set_vbar_gap(in.vbar_gap);
-    out->set_uarrow(in.uarrow);
-    out->set_rarrow(in.rarrow);
-    out->set_ltop(in.ltop);
-    out->set_mtop(in.mtop);
-    out->set_rtop(in.rtop);
-    out->set_lbot(in.lbot);
-    out->set_rbot(in.rbot);
-    out->set_mbot(in.mbot);
-    out->set_lbox(in.lbox);
-    out->set_rbox(in.rbox);
-    out->set_lcross(in.lcross);
-    out->set_rcross(in.rcross);
-    out->set_underbar(in.underbar);
-    out->set_underline(in.underline);
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::LabelInfo, hstd::ext::LabelInfo>::read_fields(hstd::ext::error_write::proto::LabelInfo const& out, proto_write_accessor<hstd::ext::LabelInfo> in) {
+  proto_field_reader<hstd::ext::error_write::proto::LabelKind, hstd::ext::LabelKind, true, false>::read(out.kind(), in.for_field(&hstd::ext::LabelInfo::kind), true);
+  proto_field_reader<hstd::ext::error_write::proto::ReportLabel, hstd::ext::ReportLabel, false, false>::read(out.label(), in.for_field(&hstd::ext::LabelInfo::label), true);
 }
 
-void proto_serde<error_write_proto::ReportCharacters, hstd::ext::ReportCharacters>::read(
-    error_write_proto::ReportCharacters const& in,
-    hstd::ext::ReportCharacters*               out) {
-    out->hbar       = in.hbar();
-    out->vbar       = in.vbar();
-    out->xbar       = in.xbar();
-    out->vbar_break = in.vbar_break();
-    out->vbar_gap   = in.vbar_gap();
-    out->uarrow     = in.uarrow();
-    out->rarrow     = in.rarrow();
-    out->ltop       = in.ltop();
-    out->mtop       = in.mtop();
-    out->rtop       = in.rtop();
-    out->lbot       = in.lbot();
-    out->rbot       = in.rbot();
-    out->mbot       = in.mbot();
-    out->lbox       = in.lbox();
-    out->rbox       = in.rbox();
-    out->lcross     = in.lcross();
-    out->rcross     = in.rcross();
-    out->underbar   = in.underbar();
-    out->underline  = in.underline();
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::LabelInfo, hstd::ext::LabelInfo>::read(hstd::ext::error_write::proto::LabelInfo const& out, proto_write_accessor<hstd::ext::LabelInfo> in) {
+  proto_record_reader<hstd::ext::error_write::proto::LabelInfo, hstd::ext::LabelInfo>::read(out, in, &read_fields);
 }
 
-void proto_serde<error_write_proto::ReportLabel, hstd::ext::ReportLabel>::write(
-    error_write_proto::ReportLabel* out,
-    hstd::ext::ReportLabel const&   in) {
-    proto_serde<error_write_proto::ReportLabelId, hstd::ext::ReportLabelId>::write(
-        out->mutable_id(), in.id);
-
-    proto_serde<error_write_proto::CodeSpan, hstd::ext::CodeSpan>::write(
-        out->mutable_span(), in.span);
-
-    if (in.msg) {
-        proto_serde<error_write_proto::ColText, hstd::ColText>::write(
-            out->mutable_msg(), *in.msg);
-    } else {
-        out->clear_msg();
-    }
-
-    proto_serde<error_write_proto::ColStyle, hstd::ColStyle>::write(
-        out->mutable_color(), in.color);
-
-    out->set_order(in.order);
-    out->set_priority(in.priority);
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::SourceGroup, hstd::ext::SourceGroup>::write(hstd::ext::error_write::proto::SourceGroup* out, hstd::ext::SourceGroup const& in) {
+  proto_serde<hstd::ext::error_write::proto::ReportSourceId, hstd::ext::ReportSourceId>::write(out->mutable_src_id(), in.src_id);
+  proto_serde<hstd::ext::error_write::proto::IntSlice, hstd::ext::IntSlice>::write(out->mutable_span(), in.span);
+  proto_serde<::google::protobuf::RepeatedPtrField<hstd::ext::error_write::proto::LabelInfo>, hstd::Vec<hstd::ext::LabelInfo>>::write(out->mutable_labels(), in.labels);
 }
 
-void proto_serde<error_write_proto::ReportLabel, hstd::ext::ReportLabel>::read(
-    error_write_proto::ReportLabel const& in,
-    hstd::ext::ReportLabel*               out) {
-    proto_serde<error_write_proto::ReportLabelId, hstd::ext::ReportLabelId>::read(
-        in.id(), &out->id);
-
-    proto_serde<error_write_proto::CodeSpan, hstd::ext::CodeSpan>::read(
-        in.span(), &out->span);
-
-    if (in.has_msg()) {
-        hstd::ColText msg;
-        proto_serde<error_write_proto::ColText, hstd::ColText>::read(in.msg(), &msg);
-        out->msg = std::move(msg);
-    } else {
-        out->msg = std::nullopt;
-    }
-
-    proto_serde<error_write_proto::ColStyle, hstd::ColStyle>::read(
-        in.color(), &out->color);
-
-    out->order    = in.order();
-    out->priority = in.priority();
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::SourceGroup, hstd::ext::SourceGroup>::read_fields(hstd::ext::error_write::proto::SourceGroup const& out, proto_write_accessor<hstd::ext::SourceGroup> in) {
+  proto_field_reader<hstd::ext::error_write::proto::ReportSourceId, hstd::ext::ReportSourceId, false, false>::read(out.src_id(), in.for_field(&hstd::ext::SourceGroup::src_id), true);
+  proto_field_reader<hstd::ext::error_write::proto::IntSlice, hstd::ext::IntSlice, false, false>::read(out.span(), in.for_field(&hstd::ext::SourceGroup::span), true);
+  proto_field_reader<::google::protobuf::RepeatedPtrField<hstd::ext::error_write::proto::LabelInfo>, hstd::Vec<hstd::ext::LabelInfo>, false, false>::read(out.labels(), in.for_field(&hstd::ext::SourceGroup::labels), true);
 }
 
-void proto_serde<error_write_proto::LabelInfo, hstd::ext::LabelInfo>::write(
-    error_write_proto::LabelInfo* out,
-    hstd::ext::LabelInfo const&   in) {
-    out->set_kind(static_cast<error_write_proto::LabelKind>(in.kind));
-
-    proto_serde<error_write_proto::ReportLabel, hstd::ext::ReportLabel>::write(
-        out->mutable_label(), in.label);
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::SourceGroup, hstd::ext::SourceGroup>::read(hstd::ext::error_write::proto::SourceGroup const& out, proto_write_accessor<hstd::ext::SourceGroup> in) {
+  proto_record_reader<hstd::ext::error_write::proto::SourceGroup, hstd::ext::SourceGroup>::read(out, in, &read_fields);
 }
 
-void proto_serde<error_write_proto::LabelInfo, hstd::ext::LabelInfo>::read(
-    error_write_proto::LabelInfo const& in,
-    hstd::ext::LabelInfo*               out) {
-    out->kind = static_cast<hstd::ext::LabelKind>(in.kind());
-
-    proto_serde<error_write_proto::ReportLabel, hstd::ext::ReportLabel>::read(
-        in.label(), &out->label);
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportRenderConfig, hstd::ext::ReportRenderConfig>::write(hstd::ext::error_write::proto::ReportRenderConfig* out, hstd::ext::ReportRenderConfig const& in) {
+  proto_serde<hstd::common::proto::ColStyle, hstd::ColStyle>::write(out->mutable_error_color(), in.error_color);
+  proto_serde<hstd::common::proto::ColStyle, hstd::ColStyle>::write(out->mutable_warning_color(), in.warning_color);
+  proto_serde<hstd::common::proto::ColStyle, hstd::ColStyle>::write(out->mutable_advice_color(), in.advice_color);
+  proto_serde<hstd::common::proto::ColStyle, hstd::ColStyle>::write(out->mutable_margin_color(), in.margin_color);
+  proto_serde<hstd::common::proto::ColStyle, hstd::ColStyle>::write(out->mutable_unimportant_color(), in.unimportant_color);
+  proto_serde<hstd::common::proto::ColStyle, hstd::ColStyle>::write(out->mutable_note_color(), in.note_color);
+  out->set_cross_gap(in.cross_gap);
+  out->set_label_attach(static_cast<hstd::ext::error_write::proto::LabelAttach>(in.label_attach));
+  out->set_compact(in.compact);
+  out->set_underlines(in.underlines);
+  out->set_multiline_arrows(in.multiline_arrows);
+  out->set_color(in.color);
+  out->set_tab_width(in.tab_width);
+  proto_serde<hstd::ext::error_write::proto::ReportCharacters, hstd::ext::ReportCharacters>::write(out->mutable_char_set(), in.char_set);
 }
 
-void proto_serde<error_write_proto::SourceGroup, hstd::ext::SourceGroup>::write(
-    error_write_proto::SourceGroup* out,
-    hstd::ext::SourceGroup const&   in) {
-    proto_serde<error_write_proto::ReportSourceId, hstd::ext::ReportSourceId>::write(
-        out->mutable_src_id(), in.src_id);
-
-    proto_serde<error_write_proto::IntSlice, hstd::Slice<int>>::write(
-        out->mutable_span(), in.span);
-
-    out->clear_labels();
-    for (hstd::ext::LabelInfo const& label : in.labels) {
-        proto_serde<error_write_proto::LabelInfo, hstd::ext::LabelInfo>::write(
-            out->add_labels(), label);
-    }
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportRenderConfig, hstd::ext::ReportRenderConfig>::read_fields(hstd::ext::error_write::proto::ReportRenderConfig const& out, proto_write_accessor<hstd::ext::ReportRenderConfig> in) {
+  proto_field_reader<hstd::common::proto::ColStyle, hstd::ColStyle, false, false>::read(out.error_color(), in.for_field(&hstd::ext::ReportRenderConfig::error_color), true);
+  proto_field_reader<hstd::common::proto::ColStyle, hstd::ColStyle, false, false>::read(out.warning_color(), in.for_field(&hstd::ext::ReportRenderConfig::warning_color), true);
+  proto_field_reader<hstd::common::proto::ColStyle, hstd::ColStyle, false, false>::read(out.advice_color(), in.for_field(&hstd::ext::ReportRenderConfig::advice_color), true);
+  proto_field_reader<hstd::common::proto::ColStyle, hstd::ColStyle, false, false>::read(out.margin_color(), in.for_field(&hstd::ext::ReportRenderConfig::margin_color), true);
+  proto_field_reader<hstd::common::proto::ColStyle, hstd::ColStyle, false, false>::read(out.unimportant_color(), in.for_field(&hstd::ext::ReportRenderConfig::unimportant_color), true);
+  proto_field_reader<hstd::common::proto::ColStyle, hstd::ColStyle, false, false>::read(out.note_color(), in.for_field(&hstd::ext::ReportRenderConfig::note_color), true);
+  proto_field_reader<bool, bool, true, false>::read(out.cross_gap(), in.for_field(&hstd::ext::ReportRenderConfig::cross_gap), true);
+  proto_field_reader<hstd::ext::error_write::proto::LabelAttach, hstd::ext::LabelAttach, true, false>::read(out.label_attach(), in.for_field(&hstd::ext::ReportRenderConfig::label_attach), true);
+  proto_field_reader<bool, bool, true, false>::read(out.compact(), in.for_field(&hstd::ext::ReportRenderConfig::compact), true);
+  proto_field_reader<bool, bool, true, false>::read(out.underlines(), in.for_field(&hstd::ext::ReportRenderConfig::underlines), true);
+  proto_field_reader<bool, bool, true, false>::read(out.multiline_arrows(), in.for_field(&hstd::ext::ReportRenderConfig::multiline_arrows), true);
+  proto_field_reader<bool, bool, true, false>::read(out.color(), in.for_field(&hstd::ext::ReportRenderConfig::color), true);
+  proto_field_reader<::int32_t, int, true, false>::read(out.tab_width(), in.for_field(&hstd::ext::ReportRenderConfig::tab_width), true);
+  proto_field_reader<hstd::ext::error_write::proto::ReportCharacters, hstd::ext::ReportCharacters, false, false>::read(out.char_set(), in.for_field(&hstd::ext::ReportRenderConfig::char_set), true);
 }
 
-void proto_serde<error_write_proto::SourceGroup, hstd::ext::SourceGroup>::read(
-    error_write_proto::SourceGroup const& in,
-    hstd::ext::SourceGroup*               out) {
-    proto_serde<error_write_proto::ReportSourceId, hstd::ext::ReportSourceId>::read(
-        in.src_id(), &out->src_id);
-
-    proto_serde<error_write_proto::IntSlice, hstd::Slice<int>>::read(
-        in.span(), &out->span);
-
-    out->labels.clear();
-    out->labels.reserve(in.labels_size());
-
-    for (error_write_proto::LabelInfo const& label : in.labels()) {
-        hstd::ext::LabelInfo value{
-            .label = hstd::ext::ReportLabel(
-                hstd::ext::ReportLabelId::Nil(),
-                hstd::ext::CodeSpan(hstd::ext::ReportSourceId::Nil(), slice(0, 0)))};
-        proto_serde<error_write_proto::LabelInfo, hstd::ext::LabelInfo>::read(
-            label, &value);
-        out->labels.push_back(std::move(value));
-    }
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportRenderConfig, hstd::ext::ReportRenderConfig>::read(hstd::ext::error_write::proto::ReportRenderConfig const& out, proto_write_accessor<hstd::ext::ReportRenderConfig> in) {
+  proto_record_reader<hstd::ext::error_write::proto::ReportRenderConfig, hstd::ext::ReportRenderConfig>::read(out, in, &read_fields);
 }
 
-void proto_serde<error_write_proto::ReportRenderConfig, hstd::ext::ReportRenderConfig>::
-    write(
-        error_write_proto::ReportRenderConfig* out,
-        hstd::ext::ReportRenderConfig const&   in) {
-    proto_serde<error_write_proto::ColStyle, hstd::ColStyle>::write(
-        out->mutable_error_color(), in.error_color);
-    proto_serde<error_write_proto::ColStyle, hstd::ColStyle>::write(
-        out->mutable_warning_color(), in.warning_color);
-    proto_serde<error_write_proto::ColStyle, hstd::ColStyle>::write(
-        out->mutable_advice_color(), in.advice_color);
-    proto_serde<error_write_proto::ColStyle, hstd::ColStyle>::write(
-        out->mutable_margin_color(), in.margin_color);
-    proto_serde<error_write_proto::ColStyle, hstd::ColStyle>::write(
-        out->mutable_unimportant_color(), in.unimportant_color);
-    proto_serde<error_write_proto::ColStyle, hstd::ColStyle>::write(
-        out->mutable_note_color(), in.note_color);
-
-    out->set_cross_gap(in.cross_gap);
-    out->set_label_attach(static_cast<error_write_proto::LabelAttach>(in.label_attach));
-    out->set_compact(in.compact);
-    out->set_underlines(in.underlines);
-    out->set_multiline_arrows(in.multiline_arrows);
-    out->set_color(in.color);
-    out->set_tab_width(in.tab_width);
-    out->set_debug_writes(in.debug_writes);
-    out->set_debug_scopes(in.debug_scopes);
-    out->set_debug_report_info(in.debug_report_info);
-
-    proto_serde<error_write_proto::ReportCharacters, hstd::ext::ReportCharacters>::write(
-        out->mutable_char_set(), in.char_set);
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::Report, hstd::ext::Report>::write(hstd::ext::error_write::proto::Report* out, hstd::ext::Report const& in) {
+  out->set_kind(static_cast<hstd::ext::error_write::proto::ReportKind>(in.kind));
+  if (in.code) {
+    proto_serde<std::string, hstd::Str>::write(out->mutable_code(), *in.code);
+  }
+  if (in.msg) {
+    proto_serde<hstd::common::proto::ColText, hstd::ColText>::write(out->mutable_msg(), *in.msg);
+  }
+  proto_serde<::google::protobuf::RepeatedPtrField<hstd::common::proto::ColText>, hstd::Vec<hstd::ColText>>::write(out->mutable_note(), in.note);
+  proto_serde<::google::protobuf::RepeatedPtrField<hstd::common::proto::ColText>, hstd::Vec<hstd::ColText>>::write(out->mutable_help(), in.help);
+  proto_serde<::google::protobuf::RepeatedPtrField<hstd::ext::error_write::proto::ReportLabel>, hstd::Vec<hstd::ext::ReportLabel>>::write(out->mutable_labels(), in.labels);
+  proto_serde<hstd::ext::error_write::proto::ReportRenderConfig, hstd::ext::ReportRenderConfig>::write(out->mutable_config(), in.config);
 }
 
-void proto_serde<error_write_proto::ReportRenderConfig, hstd::ext::ReportRenderConfig>::
-    read(
-        error_write_proto::ReportRenderConfig const& in,
-        hstd::ext::ReportRenderConfig*               out) {
-    proto_serde<error_write_proto::ColStyle, hstd::ColStyle>::read(
-        in.error_color(), &out->error_color);
-    proto_serde<error_write_proto::ColStyle, hstd::ColStyle>::read(
-        in.warning_color(), &out->warning_color);
-    proto_serde<error_write_proto::ColStyle, hstd::ColStyle>::read(
-        in.advice_color(), &out->advice_color);
-    proto_serde<error_write_proto::ColStyle, hstd::ColStyle>::read(
-        in.margin_color(), &out->margin_color);
-    proto_serde<error_write_proto::ColStyle, hstd::ColStyle>::read(
-        in.unimportant_color(), &out->unimportant_color);
-    proto_serde<error_write_proto::ColStyle, hstd::ColStyle>::read(
-        in.note_color(), &out->note_color);
-
-    out->cross_gap         = in.cross_gap();
-    out->label_attach      = static_cast<hstd::ext::LabelAttach>(in.label_attach());
-    out->compact           = in.compact();
-    out->underlines        = in.underlines();
-    out->multiline_arrows  = in.multiline_arrows();
-    out->color             = in.color();
-    out->tab_width         = in.tab_width();
-    out->debug_writes      = in.debug_writes();
-    out->debug_scopes      = in.debug_scopes();
-    out->debug_report_info = in.debug_report_info();
-
-    proto_serde<error_write_proto::ReportCharacters, hstd::ext::ReportCharacters>::read(
-        in.char_set(), &out->char_set);
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::Report, hstd::ext::Report>::read_fields(hstd::ext::error_write::proto::Report const& out, proto_write_accessor<hstd::ext::Report> in) {
+  proto_field_reader<hstd::ext::error_write::proto::ReportKind, hstd::ext::ReportKind, true, false>::read(out.kind(), in.for_field(&hstd::ext::Report::kind), true);
+  proto_field_reader<hstd::Opt<std::string>, hstd::Opt<hstd::Str>, false, false>::read(out.code(), in.for_field(&hstd::ext::Report::code), out.has_code());
+  proto_field_reader<hstd::Opt<hstd::common::proto::ColText>, hstd::Opt<hstd::ColText>, false, false>::read(out.msg(), in.for_field(&hstd::ext::Report::msg), out.has_msg());
+  proto_field_reader<::google::protobuf::RepeatedPtrField<hstd::common::proto::ColText>, hstd::Vec<hstd::ColText>, false, false>::read(out.note(), in.for_field(&hstd::ext::Report::note), true);
+  proto_field_reader<::google::protobuf::RepeatedPtrField<hstd::common::proto::ColText>, hstd::Vec<hstd::ColText>, false, false>::read(out.help(), in.for_field(&hstd::ext::Report::help), true);
+  proto_field_reader<::google::protobuf::RepeatedPtrField<hstd::ext::error_write::proto::ReportLabel>, hstd::Vec<hstd::ext::ReportLabel>, false, false>::read(out.labels(), in.for_field(&hstd::ext::Report::labels), true);
+  proto_field_reader<hstd::ext::error_write::proto::ReportRenderConfig, hstd::ext::ReportRenderConfig, false, false>::read(out.config(), in.for_field(&hstd::ext::Report::config), true);
 }
 
-void proto_serde<error_write_proto::Report, hstd::ext::Report>::write(
-    error_write_proto::Report* out,
-    hstd::ext::Report const&   in) {
-    out->set_kind(static_cast<error_write_proto::ReportKind>(in.kind));
-
-    if (in.code) {
-        out->set_code(*in.code);
-    } else {
-        out->clear_code();
-    }
-
-    if (in.msg) {
-        proto_serde<error_write_proto::ColText, hstd::ColText>::write(
-            out->mutable_msg(), *in.msg);
-    } else {
-        out->clear_msg();
-    }
-
-    out->clear_note();
-    for (hstd::ColText const& note : in.note) {
-        proto_serde<error_write_proto::ColText, hstd::ColText>::write(
-            out->add_note(), note);
-    }
-
-    out->clear_help();
-    for (hstd::ColText const& help : in.help) {
-        proto_serde<error_write_proto::ColText, hstd::ColText>::write(
-            out->add_help(), help);
-    }
-
-    proto_serde<error_write_proto::ReportSourceId, hstd::ext::ReportSourceId>::write(
-        out->mutable_location()->mutable_source_id(), in.location.first);
-
-    out->mutable_location()->set_offset(in.location.second);
-
-    out->clear_labels();
-    for (hstd::ext::ReportLabel const& label : in.labels) {
-        proto_serde<error_write_proto::ReportLabel, hstd::ext::ReportLabel>::write(
-            out->add_labels(), label);
-    }
-
-    proto_serde<error_write_proto::ReportRenderConfig, hstd::ext::ReportRenderConfig>::
-        write(out->mutable_config(), in.config);
+void hstd::serde::proto_serde<hstd::ext::error_write::proto::Report, hstd::ext::Report>::read(hstd::ext::error_write::proto::Report const& out, proto_write_accessor<hstd::ext::Report> in) {
+  proto_record_reader<hstd::ext::error_write::proto::Report, hstd::ext::Report>::read(out, in, &read_fields);
 }
 
-void proto_serde<error_write_proto::Report, hstd::ext::Report>::read(
-    error_write_proto::Report const& in,
-    hstd::ext::Report*               out) {
-    out->kind = static_cast<hstd::ext::ReportKind>(in.kind());
-
-    if (in.has_code()) {
-        out->code = in.code();
-    } else {
-        out->code = std::nullopt;
-    }
-
-    if (in.has_msg()) {
-        hstd::ColText msg;
-        proto_serde<error_write_proto::ColText, hstd::ColText>::read(in.msg(), &msg);
-        out->msg = std::move(msg);
-    } else {
-        out->msg = std::nullopt;
-    }
-
-    out->note.clear();
-    out->note.reserve(in.note_size());
-    for (error_write_proto::ColText const& note : in.note()) {
-        hstd::ColText value;
-        proto_serde<error_write_proto::ColText, hstd::ColText>::read(note, &value);
-        out->note.push_back(std::move(value));
-    }
-
-    out->help.clear();
-    out->help.reserve(in.help_size());
-    for (error_write_proto::ColText const& help : in.help()) {
-        hstd::ColText value;
-        proto_serde<error_write_proto::ColText, hstd::ColText>::read(help, &value);
-        out->help.push_back(std::move(value));
-    }
-
-    proto_serde<error_write_proto::ReportSourceId, hstd::ext::ReportSourceId>::read(
-        in.location().source_id(), &out->location.first);
-
-    out->location.second = in.location().offset();
-
-    out->labels.clear();
-    out->labels.reserve(in.labels_size());
-    for (error_write_proto::ReportLabel const& label : in.labels()) {
-        hstd::ext::ReportLabel value{
-            hstd::ext::ReportLabelId::Nil(),
-            hstd::ext::CodeSpan{
-                hstd::ext::ReportSourceId::Nil(), hstd::Slice<int>{0, 0}}};
-
-        proto_serde<error_write_proto::ReportLabel, hstd::ext::ReportLabel>::read(
-            label, &value);
-
-        out->labels.push_back(std::move(value));
-    }
-
-    proto_serde<error_write_proto::ReportRenderConfig, hstd::ext::ReportRenderConfig>::
-        read(in.config(), &out->config);
-}
-
-} // namespace hstd::serde
 #endif
+/* clang-format on */
