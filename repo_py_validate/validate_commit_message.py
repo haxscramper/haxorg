@@ -1,9 +1,12 @@
 #!/usr/bin/env python
 
 import logging
+import os
 import re
+import subprocess
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 logging.basicConfig(
     level=logging.DEBUG,
@@ -27,6 +30,11 @@ TYPES: dict[str, str] = {
     # to further integrate it into the repository in the subsequent commits, for
     # now this is a checkpoint to pin the specific state.
     "llm": "Commits where significant part of the code was written by LLM",
+    # List of codegen files is stored in the `.fdignore`, to exclude the
+    # auto-generated files and only commit manually written ones, use
+    #
+    # `fd --hidden --type f --type l --exclude .git --exec-batch git add --``
+    "auto": "Mass changes after codegen logic update",
 }
 
 SCOPES: dict[str, str] = {
@@ -130,6 +138,92 @@ def is_fence_line(line: str) -> bool:
     return line.lstrip().startswith("```")
 
 
+def staged_files_error(commit_type: str | None) -> str | None:
+    """
+    Disallow mix of auto-generated file changes and manual file changes
+    in the commit; require the `auto()` type for commits with the
+    codegen updates.
+    """
+    changed_paths = subprocess.check_output(
+        [
+            "git",
+            "diff",
+            "--cached",
+            "--name-only",
+            "--no-renames",
+            "--no-relative",
+            "--ignore-submodules=none",
+            "-z",
+            "--",
+        ]
+    )
+    if not changed_paths:
+        return None
+
+    root = subprocess.check_output(["git", "rev-parse", "--show-toplevel"])
+    repo_root = Path(os.fsdecode(root.removesuffix(b"\n")))
+    rules = repo_root.joinpath(".fdignore").read_bytes()
+
+    local_git_vars = subprocess.check_output(
+        ["git", "rev-parse", "--local-env-vars"], text=True
+    ).splitlines()
+    matcher_env = {
+        name: value for name, value in os.environ.items() if name not in local_git_vars
+    }
+
+    # Use only .fdignore rules, without the repository's other ignore rules.
+    with TemporaryDirectory() as directory:
+        subprocess.run(
+            ["git", "init", "--quiet", "--template="],
+            cwd=directory,
+            env=matcher_env,
+            check=True,
+        )
+        info_dir = Path(directory).joinpath(".git", "info")
+        info_dir.mkdir(exist_ok=True)
+        info_dir.joinpath("exclude").write_bytes(rules)
+
+        matched = subprocess.run(
+            [
+                "git",
+                "-c",
+                f"core.excludesFile={os.devnull}",
+                "check-ignore",
+                "--no-index",
+                "--stdin",
+                "-z",
+            ],
+            cwd=directory,
+            env=matcher_env,
+            input=changed_paths,
+            stdout=subprocess.PIPE,
+            check=False,
+        )
+
+        if matched.returncode != 1:  # Git returns 1 when no paths match.
+            matched.check_returncode()
+
+    generated_paths = set(matched.stdout.split(b"\0"))
+    paths = changed_paths.removesuffix(b"\0").split(b"\0")
+    generated = next((path for path in paths if path in generated_paths), None)
+    if generated is None:
+        return None
+
+    regular = next((path for path in paths if path not in generated_paths), None)
+    if regular is not None:
+        return (
+            f"staged changes mix generated file {os.fsdecode(generated)!r} and "
+            f"regular file {os.fsdecode(regular)!r}; split them into separate commits"
+        )
+    elif commit_type != "auto":
+        return (
+            f"staged generated file {os.fsdecode(generated)!r} requires commit type "
+            f"'auto'; found {commit_type!r}"
+        )
+    else:
+        return None
+
+
 def main() -> int:
     if len(sys.argv) != 2:
         log.error("usage: commit-msg <path-to-commit-message-file>")
@@ -151,6 +245,14 @@ def main() -> int:
         return 1
 
     subject = lines[subject_idx]
+    m = SUBJECT_RE.match(subject)
+    commit_type = m.group("type").casefold() if m is not None else None
+
+    files_error = staged_files_error(commit_type)
+    if files_error is not None:
+        log.error(f"error: {files_error}")
+        save_failed_message(msg_path)
+        return 1
 
     if subject.startswith("Merge "):
         return 0
