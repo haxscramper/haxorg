@@ -1,14 +1,16 @@
 #pragma once
 
-#include "hstd_cpp_lib/system/basic_templates.hpp"
+
 #ifndef HSTD_CPP_BUILD_WITH_PROTOBUF
 #    error HSTD_CPP_BUILD_WITH_PROTOBUF must be explicitly defined as 0 or 1 for the hstd::hstd_cpp_lib serde header.
 #endif
 
 #if HSTD_CPP_BUILD_WITH_PROTOBUF
-#    include "google/protobuf/map.h"
+#    include <boost/ref.hpp>
+#    include <boost/variant/recursive_wrapper_fwd.hpp>
 #    include <fstream>
 #    include <google/protobuf/any.pb.h>
+#    include <google/protobuf/map.h>
 #    include <google/protobuf/text_format.h>
 #    include <google/protobuf/util/json_util.h>
 #    include <hstd_cpp_lib/stdlib/Filesystem.hpp>
@@ -19,6 +21,8 @@
 #    include <hstd_cpp_lib/stdlib/containers/Variant.hpp>
 #    include <hstd_cpp_lib/stdlib/containers/Vec.hpp>
 #    include <hstd_cpp_lib/stdlib/serde/Json.hpp>
+#    include <hstd_cpp_lib/system/basic_templates.hpp>
+
 
 namespace google::protobuf {
 class Struct;
@@ -322,6 +326,24 @@ struct proto_serde<hstd::Opt<Proto>, hstd::Opt<T>> {
         });
     }
 };
+
+template <typename Proto, typename T>
+struct proto_serde<Proto, boost::recursive_wrapper<T>> {
+    static void write(Proto* out, boost::recursive_wrapper<T> const& in) {
+        proto_serde<Proto, T>::write(out, in.get());
+    }
+
+    static void read(
+        Proto const&                                      out,
+        proto_write_accessor<boost::recursive_wrapper<T>> in) {
+        in.modify([&out](boost::recursive_wrapper<T>& value) {
+            value = hstd::SerdeDefaultProvider<T>::get();
+            proto_serde<Proto, T>::read(
+                out, proto_write_accessor<T>::for_ref(value.get()));
+        });
+    }
+};
+
 
 template <>
 struct proto_serde<google::protobuf::Struct, json> {

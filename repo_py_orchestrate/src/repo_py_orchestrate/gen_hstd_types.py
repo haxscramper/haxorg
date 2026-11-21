@@ -328,7 +328,7 @@ def main(root_dir: Path):
     _hstd_proto = Path("hstd_cpp_lib/proto/hstd_cpp_lib")
     _hstd_cpp = Path("hstd_cpp_lib/src/hstd_cpp_lib")
 
-    geometry_typed = GeometryModel.get_typed()
+    geometry_model = GeometryModel.get_typed()
     error_write_typed = ErrorWriteModel.get_typed()
     hstd_typed = HstdModel.get_typed()
     hstd_ext_model = HstdExtModel.get_typed()
@@ -365,7 +365,7 @@ def main(root_dir: Path):
         context_models=[
             hstd_ext_model,
             hstd_typed,
-            geometry_typed,
+            geometry_model,
         ],
         cpp_codegen=CppCodegenForModel(
             header_file=root_dir / _hstd_cpp / "geometry/geometry_test_types.hpp",
@@ -375,6 +375,7 @@ def main(root_dir: Path):
                 "hstd_cpp_lib/system/reflection.hpp",
                 "hstd_cpp_lib/geometry/hstd_geometry.hpp",
                 "hstd_cpp_lib/proto_serde/hstd_unidata_ops.hpp",
+                "boost/variant/recursive_wrapper.hpp",
             ],
             source_includes=[
                 "hstd_cpp_lib/proto_serde/hstd_unidata_ops.hpp",
@@ -402,6 +403,7 @@ def main(root_dir: Path):
             header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
             imports=[
                 "google/protobuf/struct.proto",
+                "hstd_cpp_lib/hstd_geometry.proto",
             ],
             header_includes=[
                 "hstd_cpp_lib/geometry/hstd_visual.hpp",
@@ -416,7 +418,9 @@ def main(root_dir: Path):
                 "hstd_cpp_lib/stdlib/serde/Json.hpp",
             ],
         ),
-        context_models=[],
+        context_models=[
+            geometry_model,
+        ],
     )
 
     run_for_model(
@@ -441,12 +445,12 @@ def main(root_dir: Path):
     )
 
     run_for_model(
-        geometry_typed,
+        geometry_model,
         pb.ProtoBuilder.BuildProtobufAllConfig(
             protobuf_file_path=root_dir / _hstd_proto / "hstd_geometry.proto",
             header_path=root_dir / _hstd_cpp / "geometry/hstd_geometry_serde.hpp",
             source_path=root_dir / _hstd_cpp / "geometry/hstd_geometry_serde.cpp",
-            protobuf_package_name=f"{'.'.join(get_proto_package(geometry_typed))}",
+            protobuf_package_name=f"{'.'.join(get_proto_package(geometry_model))}",
             with_any_node=False,
             header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
             header_includes=[

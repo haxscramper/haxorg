@@ -7,7 +7,7 @@ from hstd_py_text_layout.astbuilder.astbuilder_utils import pascal_case
 from hstd_py_unidata.model_dsl import (
     get_dsl_model,
 )
-from hstd_py_unidata.model_frontend import Float64, UInt8
+from hstd_py_unidata.model_frontend import Float64, UInt8, UInt64, Variant
 from hstd_py_unidata.model_ir import (
     CppFieldConfig,
     CppTypeConfig,
@@ -15,6 +15,9 @@ from hstd_py_unidata.model_ir import (
     ProtoTypeConfig,
     TypeAnnotation,
     TypeConfig,
+)
+from repo_py_orchestrate.codegen_config.type_models.hstd_geometry_model import (
+    M as GeometryModel,
 )
 
 M = get_dsl_model("hstd.ext.visual")
@@ -118,3 +121,75 @@ class VisCustom(M.Class):
     desc: list[str]
     attrs: dict[str, str]
     debugMode: DebugMode
+
+
+class VisElement(M.Class):
+    class RectShape(M.Class):
+        geometry: Annotated[object, GeometryModel._T["Rect"]]
+        pen: VisPen
+        brush: VisBrush
+        cornerRadius: Optional[Float64]
+
+    class EllipseShape(M.Class):
+        geometry: Annotated[object, GeometryModel._T["Rect"]]
+        pen: VisPen
+        brush: VisBrush
+
+    class LineShape(M.Class):
+        p1: Annotated[object, GeometryModel._T["Point"]]
+        p2: Annotated[object, GeometryModel._T["Point"]]
+        pen: VisPen
+
+    class PathShape(M.Class):
+        path: Annotated[object, GeometryModel._T["Path"]]
+        pen: VisPen
+        brush: VisBrush
+
+    class PolygonShape(M.Class):
+        points: Annotated[object, GeometryModel._T["Polygon"]]
+        pen: VisPen
+        brush: VisBrush
+
+    class TextShape(M.Class):
+        content: str
+        anchor: Annotated[object, GeometryModel._T["Point"]]
+        boundingBox: Optional[Annotated[object, GeometryModel._T["Rect"]]]
+        font: VisFont
+        alignment: VisTextAlign
+        color: VisColor
+
+    class PixmapShape(M.Class):
+        path: str
+        geometry: Annotated[object, GeometryModel._T["Rect"]]
+
+    class PointShape(M.Class):
+        position: Annotated[object, GeometryModel._T["Point"]]
+        pen: VisPen
+        brush: VisBrush
+        radius: Float64 = 2.0
+
+    class Kind(M.Enum): ...
+
+    data: Variant[
+        RectShape,
+        EllipseShape,
+        LineShape,
+        PathShape,
+        PolygonShape,
+        TextShape,
+        PixmapShape,
+        PointShape,
+    ] = M.Field(
+        isVariant=True,
+        kind=Kind,
+    )
+
+
+class VisGroup(M.Class):
+    offset: Annotated[object, GeometryModel._T["Point"]]
+    elements: list[VisElement]
+    subgroups: list[VisGroup]
+    custom: VisCustom
+    max_point: Optional[Annotated[object, GeometryModel._T["Point"]]]
+    original_id: Optional[UInt64]
+    original_type: Optional[UInt64]

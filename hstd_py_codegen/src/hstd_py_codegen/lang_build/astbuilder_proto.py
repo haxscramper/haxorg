@@ -765,7 +765,7 @@ class ProtoBuilder:
                 )
                 var_dot_read = self.ast.XCallRef(
                     dot_read,
-                    "for_alternative",
+                    "template for_alternative",
                     Params=[QualType.ForExpr(str(idx))],
                 )
 

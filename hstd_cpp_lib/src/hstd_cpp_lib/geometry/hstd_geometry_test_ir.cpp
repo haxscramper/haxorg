@@ -990,27 +990,28 @@ struct CheckCopier {
 
     void rebind(Ref& ref) {
         std::visit(
-            [this](auto& expression) {
-                using Type = std::decay_t<decltype(expression)>;
-
-                if constexpr (
-                    std::is_same_v<Type, Ref::Anchor>
-                    || std::is_same_v<Type, Ref::Measure>) {
-                    rebind(expression.ref);
-                } else if constexpr (std::is_same_v<Type, Ref::Interpolate>) {
-                    rebind(expression.start);
-                    rebind(expression.end);
-                } else if constexpr (std::is_same_v<Type, Ref::Math>) {
-                    rebind(expression.lhs);
-                    rebind(expression.rhs);
-                } else if constexpr (std::is_same_v<Type, Ref::BBox>) {
+            overloaded{
+                [this](Ref::Anchor& expression) { rebind(expression.ref.get()); },
+                [this](Ref::Measure& expression) { rebind(expression.ref.get()); },
+                [this](Ref::Interpolate& expression) {
+                    rebind(expression.start.get());
+                    rebind(expression.end.get());
+                },
+                [this](Ref::Math& expression) {
+                    rebind(expression.lhs.get());
+                    rebind(expression.rhs.get());
+                },
+                [this](Ref::BBox& expression) {
                     for (auto& item : expression.refs) { rebind(item); }
-                } else if constexpr (std::is_same_v<Type, Ref::PathExpression>) {
+                },
+                [this](Ref::PathExpression& expression) {
                     for (auto& item : expression.points) { rebind(item); }
-                }
+                },
+                [](auto&) {},
             },
             ref.data);
     }
+
 
     void rebind(test::GeometryCheck& check) {
         std::visit(

@@ -27,6 +27,11 @@ _range_0_1: Any = dict(
     check=(0 <= M.This) & (M.This <= 1),
     message="Expected in range 0..1 inclusive",
 )
+_range_0_1_opt: Any = dict(
+    check=(~M.This._Opt.has_value())
+    | ((0 <= M.This._Opt.value()) & (M.This._Opt.value() <= 1)),
+    message="Expected in range 0..1 inclusive",
+)
 _range_0_100: Any = dict(
     check=(0 <= M.This) & (M.This <= 100),
     message="Expected in range 0..100 inclusive",
@@ -119,7 +124,9 @@ _EL_REF = TypeAnnotation(
         # Overrides are necessary so `Ref` could be used in the nested
         # subtypes: the protobuf allows for that, but the C++ fails
         # with incomplete type.
-        cpp=CppTypeConfig(gen_type="boost::reference_wrapper[Ref]"),
+        cpp=CppTypeConfig(
+            gen_type="boost::recursive_wrapper[hstd::ext::geometry_test::GeometryElementRef::Ref]"
+        ),
         proto=ProtoTypeConfig(
             proto_grammar_type="Ref",
             proto_cpp_type="hstd::ext::geometry_test::proto::GeometryElementRef::Ref",
@@ -149,7 +156,7 @@ class GeometryElementRef(M.Class):
         class Interpolate(M.Class):
             start: Annotated[GeometryElementRef.Ref, _EL_REF]
             end: Annotated[GeometryElementRef.Ref, _EL_REF]
-            bias: Float64 = M.Field(**_range_0_1)
+            bias: Optional[Float64] = M.Field(**_range_0_1_opt)
 
         class PathExpression(M.Class):
             points: list[GeometryElementRef.Ref] = M.Field(
@@ -407,5 +414,5 @@ class GeometryCheck(M.Class):
 
 
 class GeometryValidationSpec(M.Class):
-    elements: list[GeometryCheck]
+    elements: list[GeometryElement]
     checks: list[GeometryCheck]
