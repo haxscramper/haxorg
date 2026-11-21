@@ -1,48 +1,44 @@
 #pragma once
 
-#if HSTD_CPP_BUILD_WITH_PROTOBUF
+#include <boost/outcome/result.hpp>
+#include <hstd_cpp_lib/geometry/geometry_test_types.hpp>
+#include <hstd_cpp_lib/geometry/hstd_geometry_test.hpp>
+#include <hstd_cpp_lib/stdlib/containers/Vec.hpp>
 
-#    include <boost/outcome/result.hpp>
-#    include <hstd_cpp_lib/geometry/hstd_geometry_test.hpp>
-#    include <hstd_cpp_lib/hstd_geometry_test_ir.pb.h>
-#    include <hstd_cpp_lib/stdlib/containers/Vec.hpp>
-
-#    include <cstddef>
-#    include <string>
-#    include <variant>
+#include <memory>
+#include <string>
 
 namespace hstd::ext::geometry {
 
-using GeometryElementShape = std::variant<Rect, Point, Path>;
-
-struct GeometryElement {
-    std::string          id;
-    GeometryElementShape shape;
-    DESC_FIELDS(GeometryElement, (id, shape));
-};
-
+using GeometryElement           = geometry_test::GeometryElement;
+using GeometryElementShape      = decltype(GeometryElement::shape);
 using GeometryElementList       = hstd::Vec<GeometryElement>;
 using GeometryElementListResult = hstd::Result<GeometryElementList, GeometryError>;
 
+struct GeometryCheckExpressionStorage;
+
 struct GeometryValidationError {
-    std::size_t          checkIndex;
-    std::string          checkId;
-    proto::GeometryCheck check;
-    GeometryCheckResult  result;
+    int         checkIndex;
+    std::string checkId;
+
+    // Keeps the recursive references in the copied check alive.
+    std::shared_ptr<GeometryCheckExpressionStorage const> expressionStorage;
+
+    geometry_test::GeometryCheck check;
+    GeometryCheckResult          result;
     DESC_FIELDS(GeometryValidationError, (checkIndex, checkId, check, result));
 };
 
 using GeometryValidationErrors = hstd::Vec<GeometryValidationError>;
 
-GeometryElementListResult geometryElements(proto::GeometryValidationSpec const& spec);
+GeometryElementListResult geometryElements(
+    geometry_test::GeometryValidationSpec const& spec);
 
 GeometryValidationErrors validateGeometry(
-    GeometryElementListResult const& elements,
-    ::google::protobuf::RepeatedPtrField<
-        ::hstd::ext::geometry::proto::GeometryCheck> const& checks);
+    GeometryElementListResult const&               elements,
+    hstd::Vec<geometry_test::GeometryCheck> const& checks);
 
-GeometryValidationErrors validateGeometry(proto::GeometryValidationSpec const& spec);
+GeometryValidationErrors validateGeometry(
+    geometry_test::GeometryValidationSpec const& spec);
 
 } // namespace hstd::ext::geometry
-
-#endif
