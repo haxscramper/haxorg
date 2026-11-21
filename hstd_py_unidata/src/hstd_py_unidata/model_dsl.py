@@ -275,93 +275,107 @@ class DslMeta(type):
             )
 
     @staticmethod
-    def get_fields(
-        kind: RecordKind,
-        cls,
-        qname: QName,
+    def get_assignment_names(ns: Dict[str, Any]) -> list[str]:
+        return [
+            name
+            for name, value in ns.items()
+            if not name.startswith("_")
+            and not callable(value)
+            and not hasattr(type(value), "__get__")
+        ]
+
+    @classmethod
+    def get_field_defs(
+        meta,
+        cls: type,
         loc: SourceLoc,
         ns: Dict[str, Any],
-    ) -> list[EnumValueDef] | list[RawField | FieldSpec]:
+    ) -> list[RawField]:
         annotations = inspect.get_annotations(cls)
-        enum_auto_counter = 0
+        names = dict.fromkeys((*annotations, *meta.get_assignment_names(ns)))
+        result: list[RawField] = []
 
-        def get_enum_value(value: int | enum.auto) -> int:
-            nonlocal enum_auto_counter
-            if isinstance(value, int):
-                field_value = value
-            else:
-                field_value = enum_auto_counter
-                enum_auto_counter += 1
-
-            return field_value
-
-        result = list()
-        for fname, ann in annotations.items():
-            if "GeometryPointAnchor" in str(qname):
-                logger.info(f"{fname} {ann}")
-
+        for fname in names:
+            ann = annotations.get(fname, int)
             if is_class_var(ann):
                 continue
 
             value = ns.get(fname, NO_DEFAULT)
-            if kind == RecordKind.ENUM:
-                if isinstance(value, (int, enum.auto)):
+            match value:
+                case FieldSpec():
                     result.append(
-                        EnumValueDef(
+                        RawField(
                             name=fname,
-                            value=get_enum_value(value),
-                            loc=loc,
-                            config=EnumFieldConfig(),
-                        )
-                    )
-
-                elif isinstance(value, EnumFieldSpec):
-                    result.append(
-                        EnumValueDef(
-                            name=fname,
-                            value=get_enum_value(value.value),
-                            loc=loc,
+                            annotation=ann,
                             doc=value.doc,
+                            default=value.default,
+                            check=None if value.check is None else value.check.node,
+                            message=None if value.message is None else value.message.node,
+                            loc=value.loc,
                             config=value.config,
+                            is_variant=value.is_variant,
+                            kind=value.kind,
+                        )
+                    )
+                case _:
+                    result.append(
+                        RawField(
+                            name=fname,
+                            annotation=ann,
+                            doc="",
+                            default=value,
+                            check=None,
+                            message=None,
+                            loc=loc,
                         )
                     )
 
-                else:
-                    raise TypeError(
-                        f"Enum value {qname.to_id()}.{fname} at {loc.render()} must be assigned an integer or `enum.auto()`, got {value!r}"
-                    )
+        return result
 
+    @classmethod
+    def get_enum_defs(
+        meta,
+        cls: type,
+        qname: QName,
+        loc: SourceLoc,
+        ns: Dict[str, Any],
+    ) -> list[EnumValueDef]:
+        annotations = inspect.get_annotations(cls)
+        assignments = set(meta.get_assignment_names(ns))
+        names = dict.fromkeys(
+            name for name in ns if name in assignments or name in annotations
+        )
+        names.update(dict.fromkeys(annotations))
+
+        enum_auto_counter = 0
+        result: list[EnumValueDef] = []
+
+        for fname in names:
+            if fname in annotations and is_class_var(annotations[fname]):
+                continue
+
+            value = ns.get(fname, NO_DEFAULT)
+            if isinstance(value, EnumFieldSpec):
+                number = value.value
+                options = {"doc": value.doc, "config": value.config}
             else:
-                match value:
-                    case FieldSpec():
-                        result.append(
-                            RawField(
-                                name=fname,
-                                annotation=ann,
-                                doc=value.doc,
-                                default=value.default,
-                                check=None if value.check is None else value.check.node,
-                                message=None
-                                if value.message is None
-                                else value.message.node,
-                                loc=value.loc,
-                                config=value.config,
-                                is_variant=value.is_variant,
-                                kind=value.kind,
-                            )
-                        )
-                    case _:
-                        result.append(
-                            RawField(
-                                name=fname,
-                                annotation=ann,
-                                doc="",
-                                default=value,
-                                check=None,
-                                message=None,
-                                loc=loc,
-                            )
-                        )
+                number = value
+                options = {"config": EnumFieldConfig()}
+
+            match number:
+                case int():
+                    resolved = number
+                case enum.auto():
+                    resolved = enum_auto_counter
+                    enum_auto_counter += 1
+                case _:
+                    actual = "no assignment" if number is NO_DEFAULT else repr(number)
+                    raise TypeError(
+                        f"Enum value {qname.to_id()}.{fname} at {loc.render()} "
+                        f"requires an integer or `enum.auto()`, got {actual}"
+                    )
+
+            result.append(EnumValueDef(name=fname, value=resolved, loc=loc, **options))
 
         return result
 
@@ -403,14 +417,11 @@ class DslMeta(type):
             config=state.decl_config,
         )
 
-        fields = DslMeta.get_fields(kind=kind, cls=cls, qname=qname, loc=loc, ns=ns)
-
         if kind == RecordKind.ENUM:
-            assert all(isinstance(it, EnumValueDef) for it in fields)
-            raw.enum_values = fields
+            raw.enum_values = DslMeta.get_enum_defs(cls, qname, loc, ns)
 
         else:
-            raw.fields = fields
+            raw.fields = DslMeta.get_field_defs(cls=cls, loc=loc, ns=ns)
 
         for mname, member in ns.items():
             method = mcls.method_of(mname, member, loc)

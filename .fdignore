@@ -20,6 +20,9 @@ hstd_cpp_lib/proto/hstd_cpp_lib/hstd_visual.proto
 hstd_cpp_lib/src/hstd_cpp_lib/geometry/hstd_visual_serde.cpp
 hstd_cpp_lib/src/hstd_cpp_lib/geometry/hstd_visual_serde.hpp
 
+hstd_cpp_lib/proto/hstd_cpp_lib/hstd_geometry_test_ir.proto
+hstd_cpp_lib/src/hstd_cpp_lib/geometry/geometry_test_serde.cpp
+hstd_cpp_lib/src/hstd_cpp_lib/geometry/geometry_test_serde.hpp
 
 hstd_cpp_lib/tests/tUnidataDSLModel.cpp
 hstd_cpp_lib/tests/tUnidataDSLModel.hpp
