@@ -52,5 +52,85 @@ struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisCustom, hstd::ext::
 };
 
 
+template <>
+struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisElement::RectShape, hstd::ext::visual::VisElement::RectShape> {
+  static void write(hstd::ext::visual::proto::VisElement::RectShape* out, hstd::ext::visual::VisElement::RectShape const& in);
+  static void read_fields(hstd::ext::visual::proto::VisElement::RectShape const& out, proto_write_accessor<hstd::ext::visual::VisElement::RectShape> in);
+  static void read(hstd::ext::visual::proto::VisElement::RectShape const& out, proto_write_accessor<hstd::ext::visual::VisElement::RectShape> in);
+};
+
+
+template <>
+struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisElement::EllipseShape, hstd::ext::visual::VisElement::EllipseShape> {
+  static void write(hstd::ext::visual::proto::VisElement::EllipseShape* out, hstd::ext::visual::VisElement::EllipseShape const& in);
+  static void read_fields(hstd::ext::visual::proto::VisElement::EllipseShape const& out, proto_write_accessor<hstd::ext::visual::VisElement::EllipseShape> in);
+  static void read(hstd::ext::visual::proto::VisElement::EllipseShape const& out, proto_write_accessor<hstd::ext::visual::VisElement::EllipseShape> in);
+};
+
+
+template <>
+struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisElement::LineShape, hstd::ext::visual::VisElement::LineShape> {
+  static void write(hstd::ext::visual::proto::VisElement::LineShape* out, hstd::ext::visual::VisElement::LineShape const& in);
+  static void read_fields(hstd::ext::visual::proto::VisElement::LineShape const& out, proto_write_accessor<hstd::ext::visual::VisElement::LineShape> in);
+  static void read(hstd::ext::visual::proto::VisElement::LineShape const& out, proto_write_accessor<hstd::ext::visual::VisElement::LineShape> in);
+};
+
+
+template <>
+struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisElement::PathShape, hstd::ext::visual::VisElement::PathShape> {
+  static void write(hstd::ext::visual::proto::VisElement::PathShape* out, hstd::ext::visual::VisElement::PathShape const& in);
+  static void read_fields(hstd::ext::visual::proto::VisElement::PathShape const& out, proto_write_accessor<hstd::ext::visual::VisElement::PathShape> in);
+  static void read(hstd::ext::visual::proto::VisElement::PathShape const& out, proto_write_accessor<hstd::ext::visual::VisElement::PathShape> in);
+};
+
+
+template <>
+struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisElement::PolygonShape, hstd::ext::visual::VisElement::PolygonShape> {
+  static void write(hstd::ext::visual::proto::VisElement::PolygonShape* out, hstd::ext::visual::VisElement::PolygonShape const& in);
+  static void read_fields(hstd::ext::visual::proto::VisElement::PolygonShape const& out, proto_write_accessor<hstd::ext::visual::VisElement::PolygonShape> in);
+  static void read(hstd::ext::visual::proto::VisElement::PolygonShape const& out, proto_write_accessor<hstd::ext::visual::VisElement::PolygonShape> in);
+};
+
+
+template <>
+struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisElement::TextShape, hstd::ext::visual::VisElement::TextShape> {
+  static void write(hstd::ext::visual::proto::VisElement::TextShape* out, hstd::ext::visual::VisElement::TextShape const& in);
+  static void read_fields(hstd::ext::visual::proto::VisElement::TextShape const& out, proto_write_accessor<hstd::ext::visual::VisElement::TextShape> in);
+  static void read(hstd::ext::visual::proto::VisElement::TextShape const& out, proto_write_accessor<hstd::ext::visual::VisElement::TextShape> in);
+};
+
+
+template <>
+struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisElement::PixmapShape, hstd::ext::visual::VisElement::PixmapShape> {
+  static void write(hstd::ext::visual::proto::VisElement::PixmapShape* out, hstd::ext::visual::VisElement::PixmapShape const& in);
+  static void read_fields(hstd::ext::visual::proto::VisElement::PixmapShape const& out, proto_write_accessor<hstd::ext::visual::VisElement::PixmapShape> in);
+  static void read(hstd::ext::visual::proto::VisElement::PixmapShape const& out, proto_write_accessor<hstd::ext::visual::VisElement::PixmapShape> in);
+};
+
+
+template <>
+struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisElement::PointShape, hstd::ext::visual::VisElement::PointShape> {
+  static void write(hstd::ext::visual::proto::VisElement::PointShape* out, hstd::ext::visual::VisElement::PointShape const& in);
+  static void read_fields(hstd::ext::visual::proto::VisElement::PointShape const& out, proto_write_accessor<hstd::ext::visual::VisElement::PointShape> in);
+  static void read(hstd::ext::visual::proto::VisElement::PointShape const& out, proto_write_accessor<hstd::ext::visual::VisElement::PointShape> in);
+};
+
+
+template <>
+struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisElement, hstd::ext::visual::VisElement> {
+  static void write(hstd::ext::visual::proto::VisElement* out, hstd::ext::visual::VisElement const& in);
+  static void read_fields(hstd::ext::visual::proto::VisElement const& out, proto_write_accessor<hstd::ext::visual::VisElement> in);
+  static void read(hstd::ext::visual::proto::VisElement const& out, proto_write_accessor<hstd::ext::visual::VisElement> in);
+};
+
+
+template <>
+struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisGroup, hstd::ext::visual::VisGroup> {
+  static void write(hstd::ext::visual::proto::VisGroup* out, hstd::ext::visual::VisGroup const& in);
+  static void read_fields(hstd::ext::visual::proto::VisGroup const& out, proto_write_accessor<hstd::ext::visual::VisGroup> in);
+  static void read(hstd::ext::visual::proto::VisGroup const& out, proto_write_accessor<hstd::ext::visual::VisGroup> in);
+};
+
+
 #endif
 /* clang-format on */

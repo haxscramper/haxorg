@@ -104,9 +104,9 @@ struct LispCode {
     bool operator==(org::sem::LispCode::Real const& other) const;
   };
 
-  using Data = std::variant<org::sem::LispCode::Call, org::sem::LispCode::Quoted, org::sem::LispCode::List, org::sem::LispCode::Vector, org::sem::LispCode::KeyValue, org::sem::LispCode::Number, org::sem::LispCode::Text, org::sem::LispCode::Ident, org::sem::LispCode::Boolean, org::sem::LispCode::Real>;
   enum class Kind : short int { Call, Quoted, List, Vector, KeyValue, Number, Text, Ident, Boolean, Real, };
   BOOST_DESCRIBE_NESTED_ENUM(Kind, Call, Quoted, List, Vector, KeyValue, Number, Text, Ident, Boolean, Real)
+  using Data = std::variant<org::sem::LispCode::Call, org::sem::LispCode::Quoted, org::sem::LispCode::List, org::sem::LispCode::Vector, org::sem::LispCode::KeyValue, org::sem::LispCode::Number, org::sem::LispCode::Text, org::sem::LispCode::Ident, org::sem::LispCode::Boolean, org::sem::LispCode::Real>;
   using variant_enum_type = org::sem::LispCode::Kind;
   using variant_data_type = org::sem::LispCode::Data;
   BOOST_DESCRIBE_CLASS(LispCode, (), (), (), (data));
@@ -170,9 +170,9 @@ struct TimeValue {
     bool operator==(org::sem::TimeValue::DynamicTime const& other) const;
   };
 
-  using Data = std::variant<org::sem::TimeValue::FixedTime, org::sem::TimeValue::DynamicTime>;
   enum class Kind : short int { FixedTime, DynamicTime, };
   BOOST_DESCRIBE_NESTED_ENUM(Kind, FixedTime, DynamicTime)
+  using Data = std::variant<org::sem::TimeValue::FixedTime, org::sem::TimeValue::DynamicTime>;
   using variant_enum_type = org::sem::TimeValue::Kind;
   using variant_data_type = org::sem::TimeValue::Data;
   BOOST_DESCRIBE_CLASS(TimeValue, (), (), (), (isActive, data));
@@ -215,9 +215,9 @@ struct Tblfm {
           bool operator==(org::sem::Tblfm::Expr::AxisRef::Position::Name const& other) const;
         };
 
-        using Data = std::variant<org::sem::Tblfm::Expr::AxisRef::Position::Index, org::sem::Tblfm::Expr::AxisRef::Position::Name>;
         enum class Kind : short int { Index, Name, };
         BOOST_DESCRIBE_NESTED_ENUM(Kind, Index, Name)
+        using Data = std::variant<org::sem::Tblfm::Expr::AxisRef::Position::Index, org::sem::Tblfm::Expr::AxisRef::Position::Name>;
         using variant_enum_type = org::sem::Tblfm::Expr::AxisRef::Position::Kind;
         using variant_data_type = org::sem::Tblfm::Expr::AxisRef::Position::Data;
         BOOST_DESCRIBE_CLASS(Position, (), (), (), (data));
@@ -304,9 +304,9 @@ struct Tblfm {
       bool operator==(org::sem::Tblfm::Expr::Elisp const& other) const;
     };
 
-    using Data = std::variant<org::sem::Tblfm::Expr::AxisRef, org::sem::Tblfm::Expr::AxisName, org::sem::Tblfm::Expr::IntLiteral, org::sem::Tblfm::Expr::FloatLiteral, org::sem::Tblfm::Expr::RangeRef, org::sem::Tblfm::Expr::Call, org::sem::Tblfm::Expr::Elisp>;
     enum class Kind : short int { AxisRef, AxisName, IntLiteral, FloatLiteral, RangeRef, Call, Elisp, };
     BOOST_DESCRIBE_NESTED_ENUM(Kind, AxisRef, AxisName, IntLiteral, FloatLiteral, RangeRef, Call, Elisp)
+    using Data = std::variant<org::sem::Tblfm::Expr::AxisRef, org::sem::Tblfm::Expr::AxisName, org::sem::Tblfm::Expr::IntLiteral, org::sem::Tblfm::Expr::FloatLiteral, org::sem::Tblfm::Expr::RangeRef, org::sem::Tblfm::Expr::Call, org::sem::Tblfm::Expr::Elisp>;
     using variant_enum_type = org::sem::Tblfm::Expr::Kind;
     using variant_data_type = org::sem::Tblfm::Expr::Data;
     BOOST_DESCRIBE_CLASS(Expr, (), (), (), (data));
@@ -425,9 +425,9 @@ struct AttrValue {
     bool operator==(org::sem::AttrValue::LispValue const& other) const;
   };
 
-  using DataVariant = std::variant<org::sem::AttrValue::TextValue, org::sem::AttrValue::FileReference, org::sem::AttrValue::LispValue>;
   enum class Kind : short int { TextValue, FileReference, LispValue, };
   BOOST_DESCRIBE_NESTED_ENUM(Kind, TextValue, FileReference, LispValue)
+  using DataVariant = std::variant<org::sem::AttrValue::TextValue, org::sem::AttrValue::FileReference, org::sem::AttrValue::LispValue>;
   using variant_enum_type = org::sem::AttrValue::Kind;
   using variant_data_type = org::sem::AttrValue::DataVariant;
   BOOST_DESCRIBE_CLASS(AttrValue, (), (), (), (name, varname, span, isQuoted, data));
@@ -574,9 +574,9 @@ struct LinkTarget {
     bool operator==(org::sem::LinkTarget::Attachment const& other) const;
   };
 
-  using Data = std::variant<org::sem::LinkTarget::Raw, org::sem::LinkTarget::Id, org::sem::LinkTarget::CustomId, org::sem::LinkTarget::SubtreeTitle, org::sem::LinkTarget::Person, org::sem::LinkTarget::UserProtocol, org::sem::LinkTarget::Internal, org::sem::LinkTarget::Footnote, org::sem::LinkTarget::File, org::sem::LinkTarget::Attachment>;
   enum class Kind : short int { Raw, Id, CustomId, SubtreeTitle, Person, UserProtocol, Internal, Footnote, File, Attachment, };
   BOOST_DESCRIBE_NESTED_ENUM(Kind, Raw, Id, CustomId, SubtreeTitle, Person, UserProtocol, Internal, Footnote, File, Attachment)
+  using Data = std::variant<org::sem::LinkTarget::Raw, org::sem::LinkTarget::Id, org::sem::LinkTarget::CustomId, org::sem::LinkTarget::SubtreeTitle, org::sem::LinkTarget::Person, org::sem::LinkTarget::UserProtocol, org::sem::LinkTarget::Internal, org::sem::LinkTarget::Footnote, org::sem::LinkTarget::File, org::sem::LinkTarget::Attachment>;
   using variant_enum_type = org::sem::LinkTarget::Kind;
   using variant_data_type = org::sem::LinkTarget::Data;
   BOOST_DESCRIBE_CLASS(LinkTarget, (), (), (), (data));
@@ -727,9 +727,9 @@ struct SubtreeLogHead {
     bool operator==(org::sem::SubtreeLogHead::Unknown const& other) const;
   };
 
-  using LogEntry = std::variant<org::sem::SubtreeLogHead::Priority, org::sem::SubtreeLogHead::Note, org::sem::SubtreeLogHead::Refile, org::sem::SubtreeLogHead::Clock, org::sem::SubtreeLogHead::State, org::sem::SubtreeLogHead::Deadline, org::sem::SubtreeLogHead::Schedule, org::sem::SubtreeLogHead::Tag, org::sem::SubtreeLogHead::Unknown>;
   enum class Kind : short int { Priority, Note, Refile, Clock, State, Deadline, Schedule, Tag, Unknown, };
   BOOST_DESCRIBE_NESTED_ENUM(Kind, Priority, Note, Refile, Clock, State, Deadline, Schedule, Tag, Unknown)
+  using LogEntry = std::variant<org::sem::SubtreeLogHead::Priority, org::sem::SubtreeLogHead::Note, org::sem::SubtreeLogHead::Refile, org::sem::SubtreeLogHead::Clock, org::sem::SubtreeLogHead::State, org::sem::SubtreeLogHead::Deadline, org::sem::SubtreeLogHead::Schedule, org::sem::SubtreeLogHead::Tag, org::sem::SubtreeLogHead::Unknown>;
   using variant_enum_type = org::sem::SubtreeLogHead::Kind;
   using variant_data_type = org::sem::SubtreeLogHead::LogEntry;
   BOOST_DESCRIBE_CLASS(SubtreeLogHead, (), (), (), (log));
@@ -928,9 +928,9 @@ struct ColumnView {
       bool operator==(org::sem::ColumnView::Summary::MathAggregate const& other) const;
     };
 
-    using Data = std::variant<org::sem::ColumnView::Summary::CheckboxAggregate, org::sem::ColumnView::Summary::MathAggregate>;
     enum class Kind : short int { CheckboxAggregate, MathAggregate, };
     BOOST_DESCRIBE_NESTED_ENUM(Kind, CheckboxAggregate, MathAggregate)
+    using Data = std::variant<org::sem::ColumnView::Summary::CheckboxAggregate, org::sem::ColumnView::Summary::MathAggregate>;
     using variant_enum_type = org::sem::ColumnView::Summary::Kind;
     using variant_data_type = org::sem::ColumnView::Summary::Data;
     BOOST_DESCRIBE_CLASS(Summary, (), (), (), (data));
@@ -989,9 +989,9 @@ struct BlockCodeLine {
       bool operator==(org::sem::BlockCodeLine::Part::Tangle const& other) const;
     };
 
-    using Data = std::variant<org::sem::BlockCodeLine::Part::Raw, org::sem::BlockCodeLine::Part::Callout, org::sem::BlockCodeLine::Part::Tangle>;
     enum class Kind : short int { Raw, Callout, Tangle, };
     BOOST_DESCRIBE_NESTED_ENUM(Kind, Raw, Callout, Tangle)
+    using Data = std::variant<org::sem::BlockCodeLine::Part::Raw, org::sem::BlockCodeLine::Part::Callout, org::sem::BlockCodeLine::Part::Tangle>;
     using variant_enum_type = org::sem::BlockCodeLine::Part::Kind;
     using variant_data_type = org::sem::BlockCodeLine::Part::Data;
     BOOST_DESCRIBE_CLASS(Part, (), (), (), (data));
@@ -1031,6 +1031,20 @@ struct DocumentExportConfig {
     bool operator==(org::sem::DocumentExportConfig::TaskExport const& other) const;
   };
 
+  struct DoExport {
+    BOOST_DESCRIBE_CLASS(DoExport, (), (), (), (exportToc));
+    static constexpr std::string_view const unidata_id = "DocumentExportConfig::DoExport";
+    bool exportToc;
+    bool operator==(org::sem::DocumentExportConfig::DoExport const& other) const;
+  };
+
+  struct ExportFixed {
+    BOOST_DESCRIBE_CLASS(ExportFixed, (), (), (), (exportLevels));
+    static constexpr std::string_view const unidata_id = "DocumentExportConfig::ExportFixed";
+    int exportLevels;
+    bool operator==(org::sem::DocumentExportConfig::ExportFixed const& other) const;
+  };
+
   enum class TagExport : short int {
     None,
     All,
@@ -1061,23 +1075,9 @@ struct DocumentExportConfig {
     All,
   };
   BOOST_DESCRIBE_NESTED_ENUM(ArchivedTrees, Skip, Headline, All)
-  struct DoExport {
-    BOOST_DESCRIBE_CLASS(DoExport, (), (), (), (exportToc));
-    static constexpr std::string_view const unidata_id = "DocumentExportConfig::DoExport";
-    bool exportToc;
-    bool operator==(org::sem::DocumentExportConfig::DoExport const& other) const;
-  };
-
-  struct ExportFixed {
-    BOOST_DESCRIBE_CLASS(ExportFixed, (), (), (), (exportLevels));
-    static constexpr std::string_view const unidata_id = "DocumentExportConfig::ExportFixed";
-    int exportLevels;
-    bool operator==(org::sem::DocumentExportConfig::ExportFixed const& other) const;
-  };
-
-  using TocExport = std::variant<org::sem::DocumentExportConfig::DoExport, org::sem::DocumentExportConfig::ExportFixed>;
   enum class TocExportKind : short int { DoExport, ExportFixed, };
   BOOST_DESCRIBE_NESTED_ENUM(TocExportKind, DoExport, ExportFixed)
+  using TocExport = std::variant<org::sem::DocumentExportConfig::DoExport, org::sem::DocumentExportConfig::ExportFixed>;
   using variant_enum_type = org::sem::DocumentExportConfig::TocExportKind;
   using variant_data_type = org::sem::DocumentExportConfig::TocExport;
   BOOST_DESCRIBE_CLASS(DocumentExportConfig, (), (), (), (inlinetasks
@@ -1472,9 +1472,9 @@ struct NamedProperty {
     bool operator==(org::sem::NamedProperty::CustomSubtreeFlags const& other) const;
   };
 
-  using Data = std::variant<org::sem::NamedProperty::Nonblocking, org::sem::NamedProperty::ArchiveTime, org::sem::NamedProperty::ArchiveFile, org::sem::NamedProperty::ArchiveOlpath, org::sem::NamedProperty::ArchiveTarget, org::sem::NamedProperty::ArchiveCategory, org::sem::NamedProperty::ArchiveTodo, org::sem::NamedProperty::Trigger, org::sem::NamedProperty::ExportLatexClass, org::sem::NamedProperty::CookieData, org::sem::NamedProperty::ExportLatexClassOptions, org::sem::NamedProperty::ExportLatexHeader, org::sem::NamedProperty::ExportLatexCompiler, org::sem::NamedProperty::Ordered, org::sem::NamedProperty::Effort, org::sem::NamedProperty::Visibility, org::sem::NamedProperty::ExportOptions, org::sem::NamedProperty::Blocker, org::sem::NamedProperty::Unnumbered, org::sem::NamedProperty::Created, org::sem::NamedProperty::RadioId, org::sem::NamedProperty::HashtagDef, org::sem::NamedProperty::CustomArgs, org::sem::NamedProperty::CustomRaw, org::sem::NamedProperty::CustomId, org::sem::NamedProperty::CustomSubtreeJson, org::sem::NamedProperty::CustomSubtreeFlags>;
   enum class Kind : short int { Nonblocking, ArchiveTime, ArchiveFile, ArchiveOlpath, ArchiveTarget, ArchiveCategory, ArchiveTodo, Trigger, ExportLatexClass, CookieData, ExportLatexClassOptions, ExportLatexHeader, ExportLatexCompiler, Ordered, Effort, Visibility, ExportOptions, Blocker, Unnumbered, Created, RadioId, HashtagDef, CustomArgs, CustomRaw, CustomId, CustomSubtreeJson, CustomSubtreeFlags, };
   BOOST_DESCRIBE_NESTED_ENUM(Kind, Nonblocking, ArchiveTime, ArchiveFile, ArchiveOlpath, ArchiveTarget, ArchiveCategory, ArchiveTodo, Trigger, ExportLatexClass, CookieData, ExportLatexClassOptions, ExportLatexHeader, ExportLatexCompiler, Ordered, Effort, Visibility, ExportOptions, Blocker, Unnumbered, Created, RadioId, HashtagDef, CustomArgs, CustomRaw, CustomId, CustomSubtreeJson, CustomSubtreeFlags)
+  using Data = std::variant<org::sem::NamedProperty::Nonblocking, org::sem::NamedProperty::ArchiveTime, org::sem::NamedProperty::ArchiveFile, org::sem::NamedProperty::ArchiveOlpath, org::sem::NamedProperty::ArchiveTarget, org::sem::NamedProperty::ArchiveCategory, org::sem::NamedProperty::ArchiveTodo, org::sem::NamedProperty::Trigger, org::sem::NamedProperty::ExportLatexClass, org::sem::NamedProperty::CookieData, org::sem::NamedProperty::ExportLatexClassOptions, org::sem::NamedProperty::ExportLatexHeader, org::sem::NamedProperty::ExportLatexCompiler, org::sem::NamedProperty::Ordered, org::sem::NamedProperty::Effort, org::sem::NamedProperty::Visibility, org::sem::NamedProperty::ExportOptions, org::sem::NamedProperty::Blocker, org::sem::NamedProperty::Unnumbered, org::sem::NamedProperty::Created, org::sem::NamedProperty::RadioId, org::sem::NamedProperty::HashtagDef, org::sem::NamedProperty::CustomArgs, org::sem::NamedProperty::CustomRaw, org::sem::NamedProperty::CustomId, org::sem::NamedProperty::CustomSubtreeJson, org::sem::NamedProperty::CustomSubtreeFlags>;
   using variant_enum_type = org::sem::NamedProperty::Kind;
   using variant_data_type = org::sem::NamedProperty::Data;
   BOOST_DESCRIBE_CLASS(NamedProperty, (), (), (), (data));
@@ -1677,9 +1677,9 @@ struct OrgDiagnostics {
     bool operator==(org::sem::OrgDiagnostics::InternalError const& other) const;
   };
 
-  using Data = std::variant<org::sem::OrgDiagnostics::ParseTokenError, org::sem::OrgDiagnostics::ParseError, org::sem::OrgDiagnostics::IncludeError, org::sem::OrgDiagnostics::ConvertError, org::sem::OrgDiagnostics::InternalError>;
   enum class Kind : short int { ParseTokenError, ParseError, IncludeError, ConvertError, InternalError, };
   BOOST_DESCRIBE_NESTED_ENUM(Kind, ParseTokenError, ParseError, IncludeError, ConvertError, InternalError)
+  using Data = std::variant<org::sem::OrgDiagnostics::ParseTokenError, org::sem::OrgDiagnostics::ParseError, org::sem::OrgDiagnostics::IncludeError, org::sem::OrgDiagnostics::ConvertError, org::sem::OrgDiagnostics::InternalError>;
   using variant_enum_type = org::sem::OrgDiagnostics::Kind;
   using variant_data_type = org::sem::OrgDiagnostics::Data;
   BOOST_DESCRIBE_CLASS(OrgDiagnostics, (), (), (), (data));

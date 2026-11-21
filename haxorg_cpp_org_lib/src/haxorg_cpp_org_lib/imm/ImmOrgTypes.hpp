@@ -491,9 +491,8 @@ struct ImmTime : public org::imm::ImmOrg {
     bool operator==(org::imm::ImmTime::Dynamic const& other) const;
   };
 
+  using TimeKind = org::sem::Time::TimeKind;
   using TimeVariant = std::variant<org::imm::ImmTime::Static, org::imm::ImmTime::Dynamic>;
-  enum class TimeKind : short int { Static, Dynamic, };
-  BOOST_DESCRIBE_NESTED_ENUM(TimeKind, Static, Dynamic)
   using variant_enum_type = org::imm::ImmTime::TimeKind;
   using variant_data_type = org::imm::ImmTime::TimeVariant;
   BOOST_DESCRIBE_CLASS(ImmTime, (ImmOrg), (), (), (staticKind, isActive, time));
@@ -1177,9 +1176,8 @@ struct ImmFile : public org::imm::ImmOrg {
     bool operator==(org::imm::ImmFile::Source const& other) const;
   };
 
+  using Kind = org::sem::File::Kind;
   using Data = std::variant<org::imm::ImmFile::Document, org::imm::ImmFile::Attachment, org::imm::ImmFile::Source>;
-  enum class Kind : short int { Document, Attachment, Source, };
-  BOOST_DESCRIBE_NESTED_ENUM(Kind, Document, Attachment, Source)
   using variant_enum_type = org::imm::ImmFile::Kind;
   using variant_data_type = org::imm::ImmFile::Data;
   BOOST_DESCRIBE_CLASS(ImmFile, (ImmOrg), (), (), (staticKind, relPath, absPath, data));
@@ -1289,9 +1287,8 @@ struct ImmCmdInclude : public org::imm::ImmOrg {
     bool operator==(org::imm::ImmCmdInclude::OrgDocument const& other) const;
   };
 
+  using Kind = org::sem::CmdInclude::Kind;
   using Data = std::variant<org::imm::ImmCmdInclude::Example, org::imm::ImmCmdInclude::Export, org::imm::ImmCmdInclude::Custom, org::imm::ImmCmdInclude::Src, org::imm::ImmCmdInclude::OrgDocument>;
-  enum class Kind : short int { Example, Export, Custom, Src, OrgDocument, };
-  BOOST_DESCRIBE_NESTED_ENUM(Kind, Example, Export, Custom, Src, OrgDocument)
   using variant_enum_type = org::imm::ImmCmdInclude::Kind;
   using variant_data_type = org::imm::ImmCmdInclude::Data;
   BOOST_DESCRIBE_CLASS(ImmCmdInclude, (ImmOrg), (), (), (staticKind, path, firstLine, lastLine, data));

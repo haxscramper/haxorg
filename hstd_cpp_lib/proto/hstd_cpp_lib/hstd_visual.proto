@@ -2,6 +2,7 @@
 syntax = "proto3";
 package hstd.ext.visual.proto;
 import "google/protobuf/struct.proto";
+import "hstd_cpp_lib/hstd_geometry.proto";
 message VisColor {
   uint32                                           r                                = 1;
   uint32                                           g                                = 2;
@@ -83,6 +84,86 @@ message VisCustom {
   repeated string                                  desc                             = 4;
   map<string, string>                              attrs                            = 5;
   hstd.ext.visual.proto.VisCustom.DebugMode        debugMode                        = 6;
+}
+
+message VisElement {
+  message RectShape {
+    hstd.ext.geometry.proto.Rect                   geometry                         = 1;
+    hstd.ext.visual.proto.VisPen                   pen                              = 2;
+    hstd.ext.visual.proto.VisBrush                 brush                            = 3;
+    optional double                                cornerRadius                     = 4;
+  }
+  message EllipseShape {
+    hstd.ext.geometry.proto.Rect                   geometry                         = 1;
+    hstd.ext.visual.proto.VisPen                   pen                              = 2;
+    hstd.ext.visual.proto.VisBrush                 brush                            = 3;
+  }
+  message LineShape {
+    hstd.ext.geometry.proto.Point                  p1                               = 1;
+    hstd.ext.geometry.proto.Point                  p2                               = 2;
+    hstd.ext.visual.proto.VisPen                   pen                              = 3;
+  }
+  message PathShape {
+    hstd.ext.geometry.proto.Path                   path                             = 1;
+    hstd.ext.visual.proto.VisPen                   pen                              = 2;
+    hstd.ext.visual.proto.VisBrush                 brush                            = 3;
+  }
+  message PolygonShape {
+    hstd.ext.geometry.proto.Polygon                points                           = 1;
+    hstd.ext.visual.proto.VisPen                   pen                              = 2;
+    hstd.ext.visual.proto.VisBrush                 brush                            = 3;
+  }
+  message TextShape {
+    string                                         content                          = 1;
+    hstd.ext.geometry.proto.Point                  anchor                           = 2;
+    optional hstd.ext.geometry.proto.Rect          boundingBox                      = 3;
+    hstd.ext.visual.proto.VisFont                  font                             = 4;
+    hstd.ext.visual.proto.VisTextAlign             alignment                        = 5;
+    hstd.ext.visual.proto.VisColor                 color                            = 6;
+  }
+  message PixmapShape {
+    string                                         path                             = 1;
+    hstd.ext.geometry.proto.Rect                   geometry                         = 2;
+  }
+  message PointShape {
+    hstd.ext.geometry.proto.Point                  position                         = 1;
+    hstd.ext.visual.proto.VisPen                   pen                              = 2;
+    hstd.ext.visual.proto.VisBrush                 brush                            = 3;
+    double                                         radius                           = 4;
+  }
+  enum Kind {
+    Kind_RectShape_f                                                                = 0;
+    Kind_EllipseShape_f                                                             = 1;
+    Kind_LineShape_f                                                                = 2;
+    Kind_PathShape_f                                                                = 3;
+    Kind_PolygonShape_f                                                             = 4;
+    Kind_TextShape_f                                                                = 5;
+    Kind_PixmapShape_f                                                              = 6;
+    Kind_PointShape_f                                                               = 7;
+  }
+  message Data {
+    oneof kind {
+      hstd.ext.visual.proto.VisElement.RectShape   rectshape                        = 1;
+      hstd.ext.visual.proto.VisElement.EllipseShape ellipseshape                     = 2;
+      hstd.ext.visual.proto.VisElement.LineShape   lineshape                        = 3;
+      hstd.ext.visual.proto.VisElement.PathShape   pathshape                        = 4;
+      hstd.ext.visual.proto.VisElement.PolygonShape polygonshape                     = 5;
+      hstd.ext.visual.proto.VisElement.TextShape   textshape                        = 6;
+      hstd.ext.visual.proto.VisElement.PixmapShape pixmapshape                      = 7;
+      hstd.ext.visual.proto.VisElement.PointShape  pointshape                       = 8;
+    }
+  }
+  hstd.ext.visual.proto.VisElement.Data            data                             = 1;
+}
+
+message VisGroup {
+  hstd.ext.geometry.proto.Point                    offset                           = 1;
+  repeated hstd.ext.visual.proto.VisElement        elements                         = 2;
+  repeated hstd.ext.visual.proto.VisGroup          subgroups                        = 3;
+  hstd.ext.visual.proto.VisCustom                  custom                           = 4;
+  optional hstd.ext.geometry.proto.Point           max_point                        = 5;
+  optional uint64                                  original_id                      = 6;
+  optional uint64                                  original_type                    = 7;
 }
 
 /* clang-format on */

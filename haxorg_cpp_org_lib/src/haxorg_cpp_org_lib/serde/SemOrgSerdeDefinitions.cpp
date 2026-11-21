@@ -164,34 +164,34 @@ void hstd::serde::proto_serde<::orgproto::LispCode, org::sem::LispCode>::write(:
 void hstd::serde::proto_serde<::orgproto::LispCode, org::sem::LispCode>::read_fields(::orgproto::LispCode const& out, proto_write_accessor<org::sem::LispCode> in) {
   switch (out.data().kind_case()) {
     case ::orgproto::LispCode::Data::kCall:
-      proto_field_reader<::orgproto::LispCode::Call, org::sem::LispCode::Call, false, true>::read(out.data().call(), in.for_field(&org::sem::LispCode::data).for_alternative<0>(), true);
+      proto_field_reader<::orgproto::LispCode::Call, org::sem::LispCode::Call, false, true>::read(out.data().call(), in.for_field(&org::sem::LispCode::data).template for_alternative<0>(), true);
       break;
     case ::orgproto::LispCode::Data::kQuoted:
-      proto_field_reader<::orgproto::LispCode::Quoted, org::sem::LispCode::Quoted, false, true>::read(out.data().quoted(), in.for_field(&org::sem::LispCode::data).for_alternative<1>(), true);
+      proto_field_reader<::orgproto::LispCode::Quoted, org::sem::LispCode::Quoted, false, true>::read(out.data().quoted(), in.for_field(&org::sem::LispCode::data).template for_alternative<1>(), true);
       break;
     case ::orgproto::LispCode::Data::kList:
-      proto_field_reader<::orgproto::LispCode::List, org::sem::LispCode::List, false, true>::read(out.data().list(), in.for_field(&org::sem::LispCode::data).for_alternative<2>(), true);
+      proto_field_reader<::orgproto::LispCode::List, org::sem::LispCode::List, false, true>::read(out.data().list(), in.for_field(&org::sem::LispCode::data).template for_alternative<2>(), true);
       break;
     case ::orgproto::LispCode::Data::kVector:
-      proto_field_reader<::orgproto::LispCode::Vector, org::sem::LispCode::Vector, false, true>::read(out.data().vector(), in.for_field(&org::sem::LispCode::data).for_alternative<3>(), true);
+      proto_field_reader<::orgproto::LispCode::Vector, org::sem::LispCode::Vector, false, true>::read(out.data().vector(), in.for_field(&org::sem::LispCode::data).template for_alternative<3>(), true);
       break;
     case ::orgproto::LispCode::Data::kKeyvalue:
-      proto_field_reader<::orgproto::LispCode::KeyValue, org::sem::LispCode::KeyValue, false, true>::read(out.data().keyvalue(), in.for_field(&org::sem::LispCode::data).for_alternative<4>(), true);
+      proto_field_reader<::orgproto::LispCode::KeyValue, org::sem::LispCode::KeyValue, false, true>::read(out.data().keyvalue(), in.for_field(&org::sem::LispCode::data).template for_alternative<4>(), true);
       break;
     case ::orgproto::LispCode::Data::kNumber:
-      proto_field_reader<::orgproto::LispCode::Number, org::sem::LispCode::Number, false, true>::read(out.data().number(), in.for_field(&org::sem::LispCode::data).for_alternative<5>(), true);
+      proto_field_reader<::orgproto::LispCode::Number, org::sem::LispCode::Number, false, true>::read(out.data().number(), in.for_field(&org::sem::LispCode::data).template for_alternative<5>(), true);
       break;
     case ::orgproto::LispCode::Data::kText:
-      proto_field_reader<::orgproto::LispCode::Text, org::sem::LispCode::Text, false, true>::read(out.data().text(), in.for_field(&org::sem::LispCode::data).for_alternative<6>(), true);
+      proto_field_reader<::orgproto::LispCode::Text, org::sem::LispCode::Text, false, true>::read(out.data().text(), in.for_field(&org::sem::LispCode::data).template for_alternative<6>(), true);
       break;
     case ::orgproto::LispCode::Data::kIdent:
-      proto_field_reader<::orgproto::LispCode::Ident, org::sem::LispCode::Ident, false, true>::read(out.data().ident(), in.for_field(&org::sem::LispCode::data).for_alternative<7>(), true);
+      proto_field_reader<::orgproto::LispCode::Ident, org::sem::LispCode::Ident, false, true>::read(out.data().ident(), in.for_field(&org::sem::LispCode::data).template for_alternative<7>(), true);
       break;
     case ::orgproto::LispCode::Data::kBoolean:
-      proto_field_reader<::orgproto::LispCode::Boolean, org::sem::LispCode::Boolean, false, true>::read(out.data().boolean(), in.for_field(&org::sem::LispCode::data).for_alternative<8>(), true);
+      proto_field_reader<::orgproto::LispCode::Boolean, org::sem::LispCode::Boolean, false, true>::read(out.data().boolean(), in.for_field(&org::sem::LispCode::data).template for_alternative<8>(), true);
       break;
     case ::orgproto::LispCode::Data::kReal:
-      proto_field_reader<::orgproto::LispCode::Real, org::sem::LispCode::Real, false, true>::read(out.data().real(), in.for_field(&org::sem::LispCode::data).for_alternative<9>(), true);
+      proto_field_reader<::orgproto::LispCode::Real, org::sem::LispCode::Real, false, true>::read(out.data().real(), in.for_field(&org::sem::LispCode::data).template for_alternative<9>(), true);
       break;
     case ::orgproto::LispCode::Data::KIND_NOT_SET: {
       throw ::hstd::logic_assertion_error::init("Invalid incoming data -- KIND_NOT_SET for parsing variant field");
@@ -244,10 +244,10 @@ void hstd::serde::proto_serde<::orgproto::TimeValue, org::sem::TimeValue>::read_
   proto_field_reader<bool, bool, true, false>::read(out.isactive(), in.for_field(&org::sem::TimeValue::isActive), true);
   switch (out.data().kind_case()) {
     case ::orgproto::TimeValue::Data::kFixedtime:
-      proto_field_reader<::orgproto::TimeValue::FixedTime, org::sem::TimeValue::FixedTime, false, true>::read(out.data().fixedtime(), in.for_field(&org::sem::TimeValue::data).for_alternative<0>(), true);
+      proto_field_reader<::orgproto::TimeValue::FixedTime, org::sem::TimeValue::FixedTime, false, true>::read(out.data().fixedtime(), in.for_field(&org::sem::TimeValue::data).template for_alternative<0>(), true);
       break;
     case ::orgproto::TimeValue::Data::kDynamictime:
-      proto_field_reader<::orgproto::TimeValue::DynamicTime, org::sem::TimeValue::DynamicTime, false, true>::read(out.data().dynamictime(), in.for_field(&org::sem::TimeValue::data).for_alternative<1>(), true);
+      proto_field_reader<::orgproto::TimeValue::DynamicTime, org::sem::TimeValue::DynamicTime, false, true>::read(out.data().dynamictime(), in.for_field(&org::sem::TimeValue::data).template for_alternative<1>(), true);
       break;
     case ::orgproto::TimeValue::Data::KIND_NOT_SET: {
       throw ::hstd::logic_assertion_error::init("Invalid incoming data -- KIND_NOT_SET for parsing variant field");
@@ -298,10 +298,10 @@ void hstd::serde::proto_serde<::orgproto::Tblfm::Expr::AxisRef::Position, org::s
 void hstd::serde::proto_serde<::orgproto::Tblfm::Expr::AxisRef::Position, org::sem::Tblfm::Expr::AxisRef::Position>::read_fields(::orgproto::Tblfm::Expr::AxisRef::Position const& out, proto_write_accessor<org::sem::Tblfm::Expr::AxisRef::Position> in) {
   switch (out.data().kind_case()) {
     case ::orgproto::Tblfm::Expr::AxisRef::Position::Data::kIndex:
-      proto_field_reader<::orgproto::Tblfm::Expr::AxisRef::Position::Index, org::sem::Tblfm::Expr::AxisRef::Position::Index, false, true>::read(out.data().index(), in.for_field(&org::sem::Tblfm::Expr::AxisRef::Position::data).for_alternative<0>(), true);
+      proto_field_reader<::orgproto::Tblfm::Expr::AxisRef::Position::Index, org::sem::Tblfm::Expr::AxisRef::Position::Index, false, true>::read(out.data().index(), in.for_field(&org::sem::Tblfm::Expr::AxisRef::Position::data).template for_alternative<0>(), true);
       break;
     case ::orgproto::Tblfm::Expr::AxisRef::Position::Data::kName:
-      proto_field_reader<::orgproto::Tblfm::Expr::AxisRef::Position::Name, org::sem::Tblfm::Expr::AxisRef::Position::Name, false, true>::read(out.data().name(), in.for_field(&org::sem::Tblfm::Expr::AxisRef::Position::data).for_alternative<1>(), true);
+      proto_field_reader<::orgproto::Tblfm::Expr::AxisRef::Position::Name, org::sem::Tblfm::Expr::AxisRef::Position::Name, false, true>::read(out.data().name(), in.for_field(&org::sem::Tblfm::Expr::AxisRef::Position::data).template for_alternative<1>(), true);
       break;
     case ::orgproto::Tblfm::Expr::AxisRef::Position::Data::KIND_NOT_SET: {
       throw ::hstd::logic_assertion_error::init("Invalid incoming data -- KIND_NOT_SET for parsing variant field");
@@ -439,25 +439,25 @@ void hstd::serde::proto_serde<::orgproto::Tblfm::Expr, org::sem::Tblfm::Expr>::w
 void hstd::serde::proto_serde<::orgproto::Tblfm::Expr, org::sem::Tblfm::Expr>::read_fields(::orgproto::Tblfm::Expr const& out, proto_write_accessor<org::sem::Tblfm::Expr> in) {
   switch (out.data().kind_case()) {
     case ::orgproto::Tblfm::Expr::Data::kAxisref:
-      proto_field_reader<::orgproto::Tblfm::Expr::AxisRef, org::sem::Tblfm::Expr::AxisRef, false, true>::read(out.data().axisref(), in.for_field(&org::sem::Tblfm::Expr::data).for_alternative<0>(), true);
+      proto_field_reader<::orgproto::Tblfm::Expr::AxisRef, org::sem::Tblfm::Expr::AxisRef, false, true>::read(out.data().axisref(), in.for_field(&org::sem::Tblfm::Expr::data).template for_alternative<0>(), true);
       break;
     case ::orgproto::Tblfm::Expr::Data::kAxisname:
-      proto_field_reader<::orgproto::Tblfm::Expr::AxisName, org::sem::Tblfm::Expr::AxisName, false, true>::read(out.data().axisname(), in.for_field(&org::sem::Tblfm::Expr::data).for_alternative<1>(), true);
+      proto_field_reader<::orgproto::Tblfm::Expr::AxisName, org::sem::Tblfm::Expr::AxisName, false, true>::read(out.data().axisname(), in.for_field(&org::sem::Tblfm::Expr::data).template for_alternative<1>(), true);
       break;
     case ::orgproto::Tblfm::Expr::Data::kIntliteral:
-      proto_field_reader<::orgproto::Tblfm::Expr::IntLiteral, org::sem::Tblfm::Expr::IntLiteral, false, true>::read(out.data().intliteral(), in.for_field(&org::sem::Tblfm::Expr::data).for_alternative<2>(), true);
+      proto_field_reader<::orgproto::Tblfm::Expr::IntLiteral, org::sem::Tblfm::Expr::IntLiteral, false, true>::read(out.data().intliteral(), in.for_field(&org::sem::Tblfm::Expr::data).template for_alternative<2>(), true);
       break;
     case ::orgproto::Tblfm::Expr::Data::kFloatliteral:
-      proto_field_reader<::orgproto::Tblfm::Expr::FloatLiteral, org::sem::Tblfm::Expr::FloatLiteral, false, true>::read(out.data().floatliteral(), in.for_field(&org::sem::Tblfm::Expr::data).for_alternative<3>(), true);
+      proto_field_reader<::orgproto::Tblfm::Expr::FloatLiteral, org::sem::Tblfm::Expr::FloatLiteral, false, true>::read(out.data().floatliteral(), in.for_field(&org::sem::Tblfm::Expr::data).template for_alternative<3>(), true);
       break;
     case ::orgproto::Tblfm::Expr::Data::kRangeref:
-      proto_field_reader<::orgproto::Tblfm::Expr::RangeRef, org::sem::Tblfm::Expr::RangeRef, false, true>::read(out.data().rangeref(), in.for_field(&org::sem::Tblfm::Expr::data).for_alternative<4>(), true);
+      proto_field_reader<::orgproto::Tblfm::Expr::RangeRef, org::sem::Tblfm::Expr::RangeRef, false, true>::read(out.data().rangeref(), in.for_field(&org::sem::Tblfm::Expr::data).template for_alternative<4>(), true);
       break;
     case ::orgproto::Tblfm::Expr::Data::kCall:
-      proto_field_reader<::orgproto::Tblfm::Expr::Call, org::sem::Tblfm::Expr::Call, false, true>::read(out.data().call(), in.for_field(&org::sem::Tblfm::Expr::data).for_alternative<5>(), true);
+      proto_field_reader<::orgproto::Tblfm::Expr::Call, org::sem::Tblfm::Expr::Call, false, true>::read(out.data().call(), in.for_field(&org::sem::Tblfm::Expr::data).template for_alternative<5>(), true);
       break;
     case ::orgproto::Tblfm::Expr::Data::kElisp:
-      proto_field_reader<::orgproto::Tblfm::Expr::Elisp, org::sem::Tblfm::Expr::Elisp, false, true>::read(out.data().elisp(), in.for_field(&org::sem::Tblfm::Expr::data).for_alternative<6>(), true);
+      proto_field_reader<::orgproto::Tblfm::Expr::Elisp, org::sem::Tblfm::Expr::Elisp, false, true>::read(out.data().elisp(), in.for_field(&org::sem::Tblfm::Expr::data).template for_alternative<6>(), true);
       break;
     case ::orgproto::Tblfm::Expr::Data::KIND_NOT_SET: {
       throw ::hstd::logic_assertion_error::init("Invalid incoming data -- KIND_NOT_SET for parsing variant field");
@@ -507,7 +507,7 @@ void hstd::serde::proto_serde<::orgproto::AttrValue::DimensionSpan, org::sem::At
 
 void hstd::serde::proto_serde<::orgproto::AttrValue::DimensionSpan, org::sem::AttrValue::DimensionSpan>::read_fields(::orgproto::AttrValue::DimensionSpan const& out, proto_write_accessor<org::sem::AttrValue::DimensionSpan> in) {
   proto_field_reader<::int32_t, int, true, false>::read(out.first(), in.for_field(&org::sem::AttrValue::DimensionSpan::first), true);
-  proto_field_reader<hstd::Opt<::int32_t>, hstd::Opt<int>, false, false>::read(out.last(), in.for_field(&org::sem::AttrValue::DimensionSpan::last), out.has_last());
+  proto_field_reader<::int32_t, hstd::Opt<int>, false, false>::read(out.last(), in.for_field(&org::sem::AttrValue::DimensionSpan::last), out.has_last());
 }
 
 void hstd::serde::proto_serde<::orgproto::AttrValue::DimensionSpan, org::sem::AttrValue::DimensionSpan>::read(::orgproto::AttrValue::DimensionSpan const& out, proto_write_accessor<org::sem::AttrValue::DimensionSpan> in) {
@@ -581,13 +581,13 @@ void hstd::serde::proto_serde<::orgproto::AttrValue, org::sem::AttrValue>::read_
   proto_field_reader<bool, bool, true, false>::read(out.isquoted(), in.for_field(&org::sem::AttrValue::isQuoted), true);
   switch (out.data().kind_case()) {
     case ::orgproto::AttrValue::DataVariant::kTextvalue:
-      proto_field_reader<::orgproto::AttrValue::TextValue, org::sem::AttrValue::TextValue, false, true>::read(out.data().textvalue(), in.for_field(&org::sem::AttrValue::data).for_alternative<0>(), true);
+      proto_field_reader<::orgproto::AttrValue::TextValue, org::sem::AttrValue::TextValue, false, true>::read(out.data().textvalue(), in.for_field(&org::sem::AttrValue::data).template for_alternative<0>(), true);
       break;
     case ::orgproto::AttrValue::DataVariant::kFilereference:
-      proto_field_reader<::orgproto::AttrValue::FileReference, org::sem::AttrValue::FileReference, false, true>::read(out.data().filereference(), in.for_field(&org::sem::AttrValue::data).for_alternative<1>(), true);
+      proto_field_reader<::orgproto::AttrValue::FileReference, org::sem::AttrValue::FileReference, false, true>::read(out.data().filereference(), in.for_field(&org::sem::AttrValue::data).template for_alternative<1>(), true);
       break;
     case ::orgproto::AttrValue::DataVariant::kLispvalue:
-      proto_field_reader<::orgproto::AttrValue::LispValue, org::sem::AttrValue::LispValue, false, true>::read(out.data().lispvalue(), in.for_field(&org::sem::AttrValue::data).for_alternative<2>(), true);
+      proto_field_reader<::orgproto::AttrValue::LispValue, org::sem::AttrValue::LispValue, false, true>::read(out.data().lispvalue(), in.for_field(&org::sem::AttrValue::data).template for_alternative<2>(), true);
       break;
     case ::orgproto::AttrValue::DataVariant::KIND_NOT_SET: {
       throw ::hstd::logic_assertion_error::init("Invalid incoming data -- KIND_NOT_SET for parsing variant field");
@@ -820,34 +820,34 @@ void hstd::serde::proto_serde<::orgproto::LinkTarget, org::sem::LinkTarget>::wri
 void hstd::serde::proto_serde<::orgproto::LinkTarget, org::sem::LinkTarget>::read_fields(::orgproto::LinkTarget const& out, proto_write_accessor<org::sem::LinkTarget> in) {
   switch (out.data().kind_case()) {
     case ::orgproto::LinkTarget::Data::kRaw:
-      proto_field_reader<::orgproto::LinkTarget::Raw, org::sem::LinkTarget::Raw, false, true>::read(out.data().raw(), in.for_field(&org::sem::LinkTarget::data).for_alternative<0>(), true);
+      proto_field_reader<::orgproto::LinkTarget::Raw, org::sem::LinkTarget::Raw, false, true>::read(out.data().raw(), in.for_field(&org::sem::LinkTarget::data).template for_alternative<0>(), true);
       break;
     case ::orgproto::LinkTarget::Data::kId:
-      proto_field_reader<::orgproto::LinkTarget::Id, org::sem::LinkTarget::Id, false, true>::read(out.data().id(), in.for_field(&org::sem::LinkTarget::data).for_alternative<1>(), true);
+      proto_field_reader<::orgproto::LinkTarget::Id, org::sem::LinkTarget::Id, false, true>::read(out.data().id(), in.for_field(&org::sem::LinkTarget::data).template for_alternative<1>(), true);
       break;
     case ::orgproto::LinkTarget::Data::kCustomid:
-      proto_field_reader<::orgproto::LinkTarget::CustomId, org::sem::LinkTarget::CustomId, false, true>::read(out.data().customid(), in.for_field(&org::sem::LinkTarget::data).for_alternative<2>(), true);
+      proto_field_reader<::orgproto::LinkTarget::CustomId, org::sem::LinkTarget::CustomId, false, true>::read(out.data().customid(), in.for_field(&org::sem::LinkTarget::data).template for_alternative<2>(), true);
       break;
     case ::orgproto::LinkTarget::Data::kSubtreetitle:
-      proto_field_reader<::orgproto::LinkTarget::SubtreeTitle, org::sem::LinkTarget::SubtreeTitle, false, true>::read(out.data().subtreetitle(), in.for_field(&org::sem::LinkTarget::data).for_alternative<3>(), true);
+      proto_field_reader<::orgproto::LinkTarget::SubtreeTitle, org::sem::LinkTarget::SubtreeTitle, false, true>::read(out.data().subtreetitle(), in.for_field(&org::sem::LinkTarget::data).template for_alternative<3>(), true);
       break;
     case ::orgproto::LinkTarget::Data::kPerson:
-      proto_field_reader<::orgproto::LinkTarget::Person, org::sem::LinkTarget::Person, false, true>::read(out.data().person(), in.for_field(&org::sem::LinkTarget::data).for_alternative<4>(), true);
+      proto_field_reader<::orgproto::LinkTarget::Person, org::sem::LinkTarget::Person, false, true>::read(out.data().person(), in.for_field(&org::sem::LinkTarget::data).template for_alternative<4>(), true);
       break;
     case ::orgproto::LinkTarget::Data::kUserprotocol:
-      proto_field_reader<::orgproto::LinkTarget::UserProtocol, org::sem::LinkTarget::UserProtocol, false, true>::read(out.data().userprotocol(), in.for_field(&org::sem::LinkTarget::data).for_alternative<5>(), true);
+      proto_field_reader<::orgproto::LinkTarget::UserProtocol, org::sem::LinkTarget::UserProtocol, false, true>::read(out.data().userprotocol(), in.for_field(&org::sem::LinkTarget::data).template for_alternative<5>(), true);
       break;
     case ::orgproto::LinkTarget::Data::kInternal:
-      proto_field_reader<::orgproto::LinkTarget::Internal, org::sem::LinkTarget::Internal, false, true>::read(out.data().internal(), in.for_field(&org::sem::LinkTarget::data).for_alternative<6>(), true);
+      proto_field_reader<::orgproto::LinkTarget::Internal, org::sem::LinkTarget::Internal, false, true>::read(out.data().internal(), in.for_field(&org::sem::LinkTarget::data).template for_alternative<6>(), true);
       break;
     case ::orgproto::LinkTarget::Data::kFootnote:
-      proto_field_reader<::orgproto::LinkTarget::Footnote, org::sem::LinkTarget::Footnote, false, true>::read(out.data().footnote(), in.for_field(&org::sem::LinkTarget::data).for_alternative<7>(), true);
+      proto_field_reader<::orgproto::LinkTarget::Footnote, org::sem::LinkTarget::Footnote, false, true>::read(out.data().footnote(), in.for_field(&org::sem::LinkTarget::data).template for_alternative<7>(), true);
       break;
     case ::orgproto::LinkTarget::Data::kFile:
-      proto_field_reader<::orgproto::LinkTarget::File, org::sem::LinkTarget::File, false, true>::read(out.data().file(), in.for_field(&org::sem::LinkTarget::data).for_alternative<8>(), true);
+      proto_field_reader<::orgproto::LinkTarget::File, org::sem::LinkTarget::File, false, true>::read(out.data().file(), in.for_field(&org::sem::LinkTarget::data).template for_alternative<8>(), true);
       break;
     case ::orgproto::LinkTarget::Data::kAttachment:
-      proto_field_reader<::orgproto::LinkTarget::Attachment, org::sem::LinkTarget::Attachment, false, true>::read(out.data().attachment(), in.for_field(&org::sem::LinkTarget::data).for_alternative<9>(), true);
+      proto_field_reader<::orgproto::LinkTarget::Attachment, org::sem::LinkTarget::Attachment, false, true>::read(out.data().attachment(), in.for_field(&org::sem::LinkTarget::data).template for_alternative<9>(), true);
       break;
     case ::orgproto::LinkTarget::Data::KIND_NOT_SET: {
       throw ::hstd::logic_assertion_error::init("Invalid incoming data -- KIND_NOT_SET for parsing variant field");
@@ -1039,31 +1039,31 @@ void hstd::serde::proto_serde<::orgproto::SubtreeLogHead, org::sem::SubtreeLogHe
 void hstd::serde::proto_serde<::orgproto::SubtreeLogHead, org::sem::SubtreeLogHead>::read_fields(::orgproto::SubtreeLogHead const& out, proto_write_accessor<org::sem::SubtreeLogHead> in) {
   switch (out.log().kind_case()) {
     case ::orgproto::SubtreeLogHead::LogEntry::kPriority:
-      proto_field_reader<::orgproto::SubtreeLogHead::Priority, org::sem::SubtreeLogHead::Priority, false, true>::read(out.log().priority(), in.for_field(&org::sem::SubtreeLogHead::log).for_alternative<0>(), true);
+      proto_field_reader<::orgproto::SubtreeLogHead::Priority, org::sem::SubtreeLogHead::Priority, false, true>::read(out.log().priority(), in.for_field(&org::sem::SubtreeLogHead::log).template for_alternative<0>(), true);
       break;
     case ::orgproto::SubtreeLogHead::LogEntry::kNote:
-      proto_field_reader<::orgproto::SubtreeLogHead::Note, org::sem::SubtreeLogHead::Note, false, true>::read(out.log().note(), in.for_field(&org::sem::SubtreeLogHead::log).for_alternative<1>(), true);
+      proto_field_reader<::orgproto::SubtreeLogHead::Note, org::sem::SubtreeLogHead::Note, false, true>::read(out.log().note(), in.for_field(&org::sem::SubtreeLogHead::log).template for_alternative<1>(), true);
       break;
     case ::orgproto::SubtreeLogHead::LogEntry::kRefile:
-      proto_field_reader<::orgproto::SubtreeLogHead::Refile, org::sem::SubtreeLogHead::Refile, false, true>::read(out.log().refile(), in.for_field(&org::sem::SubtreeLogHead::log).for_alternative<2>(), true);
+      proto_field_reader<::orgproto::SubtreeLogHead::Refile, org::sem::SubtreeLogHead::Refile, false, true>::read(out.log().refile(), in.for_field(&org::sem::SubtreeLogHead::log).template for_alternative<2>(), true);
       break;
     case ::orgproto::SubtreeLogHead::LogEntry::kClock:
-      proto_field_reader<::orgproto::SubtreeLogHead::Clock, org::sem::SubtreeLogHead::Clock, false, true>::read(out.log().clock(), in.for_field(&org::sem::SubtreeLogHead::log).for_alternative<3>(), true);
+      proto_field_reader<::orgproto::SubtreeLogHead::Clock, org::sem::SubtreeLogHead::Clock, false, true>::read(out.log().clock(), in.for_field(&org::sem::SubtreeLogHead::log).template for_alternative<3>(), true);
       break;
     case ::orgproto::SubtreeLogHead::LogEntry::kState:
-      proto_field_reader<::orgproto::SubtreeLogHead::State, org::sem::SubtreeLogHead::State, false, true>::read(out.log().state(), in.for_field(&org::sem::SubtreeLogHead::log).for_alternative<4>(), true);
+      proto_field_reader<::orgproto::SubtreeLogHead::State, org::sem::SubtreeLogHead::State, false, true>::read(out.log().state(), in.for_field(&org::sem::SubtreeLogHead::log).template for_alternative<4>(), true);
       break;
     case ::orgproto::SubtreeLogHead::LogEntry::kDeadline:
-      proto_field_reader<::orgproto::SubtreeLogHead::Deadline, org::sem::SubtreeLogHead::Deadline, false, true>::read(out.log().deadline(), in.for_field(&org::sem::SubtreeLogHead::log).for_alternative<5>(), true);
+      proto_field_reader<::orgproto::SubtreeLogHead::Deadline, org::sem::SubtreeLogHead::Deadline, false, true>::read(out.log().deadline(), in.for_field(&org::sem::SubtreeLogHead::log).template for_alternative<5>(), true);
       break;
     case ::orgproto::SubtreeLogHead::LogEntry::kSchedule:
-      proto_field_reader<::orgproto::SubtreeLogHead::Schedule, org::sem::SubtreeLogHead::Schedule, false, true>::read(out.log().schedule(), in.for_field(&org::sem::SubtreeLogHead::log).for_alternative<6>(), true);
+      proto_field_reader<::orgproto::SubtreeLogHead::Schedule, org::sem::SubtreeLogHead::Schedule, false, true>::read(out.log().schedule(), in.for_field(&org::sem::SubtreeLogHead::log).template for_alternative<6>(), true);
       break;
     case ::orgproto::SubtreeLogHead::LogEntry::kTag:
-      proto_field_reader<::orgproto::SubtreeLogHead::Tag, org::sem::SubtreeLogHead::Tag, false, true>::read(out.log().tag(), in.for_field(&org::sem::SubtreeLogHead::log).for_alternative<7>(), true);
+      proto_field_reader<::orgproto::SubtreeLogHead::Tag, org::sem::SubtreeLogHead::Tag, false, true>::read(out.log().tag(), in.for_field(&org::sem::SubtreeLogHead::log).template for_alternative<7>(), true);
       break;
     case ::orgproto::SubtreeLogHead::LogEntry::kUnknown:
-      proto_field_reader<::orgproto::SubtreeLogHead::Unknown, org::sem::SubtreeLogHead::Unknown, false, true>::read(out.log().unknown(), in.for_field(&org::sem::SubtreeLogHead::log).for_alternative<8>(), true);
+      proto_field_reader<::orgproto::SubtreeLogHead::Unknown, org::sem::SubtreeLogHead::Unknown, false, true>::read(out.log().unknown(), in.for_field(&org::sem::SubtreeLogHead::log).template for_alternative<8>(), true);
       break;
     case ::orgproto::SubtreeLogHead::LogEntry::KIND_NOT_SET: {
       throw ::hstd::logic_assertion_error::init("Invalid incoming data -- KIND_NOT_SET for parsing variant field");
@@ -1210,8 +1210,8 @@ void hstd::serde::proto_serde<::orgproto::ColumnView::Summary::MathAggregate, or
 
 void hstd::serde::proto_serde<::orgproto::ColumnView::Summary::MathAggregate, org::sem::ColumnView::Summary::MathAggregate>::read_fields(::orgproto::ColumnView::Summary::MathAggregate const& out, proto_write_accessor<org::sem::ColumnView::Summary::MathAggregate> in) {
   proto_field_reader<::orgproto::ColumnView::Summary::MathAggregate::Kind, org::sem::ColumnView::Summary::MathAggregate::Kind, true, false>::read(out.kind(), in.for_field(&org::sem::ColumnView::Summary::MathAggregate::kind), true);
-  proto_field_reader<hstd::Opt<::int32_t>, hstd::Opt<int>, false, false>::read(out.formatdigits(), in.for_field(&org::sem::ColumnView::Summary::MathAggregate::formatDigits), out.has_formatdigits());
-  proto_field_reader<hstd::Opt<::int32_t>, hstd::Opt<int>, false, false>::read(out.formatprecision(), in.for_field(&org::sem::ColumnView::Summary::MathAggregate::formatPrecision), out.has_formatprecision());
+  proto_field_reader<::int32_t, hstd::Opt<int>, false, false>::read(out.formatdigits(), in.for_field(&org::sem::ColumnView::Summary::MathAggregate::formatDigits), out.has_formatdigits());
+  proto_field_reader<::int32_t, hstd::Opt<int>, false, false>::read(out.formatprecision(), in.for_field(&org::sem::ColumnView::Summary::MathAggregate::formatPrecision), out.has_formatprecision());
 }
 
 void hstd::serde::proto_serde<::orgproto::ColumnView::Summary::MathAggregate, org::sem::ColumnView::Summary::MathAggregate>::read(::orgproto::ColumnView::Summary::MathAggregate const& out, proto_write_accessor<org::sem::ColumnView::Summary::MathAggregate> in) {
@@ -1232,10 +1232,10 @@ void hstd::serde::proto_serde<::orgproto::ColumnView::Summary, org::sem::ColumnV
 void hstd::serde::proto_serde<::orgproto::ColumnView::Summary, org::sem::ColumnView::Summary>::read_fields(::orgproto::ColumnView::Summary const& out, proto_write_accessor<org::sem::ColumnView::Summary> in) {
   switch (out.data().kind_case()) {
     case ::orgproto::ColumnView::Summary::Data::kCheckboxaggregate:
-      proto_field_reader<::orgproto::ColumnView::Summary::CheckboxAggregate, org::sem::ColumnView::Summary::CheckboxAggregate, false, true>::read(out.data().checkboxaggregate(), in.for_field(&org::sem::ColumnView::Summary::data).for_alternative<0>(), true);
+      proto_field_reader<::orgproto::ColumnView::Summary::CheckboxAggregate, org::sem::ColumnView::Summary::CheckboxAggregate, false, true>::read(out.data().checkboxaggregate(), in.for_field(&org::sem::ColumnView::Summary::data).template for_alternative<0>(), true);
       break;
     case ::orgproto::ColumnView::Summary::Data::kMathaggregate:
-      proto_field_reader<::orgproto::ColumnView::Summary::MathAggregate, org::sem::ColumnView::Summary::MathAggregate, false, true>::read(out.data().mathaggregate(), in.for_field(&org::sem::ColumnView::Summary::data).for_alternative<1>(), true);
+      proto_field_reader<::orgproto::ColumnView::Summary::MathAggregate, org::sem::ColumnView::Summary::MathAggregate, false, true>::read(out.data().mathaggregate(), in.for_field(&org::sem::ColumnView::Summary::data).template for_alternative<1>(), true);
       break;
     case ::orgproto::ColumnView::Summary::Data::KIND_NOT_SET: {
       throw ::hstd::logic_assertion_error::init("Invalid incoming data -- KIND_NOT_SET for parsing variant field");
@@ -1265,7 +1265,7 @@ void hstd::serde::proto_serde<::orgproto::ColumnView::Column, org::sem::ColumnVi
 
 void hstd::serde::proto_serde<::orgproto::ColumnView::Column, org::sem::ColumnView::Column>::read_fields(::orgproto::ColumnView::Column const& out, proto_write_accessor<org::sem::ColumnView::Column> in) {
   proto_field_reader<::orgproto::hstd::Opt<org::sem::ColumnView::Summary>, hstd::Opt<org::sem::ColumnView::Summary>, false, false>::read(out.summary(), in.for_field(&org::sem::ColumnView::Column::summary), out.has_summary());
-  proto_field_reader<hstd::Opt<::int32_t>, hstd::Opt<int>, false, false>::read(out.width(), in.for_field(&org::sem::ColumnView::Column::width), out.has_width());
+  proto_field_reader<::int32_t, hstd::Opt<int>, false, false>::read(out.width(), in.for_field(&org::sem::ColumnView::Column::width), out.has_width());
   proto_field_reader<hstd::Opt<std::string>, hstd::Opt<hstd::Str>, false, false>::read(out.property(), in.for_field(&org::sem::ColumnView::Column::property), out.has_property());
   proto_field_reader<hstd::Opt<std::string>, hstd::Opt<hstd::Str>, false, false>::read(out.propertytitle(), in.for_field(&org::sem::ColumnView::Column::propertyTitle), out.has_propertytitle());
 }
@@ -1339,13 +1339,13 @@ void hstd::serde::proto_serde<::orgproto::BlockCodeLine::Part, org::sem::BlockCo
 void hstd::serde::proto_serde<::orgproto::BlockCodeLine::Part, org::sem::BlockCodeLine::Part>::read_fields(::orgproto::BlockCodeLine::Part const& out, proto_write_accessor<org::sem::BlockCodeLine::Part> in) {
   switch (out.data().kind_case()) {
     case ::orgproto::BlockCodeLine::Part::Data::kRaw:
-      proto_field_reader<::orgproto::BlockCodeLine::Part::Raw, org::sem::BlockCodeLine::Part::Raw, false, true>::read(out.data().raw(), in.for_field(&org::sem::BlockCodeLine::Part::data).for_alternative<0>(), true);
+      proto_field_reader<::orgproto::BlockCodeLine::Part::Raw, org::sem::BlockCodeLine::Part::Raw, false, true>::read(out.data().raw(), in.for_field(&org::sem::BlockCodeLine::Part::data).template for_alternative<0>(), true);
       break;
     case ::orgproto::BlockCodeLine::Part::Data::kCallout:
-      proto_field_reader<::orgproto::BlockCodeLine::Part::Callout, org::sem::BlockCodeLine::Part::Callout, false, true>::read(out.data().callout(), in.for_field(&org::sem::BlockCodeLine::Part::data).for_alternative<1>(), true);
+      proto_field_reader<::orgproto::BlockCodeLine::Part::Callout, org::sem::BlockCodeLine::Part::Callout, false, true>::read(out.data().callout(), in.for_field(&org::sem::BlockCodeLine::Part::data).template for_alternative<1>(), true);
       break;
     case ::orgproto::BlockCodeLine::Part::Data::kTangle:
-      proto_field_reader<::orgproto::BlockCodeLine::Part::Tangle, org::sem::BlockCodeLine::Part::Tangle, false, true>::read(out.data().tangle(), in.for_field(&org::sem::BlockCodeLine::Part::data).for_alternative<2>(), true);
+      proto_field_reader<::orgproto::BlockCodeLine::Part::Tangle, org::sem::BlockCodeLine::Part::Tangle, false, true>::read(out.data().tangle(), in.for_field(&org::sem::BlockCodeLine::Part::data).template for_alternative<2>(), true);
       break;
     case ::orgproto::BlockCodeLine::Part::Data::KIND_NOT_SET: {
       throw ::hstd::logic_assertion_error::init("Invalid incoming data -- KIND_NOT_SET for parsing variant field");
@@ -1506,44 +1506,44 @@ void hstd::serde::proto_serde<::orgproto::DocumentExportConfig, org::sem::Docume
 }
 
 void hstd::serde::proto_serde<::orgproto::DocumentExportConfig, org::sem::DocumentExportConfig>::read_fields(::orgproto::DocumentExportConfig const& out, proto_write_accessor<org::sem::DocumentExportConfig> in) {
-  proto_field_reader<hstd::Opt<bool>, hstd::Opt<bool>, false, false>::read(out.inlinetasks(), in.for_field(&org::sem::DocumentExportConfig::inlinetasks), out.has_inlinetasks());
-  proto_field_reader<hstd::Opt<bool>, hstd::Opt<bool>, false, false>::read(out.footnotes(), in.for_field(&org::sem::DocumentExportConfig::footnotes), out.has_footnotes());
-  proto_field_reader<hstd::Opt<bool>, hstd::Opt<bool>, false, false>::read(out.clock(), in.for_field(&org::sem::DocumentExportConfig::clock), out.has_clock());
-  proto_field_reader<hstd::Opt<bool>, hstd::Opt<bool>, false, false>::read(out.author(), in.for_field(&org::sem::DocumentExportConfig::author), out.has_author());
-  proto_field_reader<hstd::Opt<bool>, hstd::Opt<bool>, false, false>::read(out.emphasis(), in.for_field(&org::sem::DocumentExportConfig::emphasis), out.has_emphasis());
-  proto_field_reader<hstd::Opt<bool>, hstd::Opt<bool>, false, false>::read(out.specialstrings(), in.for_field(&org::sem::DocumentExportConfig::specialStrings), out.has_specialstrings());
-  proto_field_reader<hstd::Opt<bool>, hstd::Opt<bool>, false, false>::read(out.propertydrawers(), in.for_field(&org::sem::DocumentExportConfig::propertyDrawers), out.has_propertydrawers());
-  proto_field_reader<hstd::Opt<bool>, hstd::Opt<bool>, false, false>::read(out.statisticscookies(), in.for_field(&org::sem::DocumentExportConfig::statisticsCookies), out.has_statisticscookies());
-  proto_field_reader<hstd::Opt<bool>, hstd::Opt<bool>, false, false>::read(out.todotext(), in.for_field(&org::sem::DocumentExportConfig::todoText), out.has_todotext());
-  proto_field_reader<hstd::Opt<bool>, hstd::Opt<bool>, false, false>::read(out.smartquotes(), in.for_field(&org::sem::DocumentExportConfig::smartQuotes), out.has_smartquotes());
-  proto_field_reader<hstd::Opt<bool>, hstd::Opt<bool>, false, false>::read(out.fixedwidth(), in.for_field(&org::sem::DocumentExportConfig::fixedWidth), out.has_fixedwidth());
-  proto_field_reader<hstd::Opt<bool>, hstd::Opt<bool>, false, false>::read(out.timestamps(), in.for_field(&org::sem::DocumentExportConfig::timestamps), out.has_timestamps());
-  proto_field_reader<hstd::Opt<bool>, hstd::Opt<bool>, false, false>::read(out.preservebreaks(), in.for_field(&org::sem::DocumentExportConfig::preserveBreaks), out.has_preservebreaks());
-  proto_field_reader<hstd::Opt<bool>, hstd::Opt<bool>, false, false>::read(out.subsuperscripts(), in.for_field(&org::sem::DocumentExportConfig::subSuperscripts), out.has_subsuperscripts());
-  proto_field_reader<hstd::Opt<bool>, hstd::Opt<bool>, false, false>::read(out.expandlinks(), in.for_field(&org::sem::DocumentExportConfig::expandLinks), out.has_expandlinks());
-  proto_field_reader<hstd::Opt<bool>, hstd::Opt<bool>, false, false>::read(out.creator(), in.for_field(&org::sem::DocumentExportConfig::creator), out.has_creator());
-  proto_field_reader<hstd::Opt<bool>, hstd::Opt<bool>, false, false>::read(out.drawers(), in.for_field(&org::sem::DocumentExportConfig::drawers), out.has_drawers());
-  proto_field_reader<hstd::Opt<bool>, hstd::Opt<bool>, false, false>::read(out.date(), in.for_field(&org::sem::DocumentExportConfig::date), out.has_date());
-  proto_field_reader<hstd::Opt<bool>, hstd::Opt<bool>, false, false>::read(out.entities(), in.for_field(&org::sem::DocumentExportConfig::entities), out.has_entities());
-  proto_field_reader<hstd::Opt<bool>, hstd::Opt<bool>, false, false>::read(out.email(), in.for_field(&org::sem::DocumentExportConfig::email), out.has_email());
-  proto_field_reader<hstd::Opt<bool>, hstd::Opt<bool>, false, false>::read(out.sectionnumbers(), in.for_field(&org::sem::DocumentExportConfig::sectionNumbers), out.has_sectionnumbers());
-  proto_field_reader<hstd::Opt<bool>, hstd::Opt<bool>, false, false>::read(out.planning(), in.for_field(&org::sem::DocumentExportConfig::planning), out.has_planning());
-  proto_field_reader<hstd::Opt<bool>, hstd::Opt<bool>, false, false>::read(out.priority(), in.for_field(&org::sem::DocumentExportConfig::priority), out.has_priority());
-  proto_field_reader<hstd::Opt<bool>, hstd::Opt<bool>, false, false>::read(out.latex(), in.for_field(&org::sem::DocumentExportConfig::latex), out.has_latex());
-  proto_field_reader<hstd::Opt<bool>, hstd::Opt<bool>, false, false>::read(out.timestamp(), in.for_field(&org::sem::DocumentExportConfig::timestamp), out.has_timestamp());
-  proto_field_reader<hstd::Opt<bool>, hstd::Opt<bool>, false, false>::read(out.title(), in.for_field(&org::sem::DocumentExportConfig::title), out.has_title());
-  proto_field_reader<hstd::Opt<bool>, hstd::Opt<bool>, false, false>::read(out.tables(), in.for_field(&org::sem::DocumentExportConfig::tables), out.has_tables());
-  proto_field_reader<hstd::Opt<::int32_t>, hstd::Opt<int>, false, false>::read(out.headlinelevels(), in.for_field(&org::sem::DocumentExportConfig::headlineLevels), out.has_headlinelevels());
+  proto_field_reader<bool, hstd::Opt<bool>, false, false>::read(out.inlinetasks(), in.for_field(&org::sem::DocumentExportConfig::inlinetasks), out.has_inlinetasks());
+  proto_field_reader<bool, hstd::Opt<bool>, false, false>::read(out.footnotes(), in.for_field(&org::sem::DocumentExportConfig::footnotes), out.has_footnotes());
+  proto_field_reader<bool, hstd::Opt<bool>, false, false>::read(out.clock(), in.for_field(&org::sem::DocumentExportConfig::clock), out.has_clock());
+  proto_field_reader<bool, hstd::Opt<bool>, false, false>::read(out.author(), in.for_field(&org::sem::DocumentExportConfig::author), out.has_author());
+  proto_field_reader<bool, hstd::Opt<bool>, false, false>::read(out.emphasis(), in.for_field(&org::sem::DocumentExportConfig::emphasis), out.has_emphasis());
+  proto_field_reader<bool, hstd::Opt<bool>, false, false>::read(out.specialstrings(), in.for_field(&org::sem::DocumentExportConfig::specialStrings), out.has_specialstrings());
+  proto_field_reader<bool, hstd::Opt<bool>, false, false>::read(out.propertydrawers(), in.for_field(&org::sem::DocumentExportConfig::propertyDrawers), out.has_propertydrawers());
+  proto_field_reader<bool, hstd::Opt<bool>, false, false>::read(out.statisticscookies(), in.for_field(&org::sem::DocumentExportConfig::statisticsCookies), out.has_statisticscookies());
+  proto_field_reader<bool, hstd::Opt<bool>, false, false>::read(out.todotext(), in.for_field(&org::sem::DocumentExportConfig::todoText), out.has_todotext());
+  proto_field_reader<bool, hstd::Opt<bool>, false, false>::read(out.smartquotes(), in.for_field(&org::sem::DocumentExportConfig::smartQuotes), out.has_smartquotes());
+  proto_field_reader<bool, hstd::Opt<bool>, false, false>::read(out.fixedwidth(), in.for_field(&org::sem::DocumentExportConfig::fixedWidth), out.has_fixedwidth());
+  proto_field_reader<bool, hstd::Opt<bool>, false, false>::read(out.timestamps(), in.for_field(&org::sem::DocumentExportConfig::timestamps), out.has_timestamps());
+  proto_field_reader<bool, hstd::Opt<bool>, false, false>::read(out.preservebreaks(), in.for_field(&org::sem::DocumentExportConfig::preserveBreaks), out.has_preservebreaks());
+  proto_field_reader<bool, hstd::Opt<bool>, false, false>::read(out.subsuperscripts(), in.for_field(&org::sem::DocumentExportConfig::subSuperscripts), out.has_subsuperscripts());
+  proto_field_reader<bool, hstd::Opt<bool>, false, false>::read(out.expandlinks(), in.for_field(&org::sem::DocumentExportConfig::expandLinks), out.has_expandlinks());
+  proto_field_reader<bool, hstd::Opt<bool>, false, false>::read(out.creator(), in.for_field(&org::sem::DocumentExportConfig::creator), out.has_creator());
+  proto_field_reader<bool, hstd::Opt<bool>, false, false>::read(out.drawers(), in.for_field(&org::sem::DocumentExportConfig::drawers), out.has_drawers());
+  proto_field_reader<bool, hstd::Opt<bool>, false, false>::read(out.date(), in.for_field(&org::sem::DocumentExportConfig::date), out.has_date());
+  proto_field_reader<bool, hstd::Opt<bool>, false, false>::read(out.entities(), in.for_field(&org::sem::DocumentExportConfig::entities), out.has_entities());
+  proto_field_reader<bool, hstd::Opt<bool>, false, false>::read(out.email(), in.for_field(&org::sem::DocumentExportConfig::email), out.has_email());
+  proto_field_reader<bool, hstd::Opt<bool>, false, false>::read(out.sectionnumbers(), in.for_field(&org::sem::DocumentExportConfig::sectionNumbers), out.has_sectionnumbers());
+  proto_field_reader<bool, hstd::Opt<bool>, false, false>::read(out.planning(), in.for_field(&org::sem::DocumentExportConfig::planning), out.has_planning());
+  proto_field_reader<bool, hstd::Opt<bool>, false, false>::read(out.priority(), in.for_field(&org::sem::DocumentExportConfig::priority), out.has_priority());
+  proto_field_reader<bool, hstd::Opt<bool>, false, false>::read(out.latex(), in.for_field(&org::sem::DocumentExportConfig::latex), out.has_latex());
+  proto_field_reader<bool, hstd::Opt<bool>, false, false>::read(out.timestamp(), in.for_field(&org::sem::DocumentExportConfig::timestamp), out.has_timestamp());
+  proto_field_reader<bool, hstd::Opt<bool>, false, false>::read(out.title(), in.for_field(&org::sem::DocumentExportConfig::title), out.has_title());
+  proto_field_reader<bool, hstd::Opt<bool>, false, false>::read(out.tables(), in.for_field(&org::sem::DocumentExportConfig::tables), out.has_tables());
+  proto_field_reader<::int32_t, hstd::Opt<int>, false, false>::read(out.headlinelevels(), in.for_field(&org::sem::DocumentExportConfig::headlineLevels), out.has_headlinelevels());
   proto_field_reader<::orgproto::DocumentExportConfig::BrokenLinks, org::sem::DocumentExportConfig::BrokenLinks, true, false>::read(out.brokenlinks(), in.for_field(&org::sem::DocumentExportConfig::brokenLinks), true);
   proto_field_reader<::orgproto::DocumentExportConfig::TagExport, org::sem::DocumentExportConfig::TagExport, true, false>::read(out.tagexport(), in.for_field(&org::sem::DocumentExportConfig::tagExport), true);
   proto_field_reader<::orgproto::DocumentExportConfig::TaskFiltering, org::sem::DocumentExportConfig::TaskFiltering, true, false>::read(out.taskfiltering(), in.for_field(&org::sem::DocumentExportConfig::taskFiltering), true);
   proto_field_reader<::orgproto::DocumentExportConfig::ArchivedTrees, org::sem::DocumentExportConfig::ArchivedTrees, true, false>::read(out.archivedtrees(), in.for_field(&org::sem::DocumentExportConfig::archivedTrees), true);
   switch (out.tocexport().kind_case()) {
     case ::orgproto::DocumentExportConfig::TocExport::kDoexport:
-      proto_field_reader<::orgproto::DocumentExportConfig::DoExport, org::sem::DocumentExportConfig::DoExport, false, true>::read(out.tocexport().doexport(), in.for_field(&org::sem::DocumentExportConfig::tocExport).for_alternative<0>(), true);
+      proto_field_reader<::orgproto::DocumentExportConfig::DoExport, org::sem::DocumentExportConfig::DoExport, false, true>::read(out.tocexport().doexport(), in.for_field(&org::sem::DocumentExportConfig::tocExport).template for_alternative<0>(), true);
       break;
     case ::orgproto::DocumentExportConfig::TocExport::kExportfixed:
-      proto_field_reader<::orgproto::DocumentExportConfig::ExportFixed, org::sem::DocumentExportConfig::ExportFixed, false, true>::read(out.tocexport().exportfixed(), in.for_field(&org::sem::DocumentExportConfig::tocExport).for_alternative<1>(), true);
+      proto_field_reader<::orgproto::DocumentExportConfig::ExportFixed, org::sem::DocumentExportConfig::ExportFixed, false, true>::read(out.tocexport().exportfixed(), in.for_field(&org::sem::DocumentExportConfig::tocExport).template for_alternative<1>(), true);
       break;
     case ::orgproto::DocumentExportConfig::TocExport::KIND_NOT_SET: {
       throw ::hstd::logic_assertion_error::init("Invalid incoming data -- KIND_NOT_SET for parsing variant field");
@@ -2007,85 +2007,85 @@ void hstd::serde::proto_serde<::orgproto::NamedProperty, org::sem::NamedProperty
 void hstd::serde::proto_serde<::orgproto::NamedProperty, org::sem::NamedProperty>::read_fields(::orgproto::NamedProperty const& out, proto_write_accessor<org::sem::NamedProperty> in) {
   switch (out.data().kind_case()) {
     case ::orgproto::NamedProperty::Data::kNonblocking:
-      proto_field_reader<::orgproto::NamedProperty::Nonblocking, org::sem::NamedProperty::Nonblocking, false, true>::read(out.data().nonblocking(), in.for_field(&org::sem::NamedProperty::data).for_alternative<0>(), true);
+      proto_field_reader<::orgproto::NamedProperty::Nonblocking, org::sem::NamedProperty::Nonblocking, false, true>::read(out.data().nonblocking(), in.for_field(&org::sem::NamedProperty::data).template for_alternative<0>(), true);
       break;
     case ::orgproto::NamedProperty::Data::kArchivetime:
-      proto_field_reader<::orgproto::NamedProperty::ArchiveTime, org::sem::NamedProperty::ArchiveTime, false, true>::read(out.data().archivetime(), in.for_field(&org::sem::NamedProperty::data).for_alternative<1>(), true);
+      proto_field_reader<::orgproto::NamedProperty::ArchiveTime, org::sem::NamedProperty::ArchiveTime, false, true>::read(out.data().archivetime(), in.for_field(&org::sem::NamedProperty::data).template for_alternative<1>(), true);
       break;
     case ::orgproto::NamedProperty::Data::kArchivefile:
-      proto_field_reader<::orgproto::NamedProperty::ArchiveFile, org::sem::NamedProperty::ArchiveFile, false, true>::read(out.data().archivefile(), in.for_field(&org::sem::NamedProperty::data).for_alternative<2>(), true);
+      proto_field_reader<::orgproto::NamedProperty::ArchiveFile, org::sem::NamedProperty::ArchiveFile, false, true>::read(out.data().archivefile(), in.for_field(&org::sem::NamedProperty::data).template for_alternative<2>(), true);
       break;
     case ::orgproto::NamedProperty::Data::kArchiveolpath:
-      proto_field_reader<::orgproto::NamedProperty::ArchiveOlpath, org::sem::NamedProperty::ArchiveOlpath, false, true>::read(out.data().archiveolpath(), in.for_field(&org::sem::NamedProperty::data).for_alternative<3>(), true);
+      proto_field_reader<::orgproto::NamedProperty::ArchiveOlpath, org::sem::NamedProperty::ArchiveOlpath, false, true>::read(out.data().archiveolpath(), in.for_field(&org::sem::NamedProperty::data).template for_alternative<3>(), true);
       break;
     case ::orgproto::NamedProperty::Data::kArchivetarget:
-      proto_field_reader<::orgproto::NamedProperty::ArchiveTarget, org::sem::NamedProperty::ArchiveTarget, false, true>::read(out.data().archivetarget(), in.for_field(&org::sem::NamedProperty::data).for_alternative<4>(), true);
+      proto_field_reader<::orgproto::NamedProperty::ArchiveTarget, org::sem::NamedProperty::ArchiveTarget, false, true>::read(out.data().archivetarget(), in.for_field(&org::sem::NamedProperty::data).template for_alternative<4>(), true);
       break;
     case ::orgproto::NamedProperty::Data::kArchivecategory:
-      proto_field_reader<::orgproto::NamedProperty::ArchiveCategory, org::sem::NamedProperty::ArchiveCategory, false, true>::read(out.data().archivecategory(), in.for_field(&org::sem::NamedProperty::data).for_alternative<5>(), true);
+      proto_field_reader<::orgproto::NamedProperty::ArchiveCategory, org::sem::NamedProperty::ArchiveCategory, false, true>::read(out.data().archivecategory(), in.for_field(&org::sem::NamedProperty::data).template for_alternative<5>(), true);
       break;
     case ::orgproto::NamedProperty::Data::kArchivetodo:
-      proto_field_reader<::orgproto::NamedProperty::ArchiveTodo, org::sem::NamedProperty::ArchiveTodo, false, true>::read(out.data().archivetodo(), in.for_field(&org::sem::NamedProperty::data).for_alternative<6>(), true);
+      proto_field_reader<::orgproto::NamedProperty::ArchiveTodo, org::sem::NamedProperty::ArchiveTodo, false, true>::read(out.data().archivetodo(), in.for_field(&org::sem::NamedProperty::data).template for_alternative<6>(), true);
       break;
     case ::orgproto::NamedProperty::Data::kTrigger:
-      proto_field_reader<::orgproto::NamedProperty::Trigger, org::sem::NamedProperty::Trigger, false, true>::read(out.data().trigger(), in.for_field(&org::sem::NamedProperty::data).for_alternative<7>(), true);
+      proto_field_reader<::orgproto::NamedProperty::Trigger, org::sem::NamedProperty::Trigger, false, true>::read(out.data().trigger(), in.for_field(&org::sem::NamedProperty::data).template for_alternative<7>(), true);
       break;
     case ::orgproto::NamedProperty::Data::kExportlatexclass:
-      proto_field_reader<::orgproto::NamedProperty::ExportLatexClass, org::sem::NamedProperty::ExportLatexClass, false, true>::read(out.data().exportlatexclass(), in.for_field(&org::sem::NamedProperty::data).for_alternative<8>(), true);
+      proto_field_reader<::orgproto::NamedProperty::ExportLatexClass, org::sem::NamedProperty::ExportLatexClass, false, true>::read(out.data().exportlatexclass(), in.for_field(&org::sem::NamedProperty::data).template for_alternative<8>(), true);
       break;
     case ::orgproto::NamedProperty::Data::kCookiedata:
-      proto_field_reader<::orgproto::NamedProperty::CookieData, org::sem::NamedProperty::CookieData, false, true>::read(out.data().cookiedata(), in.for_field(&org::sem::NamedProperty::data).for_alternative<9>(), true);
+      proto_field_reader<::orgproto::NamedProperty::CookieData, org::sem::NamedProperty::CookieData, false, true>::read(out.data().cookiedata(), in.for_field(&org::sem::NamedProperty::data).template for_alternative<9>(), true);
       break;
     case ::orgproto::NamedProperty::Data::kExportlatexclassoptions:
-      proto_field_reader<::orgproto::NamedProperty::ExportLatexClassOptions, org::sem::NamedProperty::ExportLatexClassOptions, false, true>::read(out.data().exportlatexclassoptions(), in.for_field(&org::sem::NamedProperty::data).for_alternative<10>(), true);
+      proto_field_reader<::orgproto::NamedProperty::ExportLatexClassOptions, org::sem::NamedProperty::ExportLatexClassOptions, false, true>::read(out.data().exportlatexclassoptions(), in.for_field(&org::sem::NamedProperty::data).template for_alternative<10>(), true);
       break;
     case ::orgproto::NamedProperty::Data::kExportlatexheader:
-      proto_field_reader<::orgproto::NamedProperty::ExportLatexHeader, org::sem::NamedProperty::ExportLatexHeader, false, true>::read(out.data().exportlatexheader(), in.for_field(&org::sem::NamedProperty::data).for_alternative<11>(), true);
+      proto_field_reader<::orgproto::NamedProperty::ExportLatexHeader, org::sem::NamedProperty::ExportLatexHeader, false, true>::read(out.data().exportlatexheader(), in.for_field(&org::sem::NamedProperty::data).template for_alternative<11>(), true);
       break;
     case ::orgproto::NamedProperty::Data::kExportlatexcompiler:
-      proto_field_reader<::orgproto::NamedProperty::ExportLatexCompiler, org::sem::NamedProperty::ExportLatexCompiler, false, true>::read(out.data().exportlatexcompiler(), in.for_field(&org::sem::NamedProperty::data).for_alternative<12>(), true);
+      proto_field_reader<::orgproto::NamedProperty::ExportLatexCompiler, org::sem::NamedProperty::ExportLatexCompiler, false, true>::read(out.data().exportlatexcompiler(), in.for_field(&org::sem::NamedProperty::data).template for_alternative<12>(), true);
       break;
     case ::orgproto::NamedProperty::Data::kOrdered:
-      proto_field_reader<::orgproto::NamedProperty::Ordered, org::sem::NamedProperty::Ordered, false, true>::read(out.data().ordered(), in.for_field(&org::sem::NamedProperty::data).for_alternative<13>(), true);
+      proto_field_reader<::orgproto::NamedProperty::Ordered, org::sem::NamedProperty::Ordered, false, true>::read(out.data().ordered(), in.for_field(&org::sem::NamedProperty::data).template for_alternative<13>(), true);
       break;
     case ::orgproto::NamedProperty::Data::kEffort:
-      proto_field_reader<::orgproto::NamedProperty::Effort, org::sem::NamedProperty::Effort, false, true>::read(out.data().effort(), in.for_field(&org::sem::NamedProperty::data).for_alternative<14>(), true);
+      proto_field_reader<::orgproto::NamedProperty::Effort, org::sem::NamedProperty::Effort, false, true>::read(out.data().effort(), in.for_field(&org::sem::NamedProperty::data).template for_alternative<14>(), true);
       break;
     case ::orgproto::NamedProperty::Data::kVisibility:
-      proto_field_reader<::orgproto::NamedProperty::Visibility, org::sem::NamedProperty::Visibility, false, true>::read(out.data().visibility(), in.for_field(&org::sem::NamedProperty::data).for_alternative<15>(), true);
+      proto_field_reader<::orgproto::NamedProperty::Visibility, org::sem::NamedProperty::Visibility, false, true>::read(out.data().visibility(), in.for_field(&org::sem::NamedProperty::data).template for_alternative<15>(), true);
       break;
     case ::orgproto::NamedProperty::Data::kExportoptions:
-      proto_field_reader<::orgproto::NamedProperty::ExportOptions, org::sem::NamedProperty::ExportOptions, false, true>::read(out.data().exportoptions(), in.for_field(&org::sem::NamedProperty::data).for_alternative<16>(), true);
+      proto_field_reader<::orgproto::NamedProperty::ExportOptions, org::sem::NamedProperty::ExportOptions, false, true>::read(out.data().exportoptions(), in.for_field(&org::sem::NamedProperty::data).template for_alternative<16>(), true);
       break;
     case ::orgproto::NamedProperty::Data::kBlocker:
-      proto_field_reader<::orgproto::NamedProperty::Blocker, org::sem::NamedProperty::Blocker, false, true>::read(out.data().blocker(), in.for_field(&org::sem::NamedProperty::data).for_alternative<17>(), true);
+      proto_field_reader<::orgproto::NamedProperty::Blocker, org::sem::NamedProperty::Blocker, false, true>::read(out.data().blocker(), in.for_field(&org::sem::NamedProperty::data).template for_alternative<17>(), true);
       break;
     case ::orgproto::NamedProperty::Data::kUnnumbered:
-      proto_field_reader<::orgproto::NamedProperty::Unnumbered, org::sem::NamedProperty::Unnumbered, false, true>::read(out.data().unnumbered(), in.for_field(&org::sem::NamedProperty::data).for_alternative<18>(), true);
+      proto_field_reader<::orgproto::NamedProperty::Unnumbered, org::sem::NamedProperty::Unnumbered, false, true>::read(out.data().unnumbered(), in.for_field(&org::sem::NamedProperty::data).template for_alternative<18>(), true);
       break;
     case ::orgproto::NamedProperty::Data::kCreated:
-      proto_field_reader<::orgproto::NamedProperty::Created, org::sem::NamedProperty::Created, false, true>::read(out.data().created(), in.for_field(&org::sem::NamedProperty::data).for_alternative<19>(), true);
+      proto_field_reader<::orgproto::NamedProperty::Created, org::sem::NamedProperty::Created, false, true>::read(out.data().created(), in.for_field(&org::sem::NamedProperty::data).template for_alternative<19>(), true);
       break;
     case ::orgproto::NamedProperty::Data::kRadioid:
-      proto_field_reader<::orgproto::NamedProperty::RadioId, org::sem::NamedProperty::RadioId, false, true>::read(out.data().radioid(), in.for_field(&org::sem::NamedProperty::data).for_alternative<20>(), true);
+      proto_field_reader<::orgproto::NamedProperty::RadioId, org::sem::NamedProperty::RadioId, false, true>::read(out.data().radioid(), in.for_field(&org::sem::NamedProperty::data).template for_alternative<20>(), true);
       break;
     case ::orgproto::NamedProperty::Data::kHashtagdef:
-      proto_field_reader<::orgproto::NamedProperty::HashtagDef, org::sem::NamedProperty::HashtagDef, false, true>::read(out.data().hashtagdef(), in.for_field(&org::sem::NamedProperty::data).for_alternative<21>(), true);
+      proto_field_reader<::orgproto::NamedProperty::HashtagDef, org::sem::NamedProperty::HashtagDef, false, true>::read(out.data().hashtagdef(), in.for_field(&org::sem::NamedProperty::data).template for_alternative<21>(), true);
       break;
     case ::orgproto::NamedProperty::Data::kCustomargs:
-      proto_field_reader<::orgproto::NamedProperty::CustomArgs, org::sem::NamedProperty::CustomArgs, false, true>::read(out.data().customargs(), in.for_field(&org::sem::NamedProperty::data).for_alternative<22>(), true);
+      proto_field_reader<::orgproto::NamedProperty::CustomArgs, org::sem::NamedProperty::CustomArgs, false, true>::read(out.data().customargs(), in.for_field(&org::sem::NamedProperty::data).template for_alternative<22>(), true);
       break;
     case ::orgproto::NamedProperty::Data::kCustomraw:
-      proto_field_reader<::orgproto::NamedProperty::CustomRaw, org::sem::NamedProperty::CustomRaw, false, true>::read(out.data().customraw(), in.for_field(&org::sem::NamedProperty::data).for_alternative<23>(), true);
+      proto_field_reader<::orgproto::NamedProperty::CustomRaw, org::sem::NamedProperty::CustomRaw, false, true>::read(out.data().customraw(), in.for_field(&org::sem::NamedProperty::data).template for_alternative<23>(), true);
       break;
     case ::orgproto::NamedProperty::Data::kCustomid:
-      proto_field_reader<::orgproto::NamedProperty::CustomId, org::sem::NamedProperty::CustomId, false, true>::read(out.data().customid(), in.for_field(&org::sem::NamedProperty::data).for_alternative<24>(), true);
+      proto_field_reader<::orgproto::NamedProperty::CustomId, org::sem::NamedProperty::CustomId, false, true>::read(out.data().customid(), in.for_field(&org::sem::NamedProperty::data).template for_alternative<24>(), true);
       break;
     case ::orgproto::NamedProperty::Data::kCustomsubtreejson:
-      proto_field_reader<::orgproto::NamedProperty::CustomSubtreeJson, org::sem::NamedProperty::CustomSubtreeJson, false, true>::read(out.data().customsubtreejson(), in.for_field(&org::sem::NamedProperty::data).for_alternative<25>(), true);
+      proto_field_reader<::orgproto::NamedProperty::CustomSubtreeJson, org::sem::NamedProperty::CustomSubtreeJson, false, true>::read(out.data().customsubtreejson(), in.for_field(&org::sem::NamedProperty::data).template for_alternative<25>(), true);
       break;
     case ::orgproto::NamedProperty::Data::kCustomsubtreeflags:
-      proto_field_reader<::orgproto::NamedProperty::CustomSubtreeFlags, org::sem::NamedProperty::CustomSubtreeFlags, false, true>::read(out.data().customsubtreeflags(), in.for_field(&org::sem::NamedProperty::data).for_alternative<26>(), true);
+      proto_field_reader<::orgproto::NamedProperty::CustomSubtreeFlags, org::sem::NamedProperty::CustomSubtreeFlags, false, true>::read(out.data().customsubtreeflags(), in.for_field(&org::sem::NamedProperty::data).template for_alternative<26>(), true);
       break;
     case ::orgproto::NamedProperty::Data::KIND_NOT_SET: {
       throw ::hstd::logic_assertion_error::init("Invalid incoming data -- KIND_NOT_SET for parsing variant field");
@@ -2243,19 +2243,19 @@ void hstd::serde::proto_serde<::orgproto::OrgDiagnostics, org::sem::OrgDiagnosti
 void hstd::serde::proto_serde<::orgproto::OrgDiagnostics, org::sem::OrgDiagnostics>::read_fields(::orgproto::OrgDiagnostics const& out, proto_write_accessor<org::sem::OrgDiagnostics> in) {
   switch (out.data().kind_case()) {
     case ::orgproto::OrgDiagnostics::Data::kParsetokenerror:
-      proto_field_reader<::orgproto::OrgDiagnostics::ParseTokenError, org::sem::OrgDiagnostics::ParseTokenError, false, true>::read(out.data().parsetokenerror(), in.for_field(&org::sem::OrgDiagnostics::data).for_alternative<0>(), true);
+      proto_field_reader<::orgproto::OrgDiagnostics::ParseTokenError, org::sem::OrgDiagnostics::ParseTokenError, false, true>::read(out.data().parsetokenerror(), in.for_field(&org::sem::OrgDiagnostics::data).template for_alternative<0>(), true);
       break;
     case ::orgproto::OrgDiagnostics::Data::kParseerror:
-      proto_field_reader<::orgproto::OrgDiagnostics::ParseError, org::sem::OrgDiagnostics::ParseError, false, true>::read(out.data().parseerror(), in.for_field(&org::sem::OrgDiagnostics::data).for_alternative<1>(), true);
+      proto_field_reader<::orgproto::OrgDiagnostics::ParseError, org::sem::OrgDiagnostics::ParseError, false, true>::read(out.data().parseerror(), in.for_field(&org::sem::OrgDiagnostics::data).template for_alternative<1>(), true);
       break;
     case ::orgproto::OrgDiagnostics::Data::kIncludeerror:
-      proto_field_reader<::orgproto::OrgDiagnostics::IncludeError, org::sem::OrgDiagnostics::IncludeError, false, true>::read(out.data().includeerror(), in.for_field(&org::sem::OrgDiagnostics::data).for_alternative<2>(), true);
+      proto_field_reader<::orgproto::OrgDiagnostics::IncludeError, org::sem::OrgDiagnostics::IncludeError, false, true>::read(out.data().includeerror(), in.for_field(&org::sem::OrgDiagnostics::data).template for_alternative<2>(), true);
       break;
     case ::orgproto::OrgDiagnostics::Data::kConverterror:
-      proto_field_reader<::orgproto::OrgDiagnostics::ConvertError, org::sem::OrgDiagnostics::ConvertError, false, true>::read(out.data().converterror(), in.for_field(&org::sem::OrgDiagnostics::data).for_alternative<3>(), true);
+      proto_field_reader<::orgproto::OrgDiagnostics::ConvertError, org::sem::OrgDiagnostics::ConvertError, false, true>::read(out.data().converterror(), in.for_field(&org::sem::OrgDiagnostics::data).template for_alternative<3>(), true);
       break;
     case ::orgproto::OrgDiagnostics::Data::kInternalerror:
-      proto_field_reader<::orgproto::OrgDiagnostics::InternalError, org::sem::OrgDiagnostics::InternalError, false, true>::read(out.data().internalerror(), in.for_field(&org::sem::OrgDiagnostics::data).for_alternative<4>(), true);
+      proto_field_reader<::orgproto::OrgDiagnostics::InternalError, org::sem::OrgDiagnostics::InternalError, false, true>::read(out.data().internalerror(), in.for_field(&org::sem::OrgDiagnostics::data).template for_alternative<4>(), true);
       break;
     case ::orgproto::OrgDiagnostics::Data::KIND_NOT_SET: {
       throw ::hstd::logic_assertion_error::init("Invalid incoming data -- KIND_NOT_SET for parsing variant field");
@@ -2906,10 +2906,10 @@ void hstd::serde::proto_serde<::orgproto::Time, org::sem::Time>::read_fields(::o
   proto_field_reader<bool, bool, true, false>::read(out.isactive(), in.for_field(&org::sem::Time::isActive), true);
   switch (out.time().kind_case()) {
     case ::orgproto::Time::TimeVariant::kStatic:
-      proto_field_reader<::orgproto::Time::Static, org::sem::Time::Static, false, true>::read(out.time().static_(), in.for_field(&org::sem::Time::time).for_alternative<0>(), true);
+      proto_field_reader<::orgproto::Time::Static, org::sem::Time::Static, false, true>::read(out.time().static_(), in.for_field(&org::sem::Time::time).template for_alternative<0>(), true);
       break;
     case ::orgproto::Time::TimeVariant::kDynamic:
-      proto_field_reader<::orgproto::Time::Dynamic, org::sem::Time::Dynamic, false, true>::read(out.time().dynamic(), in.for_field(&org::sem::Time::time).for_alternative<1>(), true);
+      proto_field_reader<::orgproto::Time::Dynamic, org::sem::Time::Dynamic, false, true>::read(out.time().dynamic(), in.for_field(&org::sem::Time::time).template for_alternative<1>(), true);
       break;
     case ::orgproto::Time::TimeVariant::KIND_NOT_SET: {
       throw ::hstd::logic_assertion_error::init("Invalid incoming data -- KIND_NOT_SET for parsing variant field");
@@ -3620,13 +3620,13 @@ void hstd::serde::proto_serde<::orgproto::DocumentOptions, org::sem::DocumentOpt
   proto_field_reader<::orgproto::InitialSubtreeVisibility, org::sem::InitialSubtreeVisibility, true, false>::read(out.initialvisibility(), in.for_field(&org::sem::DocumentOptions::initialVisibility), true);
   proto_field_reader<::orgproto::hstd::Vec<org::sem::NamedProperty>, hstd::Vec<org::sem::NamedProperty>, false, false>::read(out.properties(), in.for_field(&org::sem::DocumentOptions::properties), true);
   proto_field_reader<::orgproto::DocumentExportConfig, org::sem::DocumentExportConfig, false, false>::read(out.exportconfig(), in.for_field(&org::sem::DocumentOptions::exportConfig), true);
-  proto_field_reader<hstd::Opt<bool>, hstd::Opt<bool>, false, false>::read(out.fixedwidthsections(), in.for_field(&org::sem::DocumentOptions::fixedWidthSections), out.has_fixedwidthsections());
+  proto_field_reader<bool, hstd::Opt<bool>, false, false>::read(out.fixedwidthsections(), in.for_field(&org::sem::DocumentOptions::fixedWidthSections), out.has_fixedwidthsections());
   proto_field_reader<::orgproto::hstd::Opt<org::sem::LinkVisibility>, hstd::Opt<org::sem::LinkVisibility>, false, false>::read(out.linkvisibility(), in.for_field(&org::sem::DocumentOptions::linkVisibility), out.has_linkvisibility());
   proto_field_reader<::orgproto::hstd::Opt<org::sem::BlockVisibility>, hstd::Opt<org::sem::BlockVisibility>, false, false>::read(out.blockvisibility(), in.for_field(&org::sem::DocumentOptions::blockVisibility), out.has_blockvisibility());
-  proto_field_reader<hstd::Opt<bool>, hstd::Opt<bool>, false, false>::read(out.startupindented(), in.for_field(&org::sem::DocumentOptions::startupIndented), out.has_startupindented());
+  proto_field_reader<bool, hstd::Opt<bool>, false, false>::read(out.startupindented(), in.for_field(&org::sem::DocumentOptions::startupIndented), out.has_startupindented());
   proto_field_reader<hstd::Opt<std::string>, hstd::Opt<hstd::Str>, false, false>::read(out.category(), in.for_field(&org::sem::DocumentOptions::category), out.has_category());
   proto_field_reader<hstd::Opt<std::string>, hstd::Opt<hstd::Str>, false, false>::read(out.setupfile(), in.for_field(&org::sem::DocumentOptions::setupfile), out.has_setupfile());
-  proto_field_reader<hstd::Opt<::int32_t>, hstd::Opt<int>, false, false>::read(out.maxsubtreelevelexport(), in.for_field(&org::sem::DocumentOptions::maxSubtreeLevelExport), out.has_maxsubtreelevelexport());
+  proto_field_reader<::int32_t, hstd::Opt<int>, false, false>::read(out.maxsubtreelevelexport(), in.for_field(&org::sem::DocumentOptions::maxSubtreeLevelExport), out.has_maxsubtreelevelexport());
   proto_field_reader<::orgproto::hstd::Opt<org::sem::ColumnView>, hstd::Opt<org::sem::ColumnView>, false, false>::read(out.columns(), in.for_field(&org::sem::DocumentOptions::columns), out.has_columns());
   proto_field_reader<::orgproto::hstd::Vec<org::sem::TodoKeyword>, hstd::Vec<org::sem::TodoKeyword>, false, false>::read(out.todokeywords(), in.for_field(&org::sem::DocumentOptions::todoKeywords), true);
   proto_field_reader<::orgproto::hstd::Vec<org::sem::TodoKeyword>, hstd::Vec<org::sem::TodoKeyword>, false, false>::read(out.donekeywords(), in.for_field(&org::sem::DocumentOptions::doneKeywords), true);
@@ -3727,7 +3727,7 @@ void hstd::serde::proto_serde<::orgproto::FileTarget, org::sem::FileTarget>::wri
 void hstd::serde::proto_serde<::orgproto::FileTarget, org::sem::FileTarget>::read_fields(::orgproto::FileTarget const& out, proto_write_accessor<org::sem::FileTarget> in) {
   hstd::serde::proto_serde<::orgproto::FileTarget, org::sem::Org>::read(out, in.as<org::sem::Org>());
   proto_field_reader<std::string, hstd::Str, false, false>::read(out.path(), in.for_field(&org::sem::FileTarget::path), true);
-  proto_field_reader<hstd::Opt<::int32_t>, hstd::Opt<int>, false, false>::read(out.line(), in.for_field(&org::sem::FileTarget::line), out.has_line());
+  proto_field_reader<::int32_t, hstd::Opt<int>, false, false>::read(out.line(), in.for_field(&org::sem::FileTarget::line), out.has_line());
   proto_field_reader<hstd::Opt<std::string>, hstd::Opt<hstd::Str>, false, false>::read(out.searchtarget(), in.for_field(&org::sem::FileTarget::searchTarget), out.has_searchtarget());
   proto_field_reader<bool, bool, true, false>::read(out.restricttoheadlines(), in.for_field(&org::sem::FileTarget::restrictToHeadlines), true);
   proto_field_reader<hstd::Opt<std::string>, hstd::Opt<hstd::Str>, false, false>::read(out.targetid(), in.for_field(&org::sem::FileTarget::targetId), out.has_targetid());
@@ -3821,13 +3821,13 @@ void hstd::serde::proto_serde<::orgproto::File, org::sem::File>::read_fields(::o
   proto_field_reader<std::string, hstd::Str, false, false>::read(out.abspath(), in.for_field(&org::sem::File::absPath), true);
   switch (out.data().kind_case()) {
     case ::orgproto::File::Data::kDocument:
-      proto_field_reader<::orgproto::File::Document, org::sem::File::Document, false, true>::read(out.data().document(), in.for_field(&org::sem::File::data).for_alternative<0>(), true);
+      proto_field_reader<::orgproto::File::Document, org::sem::File::Document, false, true>::read(out.data().document(), in.for_field(&org::sem::File::data).template for_alternative<0>(), true);
       break;
     case ::orgproto::File::Data::kAttachment:
-      proto_field_reader<::orgproto::File::Attachment, org::sem::File::Attachment, false, true>::read(out.data().attachment(), in.for_field(&org::sem::File::data).for_alternative<1>(), true);
+      proto_field_reader<::orgproto::File::Attachment, org::sem::File::Attachment, false, true>::read(out.data().attachment(), in.for_field(&org::sem::File::data).template for_alternative<1>(), true);
       break;
     case ::orgproto::File::Data::kSource:
-      proto_field_reader<::orgproto::File::Source, org::sem::File::Source, false, true>::read(out.data().source(), in.for_field(&org::sem::File::data).for_alternative<2>(), true);
+      proto_field_reader<::orgproto::File::Source, org::sem::File::Source, false, true>::read(out.data().source(), in.for_field(&org::sem::File::data).template for_alternative<2>(), true);
       break;
     case ::orgproto::File::Data::KIND_NOT_SET: {
       throw ::hstd::logic_assertion_error::init("Invalid incoming data -- KIND_NOT_SET for parsing variant field");
@@ -3956,9 +3956,9 @@ void hstd::serde::proto_serde<::orgproto::CmdInclude::OrgDocument, org::sem::Cmd
 
 void hstd::serde::proto_serde<::orgproto::CmdInclude::OrgDocument, org::sem::CmdInclude::OrgDocument>::read_fields(::orgproto::CmdInclude::OrgDocument const& out, proto_write_accessor<org::sem::CmdInclude::OrgDocument> in) {
   hstd::serde::proto_serde<::orgproto::CmdInclude::OrgDocument, org::sem::CmdInclude::IncludeBase>::read(out, in.as<org::sem::CmdInclude::IncludeBase>());
-  proto_field_reader<hstd::Opt<bool>, hstd::Opt<bool>, false, false>::read(out.onlycontent(), in.for_field(&org::sem::CmdInclude::OrgDocument::onlyContent), out.has_onlycontent());
+  proto_field_reader<bool, hstd::Opt<bool>, false, false>::read(out.onlycontent(), in.for_field(&org::sem::CmdInclude::OrgDocument::onlyContent), out.has_onlycontent());
   proto_field_reader<::orgproto::hstd::Opt<org::sem::SubtreePath>, hstd::Opt<org::sem::SubtreePath>, false, false>::read(out.subtreepath(), in.for_field(&org::sem::CmdInclude::OrgDocument::subtreePath), out.has_subtreepath());
-  proto_field_reader<hstd::Opt<::int32_t>, hstd::Opt<int>, false, false>::read(out.minlevel(), in.for_field(&org::sem::CmdInclude::OrgDocument::minLevel), out.has_minlevel());
+  proto_field_reader<::int32_t, hstd::Opt<int>, false, false>::read(out.minlevel(), in.for_field(&org::sem::CmdInclude::OrgDocument::minLevel), out.has_minlevel());
   proto_field_reader<hstd::Opt<std::string>, hstd::Opt<hstd::Str>, false, false>::read(out.customidtarget(), in.for_field(&org::sem::CmdInclude::OrgDocument::customIdTarget), out.has_customidtarget());
 }
 
@@ -3997,23 +3997,23 @@ void hstd::serde::proto_serde<::orgproto::CmdInclude, org::sem::CmdInclude>::wri
 void hstd::serde::proto_serde<::orgproto::CmdInclude, org::sem::CmdInclude>::read_fields(::orgproto::CmdInclude const& out, proto_write_accessor<org::sem::CmdInclude> in) {
   hstd::serde::proto_serde<::orgproto::CmdInclude, org::sem::Org>::read(out, in.as<org::sem::Org>());
   proto_field_reader<std::string, hstd::Str, false, false>::read(out.path(), in.for_field(&org::sem::CmdInclude::path), true);
-  proto_field_reader<hstd::Opt<::int32_t>, hstd::Opt<int>, false, false>::read(out.firstline(), in.for_field(&org::sem::CmdInclude::firstLine), out.has_firstline());
-  proto_field_reader<hstd::Opt<::int32_t>, hstd::Opt<int>, false, false>::read(out.lastline(), in.for_field(&org::sem::CmdInclude::lastLine), out.has_lastline());
+  proto_field_reader<::int32_t, hstd::Opt<int>, false, false>::read(out.firstline(), in.for_field(&org::sem::CmdInclude::firstLine), out.has_firstline());
+  proto_field_reader<::int32_t, hstd::Opt<int>, false, false>::read(out.lastline(), in.for_field(&org::sem::CmdInclude::lastLine), out.has_lastline());
   switch (out.data().kind_case()) {
     case ::orgproto::CmdInclude::Data::kExample:
-      proto_field_reader<::orgproto::CmdInclude::Example, org::sem::CmdInclude::Example, false, true>::read(out.data().example(), in.for_field(&org::sem::CmdInclude::data).for_alternative<0>(), true);
+      proto_field_reader<::orgproto::CmdInclude::Example, org::sem::CmdInclude::Example, false, true>::read(out.data().example(), in.for_field(&org::sem::CmdInclude::data).template for_alternative<0>(), true);
       break;
     case ::orgproto::CmdInclude::Data::kExport:
-      proto_field_reader<::orgproto::CmdInclude::Export, org::sem::CmdInclude::Export, false, true>::read(out.data().export_(), in.for_field(&org::sem::CmdInclude::data).for_alternative<1>(), true);
+      proto_field_reader<::orgproto::CmdInclude::Export, org::sem::CmdInclude::Export, false, true>::read(out.data().export_(), in.for_field(&org::sem::CmdInclude::data).template for_alternative<1>(), true);
       break;
     case ::orgproto::CmdInclude::Data::kCustom:
-      proto_field_reader<::orgproto::CmdInclude::Custom, org::sem::CmdInclude::Custom, false, true>::read(out.data().custom(), in.for_field(&org::sem::CmdInclude::data).for_alternative<2>(), true);
+      proto_field_reader<::orgproto::CmdInclude::Custom, org::sem::CmdInclude::Custom, false, true>::read(out.data().custom(), in.for_field(&org::sem::CmdInclude::data).template for_alternative<2>(), true);
       break;
     case ::orgproto::CmdInclude::Data::kSrc:
-      proto_field_reader<::orgproto::CmdInclude::Src, org::sem::CmdInclude::Src, false, true>::read(out.data().src(), in.for_field(&org::sem::CmdInclude::data).for_alternative<3>(), true);
+      proto_field_reader<::orgproto::CmdInclude::Src, org::sem::CmdInclude::Src, false, true>::read(out.data().src(), in.for_field(&org::sem::CmdInclude::data).template for_alternative<3>(), true);
       break;
     case ::orgproto::CmdInclude::Data::kOrgdocument:
-      proto_field_reader<::orgproto::CmdInclude::OrgDocument, org::sem::CmdInclude::OrgDocument, false, true>::read(out.data().orgdocument(), in.for_field(&org::sem::CmdInclude::data).for_alternative<4>(), true);
+      proto_field_reader<::orgproto::CmdInclude::OrgDocument, org::sem::CmdInclude::OrgDocument, false, true>::read(out.data().orgdocument(), in.for_field(&org::sem::CmdInclude::data).template for_alternative<4>(), true);
       break;
     case ::orgproto::CmdInclude::Data::KIND_NOT_SET: {
       throw ::hstd::logic_assertion_error::init("Invalid incoming data -- KIND_NOT_SET for parsing variant field");

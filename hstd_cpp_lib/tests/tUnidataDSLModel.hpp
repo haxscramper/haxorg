@@ -112,9 +112,9 @@ struct Choice {
     hstd::Str label;
   };
 
-  using Data = std::variant<hstd::unidata_dsl::test::Choice::First, hstd::unidata_dsl::test::Choice::Second>;
   enum class Kind : short int { First, Second, };
   BOOST_DESCRIBE_NESTED_ENUM(Kind, First, Second)
+  using Data = std::variant<hstd::unidata_dsl::test::Choice::First, hstd::unidata_dsl::test::Choice::Second>;
   using variant_enum_type = hstd::unidata_dsl::test::Choice::Kind;
   using variant_data_type = hstd::unidata_dsl::test::Choice::Data;
   BOOST_DESCRIBE_CLASS(Choice, (), (), (), (data));
