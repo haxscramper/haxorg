@@ -321,6 +321,7 @@ from repo_py_orchestrate.codegen_config.type_models import (
     geometry_test_model,
     graphviz_model,
     hstd_geometry_model,
+    kiwi_ir_model,
     visual_model,
 )
 
@@ -342,6 +343,27 @@ def main(root_dir: Path):
     visual_typed = visual_model.M.get_typed()
     geometry_test_typed = geometry_test_model.M.get_typed()
     graph_gv_typed = graphviz_model.M.get_typed()
+    kiwi_ir_typed = kiwi_ir_model.M.get_typed()
+
+    run_for_model(
+        kiwi_ir_typed,
+        pb.ProtoBuilder.BuildProtobufAllConfig(
+            protobuf_file_path=root_dir / _dia_proto / "kiwi_ir.proto",
+            header_path=root_dir / _dia_cpp / "stdlib/kiwi_ir_serde.hpp",
+            source_path=root_dir / _dia_cpp / "stdlib/kiwi_ir_serde.cpp",
+            protobuf_package_name=f"{'.'.join(get_proto_package(kiwi_ir_typed))}",
+            with_any_node=False,
+            header_includes=[
+                "hstd_cpp_diagram_lib/kiwi/kiwi_ir.hpp",
+                "hstd_cpp_lib/proto_serde/hstd_serde.hpp",
+            ],
+            source_includes=[
+                "hstd_cpp_diagram_lib/kiwi/kiwi_ir_serde.hpp",
+                "hstd_cpp_lib/proto_serde/hstd_serde.hpp",
+            ],
+        ),
+        context_models=[],
+    )
 
     run_for_model(
         graph_gv_typed,
