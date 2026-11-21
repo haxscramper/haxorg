@@ -75,6 +75,18 @@ json value_to_json(::google::protobuf::Value const& in) {
     throw std::runtime_error("Invalid protobuf Value kind");
 }
 
+void proto_serde<google::protobuf::Struct, json>::write(
+    google::protobuf::Struct* out,
+    json const&               in) {
+    json_to_struct(in, out);
+}
+
+void proto_serde<google::protobuf::Struct, json>::read(
+    google::protobuf::Struct const& out,
+    proto_write_accessor<json>      in) {
+    in.modify([&out](json& value) { value = struct_to_json(out); });
+}
+
 
 std::string getJString(google::protobuf::Message const& message) {
     std::string                          json;

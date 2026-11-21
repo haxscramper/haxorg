@@ -270,15 +270,20 @@ hstd::Result<Rect, GeometryError> expressionBounds(ExpressionValue const& value)
         value);
 }
 
+double x(proto::Rect const& rect) { return rect.min_x(); }
+double y(proto::Rect const& rect) { return rect.min_y(); }
+double width(proto::Rect const& rect) { return rect.max_x() - rect.min_x(); }
+double height(proto::Rect const& rect) { return rect.max_y() - rect.min_y(); }
+
 Point pointAnchor(Rect const& bounds, proto::GeometryPointAnchor anchor) {
     auto rect = hstd::serde::write_serde<proto::Rect>(bounds);
 
-    double left    = rect.x();
-    double right   = rect.x() + rect.width();
-    double upper   = rect.y();
-    double lower   = rect.y() + rect.height();
-    double centerX = left + rect.width() / 2.0;
-    double centerY = upper + rect.height() / 2.0;
+    double left    = x(rect);
+    double right   = x(rect) + width(rect);
+    double upper   = y(rect);
+    double lower   = y(rect) + height(rect);
+    double centerX = left + width(rect) / 2.0;
+    double centerY = upper + height(rect) / 2.0;
 
     switch (anchor) {
         CASE_PROTO_ENUM_SENTINEL(proto::GeometryPointAnchor);
@@ -488,10 +493,10 @@ ExpressionResult evaluateBBox(
 
         auto rect = hstd::serde::write_serde<proto::Rect>(bounds.value());
 
-        minX = std::min(minX, rect.x());
-        minY = std::min(minY, rect.y());
-        maxX = std::max(maxX, rect.x() + rect.width());
-        maxY = std::max(maxY, rect.y() + rect.height());
+        minX = std::min(minX, x(rect));
+        minY = std::min(minY, y(rect));
+        maxX = std::max(maxX, x(rect) + width(rect));
+        maxY = std::max(maxY, y(rect) + height(rect));
 
         refs.push_back(named(fmt::format("refs[{}]", index), value.value()));
     }
@@ -616,7 +621,7 @@ double measuredValue(ExpressionValue const& value, proto::GeometryMeasureKind ki
                     return 0.0;
                 } else if constexpr (std::is_same_v<Value, Rect>) {
                     auto rect = hstd::serde::write_serde<proto::Rect>(item);
-                    return 2.0 * (rect.width() + rect.height());
+                    return 2.0 * (width(rect) + height(rect));
                 } else {
                     return item.lengthAsMultiline();
                 }
@@ -629,13 +634,13 @@ double measuredValue(ExpressionValue const& value, proto::GeometryMeasureKind ki
 
     switch (kind) {
         CASE_PROTO_ENUM_SENTINEL(proto::GeometryMeasureKind);
-        case proto::MEASURE_MIN_X: return rect.x();
-        case proto::MEASURE_MAX_X: return rect.x() + rect.width();
-        case proto::MEASURE_MIN_Y: return rect.y();
-        case proto::MEASURE_MAX_Y: return rect.y() + rect.height();
-        case proto::MEASURE_AREA: return rect.width() * rect.height();
-        case proto::MEASURE_WIDTH: return rect.width();
-        case proto::MEASURE_HEIGHT: return rect.height();
+        case proto::MEASURE_MIN_X: return x(rect);
+        case proto::MEASURE_MAX_X: return x(rect) + width(rect);
+        case proto::MEASURE_MIN_Y: return y(rect);
+        case proto::MEASURE_MAX_Y: return y(rect) + height(rect);
+        case proto::MEASURE_AREA: return width(rect) * height(rect);
+        case proto::MEASURE_WIDTH: return width(rect);
+        case proto::MEASURE_HEIGHT: return height(rect);
         case proto::MEASURE_LENGTH: break;
     }
 
@@ -700,7 +705,7 @@ Rect translateRect(Rect const& rect, Point const& offset) {
     auto point = hstd::serde::write_serde<proto::Point>(offset);
 
     return Rect::FromUpperLeftWH(
-        value.x() + point.x(), value.y() + point.y(), value.width(), value.height());
+        x(value) + point.x(), y(value) + point.y(), width(value), height(value));
 }
 
 Path translatePath(Path const& path, Point const& offset) { return path + offset; }

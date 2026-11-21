@@ -323,6 +323,14 @@ struct proto_serde<hstd::Opt<Proto>, hstd::Opt<T>> {
     }
 };
 
+template <>
+struct proto_serde<google::protobuf::Struct, json> {
+    static void write(google::protobuf::Struct* out, json const& in);
+
+    static void read(google::protobuf::Struct const& out, proto_write_accessor<json> in);
+};
+
+
 template <typename Proto, typename T>
 struct proto_serde<google::protobuf::RepeatedField<Proto>, hstd::IntSet<T>> {
 
@@ -359,8 +367,7 @@ struct proto_serde<google::protobuf::RepeatedPtrField<Proto>, hstd::Vec<T>> {
         proto_write_accessor<hstd::Vec<T>>               in) {
         in.modify([&out](hstd::Vec<T>& values) {
             for (auto const& it : out) {
-                auto& value = values.emplace_back();
-
+                auto& value = values.emplace_back(hstd::SerdeDefaultProvider<T>::get());
                 proto_serde<Proto, T>::read(it, proto_write_accessor<T>::for_ref(value));
             }
         });

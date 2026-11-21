@@ -538,3 +538,22 @@ struct fmt::formatter<hstd::ext::ReportSource*>
     : public hstd::std_format_ptr_as_value<hstd::ext::ReportSource> {
     using std_format_ptr_as_value<hstd::ext::ReportSource>::format;
 };
+
+template <>
+struct hstd::SerdeDefaultProvider<hstd::ext::ReportLabel> {
+    static hstd::ext::ReportLabel get() {
+        return hstd::ext::ReportLabel{
+            hstd::ext::ReportLabelId::Nil(),
+            hstd::ext::CodeSpan(hstd::ext::ReportSourceId::Nil(), Slice<int>{0, 0}),
+        };
+    }
+};
+
+template <>
+struct hstd::SerdeDefaultProvider<hstd::ext::LabelInfo> {
+    static hstd::ext::LabelInfo get() {
+        return hstd::ext::LabelInfo{
+            .label = hstd::SerdeDefaultProvider<hstd::ext::ReportLabel>::get(),
+        };
+    }
+};

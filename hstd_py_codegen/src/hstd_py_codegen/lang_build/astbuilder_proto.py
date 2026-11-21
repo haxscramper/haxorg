@@ -179,17 +179,16 @@ class ProtoBuilderConfig:
             case "int":
                 return "int32"
 
-            case (
-                "int64_t"
-                | "int32_t"
-                | "int16_t"
-                | "int8_t"
-                | "uint64_t"
-                | "uint32_t"
-                | "uint16_t"
-                | "uint8_t"
-            ):
+            case "int64_t" | "int32_t" | "uint64_t" | "uint32_t":
                 return it.Name.removesuffix("_t")
+
+            # protobuf does not have 8/16-bit integer types natively,
+            # the wire format will auto-size the value.
+            case "int16_t" | "int8_t":
+                return "int32"
+
+            case "uint16_t" | "uint8_t":
+                return "uint32"
 
             case "Opt" | "optional":
                 if it.Params[0].Name == "Vec":
@@ -1115,6 +1114,8 @@ class ProtoBuilder:
         header_guard: str
         with_any_node: bool = True
         imports: list[str] = field(default_factory=list)
+        extra_header: list[BlockId] = field(default_factory=list)
+        extra_source: list[BlockId] = field(default_factory=list)
 
     @beartype
     def build_protobuf_all(
@@ -1153,7 +1154,8 @@ class ProtoBuilder:
             codegen_ir.GenUnit(
                 header=codegen_ir.GenTu(
                     config.header_path,
-                    [
+                    [codegen_ir.GenTuPass(e) for e in config.extra_header]
+                    + [
                         codegen_ir.GenTuPass(f"#if {config.header_guard}"),
                         codegen_ir.GenTuPass("#pragma once"),
                     ]
@@ -1178,7 +1180,8 @@ class ProtoBuilder:
                 ),
                 source=codegen_ir.GenTu(
                     config.source_path,
-                    [
+                    [codegen_ir.GenTuPass(e) for e in config.extra_source]
+                    + [
                         codegen_ir.GenTuPass(f"#if {config.header_guard}"),
                     ]
                     + [

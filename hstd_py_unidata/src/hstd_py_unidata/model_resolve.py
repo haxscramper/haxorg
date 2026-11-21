@@ -474,13 +474,7 @@ class AnnotationResolver:
                         and annotation.func.attr == "TypeAnnotation"
                     )
                 ):
-                    config: ast.expr = next(
-                        keyword.value
-                        for keyword in annotation.keywords
-                        if keyword.arg == "config"
-                    )
-
-                    annotation_value = eval(
+                    annotation_value: TypeAnnotation = eval(
                         compile(
                             ast.fix_missing_locations(ast.Expression(body=annotation)),
                             filename="<type annotation>",
@@ -493,10 +487,16 @@ class AnnotationResolver:
                         elts[0], scope, module_globals, type_params
                     )
 
-                    logger.info(
-                        f"Detected config {type_text(result)} -> {annotation_value}"
-                    )
-                    result = model_update(result, annotation=annotation_value)
+                    logger.info(f"Detected config {result} -> {annotation_value}")
+
+                    if result in PRIMITIVE_TYPES:
+                        result = PrimT(
+                            annotation=annotation_value, prim=PRIMITIVE_TYPES[result]
+                        )
+
+                    else:
+                        result = model_update(result, annotation=annotation_value)
+
                     return result
 
                 else:

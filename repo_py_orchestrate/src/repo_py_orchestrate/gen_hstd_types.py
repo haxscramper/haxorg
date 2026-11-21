@@ -24,16 +24,6 @@ from hstd_py_text_layout.base.wrap import TextLayout
 from hstd_py_unidata.model_ir import ModelDef
 from loguru import logger as logger
 
-from repo_py_orchestrate.codegen_config.type_models.common_model import (
-    HstdExtModel,
-    HstdModel,
-)
-from repo_py_orchestrate.codegen_config.type_models.error_write_model import (
-    M as ErrorWriteModel,
-)
-from repo_py_orchestrate.codegen_config.type_models.hstd_geometry_model import (
-    M as GeometryModel,
-)
 from repo_py_orchestrate.codegen_config.type_models.model_to_gentu import ModelToGenTu
 from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import (
     DSL_CONFIG_ATTR,
@@ -213,6 +203,10 @@ def run_for_model(
     t = TextLayout()
     builder = cpp.ASTBuilder(t)
 
+    comments = [builder.Comment(f"Auto-generated file for model {model.package}")]
+    config.extra_source = comments
+    config.extra_header = comments
+
     sources = map_model(
         model,
         builder,
@@ -220,6 +214,18 @@ def run_for_model(
         context_models=context_models,
     )
     gen_description_files(sources, builder, t)
+
+
+# Imports deliberately left on top, but moved closer to the `main` import since
+# the types in question are used only in the `main` here.
+# fmt: off
+# isort: off
+from repo_py_orchestrate.codegen_config.type_models.common_model import HstdExtModel, HstdModel
+from repo_py_orchestrate.codegen_config.type_models.error_write_model import M as ErrorWriteModel
+from repo_py_orchestrate.codegen_config.type_models.hstd_geometry_model import M as GeometryModel
+from repo_py_orchestrate.codegen_config.type_models.visual_model import M as VisualModel
+# isort: on
+# fmt: on
 
 
 @click.command()
@@ -234,6 +240,35 @@ def main(root_dir: Path):
     error_write_typed = ErrorWriteModel.get_typed()
     hstd_typed = HstdModel.get_typed()
     hstd_ext_model = HstdExtModel.get_typed()
+    visual_model = VisualModel.get_typed()
+
+    run_for_model(
+        visual_model,
+        pb.ProtoBuilder.BuildProtobufAllConfig(
+            protobuf_file_path=root_dir / _hstd_proto / "hstd_visual.proto",
+            header_path=root_dir / _hstd_cpp / "geometry/hstd_visual_serde.hpp",
+            source_path=root_dir / _hstd_cpp / "geometry/hstd_visual_serde.cpp",
+            protobuf_package_name=f"{'.'.join(get_proto_package(visual_model))}",
+            with_any_node=False,
+            header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
+            imports=[
+                "google/protobuf/struct.proto",
+            ],
+            header_includes=[
+                "hstd_cpp_lib/geometry/hstd_visual.hpp",
+                "hstd_cpp_lib/hstd_visual.pb.h",
+            ],
+            source_includes=[
+                "hstd_cpp_lib/proto_serde/hstd_serde.hpp",
+                "hstd_cpp_lib/geometry/hstd_geometry_serde.hpp",
+                "hstd_cpp_lib/geometry/hstd_visual_serde.hpp",
+                "google/protobuf/struct.pb.h",
+                "google/protobuf/wrappers.pb.h",
+                "hstd_cpp_lib/stdlib/serde/Json.hpp",
+            ],
+        ),
+        context_models=[],
+    )
 
     run_for_model(
         hstd_typed,
