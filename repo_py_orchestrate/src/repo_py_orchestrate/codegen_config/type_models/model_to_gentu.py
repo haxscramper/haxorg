@@ -31,6 +31,7 @@ from hstd_py_text_layout.base.wrap import TextLayout
 from hstd_py_unidata.model_index import ModelIndex
 from hstd_py_unidata.model_ir import (
     CppArgConfig,
+    EnumConfig,
     EnumDef,
     ExternalT,
     FieldDef,
@@ -815,6 +816,7 @@ class ModelToGenTu:
                 )
                 for index, item in enumerate(concrete)
             ],
+            Meta={DSL_CONFIG_ATTR: EnumConfig()},
         )
 
     def convert(self) -> list[GenTuEntry]:

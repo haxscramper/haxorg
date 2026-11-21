@@ -292,10 +292,9 @@ class DslMeta(type):
         ns: Dict[str, Any],
     ) -> list[RawField]:
         annotations = inspect.get_annotations(cls)
-        names = dict.fromkeys((*annotations, *meta.get_assignment_names(ns)))
         result: list[RawField] = []
 
-        for fname in names:
+        for fname in annotations:
             ann = annotations.get(fname, int)
             if is_class_var(ann):
                 continue
@@ -556,6 +555,9 @@ class DslModel:
         kind: Any = None,
         # Use `Any` to make type checkers work
     ) -> Any:
+
+        if isVariant:
+            assert kind is not None, "Variant field must specify the kind enum"
 
         match message:
             case None if check is not None:

@@ -1,5 +1,6 @@
 import sys
 
+from hstd_py_codegen.gen_cpp.codegen_type_order import rec_expand_type_entries
 from hstd_py_lib.script_logging import get_custom_traceback_handler
 
 # Placed on top-level to intercept model definition errors
@@ -63,6 +64,21 @@ class HstdProtoBulderConfig(pb.ProtoBuilderConfig):
         parent_class: Tuple[str, ...]
         typ: codegen_ir.QualType
         model: ModelDef
+
+    def get_enum_field_name(
+        self, parent: codegen_ir.GenTuEnum, field: codegen_ir.GenTuEnumField
+    ) -> str:
+        if override := glom_check(
+            bool | None,
+            parent,
+            glom.T.Meta[DSL_CONFIG_ATTR].proto.passthrough_field_names,
+            default=None,
+            format_on_error=lambda it: f"For enum {parent.Name} field {field.Name}",
+        ):
+            return field.Name
+
+        else:
+            return super().get_enum_field_name(parent, field)
 
     def get_split_for_model_type(
         self, typ: cpp.QualType, model: ModelDef
@@ -174,7 +190,7 @@ def map_model(
     model = model_update_glom(model, [(glom.T.config.cpp.namespace, None)])
 
     converter = ModelToGenTu(model, ast=builder)
-    types = converter.convert()
+    types = rec_expand_type_entries(builder, converter.convert())
 
     pprint_to_file(types, Path(f"/tmp/conver_types_{model.package}.py"))
 

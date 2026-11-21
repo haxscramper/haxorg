@@ -4,7 +4,7 @@ from typing import TypeAliasType, overload
 import glom
 import glom.core
 from beartype.door import die_if_unbearable
-from beartype.typing import Any, cast
+from beartype.typing import Any, Callable, Optional, cast
 from typing_extensions import TypeForm
 
 
@@ -29,6 +29,7 @@ def glom_check[T](
     path: glom.Path | glom.core.TType,
     *,
     dump_value_on_error: bool = False,
+    format_on_error: Optional[Callable[[T], str]] = None,
 ) -> T: ...
 
 
@@ -40,6 +41,7 @@ def glom_check[T](
     *,
     default: T | None,
     dump_value_on_error: bool = False,
+    format_on_error: Optional[Callable[[T], str]] = None,
 ) -> T | None: ...
 
 
@@ -50,6 +52,7 @@ def glom_check[T](
     *,
     default: object = glom.core._MISSING,
     dump_value_on_error: bool = False,
+    format_on_error: Optional[Callable[[T], str]] = None,
 ) -> T | None:
     """
     Extract the value at the specified path and type-check the result.
@@ -65,7 +68,7 @@ def glom_check[T](
         lambda: (
             format_json_with_fjson(to_debug_json(value))
             if dump_value_on_error
-            else str(value)
+            else (format_on_error(value) if format_on_error else str(value))
         )
     ):
         result = glom.glom(value, path, default=default)

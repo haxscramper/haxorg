@@ -26,6 +26,11 @@ _range_0_100: Any = dict(
 )
 _gte_0: Any = dict(check=0 <= M.This, message="Expected 0<=value")
 
+_gte_0_opt: Any = dict(
+    check=M.This._Opt.has_value() & (0 <= M.This._Opt.value()),
+    message="Expected 0<=value",
+)
+
 
 class GeometryElement(M.Class):
     id: str = M.Field(
@@ -48,6 +53,8 @@ class GeometryDistanceCheck(M.Enum):
 
 
 class GeometryPointAnchor(M.Enum):
+    __config__(config=_EC)
+
     POINT_ANCHOR_UPPER_LEFT = 0
     POINT_ANCHOR_UPPER_CENTER = 1
     POINT_ANCHOR_UPPER_RIGHT = 2
@@ -60,6 +67,8 @@ class GeometryPointAnchor(M.Enum):
 
 
 class GeometrySideAnchor(M.Enum):
+    __config__(config=_EC)
+
     SIDE_ANCHOR_UPPER = 0
     SIDE_ANCHOR_RIGHT = 1
     SIDE_ANCHOR_LOWER = 2
@@ -67,6 +76,8 @@ class GeometrySideAnchor(M.Enum):
 
 
 class GeometryMeasureKind(M.Enum):
+    __config__(config=_EC)
+
     MEASURE_MIN_X = 0
     MEASURE_MAX_X = 1
     MEASURE_MIN_Y = 2
@@ -78,6 +89,8 @@ class GeometryMeasureKind(M.Enum):
 
 
 class GeometryMathOp(M.Enum):
+    __config__(config=_EC)
+
     MATH_ADD = 0
     MATH_SUB = 1
     MATH_MUL = 2
@@ -85,6 +98,8 @@ class GeometryMathOp(M.Enum):
 
 
 class GeometryMathRel(M.Enum):
+    __config__(config=_EC)
+
     MATH_EQ = 0
     MATH_LESS_OR_EQUAL = 1
     MATH_LESS = 2
@@ -106,7 +121,7 @@ class GeometryElementRef(M.Class):
 
         class BBox(M.Class):
             refs: list[GeometryElementRef.Ref] = M.Field(
-                check=0 < M.This._Str.size(),
+                check=0 < M.This._List.size(),
                 message="Bounding box must have at least one element",
             )
 
@@ -117,7 +132,7 @@ class GeometryElementRef(M.Class):
 
         class PathExpression(M.Class):
             points: list[GeometryElementRef.Ref] = M.Field(
-                check=1 < M.This._Str.size(),
+                check=1 < M.This._List.size(),
                 message="Bounding box must have at least two elements to form shape",
             )
 
@@ -137,6 +152,8 @@ class GeometryElementRef(M.Class):
             x: Float64
             y: Float64
 
+        class Kind(M.Enum): ...
+
         data: Variant[
             Shape,
             Anchor,
@@ -147,7 +164,10 @@ class GeometryElementRef(M.Class):
             Math,
             ScalarLiteral,
             PointLiteral,
-        ] = M.Field(isVariant=True)
+        ] = M.Field(
+            isVariant=True,
+            kind=Kind,
+        )
 
     expr: Ref
 
@@ -160,29 +180,29 @@ class IntersectsCheck(M.Class):
 class LeftOfCheck(M.Class):
     stationary: GeometryElementRef
     relative: GeometryElementRef
-    rtol: Optional[Float64] = M.Field(**_gte_0)
-    atol: Optional[Float64] = M.Field(**_gte_0)
+    rtol: Optional[Float64] = M.Field(**_gte_0_opt)
+    atol: Optional[Float64] = M.Field(**_gte_0_opt)
 
 
 class RightOfCheck(M.Class):
     stationary: GeometryElementRef
     relative: GeometryElementRef
-    rtol: Optional[Float64] = M.Field(**_gte_0)
-    atol: Optional[Float64] = M.Field(**_gte_0)
+    rtol: Optional[Float64] = M.Field(**_gte_0_opt)
+    atol: Optional[Float64] = M.Field(**_gte_0_opt)
 
 
 class AboveCheck(M.Class):
     stationary: GeometryElementRef
     relative: GeometryElementRef
-    rtol: Optional[Float64] = M.Field(**_gte_0)
-    atol: Optional[Float64] = M.Field(**_gte_0)
+    rtol: Optional[Float64] = M.Field(**_gte_0_opt)
+    atol: Optional[Float64] = M.Field(**_gte_0_opt)
 
 
 class BelowCheck(M.Class):
     stationary: GeometryElementRef
     relative: GeometryElementRef
-    rtol: Optional[Float64] = M.Field(**_gte_0)
-    atol: Optional[Float64] = M.Field(**_gte_0)
+    rtol: Optional[Float64] = M.Field(**_gte_0_opt)
+    atol: Optional[Float64] = M.Field(**_gte_0_opt)
 
 
 class PartiallyAboveCheck(M.Class):
@@ -191,8 +211,8 @@ class PartiallyAboveCheck(M.Class):
 
     max_under_percent: Float64 = M.Field(**_range_0_100)
 
-    rtol: Optional[Float64] = M.Field(**_gte_0)
-    atol: Optional[Float64] = M.Field(**_gte_0)
+    rtol: Optional[Float64] = M.Field(**_gte_0_opt)
+    atol: Optional[Float64] = M.Field(**_gte_0_opt)
 
 
 class PartiallyBelowCheck(M.Class):
@@ -201,8 +221,8 @@ class PartiallyBelowCheck(M.Class):
 
     max_over_percent: Float64 = M.Field(**_range_0_100)
 
-    rtol: Optional[Float64] = M.Field(**_gte_0)
-    atol: Optional[Float64] = M.Field(**_gte_0)
+    rtol: Optional[Float64] = M.Field(**_gte_0_opt)
+    atol: Optional[Float64] = M.Field(**_gte_0_opt)
 
 
 class PartiallyLeftCheck(M.Class):
@@ -211,8 +231,8 @@ class PartiallyLeftCheck(M.Class):
 
     max_over_percent: Float64 = M.Field(**_range_0_100)
 
-    rtol: Optional[Float64] = M.Field(**_gte_0)
-    atol: Optional[Float64] = M.Field(**_gte_0)
+    rtol: Optional[Float64] = M.Field(**_gte_0_opt)
+    atol: Optional[Float64] = M.Field(**_gte_0_opt)
 
 
 class PartiallyRightCheck(M.Class):
@@ -221,15 +241,15 @@ class PartiallyRightCheck(M.Class):
 
     max_over_percent: Float64 = M.Field(**_range_0_100)
 
-    rtol: Optional[Float64] = M.Field(**_gte_0)
-    atol: Optional[Float64] = M.Field(**_gte_0)
+    rtol: Optional[Float64] = M.Field(**_gte_0_opt)
+    atol: Optional[Float64] = M.Field(**_gte_0_opt)
 
 
 class FullyCoversCheck(M.Class):
     main: GeometryElementRef
     nested: GeometryElementRef
-    rtol: Optional[Float64] = M.Field(**_gte_0)
-    atol: Optional[Float64] = M.Field(**_gte_0)
+    rtol: Optional[Float64] = M.Field(**_gte_0_opt)
+    atol: Optional[Float64] = M.Field(**_gte_0_opt)
 
 
 class PartiallyCoversCheck(M.Class):
@@ -238,24 +258,24 @@ class PartiallyCoversCheck(M.Class):
 
     overlap_percent: Float64 = M.Field(**_range_0_100)
 
-    rtol: Optional[Float64] = M.Field(**_gte_0)
-    atol: Optional[Float64] = M.Field(**_gte_0)
+    rtol: Optional[Float64] = M.Field(**_gte_0_opt)
+    atol: Optional[Float64] = M.Field(**_gte_0_opt)
 
 
 class AlignedHorizontallyCheck(M.Class):
     first: GeometryElementRef
     second: GeometryElementRef
-    tolerance: Optional[Float64] = M.Field(**_gte_0)
-    rtol: Optional[Float64] = M.Field(**_gte_0)
-    atol: Optional[Float64] = M.Field(**_gte_0)
+    tolerance: Optional[Float64] = M.Field(**_gte_0_opt)
+    rtol: Optional[Float64] = M.Field(**_gte_0_opt)
+    atol: Optional[Float64] = M.Field(**_gte_0_opt)
 
 
 class AlignedVerticallyCheck(M.Class):
     first: GeometryElementRef
     second: GeometryElementRef
-    tolerance: Optional[Float64] = M.Field(**_gte_0)
-    rtol: Optional[Float64] = M.Field(**_gte_0)
-    atol: Optional[Float64] = M.Field(**_gte_0)
+    tolerance: Optional[Float64] = M.Field(**_gte_0_opt)
+    rtol: Optional[Float64] = M.Field(**_gte_0_opt)
+    atol: Optional[Float64] = M.Field(**_gte_0_opt)
 
 
 class MinDistanceCheck(M.Class):
@@ -265,8 +285,8 @@ class MinDistanceCheck(M.Class):
     min_distance: Float64 = M.Field(**_gte_0)
     distance_check: GeometryDistanceCheck
 
-    rtol: Optional[Float64] = M.Field(**_gte_0)
-    atol: Optional[Float64] = M.Field(**_gte_0)
+    rtol: Optional[Float64] = M.Field(**_gte_0_opt)
+    atol: Optional[Float64] = M.Field(**_gte_0_opt)
 
 
 class MaxDistanceCheck(M.Class):
@@ -276,8 +296,8 @@ class MaxDistanceCheck(M.Class):
     max_distance: Float64 = M.Field(**_gte_0)
     distance_check: GeometryDistanceCheck
 
-    rtol: Optional[Float64] = M.Field(**_gte_0)
-    atol: Optional[Float64] = M.Field(**_gte_0)
+    rtol: Optional[Float64] = M.Field(**_gte_0_opt)
+    atol: Optional[Float64] = M.Field(**_gte_0_opt)
 
 
 class DistanceCheck(M.Class):
@@ -287,53 +307,55 @@ class DistanceCheck(M.Class):
     distance: Float64 = M.Field(**_gte_0)
     distance_check: GeometryDistanceCheck
 
-    rtol: Optional[Float64] = M.Field(**_gte_0)
-    atol: Optional[Float64] = M.Field(**_gte_0)
+    rtol: Optional[Float64] = M.Field(**_gte_0_opt)
+    atol: Optional[Float64] = M.Field(**_gte_0_opt)
 
 
 class SameSizeCheck(M.Class):
     first: GeometryElementRef
     second: GeometryElementRef
-    tolerance: Optional[Float64] = M.Field(**_gte_0)
-    rtol: Optional[Float64] = M.Field(**_gte_0)
-    atol: Optional[Float64] = M.Field(**_gte_0)
+    tolerance: Optional[Float64] = M.Field(**_gte_0_opt)
+    rtol: Optional[Float64] = M.Field(**_gte_0_opt)
+    atol: Optional[Float64] = M.Field(**_gte_0_opt)
 
 
 class SameWidthCheck(M.Class):
     first: GeometryElementRef
     second: GeometryElementRef
-    tolerance: Optional[Float64] = M.Field(**_gte_0)
-    rtol: Optional[Float64] = M.Field(**_gte_0)
-    atol: Optional[Float64] = M.Field(**_gte_0)
+    tolerance: Optional[Float64] = M.Field(**_gte_0_opt)
+    rtol: Optional[Float64] = M.Field(**_gte_0_opt)
+    atol: Optional[Float64] = M.Field(**_gte_0_opt)
 
 
 class SameHeightCheck(M.Class):
     first: GeometryElementRef
     second: GeometryElementRef
-    tolerance: Optional[Float64] = M.Field(**_gte_0)
-    rtol: Optional[Float64] = M.Field(**_gte_0)
-    atol: Optional[Float64] = M.Field(**_gte_0)
+    tolerance: Optional[Float64] = M.Field(**_gte_0_opt)
+    rtol: Optional[Float64] = M.Field(**_gte_0_opt)
+    atol: Optional[Float64] = M.Field(**_gte_0_opt)
 
 
 class EquidistantCheck(M.Class):
     elements: list[GeometryElementRef] = M.Field(
         check=3 < M.This._List.size(), message="Geometry element ID must not be empty"
     )
-    tolerance: Optional[Float64] = M.Field(**_gte_0)
+    tolerance: Optional[Float64] = M.Field(**_gte_0_opt)
 
 
 class RelScalar(M.Class):
     lhs: GeometryElementRef
     rhs: GeometryElementRef
     rel: GeometryMathRel
-    rtol: Optional[Float64] = M.Field(**_gte_0)
-    atol: Optional[Float64] = M.Field(**_gte_0)
+    rtol: Optional[Float64] = M.Field(**_gte_0_opt)
+    atol: Optional[Float64] = M.Field(**_gte_0_opt)
 
 
 class GeometryCheck(M.Class):
     id: str = M.Field(
         check=0 < M.This._Str.size(), message="Geometry element ID must not be empty"
     )
+
+    class Kind(M.Enum): ...
 
     data: Variant[
         IntersectsCheck,
@@ -359,6 +381,7 @@ class GeometryCheck(M.Class):
         RelScalar,
     ] = M.Field(
         isVariant=True,
+        kind=Kind,
     )
 
 
