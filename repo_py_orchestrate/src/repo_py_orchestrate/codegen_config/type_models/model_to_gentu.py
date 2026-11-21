@@ -58,6 +58,7 @@ from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import
     CPP_CB_T,
     CPP_KEY_T,
     CPP_VERIFY_COLLECTION_T,
+    DSL_CONFIG_ATTR,
     CheckFunction,
     TypeTranslation,
     cpp_config,
@@ -290,6 +291,7 @@ class ModelToGenTu:
                 class_config=item.config,
             ),
             Doc=GenTuDoc(item.doc),
+            Meta={DSL_CONFIG_ATTR: item.config},
             Fields=[
                 GenTuEnumField(
                     Name=names.get(value.name, enum_member_name(value.name)),
@@ -648,6 +650,7 @@ class ModelToGenTu:
             Nested=nested,
             IsAbstract=options.abstract,
             IsDescribedRecord=True,
+            Meta={DSL_CONFIG_ATTR: item.config},
         )
 
         assert result.Name.Meta

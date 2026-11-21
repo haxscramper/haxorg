@@ -297,6 +297,9 @@ class DslMeta(type):
 
         result = list()
         for fname, ann in annotations.items():
+            if "GeometryPointAnchor" in str(qname):
+                logger.info(f"{fname} {ann}")
+
             if is_class_var(ann):
                 continue
 
@@ -328,36 +331,37 @@ class DslMeta(type):
                         f"Enum value {qname.to_id()}.{fname} at {loc.render()} must be assigned an integer or `enum.auto()`, got {value!r}"
                     )
 
-                continue
-
-            match value:
-                case FieldSpec():
-                    result.append(
-                        RawField(
-                            name=fname,
-                            annotation=ann,
-                            doc=value.doc,
-                            default=value.default,
-                            check=None if value.check is None else value.check.node,
-                            message=None if value.message is None else value.message.node,
-                            loc=value.loc,
-                            config=value.config,
-                            is_variant=value.is_variant,
-                            kind=value.kind,
+            else:
+                match value:
+                    case FieldSpec():
+                        result.append(
+                            RawField(
+                                name=fname,
+                                annotation=ann,
+                                doc=value.doc,
+                                default=value.default,
+                                check=None if value.check is None else value.check.node,
+                                message=None
+                                if value.message is None
+                                else value.message.node,
+                                loc=value.loc,
+                                config=value.config,
+                                is_variant=value.is_variant,
+                                kind=value.kind,
+                            )
                         )
-                    )
-                case _:
-                    result.append(
-                        RawField(
-                            name=fname,
-                            annotation=ann,
-                            doc="",
-                            default=value,
-                            check=None,
-                            message=None,
-                            loc=loc,
+                    case _:
+                        result.append(
+                            RawField(
+                                name=fname,
+                                annotation=ann,
+                                doc="",
+                                default=value,
+                                check=None,
+                                message=None,
+                                loc=loc,
+                            )
                         )
-                    )
 
         return result
 
@@ -477,9 +481,9 @@ class DslModel:
         self.table: Dict[OpId, Operator] = operator_table(
             list(operators) if operators is not None else default_operators()
         )
-        self.raws: List[RawRecord] = []
-        self.cached_model: Optional[ModelDef] = None
-        self.cached_index: Optional[ModelIndex] = None
+        self._raws: List[RawRecord] = []
+        self._cached_model: Optional[ModelDef] = None
+        self._cached_index: Optional[ModelIndex] = None
         self.Class = self.make_root("Class", RecordKind.CLASS)
         self.Enum = self.make_root("Enum", RecordKind.ENUM)
         self.config = config
@@ -499,9 +503,9 @@ class DslModel:
         )
 
     def register(self, raw: RawRecord) -> None:
-        self.raws.append(raw)
-        self.cached_model = None
-        self.cached_index = None
+        self._raws.append(raw)
+        self._cached_model = None
+        self._cached_index = None
 
     @property
     def This(self) -> Expr:
@@ -587,27 +591,27 @@ class DslModel:
         Verify structural elements of the model and return untyped model
         definition. To get the typed definition use `type_check()` method.
         """
-        if self.cached_model is None:
-            self.cached_model = ModelFinalizer(
+        if self._cached_model is None:
+            self._cached_model = ModelFinalizer(
                 self.package,
-                self.raws,
+                self._raws,
                 self.table,
                 config=self.config,
             ).finalize()
 
-            assert self.config == self.cached_model.config, (
-                f"{self.package} {self.config} {self.cached_model.config}"
+            assert self.config == self._cached_model.config, (
+                f"{self.package} {self.config} {self._cached_model.config}"
             )
 
-            self.cached_index = ModelIndex(self.cached_model)
+            self._cached_index = ModelIndex(self._cached_model)
 
-        return self.cached_model
+        return self._cached_model
 
     @property
     def index(self) -> ModelIndex:
         self.finalize()
-        assert self.cached_index is not None
-        return self.cached_index
+        assert self._cached_index is not None
+        return self._cached_index
 
     def type_check_diagnostics(self, capture_databases: bool = False) -> TypeDiagResult:
         output = run_type_check(

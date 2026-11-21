@@ -230,6 +230,7 @@ from repo_py_orchestrate.codegen_config.type_models.common_model import HstdExtM
 from repo_py_orchestrate.codegen_config.type_models.error_write_model import M as ErrorWriteModel
 from repo_py_orchestrate.codegen_config.type_models.hstd_geometry_model import M as GeometryModel
 from repo_py_orchestrate.codegen_config.type_models.visual_model import M as VisualModel
+from repo_py_orchestrate.codegen_config.type_models.geometry_test_model import M as GeometryTestModel
 # isort: on
 # fmt: on
 
@@ -247,6 +248,35 @@ def main(root_dir: Path):
     hstd_typed = HstdModel.get_typed()
     hstd_ext_model = HstdExtModel.get_typed()
     visual_model = VisualModel.get_typed()
+    geometry_test = GeometryTestModel.get_typed()
+
+    run_for_model(
+        geometry_test,
+        pb.ProtoBuilder.BuildProtobufAllConfig(
+            protobuf_file_path=root_dir / _hstd_proto / "hstd_geometry_test_ir.proto",
+            header_path=root_dir / _hstd_cpp / "geometry/geometry_test_serde.hpp",
+            source_path=root_dir / _hstd_cpp / "geometry/geometry_test_serde.cpp",
+            protobuf_package_name=f"{'.'.join(get_proto_package(geometry_test))}",
+            with_any_node=False,
+            header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
+            imports=[
+                "google/protobuf/struct.proto",
+            ],
+            header_includes=[
+                "hstd_cpp_lib/geometry/hstd_visual.hpp",
+                "hstd_cpp_lib/hstd_visual.pb.h",
+            ],
+            source_includes=[
+                "hstd_cpp_lib/proto_serde/hstd_serde.hpp",
+                "hstd_cpp_lib/geometry/hstd_geometry_serde.hpp",
+                "hstd_cpp_lib/geometry/geometry_test_serde.hpp",
+                "google/protobuf/struct.pb.h",
+                "google/protobuf/wrappers.pb.h",
+                "hstd_cpp_lib/stdlib/serde/Json.hpp",
+            ],
+        ),
+        context_models=[],
+    )
 
     run_for_model(
         visual_model,

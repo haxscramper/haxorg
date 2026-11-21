@@ -479,6 +479,12 @@ class ClassConfig(FrozenModel):
 
 
 @beartype
+class ProtoEnumConfig(FrozenModel):
+    passthrough_field_names: bool = False
+    "Do not auto-generate collision-free enum names, use provided verbatim"
+
+
+@beartype
 class CppEnumConfig(FrozenModel):
     extra: dict[str, Any] = Field(default_factory=dict)
     value_names: dict[str, str] = Field(default_factory=dict)
@@ -487,6 +493,7 @@ class CppEnumConfig(FrozenModel):
 @beartype
 class EnumConfig(FrozenModel):
     cpp: CppEnumConfig = Field(default_factory=CppEnumConfig)
+    proto: ProtoEnumConfig = Field(default_factory=ProtoEnumConfig)
     decl_type_config: TypeConfig = Field(default_factory=TypeConfig)
 
 

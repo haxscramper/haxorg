@@ -1083,6 +1083,7 @@ class GenTuEnum:
     "When generating header source files, the enum would be exposed for public API"
     IsEnumClass: bool = True
     "C++ Enum class"
+    Meta: dict[str, Any] = field(default_factory=dict)
 
     def __str__(self) -> str:
         return f"GenTuEnum({self.Name.format()})"
@@ -1329,6 +1330,7 @@ class GenTuStruct:
     "Template parameters for the structure"
     ExposeHeaderDeclaration: bool = True
     "When generating header source files, the structure would be exposed for public API"
+    Meta: dict[str, Any] = field(default_factory=dict)
 
     def __str__(self) -> str:
         return "GenTuStruct({})".format(
