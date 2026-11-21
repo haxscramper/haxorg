@@ -23,6 +23,7 @@ from repo_py_orchestrate.codegen_config.type_models.hstd_geometry_model import (
 M = get_dsl_model("hstd.ext.geometry_test")
 
 _EC = EnumConfig(proto=ProtoEnumConfig(passthrough_field_names=True))
+
 _range_0_1: Any = dict(
     check=(0 <= M.This) & (M.This <= 1),
     message="Expected in range 0..1 inclusive",

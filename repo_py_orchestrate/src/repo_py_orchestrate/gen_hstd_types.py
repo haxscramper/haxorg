@@ -275,7 +275,12 @@ def map_model(
         # namespace_mapping={tuple(model.package.split(".")): get_proto_package(model)},
     )
 
-    gen_files = list(protobuf.build_protobuf_all(builder, protobuf_gen_config))
+    gen_files = list()
+
+    proto_unit, serde_unit = protobuf.build_protobuf_all(builder, protobuf_gen_config)
+    gen_files.append(proto_unit)
+    if serde_unit:
+        gen_files.append(serde_unit)
 
     if cpp_codegen:
         gen_files.append(map_gen_types(cpp_codegen, types))
@@ -309,15 +314,15 @@ def run_for_model(
 
 # Imports deliberately left on top, but moved closer to the `main` import since
 # the types in question are used only in the `main` here.
-# fmt: off
-# isort: off
-from repo_py_orchestrate.codegen_config.type_models.common_model import HstdExtModel, HstdModel
-from repo_py_orchestrate.codegen_config.type_models.error_write_model import M as ErrorWriteModel
-from repo_py_orchestrate.codegen_config.type_models.hstd_geometry_model import M as GeometryModel
-from repo_py_orchestrate.codegen_config.type_models.visual_model import M as VisualModel
-from repo_py_orchestrate.codegen_config.type_models.geometry_test_model import M as GeometryTestModel
-# isort: on
-# fmt: on
+
+from repo_py_orchestrate.codegen_config.type_models import (
+    common_model,
+    error_write_model,
+    geometry_test_model,
+    graphviz_model,
+    hstd_geometry_model,
+    visual_model,
+)
 
 
 @click.command()
@@ -327,21 +332,41 @@ def main(root_dir: Path):
 
     _hstd_proto = Path("hstd_cpp_lib/proto/hstd_cpp_lib")
     _hstd_cpp = Path("hstd_cpp_lib/src/hstd_cpp_lib")
+    _dia_proto = Path("hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib")
+    _dia_cpp = Path("hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib")
 
-    geometry_model = GeometryModel.get_typed()
-    error_write_typed = ErrorWriteModel.get_typed()
-    hstd_typed = HstdModel.get_typed()
-    hstd_ext_model = HstdExtModel.get_typed()
-    visual_model = VisualModel.get_typed()
-    geometry_test = GeometryTestModel.get_typed()
+    hstd_geometry_typed = hstd_geometry_model.M.get_typed()
+    error_write_typed = error_write_model.M.get_typed()
+    hstd_typed = common_model.HstdModel.get_typed()
+    hstd_ext_typed = common_model.HstdExtModel.get_typed()
+    visual_typed = visual_model.M.get_typed()
+    geometry_test_typed = geometry_test_model.M.get_typed()
+    graph_gv_typed = graphviz_model.M.get_typed()
 
     run_for_model(
-        geometry_test,
+        graph_gv_typed,
+        pb.ProtoBuilder.BuildProtobufAllConfig(
+            protobuf_file_path=root_dir / _dia_proto / "graph_graphviz.proto",
+            protobuf_package_name=f"{'.'.join(get_proto_package(graph_gv_typed))}",
+            with_any_node=False,
+            imports=[
+                "hstd_cpp_lib/graph_base.proto",
+                "hstd_cpp_diagram_lib/graph_visual.proto",
+            ],
+        ),
+        context_models=[
+            hstd_geometry_typed,
+            visual_typed,
+        ],
+    )
+
+    run_for_model(
+        geometry_test_typed,
         pb.ProtoBuilder.BuildProtobufAllConfig(
             protobuf_file_path=root_dir / _hstd_proto / "hstd_geometry_test_ir.proto",
             header_path=root_dir / _hstd_cpp / "geometry/geometry_test_serde.hpp",
             source_path=root_dir / _hstd_cpp / "geometry/geometry_test_serde.cpp",
-            protobuf_package_name=f"{'.'.join(get_proto_package(geometry_test))}",
+            protobuf_package_name=f"{'.'.join(get_proto_package(geometry_test_typed))}",
             with_any_node=False,
             header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
             imports=[
@@ -363,9 +388,9 @@ def main(root_dir: Path):
             ],
         ),
         context_models=[
-            hstd_ext_model,
+            hstd_ext_typed,
             hstd_typed,
-            geometry_model,
+            hstd_geometry_typed,
         ],
         cpp_codegen=CppCodegenForModel(
             header_file=root_dir / _hstd_cpp / "geometry/geometry_test_types.hpp",
@@ -393,12 +418,12 @@ def main(root_dir: Path):
     )
 
     run_for_model(
-        visual_model,
+        visual_typed,
         pb.ProtoBuilder.BuildProtobufAllConfig(
             protobuf_file_path=root_dir / _hstd_proto / "hstd_visual.proto",
             header_path=root_dir / _hstd_cpp / "geometry/hstd_visual_serde.hpp",
             source_path=root_dir / _hstd_cpp / "geometry/hstd_visual_serde.cpp",
-            protobuf_package_name=f"{'.'.join(get_proto_package(visual_model))}",
+            protobuf_package_name=f"{'.'.join(get_proto_package(visual_typed))}",
             with_any_node=False,
             header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
             imports=[
@@ -419,7 +444,7 @@ def main(root_dir: Path):
             ],
         ),
         context_models=[
-            geometry_model,
+            hstd_geometry_typed,
         ],
     )
 
@@ -445,12 +470,12 @@ def main(root_dir: Path):
     )
 
     run_for_model(
-        geometry_model,
+        hstd_geometry_typed,
         pb.ProtoBuilder.BuildProtobufAllConfig(
             protobuf_file_path=root_dir / _hstd_proto / "hstd_geometry.proto",
             header_path=root_dir / _hstd_cpp / "geometry/hstd_geometry_serde.hpp",
             source_path=root_dir / _hstd_cpp / "geometry/hstd_geometry_serde.cpp",
-            protobuf_package_name=f"{'.'.join(get_proto_package(geometry_model))}",
+            protobuf_package_name=f"{'.'.join(get_proto_package(hstd_geometry_typed))}",
             with_any_node=False,
             header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
             header_includes=[
@@ -467,7 +492,7 @@ def main(root_dir: Path):
         ),
         context_models=[
             hstd_typed,
-            hstd_ext_model,
+            hstd_ext_typed,
         ],
     )
 
@@ -495,7 +520,7 @@ def main(root_dir: Path):
         ),
         context_models=[
             hstd_typed,
-            hstd_ext_model,
+            hstd_ext_typed,
         ],
     )
 

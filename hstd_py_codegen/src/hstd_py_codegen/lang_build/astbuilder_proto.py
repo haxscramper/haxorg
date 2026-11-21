@@ -1128,12 +1128,16 @@ class ProtoBuilder:
     @dataclass
     class BuildProtobufAllConfig:
         protobuf_file_path: Path
-        header_path: Path
-        source_path: Path
         protobuf_package_name: str
-        header_includes: list[str]
-        source_includes: list[str]
-        header_guard: str
+        header_path: Optional[Path] = None
+        """
+        Output path for the generated serde header/source. If not provided
+        the serde code won't be generated.
+        """
+        source_path: Optional[Path] = None
+        header_includes: list[str] = field(default_factory=list)
+        source_includes: list[str] = field(default_factory=list)
+        header_guard: Optional[str] = None
         with_any_node: bool = True
         imports: list[str] = field(default_factory=list)
         extra_header: list[BlockId] = field(default_factory=list)
@@ -1142,7 +1146,7 @@ class ProtoBuilder:
     @beartype
     def build_protobuf_all(
         self, builder: cpp.ASTBuilder, config: BuildProtobufAllConfig
-    ) -> tuple[codegen_ir.GenUnit, codegen_ir.GenUnit]:
+    ) -> tuple[codegen_ir.GenUnit, Optional[codegen_ir.GenUnit]]:
         """
         Map the collected types to the protobuf schema file and the
         serde logic. Returns the tuple with protobuf schema unit and
@@ -1157,8 +1161,8 @@ class ProtoBuilder:
         for i in config.imports:
             proto_imports.append(codegen_ir.GenTuPass(f'import "{i}";'))
 
-        return (
-            codegen_ir.GenUnit(
+        def get_proto_unit() -> codegen_ir.GenUnit:
+            return codegen_ir.GenUnit(
                 header=codegen_ir.GenTu(
                     config.protobuf_file_path,
                     [
@@ -1172,15 +1176,24 @@ class ProtoBuilder:
                         ),
                     ],
                 ),
-            ),
-            codegen_ir.GenUnit(
+            )
+
+        def get_serde_unit() -> codegen_ir.GenUnit:
+            assert config.header_path
+            assert config.source_path
+
+            return codegen_ir.GenUnit(
                 header=codegen_ir.GenTu(
                     config.header_path,
                     [codegen_ir.GenTuPass(e) for e in config.extra_header]
-                    + [
-                        codegen_ir.GenTuPass(f"#if {config.header_guard}"),
-                        codegen_ir.GenTuPass("#pragma once"),
-                    ]
+                    + (
+                        [
+                            codegen_ir.GenTuPass(f"#if {config.header_guard}"),
+                            codegen_ir.GenTuPass("#pragma once"),
+                        ]
+                        if config.header_guard
+                        else []
+                    )
                     + [
                         codegen_ir.GenTuInclude(it, isSystem=True)
                         for it in config.header_includes
@@ -1196,9 +1209,13 @@ class ProtoBuilder:
                         )
                         for rec in protobuf_writer_declarations
                     ]
-                    + [
-                        codegen_ir.GenTuPass("#endif"),
-                    ],
+                    + (
+                        [
+                            codegen_ir.GenTuPass("#endif"),
+                        ]
+                        if config.header_guard
+                        else []
+                    ),
                 ),
                 source=codegen_ir.GenTu(
                     config.source_path,
@@ -1225,5 +1242,10 @@ class ProtoBuilder:
                         codegen_ir.GenTuPass("#endif"),
                     ],
                 ),
-            ),
-        )
+            )
+
+        if config.source_path:
+            return (get_proto_unit(), get_serde_unit())
+
+        else:
+            return (get_proto_unit(), None)
