@@ -452,6 +452,22 @@ class AnnotationResolver:
                     node.slice.elts if isinstance(node.slice, ast.Tuple) else [node.slice]
                 )
 
+                def try_eval_as_annotation(elt) -> Optional[TypeAnnotation]:
+                    annotation_value: TypeAnnotation = eval(
+                        compile(
+                            ast.fix_missing_locations(ast.Expression(body=elt)),
+                            filename="<type annotation>",
+                            mode="eval",
+                        ),
+                        module_globals,
+                    )
+
+                    if isinstance(annotation_value, TypeAnnotation):
+                        return annotation_value
+
+                    else:
+                        return None
+
                 # TODO: Remove different handling of the annotations, the enum
                 # and the external type annotations are mismatched, and only
                 # external type really requires the `Annotated[]` syntax,
@@ -465,30 +481,12 @@ class AnnotationResolver:
                     # second type.
                     return self.expr_to_type(elts[1], scope, module_globals, type_params)
 
-                elif (
-                    len(elts) == 2
-                    and isinstance(annotation := elts[1], ast.Call)
-                    and (
-                        isinstance(annotation.func, ast.Name)
-                        and annotation.func.id == "TypeAnnotation"
-                        or isinstance(annotation.func, ast.Attribute)
-                        and annotation.func.attr == "TypeAnnotation"
-                    )
+                elif len(elts) == 2 and (
+                    annotation_value := try_eval_as_annotation(elts[1])
                 ):
-                    annotation_value: TypeAnnotation = eval(
-                        compile(
-                            ast.fix_missing_locations(ast.Expression(body=annotation)),
-                            filename="<type annotation>",
-                            mode="eval",
-                        ),
-                        module_globals,
-                    )
-
                     result = self.expr_to_type(
                         elts[0], scope, module_globals, type_params
                     )
-
-                    logger.info(f"Detected config {result} -> {annotation_value}")
 
                     if result in PRIMITIVE_TYPES:
                         result = PrimT(

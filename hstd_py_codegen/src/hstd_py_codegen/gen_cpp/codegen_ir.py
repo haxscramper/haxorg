@@ -1422,13 +1422,15 @@ class GenTuStruct:
 @beartype
 @dataclass
 class GenTuTypeGroup:
-    types: List[GenTuStruct]
+    types: List[GenTuStruct | QualType]
     enumName: QualType
     variantName: QualType
     iteratorMacroName: Optional[str] = None
     variantField: str = "data"
     variantValue: Optional[str] = None
     kindGetter: str = "getKind"
+    genEnum: bool = True
+    "Whether to generate enum type for the provided list of types"
     meta: Dict[str, Any] = field(default_factory=dict)
 
 

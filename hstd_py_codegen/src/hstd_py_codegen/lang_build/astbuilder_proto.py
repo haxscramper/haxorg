@@ -249,8 +249,11 @@ class ProtoBuilder:
         self.gen_debug_fields = gen_debug_fields
         self.enum_field_width = self.field_name_width + self.field_type_width
 
+    def is_variant_type(self, typ: QualType) -> bool:
+        return typ.Name in ["Variant", "variant", "Var"]
+
     def oneof_field_name(self, it: codegen_ir.GenTuField) -> str:
-        if it.Type and it.Type.Name == "Variant":
+        if it.Type and self.is_variant_type(it.Type):
             return it.Name + "_kind"
 
         else:
@@ -260,7 +263,7 @@ class ProtoBuilder:
         self, it: codegen_ir.GenTuField, indexer: Generator[int], indent: int
     ) -> BlockId:
         assert it.Type, "Missing type for the field"
-        if it.Type.Name == "Variant":
+        if self.is_variant_type(it.Type):
             return self.t.stack(
                 [
                     self.braced(
@@ -325,29 +328,28 @@ class ProtoBuilder:
                 return None
 
             case codegen_ir.GenTuTypedef():
-                match it.Base:
-                    case QualType(Name="variant"):
-                        return self.braced(
-                            "message " + it.Name.Name,
-                            [
-                                self.braced(
-                                    "oneof kind",
-                                    self.aux_field_list(
-                                        (
-                                            codegen_ir.GenTuField(
-                                                Name=par.Name.lower(), Type=par
-                                            )
-                                            for par in it.Base.Params
-                                        ),
-                                        indexer=make_full_enumerator(),
-                                        indent=indent + 1,
+                if self.is_variant_type(it.Base):
+                    return self.braced(
+                        "message " + it.Name.Name,
+                        [
+                            self.braced(
+                                "oneof kind",
+                                self.aux_field_list(
+                                    (
+                                        codegen_ir.GenTuField(
+                                            Name=par.Name.lower(), Type=par
+                                        )
+                                        for par in it.Base.Params
                                     ),
-                                )
-                            ],
-                        )
+                                    indexer=make_full_enumerator(),
+                                    indent=indent + 1,
+                                ),
+                            )
+                        ],
+                    )
 
-                    case _:
-                        return None
+                else:
+                    return None
 
             case _:
                 assert False, type(it)
@@ -720,11 +722,7 @@ class ProtoBuilder:
                 [field_ptr],
             )
         flat = tuple(field.Type.flatQualName())
-        if flat in self.config.variant_type_list or field.Type.Name in [
-            "variant",
-            "Variant",
-            "Var",
-        ]:
+        if flat in self.config.variant_type_list or self.is_variant_type(field.Type):
             is_typedef = flat in self.config.variant_type_list
             variant = (
                 self.config.variant_type_list[flat].Base if is_typedef else field.Type
@@ -811,7 +809,11 @@ class ProtoBuilder:
             reader_switch.Cases.append(
                 cpp.CaseStmtParams(
                     Expr=self.ast.Type(
-                        kind_type.asSpaceFor(cpp.QualType.ForName("KIND_NOT_SET"))
+                        kind_type.asSpaceFor(
+                            cpp.QualType.ForName(
+                                f"{self.oneof_field_name(field).upper()}_NOT_SET"
+                            )
+                        )
                     ),
                     Body=[
                         self.ast.Throw(

@@ -309,14 +309,18 @@ class ModelToGenTu:
         index = self.indexes[self.model.package]
 
         return GenTuTypeGroup(
+            # All types are already generated for the model itself,
+            # use only qualified type names to generate the underlying
+            # variant
             types=[
-                self.record(index.record(cast(NamedT, case).qname))
+                self.record(index.record(cast(NamedT, case).qname)).Name
                 for case in variant_type.cases
             ],
             enumName=self.type_map.declaration_type(
                 self.model.package,
                 cast(QName, item.kind_enum),
             ),
+            genEnum=False,
             variantName=self.type_map.variant_type(
                 self.model.package,
                 owner.qname,
@@ -590,24 +594,16 @@ class ModelToGenTu:
         )
 
         variant_fields = [field for field in item.fields if field.is_variant]
-        variant_cases = {
-            cast(NamedT, case).qname
-            for field in variant_fields
-            for case in cast(VariantT, field.type).cases
-        }
-        variant_enums = {
-            field.kind_enum for field in variant_fields if field.kind_enum is not None
-        }
 
         # Use QName.scope rather than relying on RecordDef.nested containing
         # synthetic variant enums in a particular finalizer implementation.
         nested: list[GenTuEntry] = []
         for record in self.model.records:
-            if record.qname.scope == item.qname and record.qname not in variant_cases:
+            if record.qname.scope == item.qname:
                 nested.append(self.record(record))
 
         for enum in self.model.enums:
-            if enum.qname.scope == item.qname and enum.qname not in variant_enums:
+            if enum.qname.scope == item.qname:
                 nested.append(self.enum(enum))
 
         fields: List[GenTuField] = list()

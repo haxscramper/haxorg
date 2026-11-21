@@ -225,10 +225,14 @@ def rec_expand_group(
     typeNames: List[QualType] = []
 
     for item in record.types:
-        expanded = rec_expand_type(ast, item)
-        result.append(expanded)
-        if not item.IsAbstract:
-            typeNames.append(expanded.Name)
+        if isinstance(item, codegen_ir.GenTuStruct):
+            expanded = rec_expand_type(ast, item)
+            result.append(expanded)
+            if not item.IsAbstract:
+                typeNames.append(expanded.Name)
+
+        else:
+            typeNames.append(item)
 
     if record.iteratorMacroName:
         iteratorMacro = cpp.MacroParams(
@@ -257,16 +261,17 @@ def rec_expand_group(
             )
         )
 
-        result.append(
-            codegen_ir.GenTuEnum(
-                Name=enum_type,
-                Doc=codegen_ir.GenTuDoc(""),
-                Fields=[
-                    codegen_ir.GenTuEnumField(N.Name, codegen_ir.GenTuDoc(""))
-                    for N in typeNames
-                ],
+        if record.genEnum:
+            result.append(
+                codegen_ir.GenTuEnum(
+                    Name=enum_type,
+                    Doc=codegen_ir.GenTuDoc(""),
+                    Fields=[
+                        codegen_ir.GenTuEnumField(N.Name, codegen_ir.GenTuDoc(""))
+                        for N in typeNames
+                    ],
+                )
             )
-        )
 
         for idx, T in enumerate(typeNames):
             kindName = T.Name[0].upper() + T.Name[1:]

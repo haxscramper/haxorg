@@ -6,7 +6,7 @@ from hstd_py_lib.script_logging import get_custom_traceback_handler
 # Placed on top-level to intercept model definition errors
 sys.excepthook = get_custom_traceback_handler()
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Sequence
 
@@ -25,7 +25,7 @@ from hstd_py_codegen.gen_cpp.codegen_ir import (
 )
 from hstd_py_codegen.gen_cpp.codegen_write import gen_description_files
 from hstd_py_lib.pydantic_utils import model_update_glom
-from hstd_py_lib.script_logging import get_custom_traceback_handler, pprint_to_file
+from hstd_py_lib.script_logging import get_custom_traceback_handler
 from hstd_py_lib.type_utils import filter_type, glom_check
 from hstd_py_text_layout.base.wrap import TextLayout
 from hstd_py_unidata.model_ir import ModelDef
@@ -129,7 +129,6 @@ class HstdProtoBulderConfig(pb.ProtoBuilderConfig):
             default=None,
             # dump_value_on_error=True,
         ):
-            logger.info(f"{override}")
             return super().get_proto_cpp_type(parse_qual_type(override))
 
         elif split := self.get_split_for_type(typ):
@@ -165,12 +164,76 @@ class HstdProtoBulderConfig(pb.ProtoBuilderConfig):
             return super().rewrite_for_proto_grammar(it)
 
 
+@beartype
+@dataclass
+class CppCodegenForModel:
+    header_file: Optional[Path] = None
+    source_file: Optional[Path] = None
+    header_includes: list[str] = field(default_factory=list)
+    source_includes: list[str] = field(default_factory=list)
+    source_extra: list[str] = field(default_factory=list)
+    namespace: Optional[Tuple[str, ...]] = None
+
+
+def map_gen_types(
+    config: CppCodegenForModel,
+    types: Sequence[codegen_ir.GenTuEntry],
+) -> codegen_ir.GenUnit:
+    result = codegen_ir.GenUnit()
+
+    if config.header_file:
+        header_items: list[codegen_ir.GenTuEntry] = [
+            codegen_ir.GenTuPass("#pragma once"),
+        ]
+
+        for item in config.header_includes:
+            header_items.append(codegen_ir.GenTuInclude(what=item, isSystem=True))
+
+        if config.namespace:
+            header_items.append(
+                codegen_ir.GenTuNamespace(
+                    codegen_ir.QualType(Name="::".join(config.namespace)),
+                    types,
+                )
+            )
+        else:
+            header_items.extend(types)
+
+        result.header = codegen_ir.GenTu(
+            config.header_file,
+            header_items,
+        )
+
+    if config.source_file:
+        source: list[codegen_ir.GenTuEntry] = []
+
+        logger.info(f"{config.source_includes}")
+
+        for item in config.source_includes:
+            source.append(codegen_ir.GenTuInclude(what=item, isSystem=True))
+
+        for item in config.source_extra:
+            source.append(codegen_ir.GenTuPass(item))
+
+        source.extend(types)
+        result.source = codegen_ir.GenTu(config.source_file, source)
+
+    return result
+
+
 def map_model(
     model: ModelDef,
     builder: cpp.ASTBuilder,
     protobuf_gen_config: pb.ProtoBuilder.BuildProtobufAllConfig,
     context_models: list[ModelDef],
+    cpp_codegen: Optional[CppCodegenForModel] = None,
 ) -> GenFiles:
+    """
+    :arg context_models: List all the dependencies of the current target model
+        This is required in order to properly map the external types to the
+        final protobuf grammar package types.
+    """
+
     # This override is necessary to ensure the mapping of the generated
     # types to the specific protobuf packages happens later on. Right
     # now the conversion first happens to the C++ code with the namespace
@@ -192,8 +255,6 @@ def map_model(
     converter = ModelToGenTu(model, ast=builder)
     types = rec_expand_type_entries(builder, converter.convert())
 
-    pprint_to_file(types, Path(f"/tmp/conver_types_{model.package}.py"))
-
     only_types = filter_type(GenTuUnion, types)
     type_map = GenTypeMap.FromTypes(only_types)
 
@@ -214,13 +275,19 @@ def map_model(
         # namespace_mapping={tuple(model.package.split(".")): get_proto_package(model)},
     )
 
-    return GenFiles(list(protobuf.build_protobuf_all(builder, protobuf_gen_config)))
+    gen_files = list(protobuf.build_protobuf_all(builder, protobuf_gen_config))
+
+    if cpp_codegen:
+        gen_files.append(map_gen_types(cpp_codegen, types))
+
+    return GenFiles(gen_files)
 
 
 def run_for_model(
     model: ModelDef,
     config: pb.ProtoBuilder.BuildProtobufAllConfig,
     context_models: list[ModelDef],
+    cpp_codegen: Optional[CppCodegenForModel] = None,
 ):
     t = TextLayout()
     builder = cpp.ASTBuilder(t)
@@ -234,7 +301,9 @@ def run_for_model(
         builder,
         config,
         context_models=context_models,
+        cpp_codegen=cpp_codegen,
     )
+
     gen_description_files(sources, builder, t)
 
 
@@ -277,21 +346,49 @@ def main(root_dir: Path):
             header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
             imports=[
                 "google/protobuf/struct.proto",
+                "hstd_cpp_lib/hstd_geometry.proto",
             ],
             header_includes=[
+                "hstd_cpp_lib/proto_serde/hstd_serde.hpp",
                 "hstd_cpp_lib/geometry/hstd_visual.hpp",
-                "hstd_cpp_lib/hstd_visual.pb.h",
+                "hstd_cpp_lib/geometry/geometry_test_types.hpp",
+                "hstd_cpp_lib/hstd_geometry_test_ir.pb.h",
             ],
             source_includes=[
-                "hstd_cpp_lib/proto_serde/hstd_serde.hpp",
-                "hstd_cpp_lib/geometry/hstd_geometry_serde.hpp",
                 "hstd_cpp_lib/geometry/geometry_test_serde.hpp",
+                "hstd_cpp_lib/geometry/hstd_geometry_serde.hpp",
                 "google/protobuf/struct.pb.h",
                 "google/protobuf/wrappers.pb.h",
                 "hstd_cpp_lib/stdlib/serde/Json.hpp",
             ],
         ),
-        context_models=[],
+        context_models=[
+            hstd_ext_model,
+            hstd_typed,
+            geometry_typed,
+        ],
+        cpp_codegen=CppCodegenForModel(
+            header_file=root_dir / _hstd_cpp / "geometry/geometry_test_types.hpp",
+            source_file=root_dir / _hstd_cpp / "geometry/geometry_test_types.cpp",
+            header_includes=[
+                "hstd_cpp_lib/system/basic_templates.hpp",
+                "hstd_cpp_lib/system/reflection.hpp",
+                "hstd_cpp_lib/geometry/hstd_geometry.hpp",
+                "hstd_cpp_lib/proto_serde/hstd_unidata_ops.hpp",
+            ],
+            source_includes=[
+                "hstd_cpp_lib/proto_serde/hstd_unidata_ops.hpp",
+                "hstd_cpp_lib/geometry/geometry_test_types.hpp",
+            ],
+            source_extra=[
+                "namespace ud = hstd::ext::unidata;",
+            ],
+            namespace=(
+                "hstd",
+                "ext",
+                "geometry_test",
+            ),
+        ),
     )
 
     run_for_model(

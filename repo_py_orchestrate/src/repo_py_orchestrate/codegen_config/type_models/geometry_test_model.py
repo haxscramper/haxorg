@@ -8,7 +8,14 @@ from hstd_py_unidata.model_dsl import (
     get_dsl_model,
 )
 from hstd_py_unidata.model_frontend import Float64, Variant
-from hstd_py_unidata.model_ir import EnumConfig, ProtoEnumConfig
+from hstd_py_unidata.model_ir import (
+    CppTypeConfig,
+    EnumConfig,
+    ProtoEnumConfig,
+    ProtoTypeConfig,
+    TypeAnnotation,
+    TypeConfig,
+)
 from repo_py_orchestrate.codegen_config.type_models.hstd_geometry_model import (
     M as GeometryModel,
 )
@@ -107,6 +114,20 @@ class GeometryMathRel(M.Enum):
     MATH_GREATER = 4
 
 
+_EL_REF = TypeAnnotation(
+    config=TypeConfig(
+        # Overrides are necessary so `Ref` could be used in the nested
+        # subtypes: the protobuf allows for that, but the C++ fails
+        # with incomplete type.
+        cpp=CppTypeConfig(gen_type="boost::reference_wrapper[Ref]"),
+        proto=ProtoTypeConfig(
+            proto_grammar_type="Ref",
+            proto_cpp_type="hstd::ext::geometry_test::proto::GeometryElementRef::Ref",
+        ),
+    )
+)
+
+
 class GeometryElementRef(M.Class):
     class Ref(M.Class):
         class Shape(M.Class):
@@ -117,7 +138,7 @@ class GeometryElementRef(M.Class):
 
         class Anchor(M.Class):
             point: Variant[GeometryPointAnchor, GeometrySideAnchor]
-            ref: GeometryElementRef.Ref
+            ref: Annotated[GeometryElementRef.Ref, _EL_REF]
 
         class BBox(M.Class):
             refs: list[GeometryElementRef.Ref] = M.Field(
@@ -126,8 +147,8 @@ class GeometryElementRef(M.Class):
             )
 
         class Interpolate(M.Class):
-            start: GeometryElementRef.Ref
-            end: GeometryElementRef.Ref
+            start: Annotated[GeometryElementRef.Ref, _EL_REF]
+            end: Annotated[GeometryElementRef.Ref, _EL_REF]
             bias: Float64 = M.Field(**_range_0_1)
 
         class PathExpression(M.Class):
@@ -138,11 +159,11 @@ class GeometryElementRef(M.Class):
 
         class Measure(M.Class):
             kind: GeometryMeasureKind
-            ref: GeometryElementRef.Ref
+            ref: Annotated[GeometryElementRef.Ref, _EL_REF]
 
         class Math(M.Class):
-            lhs: GeometryElementRef.Ref
-            rhs: GeometryElementRef.Ref
+            lhs: Annotated[GeometryElementRef.Ref, _EL_REF]
+            rhs: Annotated[GeometryElementRef.Ref, _EL_REF]
             op: GeometryMathOp
 
         class ScalarLiteral(M.Class):

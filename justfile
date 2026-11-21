@@ -267,7 +267,9 @@ generate_haxorg_wrappers target_dir=HAXORG_ROOT:
   uv run repo_py_orchestrate/src/repo_py_orchestrate/gen_haxorg_wrappers.py {{HAXORG_ROOT}} {{target_dir}}
 
 gen_no_reflection_code target_output:
-  uv run repo_py_orchestrate/src/repo_py_orchestrate/gen_hstd_types.py {{target_output}}
+  uv run --no-sync py-spy record --rate 50 --format chrometrace -o /tmp/haxdex-perf-index.json -- \
+    python repo_py_orchestrate/src/repo_py_orchestrate/gen_hstd_types.py {{target_output}}
+
   uv run repo_py_orchestrate/src/repo_py_orchestrate/gen_hstd_unidata_test.py {{HAXORG_ROOT}}
   uv run repo_py_orchestrate/src/repo_py_orchestrate/gen_haxorg_lib.py {{target_output}}
 
