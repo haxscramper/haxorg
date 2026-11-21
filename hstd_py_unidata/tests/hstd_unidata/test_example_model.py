@@ -7,7 +7,6 @@ from hstd_py_lib.external_packages.rich_utils import render_rich
 from hstd_py_lib.pydantic_utils import format_json_with_fjson
 from hstd_py_lib.script_logging import to_debug_json
 from hstd_py_unidata.model_dsl import (
-    EnFieldAnnotation,
     GenConfig,
     __check__,
     __config__,
@@ -47,8 +46,8 @@ M = get_dsl_model("org.sem.model")
 
 
 class TaskStatus(M.Enum):
-    PENDING: Annotated[int, EnFieldAnnotation(doc="Task is pending")] = 1
-    DONE: Annotated[int, EnFieldAnnotation(doc="Task is completed")] = 2
+    PENDING: int = M.Field(1, doc="Task is pending")
+    DONE: int = M.Field(2, doc="Task is completed")
 
 
 class ScalarShowcase(M.Class):
@@ -83,21 +82,19 @@ class ColumnView(M.Class):
     class Summary(M.Class):
         class CheckboxAggregate(M.Class):
             class Kind(M.Enum):
-                IfAllNested: Annotated[int, EnFieldAnnotation(doc="All nested")] = 0
-                AggregateFractionRec: Annotated[
-                    int, EnFieldAnnotation(doc="Fraction")
-                ] = 1
-                AggregatePercentRec: Annotated[int, EnFieldAnnotation(doc="Percent")] = 2
+                IfAllNested: int = M.Field(0, doc="All nested")
+                AggregateFractionRec: int = M.Field(1, doc="Fraction")
+                AggregatePercentRec: int = M.Field(2, doc="Percent")
 
             kind: Kind
 
         class MathAggregate(M.Class):
             class Kind(M.Enum):
-                Min: Annotated[int, EnFieldAnnotation(doc="Minimum")] = 0
-                Max: Annotated[int, EnFieldAnnotation(doc="Maximum")] = 1
-                Mean: Annotated[int, EnFieldAnnotation(doc="Mean")] = 2
-                Sum: Annotated[int, EnFieldAnnotation(doc="Sum")] = 3
-                LowHighEst: Annotated[int, EnFieldAnnotation(doc="Low-High estimate")] = 4
+                Min: int = M.Field(0, doc="Minimum")
+                Max: int = M.Field(1, doc="Maximum")
+                Mean: int = M.Field(2, doc="Mean")
+                Sum: int = M.Field(3, doc="Sum")
+                LowHighEst: int = M.Field(4, doc="Low-High estimate")
 
             kind: Kind
             formatDigits: Optional[Int32] = None

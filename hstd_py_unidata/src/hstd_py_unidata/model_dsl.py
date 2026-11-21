@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import ast
 import enum
 import inspect
 import sys
@@ -10,7 +9,6 @@ from pathlib import Path
 
 from beartype import beartype
 from beartype.typing import (
-    Annotated,
     Any,
     Callable,
     ClassVar,
@@ -20,10 +18,10 @@ from beartype.typing import (
     Sequence,
     Tuple,
     cast,
-    get_args,
     get_origin,
 )
 from hstd_py_lib.external_packages.rich_utils import render_rich
+from loguru import logger as logger
 
 from hstd_py_unidata.model_diagnostics import (
     Diagnostic,
@@ -44,7 +42,6 @@ from hstd_py_unidata.model_frontend import (
     DslAttr,
     DslInjected,
     DslSpecialMethods,
-    EnFieldAnnotation,
     ExternalTypeLookup,
     MethodWrapper,
     RawCheck,
@@ -62,6 +59,7 @@ from hstd_py_unidata.model_index import ModelIndex
 from hstd_py_unidata.model_ir import (
     ClassConfig,
     EnumConfig,
+    EnumFieldConfig,
     EnumValueDef,
     FieldConfig,
     MethodConfig,
@@ -106,6 +104,15 @@ class FieldSpec:
     config: FieldConfig = field(default_factory=FieldConfig)
     is_variant: bool = False
     kind: Any = None
+
+
+@beartype
+@dataclass
+class EnumFieldSpec:
+    doc: str
+    value: int | enum.auto
+    loc: SourceLoc
+    config: EnumFieldConfig = field(default_factory=EnumFieldConfig)
 
 
 @beartype
@@ -200,34 +207,6 @@ def qname_from_qualname(qualname: str) -> QName:
 
 
 @beartype
-def enum_value_doc(annotation: Any) -> str:
-    if isinstance(annotation, str):
-        try:
-            tree = ast.parse(annotation, mode="eval")
-        except SyntaxError:
-            return ""
-        for node in ast.walk(tree):
-            if (
-                isinstance(node, ast.Call)
-                and getattr(node.func, "id", getattr(node.func, "attr", ""))
-                == "EnFieldAnnotation"
-            ):
-                for kw in node.keywords:
-                    if (
-                        kw.arg == "doc"
-                        and isinstance(kw.value, ast.Constant)
-                        and isinstance(kw.value.value, str)
-                    ):
-                        return kw.value.value
-        return ""
-    if get_origin(annotation) is Annotated:
-        for meta in get_args(annotation)[1:]:
-            if isinstance(meta, EnFieldAnnotation):
-                return meta.doc
-    return ""
-
-
-@beartype
 def is_class_var(annotation: Any) -> bool:
     if isinstance(annotation, str):
         return annotation.startswith(("ClassVar", "typing.ClassVar"))
@@ -305,6 +284,17 @@ class DslMeta(type):
     ) -> list[EnumValueDef] | list[RawField | FieldSpec]:
         annotations = inspect.get_annotations(cls)
         enum_auto_counter = 0
+
+        def get_enum_value(value: int | enum.auto) -> int:
+            nonlocal enum_auto_counter
+            if isinstance(value, int):
+                field_value = value
+            else:
+                field_value = enum_auto_counter
+                enum_auto_counter += 1
+
+            return field_value
+
         result = list()
         for fname, ann in annotations.items():
             if is_class_var(ann):
@@ -313,20 +303,26 @@ class DslMeta(type):
             value = ns.get(fname, NO_DEFAULT)
             if kind == RecordKind.ENUM:
                 if isinstance(value, (int, enum.auto)):
-                    if isinstance(value, int):
-                        field_value = value
-                    else:
-                        field_value = enum_auto_counter
-                        enum_auto_counter += 1
-
                     result.append(
                         EnumValueDef(
                             name=fname,
-                            value=field_value,
-                            doc=enum_value_doc(ann),
+                            value=get_enum_value(value),
                             loc=loc,
+                            config=EnumFieldConfig(),
                         )
                     )
+
+                elif isinstance(value, EnumFieldSpec):
+                    result.append(
+                        EnumValueDef(
+                            name=fname,
+                            value=get_enum_value(value.value),
+                            loc=loc,
+                            doc=value.doc,
+                            config=value.config,
+                        )
+                    )
+
                 else:
                     raise TypeError(
                         f"Enum value {qname.to_id()}.{fname} at {loc.render()} must be assigned an integer or `enum.auto()`, got {value!r}"
@@ -517,6 +513,20 @@ class DslModel:
         have an argument to the specify the variable -- `Iter("<varname>")` is used to access the value.
         """
         return var_expr(name)
+
+    @frontend_entry
+    def EField(
+        self,
+        value: int | enum.auto,
+        doc: str = "",
+        config: EnumFieldConfig = EnumFieldConfig(),
+    ) -> Any:
+        return EnumFieldSpec(
+            doc=doc,
+            value=value,
+            config=config,
+            loc=current_loc(),
+        )
 
     @frontend_entry
     def Field(

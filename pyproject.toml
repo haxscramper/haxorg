@@ -74,6 +74,8 @@ ignore = [
   "B009",
   "RUF100", # unnecessary noqa
   "PLC0414", # import does not rename
+  "PIE790", # unnecessary `...` literal -- not needed, otherwise I will have to
+            # add more logic in the codegen to check for docs, other content.
 ]
 
 [tool.ruff.format]

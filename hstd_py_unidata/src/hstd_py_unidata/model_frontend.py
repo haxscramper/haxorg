@@ -5,7 +5,6 @@ from dataclasses import dataclass, field
 
 from beartype import beartype
 from beartype.typing import Any, Callable, Dict, List, Optional, Tuple
-from pydantic import BaseModel
 
 from hstd_py_unidata.model_ir import (
     ClassConfig,
@@ -132,16 +131,6 @@ class Variant:
     def __class_getitem__(cls, params: Any) -> VariantMeta:
         cases = params if isinstance(params, tuple) else (params,)
         return VariantMeta(cases=cases)
-
-
-@beartype
-class EnFieldAnnotation(BaseModel):
-    """Documentation attached to an enum value through `Annotated`."""
-
-    doc: str = ""
-
-    def __hash__(self) -> int:
-        return hash((self.doc,))
 
 
 @beartype

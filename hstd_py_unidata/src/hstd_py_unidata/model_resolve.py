@@ -57,6 +57,7 @@ from hstd_py_unidata.model_ir import (
     CheckDef,
     DynT,
     EnumDef,
+    EnumFieldConfig,
     EnumValueDef,
     ExplicitDefault,
     ExprNode,
@@ -785,13 +786,21 @@ class ModelFinalizer:
                     ftype = self.resolver.resolve(
                         rf.annotation, raw.qname, raw.module_globals
                     )
+
                 except AnnotationError:
                     continue
+
                 if not isinstance(kind, NamedT) or not isinstance(ftype, VariantT):
                     continue
+
                 result[kind.qname] = [
                     EnumValueDef(
-                        name=cast(NamedT, case).qname.name, value=index, loc=rf.loc
+                        name=cast(NamedT, case).qname.name,
+                        value=index,
+                        loc=rf.loc,
+                        # TODO: Allow individual declared enum field to define override
+                        # information
+                        config=EnumFieldConfig(),
                     )
                     for index, case in enumerate(ftype.cases)
                 ]

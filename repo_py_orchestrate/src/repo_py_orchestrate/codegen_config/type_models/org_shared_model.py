@@ -3,7 +3,6 @@ from typing import Annotated, Dict, List, Optional
 
 from hstd_py_lib.pydantic_utils import model_update
 from hstd_py_unidata.model_dsl import (
-    EnFieldAnnotation,
     __config__,
     get_dsl_model,
 )
@@ -102,252 +101,153 @@ class OrgSpecName(M.Enum):
 class OrgNodeKind(M.Enum):
     __config__(config=_FULL_ENUM_CONFIG)
 
-    None_: Annotated[
-        int, EnFieldAnnotation(doc="Default valye for node - invalid state")
-    ] = enum.auto()
-    Document: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="Toplevel part of the ast, not created by parser, and only used in `semorg` stage"
-        ),
-    ] = enum.auto()
-    Empty: Annotated[
-        int,
-        EnFieldAnnotation(doc="Empty node - valid state that does not contain any value"),
-    ] = enum.auto()
+    None_: int = M.EField(enum.auto(), doc="Default valye for node - invalid state")
+    Document: int = M.EField(
+        enum.auto(),
+        doc="Toplevel part of the ast, not created by parser, and only used in `semorg` stage",
+    )
+    Empty: int = M.EField(
+        enum.auto(), doc="Empty node - valid state that does not contain any value"
+    )
     InlineStmtList: int = enum.auto()
-    StmtList: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="List of statements, possibly recursive. Used as toplevel part of the document, in recursive parsing of subtrees, or as regular list, in cases where multiple subnodes have to be grouped together."
-        ),
-    ] = enum.auto()
-    Checkbox: Annotated[
-        int, EnFieldAnnotation(doc="Single checkbox item like `[X]` or `[-]`")
-    ] = enum.auto()
+    StmtList: int = M.EField(
+        enum.auto(),
+        doc="List of statements, possibly recursive. Used as toplevel part of the document, in recursive parsing of subtrees, or as regular list, in cases where multiple subnodes have to be grouped together.",
+    )
+    Checkbox: int = M.EField(enum.auto(), doc="Single checkbox item like `[X]` or `[-]`")
     List: int = enum.auto()
-    Bullet: Annotated[int, EnFieldAnnotation(doc="List item prefix")] = enum.auto()
+    Bullet: int = M.EField(enum.auto(), doc="List item prefix")
     ListItem: int = enum.auto()
-    ListTag: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="Auxilliary wrapper for the paragraph placed at the start of the description list."
-        ),
-    ] = enum.auto()
+    ListTag: int = M.EField(
+        enum.auto(),
+        doc="Auxilliary wrapper for the paragraph placed at the start of the description list.",
+    )
     Counter: int = enum.auto()
     File: int = enum.auto()
-    ColonExample: Annotated[int, EnFieldAnnotation(doc="Colon example block")] = (
-        enum.auto()
+    ColonExample: int = M.EField(enum.auto(), doc="Colon example block")
+    TextSeparator: int = M.EField(enum.auto(), doc="Long horizontal line `----`")
+    Paragraph: int = M.EField(
+        enum.auto(),
+        doc="Single 'paragraph' of text. Used as generic container for any place in AST where unordered sentence might be encountered (e.g. caption, link description) - not limited to actual paragraph",
     )
-    TextSeparator: Annotated[
-        int, EnFieldAnnotation(doc="Long horizontal line `----`")
-    ] = enum.auto()
-    Paragraph: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="Single 'paragraph' of text. Used as generic container for any place in AST where unordered sentence might be encountered (e.g. caption, link description) - not limited to actual paragraph"
-        ),
-    ] = enum.auto()
-    TableRow: Annotated[int, EnFieldAnnotation(doc="Horizontal table row")] = enum.auto()
-    TableCell: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="Single cell in row. Might contain anyting, including other tables, simple text paragraph etc."
-        ),
-    ] = enum.auto()
-    Table: Annotated[int, EnFieldAnnotation(doc="Org-mode table")] = enum.auto()
-    InlineFootnote: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="Inline footnote with text placed directly in the node body."
-        ),
-    ] = enum.auto()
-    Footnote: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="Footnote entry. Just as regular links - internal content is not parsed, and instead just cut out verbatim into target AST node."
-        ),
-    ] = enum.auto()
-    Cmd: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="Undefined single-line command -- most likely custom user-provided oe"
-        ),
-    ] = enum.auto()
-    Attrs: Annotated[int, EnFieldAnnotation(doc="Arguments for the command block")] = (
-        enum.auto()
+    TableRow: int = M.EField(enum.auto(), doc="Horizontal table row")
+    TableCell: int = M.EField(
+        enum.auto(),
+        doc="Single cell in row. Might contain anyting, including other tables, simple text paragraph etc.",
     )
-    AttrValue: Annotated[int, EnFieldAnnotation(doc=":key name=value syntax")] = (
-        enum.auto()
+    Table: int = M.EField(enum.auto(), doc="Org-mode table")
+    InlineFootnote: int = M.EField(
+        enum.auto(), doc="Inline footnote with text placed directly in the node body."
     )
-    LispExpr: Annotated[
-        int, EnFieldAnnotation(doc="S-expression as an attribute value value")
-    ] = enum.auto()
-    LispList: Annotated[int, EnFieldAnnotation(doc="`(a b c)` without quoting")] = (
-        enum.auto()
+    Footnote: int = M.EField(
+        enum.auto(),
+        doc="Footnote entry. Just as regular links - internal content is not parsed, and instead just cut out verbatim into target AST node.",
     )
-    LispVector: Annotated[int, EnFieldAnnotation(doc="[1 2 3 4]` without quoting")] = (
-        enum.auto()
+    Cmd: int = M.EField(
+        enum.auto(),
+        doc="Undefined single-line command -- most likely custom user-provided oe",
     )
-    LispQuoted: Annotated[
-        int, EnFieldAnnotation(doc="Extra wrapping node for quoted elements")
-    ] = enum.auto()
-    CmdTitle: Annotated[
-        int, EnFieldAnnotation(doc="`#+title:` - full document title")
-    ] = enum.auto()
-    CmdAuthor: Annotated[int, EnFieldAnnotation(doc="`#+author:` Document author")] = (
-        enum.auto()
+    Attrs: int = M.EField(enum.auto(), doc="Arguments for the command block")
+    AttrValue: int = M.EField(enum.auto(), doc=":key name=value syntax")
+    LispExpr: int = M.EField(enum.auto(), doc="S-expression as an attribute value value")
+    LispList: int = M.EField(enum.auto(), doc="`(a b c)` without quoting")
+    LispVector: int = M.EField(enum.auto(), doc="[1 2 3 4]` without quoting")
+    LispQuoted: int = M.EField(enum.auto(), doc="Extra wrapping node for quoted elements")
+    CmdTitle: int = M.EField(enum.auto(), doc="`#+title:` - full document title")
+    CmdAuthor: int = M.EField(enum.auto(), doc="`#+author:` Document author")
+    CmdCreator: int = M.EField(enum.auto(), doc="`#+creator:` Document creator")
+    CmdInclude: int = M.EField(
+        enum.auto(),
+        doc="`#+include:` - include other org-mode document (or subsection of it), source code or backend-specific chunk.",
     )
-    CmdCreator: Annotated[int, EnFieldAnnotation(doc="`#+creator:` Document creator")] = (
-        29
+    CmdLanguage: int = M.EField(enum.auto(), doc="`#+language:`")
+    CmdEmail: int = M.EField(enum.auto(), doc="`#+email:`")
+    CmdAttr: int = M.EField(enum.auto(), doc="`#+attr_html:`, `#+attr_image` etc.")
+    CmdStartup: int = M.EField(enum.auto(), doc="`#+startup:`")
+    CmdName: int = M.EField(enum.auto(), doc="`#+name:` - name of the associated entry")
+    CmdCustomTextCommand: int = M.EField(
+        enum.auto(), doc="Line command with parsed text value"
     )
-    CmdInclude: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="`#+include:` - include other org-mode document (or subsection of it), source code or backend-specific chunk."
-        ),
-    ] = enum.auto()
-    CmdLanguage: Annotated[int, EnFieldAnnotation(doc="`#+language:`")] = enum.auto()
-    CmdEmail: Annotated[int, EnFieldAnnotation(doc="`#+email:`")] = enum.auto()
-    CmdAttr: Annotated[
-        int, EnFieldAnnotation(doc="`#+attr_html:`, `#+attr_image` etc.")
-    ] = enum.auto()
-    CmdStartup: Annotated[int, EnFieldAnnotation(doc="`#+startup:`")] = enum.auto()
-    CmdName: Annotated[
-        int, EnFieldAnnotation(doc="`#+name:` - name of the associated entry")
-    ] = enum.auto()
-    CmdCustomTextCommand: Annotated[
-        int, EnFieldAnnotation(doc="Line command with parsed text value")
-    ] = enum.auto()
-    CmdCustomArgsCommand: Annotated[
-        int, EnFieldAnnotation(doc="Line command with parsed argument list")
-    ] = enum.auto()
-    CmdCustomRawCommand: Annotated[
-        int, EnFieldAnnotation(doc="Line command with raw text argument")
-    ] = enum.auto()
-    CmdResults: Annotated[
-        int, EnFieldAnnotation(doc="`#+results:` - source code block evaluation results")
-    ] = enum.auto()
-    CmdHeader: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="`#+header:` - extended list of parameters passed to associated block"
-        ),
-    ] = enum.auto()
-    CmdOptions: Annotated[
-        int, EnFieldAnnotation(doc="`#+options:` - document-wide formatting options")
-    ] = enum.auto()
+    CmdCustomArgsCommand: int = M.EField(
+        enum.auto(), doc="Line command with parsed argument list"
+    )
+    CmdCustomRawCommand: int = M.EField(
+        enum.auto(), doc="Line command with raw text argument"
+    )
+    CmdResults: int = M.EField(
+        enum.auto(), doc="`#+results:` - source code block evaluation results"
+    )
+    CmdHeader: int = M.EField(
+        enum.auto(),
+        doc="`#+header:` - extended list of parameters passed to associated block",
+    )
+    CmdOptions: int = M.EField(
+        enum.auto(), doc="`#+options:` - document-wide formatting options"
+    )
     CmdTblfm: int = enum.auto()
-    CmdCaption: Annotated[int, EnFieldAnnotation(doc="`#+caption:` command")] = (
-        enum.auto()
+    CmdCaption: int = M.EField(enum.auto(), doc="`#+caption:` command")
+    CmdResult: int = M.EField(enum.auto(), doc="Command evaluation result")
+    CmdCallCode: int = M.EField(enum.auto(), doc="Call to named source code block.")
+    CmdFlag: int = M.EField(
+        enum.auto(),
+        doc="Flag for source code block. For example `-n`, which is used to to make source code block export with lines",
     )
-    CmdResult: Annotated[int, EnFieldAnnotation(doc="Command evaluation result")] = (
-        enum.auto()
-    )
-    CmdCallCode: Annotated[
-        int, EnFieldAnnotation(doc="Call to named source code block.")
-    ] = enum.auto()
-    CmdFlag: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="Flag for source code block. For example `-n`, which is used to to make source code block export with lines"
-        ),
-    ] = enum.auto()
     CmdLatexClass: int = enum.auto()
     CmdLatexHeader: int = enum.auto()
     CmdLatexCompiler: int = enum.auto()
     CmdLatexClassOptions: int = enum.auto()
     CmdHtmlHead: int = enum.auto()
-    CmdColumns: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="`#+columns:` line command for specifying formatting of the org-mode clock table visualization on per-file basis."
-        ),
-    ] = enum.auto()
-    CmdPropertyArgs: Annotated[int, EnFieldAnnotation(doc="`#+property:` command")] = (
-        enum.auto()
+    CmdColumns: int = M.EField(
+        enum.auto(),
+        doc="`#+columns:` line command for specifying formatting of the org-mode clock table visualization on per-file basis.",
     )
-    CmdPropertyText: Annotated[int, EnFieldAnnotation(doc="`#+property:` command")] = (
-        enum.auto()
-    )
-    CmdPropertyRaw: Annotated[int, EnFieldAnnotation(doc="`#+property:` command")] = (
-        enum.auto()
-    )
-    CmdFiletags: Annotated[int, EnFieldAnnotation(doc="`#+filetags:` line command")] = (
-        enum.auto()
-    )
+    CmdPropertyArgs: int = M.EField(enum.auto(), doc="`#+property:` command")
+    CmdPropertyText: int = M.EField(enum.auto(), doc="`#+property:` command")
+    CmdPropertyRaw: int = M.EField(enum.auto(), doc="`#+property:` command")
+    CmdFiletags: int = M.EField(enum.auto(), doc="`#+filetags:` line command")
     CmdKeywords: int = enum.auto()
-    BlockVerbatimMultiline: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="Verbatim mulitiline block that *might* be a part of `orgMultilineCommand` (in case of `#+begin-src`), but not necessarily. Can also be a part of =quote= and =example= multiline blocks."
-        ),
-    ] = enum.auto()
-    CodeLine: Annotated[int, EnFieldAnnotation(doc="Single line of source code")] = (
-        enum.auto()
+    BlockVerbatimMultiline: int = M.EField(
+        enum.auto(),
+        doc="Verbatim mulitiline block that *might* be a part of `orgMultilineCommand` (in case of `#+begin-src`), but not necessarily. Can also be a part of =quote= and =example= multiline blocks.",
     )
-    CodeText: Annotated[int, EnFieldAnnotation(doc="Block of source code text")] = (
-        enum.auto()
-    )
-    CodeTangle: Annotated[
-        int, EnFieldAnnotation(doc="Single tangle target in the code block")
-    ] = enum.auto()
-    CodeCallout: Annotated[
-        int, EnFieldAnnotation(doc="`(refs:` callout in the source code")
-    ] = enum.auto()
+    CodeLine: int = M.EField(enum.auto(), doc="Single line of source code")
+    CodeText: int = M.EField(enum.auto(), doc="Block of source code text")
+    CodeTangle: int = M.EField(enum.auto(), doc="Single tangle target in the code block")
+    CodeCallout: int = M.EField(enum.auto(), doc="`(refs:` callout in the source code")
     BlockCode: int = enum.auto()
-    BlockQuote: Annotated[
-        int, EnFieldAnnotation(doc="`#+begin_quote:` block in code")
-    ] = enum.auto()
-    BlockComment: Annotated[
-        int, EnFieldAnnotation(doc="`#+begin_comment:` block in code")
-    ] = enum.auto()
+    BlockQuote: int = M.EField(enum.auto(), doc="`#+begin_quote:` block in code")
+    BlockComment: int = M.EField(enum.auto(), doc="`#+begin_comment:` block in code")
     BlockCenter: int = enum.auto()
     BlockVerse: int = enum.auto()
-    BlockExample: Annotated[int, EnFieldAnnotation(doc="Verbatim example text block")] = (
-        68
-    )
+    BlockExample: int = M.EField(enum.auto(), doc="Verbatim example text block")
     BlockExport: int = enum.auto()
-    BlockDetails: Annotated[int, EnFieldAnnotation(doc="`#+begin_details`  section")] = (
-        enum.auto()
+    BlockDetails: int = M.EField(enum.auto(), doc="`#+begin_details`  section")
+    BlockSummary: int = M.EField(enum.auto(), doc="`#+begin_summary` section")
+    BlockDynamicFallback: int = M.EField(enum.auto(), doc="#+begin: <name> section")
+    BlockCustomText: int = M.EField(
+        enum.auto(), doc="#+begin_<any> section for text blocks"
     )
-    BlockSummary: Annotated[int, EnFieldAnnotation(doc="`#+begin_summary` section")] = (
-        enum.auto()
+    BlockCustomRaw: int = M.EField(
+        enum.auto(), doc="#+begin_<any> section for raw content blocks"
     )
-    BlockDynamicFallback: Annotated[
-        int, EnFieldAnnotation(doc="#+begin: <name> section")
-    ] = enum.auto()
-    BlockCustomText: Annotated[
-        int, EnFieldAnnotation(doc="#+begin_<any> section for text blocks")
-    ] = enum.auto()
-    BlockCustomRaw: Annotated[
-        int, EnFieldAnnotation(doc="#+begin_<any> section for raw content blocks")
-    ] = enum.auto()
-    BigIdent: Annotated[
-        int, EnFieldAnnotation(doc="full-uppsercase identifier such as `MUST` or `TODO`")
-    ] = enum.auto()
-    Bold: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc='Region of text with formatting, which contains standalone words -\n     can itself contain subnodes, which allows to represent nested\n     formatting regions, such as `*bold /italic/*` text. Particular type\n     of identifier is stored in string form in `str` field for `OrgNode`\n     -- bold is represented as `"*"`, italic as `/` and so on. In case\n     of explicit open/close pairs only opening one is stored.\n\n     NOTE: when structured sentences are enabled, regular punctuation\n     elements like `some text (notes)` are also represented as `Word,\n     Word, Markup(str: "(", [Word])` - e.g. structure is not fully flat.'
-        ),
-    ] = enum.auto()
-    ErrorInfoToken: Annotated[
-        int,
-        EnFieldAnnotation(doc="Error leaf node inserted into the parse tree on failure"),
-    ] = enum.auto()
-    ErrorSkipGroup: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="Parent node for one or more tokens skipped during error recovery"
-        ),
-    ] = enum.auto()
-    ErrorSkipToken: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="Single token node skipped while the parser searched for recovery point"
-        ),
-    ] = enum.auto()
+    BigIdent: int = M.EField(
+        enum.auto(), doc="full-uppsercase identifier such as `MUST` or `TODO`"
+    )
+    Bold: int = M.EField(
+        enum.auto(),
+        doc='Region of text with formatting, which contains standalone words -\n     can itself contain subnodes, which allows to represent nested\n     formatting regions, such as `*bold /italic/*` text. Particular type\n     of identifier is stored in string form in `str` field for `OrgNode`\n     -- bold is represented as `"*"`, italic as `/` and so on. In case\n     of explicit open/close pairs only opening one is stored.\n\n     NOTE: when structured sentences are enabled, regular punctuation\n     elements like `some text (notes)` are also represented as `Word,\n     Word, Markup(str: "(", [Word])` - e.g. structure is not fully flat.',
+    )
+    ErrorInfoToken: int = M.EField(
+        enum.auto(), doc="Error leaf node inserted into the parse tree on failure"
+    )
+    ErrorSkipGroup: int = M.EField(
+        enum.auto(),
+        doc="Parent node for one or more tokens skipped during error recovery",
+    )
+    ErrorSkipToken: int = M.EField(
+        enum.auto(),
+        doc="Single token node skipped while the parser searched for recovery point",
+    )
     Italic: int = enum.auto()
     Verbatim: int = enum.auto()
     Backtick: int = enum.auto()
@@ -358,143 +258,96 @@ class OrgNodeKind(M.Enum):
     Monospace: int = enum.auto()
     Par: int = enum.auto()
     CriticMarkStructure: int = enum.auto()
-    InlineMath: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="Inline latex math. Contains latex math body - either from `$dollar-wrapped$` or `\\(paren-wrapped\\)` inline text."
-        ),
-    ] = enum.auto()
-    DisplayMath: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="Inline display latex math from `$$double-dollar$$` or `\\[bracket-wrapped\\]` code."
-        ),
-    ] = enum.auto()
-    Space: Annotated[
-        int, EnFieldAnnotation(doc="Space or tab character in regular text")
-    ] = enum.auto()
+    InlineMath: int = M.EField(
+        enum.auto(),
+        doc="Inline latex math. Contains latex math body - either from `$dollar-wrapped$` or `\\(paren-wrapped\\)` inline text.",
+    )
+    DisplayMath: int = M.EField(
+        enum.auto(),
+        doc="Inline display latex math from `$$double-dollar$$` or `\\[bracket-wrapped\\]` code.",
+    )
+    Space: int = M.EField(enum.auto(), doc="Space or tab character in regular text")
     Punctuation: int = enum.auto()
     Colon: int = enum.auto()
-    Word: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="Regular word - technically not different from `orgIdent`, but defined separately to disiguish between places where special syntax is required and free-form text."
-        ),
-    ] = enum.auto()
-    Escaped: Annotated[
-        int, EnFieldAnnotation(doc="Escaped formatting character in the text")
-    ] = enum.auto()
+    Word: int = M.EField(
+        enum.auto(),
+        doc="Regular word - technically not different from `orgIdent`, but defined separately to disiguish between places where special syntax is required and free-form text.",
+    )
+    Escaped: int = M.EField(enum.auto(), doc="Escaped formatting character in the text")
     Newline: int = enum.auto()
-    RawLink: Annotated[
-        int, EnFieldAnnotation(doc="Raw unwrapped link that was pasted in text")
-    ] = enum.auto()
-    Link: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="External or internal link. Consists of one or two elements - target\n     (url, file location etc.) and description (`orgParagraph` of text).\n     Description might be empty, and represented as empty node in this\n     case. For external links particular formatting of the address is\n     not handled by parser and instead contains raw string from input\n     text."
-        ),
-    ] = enum.auto()
-    Macro: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="Org-mode macro replacement - during export each macro is expanded\n     and evaluated according to it's environment. Body of the macro is\n     not parsed fully during org-mode evaluation, but is checked for\n     correct parenthesis balance (as macro might contain elisp code)"
-        ),
-    ] = enum.auto()
-    Symbol: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="Special symbol that should be exported differently to various backends - greek letters (`\alpha`), mathematical notations and so on."
-        ),
-    ] = enum.auto()
+    RawLink: int = M.EField(enum.auto(), doc="Raw unwrapped link that was pasted in text")
+    Link: int = M.EField(
+        enum.auto(),
+        doc="External or internal link. Consists of one or two elements - target\n     (url, file location etc.) and description (`orgParagraph` of text).\n     Description might be empty, and represented as empty node in this\n     case. For external links particular formatting of the address is\n     not handled by parser and instead contains raw string from input\n     text.",
+    )
+    Macro: int = M.EField(
+        enum.auto(),
+        doc="Org-mode macro replacement - during export each macro is expanded\n     and evaluated according to it's environment. Body of the macro is\n     not parsed fully during org-mode evaluation, but is checked for\n     correct parenthesis balance (as macro might contain elisp code)",
+    )
+    Symbol: int = M.EField(
+        enum.auto(),
+        doc="Special symbol that should be exported differently to various backends - greek letters (`\alpha`), mathematical notations and so on.",
+    )
     StaticActiveTime: int = enum.auto()
     StaticInactiveTime: int = enum.auto()
     DynamicActiveTime: int = enum.auto()
     DiaryTime: int = enum.auto()
-    DynamicInactiveTime: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="Single date and time entry (active or inactive),, possibly with repeater interval. Is not parsed directly, and instead contains `orgRawText` that can be parsed later"
-        ),
-    ] = enum.auto()
-    TimeRange: Annotated[
-        int,
-        EnFieldAnnotation(doc="Date and time range format - two `orgDateTime` entries"),
-    ] = enum.auto()
-    SimpleTime: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="Result of the time range evaluation or trailing annotation a subtree"
-        ),
-    ] = enum.auto()
+    DynamicInactiveTime: int = M.EField(
+        enum.auto(),
+        doc="Single date and time entry (active or inactive),, possibly with repeater interval. Is not parsed directly, and instead contains `orgRawText` that can be parsed later",
+    )
+    TimeRange: int = M.EField(
+        enum.auto(), doc="Date and time range format - two `orgDateTime` entries"
+    )
+    SimpleTime: int = M.EField(
+        enum.auto(),
+        doc="Result of the time range evaluation or trailing annotation a subtree",
+    )
     HashTag: int = enum.auto()
-    MetaSymbol: Annotated[
-        int, EnFieldAnnotation(doc="`\\sym{}` with explicit arguments")
-    ] = enum.auto()
-    AtMention: Annotated[int, EnFieldAnnotation(doc="`@user`")] = enum.auto()
-    Placeholder: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="Placeholder entry in text, usually writte like `<text to replace>`"
-        ),
-    ] = enum.auto()
-    RadioTarget: Annotated[int, EnFieldAnnotation(doc="`<<<RADIO>>>`")] = enum.auto()
-    Target: Annotated[int, EnFieldAnnotation(doc="`<<TARGET>>`")] = enum.auto()
-    SrcInlineCode: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="inline piece of code (such as `src_nim`),. Latter is different from regular monospaced text inside of `~~` pair as it contains additional internal structure, optional parameter for code evaluation etc."
-        ),
-    ] = enum.auto()
-    InlineCallCode: Annotated[
-        int, EnFieldAnnotation(doc="Call to named source code block.")
-    ] = enum.auto()
-    InlineExport: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="Passthrough block. Inline, multiline, or single-line. Syntax is `@@<backend-name>:<any-body>@@`. Has line and block syntax respectively"
-        ),
-    ] = enum.auto()
+    MetaSymbol: int = M.EField(enum.auto(), doc="`\\sym{}` with explicit arguments")
+    AtMention: int = M.EField(enum.auto(), doc="`@user`")
+    Placeholder: int = M.EField(
+        enum.auto(),
+        doc="Placeholder entry in text, usually writte like `<text to replace>`",
+    )
+    RadioTarget: int = M.EField(enum.auto(), doc="`<<<RADIO>>>`")
+    Target: int = M.EField(enum.auto(), doc="`<<TARGET>>`")
+    SrcInlineCode: int = M.EField(
+        enum.auto(),
+        doc="inline piece of code (such as `src_nim`),. Latter is different from regular monospaced text inside of `~~` pair as it contains additional internal structure, optional parameter for code evaluation etc.",
+    )
+    InlineCallCode: int = M.EField(enum.auto(), doc="Call to named source code block.")
+    InlineExport: int = M.EField(
+        enum.auto(),
+        doc="Passthrough block. Inline, multiline, or single-line. Syntax is `@@<backend-name>:<any-body>@@`. Has line and block syntax respectively",
+    )
     InlineComment: int = enum.auto()
-    RawText: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="Raw string of text from input buffer. Things like particular syntax details of every single command, link formats are not handled in parser, deferring formatting to future processing layers "
-        ),
-    ] = enum.auto()
-    SubtreeDescription: Annotated[int, EnFieldAnnotation(doc="`:description:` entry")] = (
-        120
+    RawText: int = M.EField(
+        enum.auto(),
+        doc="Raw string of text from input buffer. Things like particular syntax details of every single command, link formats are not handled in parser, deferring formatting to future processing layers ",
     )
+    SubtreeDescription: int = M.EField(enum.auto(), doc="`:description:` entry")
     SubtreeUrgency: int = enum.auto()
-    DrawerLogbook: Annotated[
-        int, EnFieldAnnotation(doc="`:logbook:` entry storing note information")
-    ] = enum.auto()
-    Drawer: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="Single enclosed drawer like `:properties: ... :end:` or `:logbook: ... :end:`"
-        ),
-    ] = enum.auto()
-    DrawerPropertyList: int = enum.auto()
-    DrawerProperty: Annotated[int, EnFieldAnnotation(doc="`:property:` drawer")] = (
-        enum.auto()
+    DrawerLogbook: int = M.EField(
+        enum.auto(), doc="`:logbook:` entry storing note information"
     )
-    Subtree: Annotated[int, EnFieldAnnotation(doc="Section subtree")] = enum.auto()
-    SubtreeTimes: Annotated[
-        int, EnFieldAnnotation(doc="Time? associated with subtree entry")
-    ] = enum.auto()
+    Drawer: int = M.EField(
+        enum.auto(),
+        doc="Single enclosed drawer like `:properties: ... :end:` or `:logbook: ... :end:`",
+    )
+    DrawerPropertyList: int = enum.auto()
+    DrawerProperty: int = M.EField(enum.auto(), doc="`:property:` drawer")
+    Subtree: int = M.EField(enum.auto(), doc="Section subtree")
+    SubtreeTimes: int = M.EField(enum.auto(), doc="Time? associated with subtree entry")
     SubtreeStars: int = enum.auto()
-    SubtreeCompletion: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="Task compleation cookie, indicated either in percents of completion, or as `<done>/<todo>` ratio."
-        ),
-    ] = enum.auto()
-    SubtreeImportance: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="Subtree importance level, such as `[#A]` or `[#B]`. Default org-mode only allows single character for contents inside of `[]`, but this parser makes it possible to use any regular identifier, such as `[#urgent]`."
-        ),
-    ] = enum.auto()
+    SubtreeCompletion: int = M.EField(
+        enum.auto(),
+        doc="Task compleation cookie, indicated either in percents of completion, or as `<done>/<todo>` ratio.",
+    )
+    SubtreeImportance: int = M.EField(
+        enum.auto(),
+        doc="Subtree importance level, such as `[#A]` or `[#B]`. Default org-mode only allows single character for contents inside of `[]`, but this parser makes it possible to use any regular identifier, such as `[#urgent]`.",
+    )
 
 
 class OrgTokenKind(M.Enum):
@@ -539,19 +392,19 @@ class OrgTokenKind(M.Enum):
     CmdDateRaw: int = enum.auto()
     CmdDescription: int = enum.auto()
     CmdDrawersRaw: int = enum.auto()
-    CmdDynamicBlockBegin: Annotated[
-        int, EnFieldAnnotation(doc="`#+begin:` with the unspecified name")
-    ] = enum.auto()
-    CmdDynamicBlockEnd: Annotated[
-        int, EnFieldAnnotation(doc="`#+end:` matching with `#+begin:`")
-    ] = enum.auto()
-    CmdCustomTextBlockBegin: Annotated[
-        int, EnFieldAnnotation(doc="`#+begin_` with the text content inside")
-    ] = enum.auto()
+    CmdDynamicBlockBegin: int = M.EField(
+        enum.auto(), doc="`#+begin:` with the unspecified name"
+    )
+    CmdDynamicBlockEnd: int = M.EField(
+        enum.auto(), doc="`#+end:` matching with `#+begin:`"
+    )
+    CmdCustomTextBlockBegin: int = M.EField(
+        enum.auto(), doc="`#+begin_` with the text content inside"
+    )
     CmdCustomTextBlockEnd: int = enum.auto()
-    CmdCustomRawBlockBegin: Annotated[
-        int, EnFieldAnnotation(doc="`#+begin_` block with the raw string")
-    ] = enum.auto()
+    CmdCustomRawBlockBegin: int = M.EField(
+        enum.auto(), doc="`#+begin_` block with the raw string"
+    )
     CmdCustomRawBlockLine: int = enum.auto()
     CmdCustomRawBlockEnd: int = enum.auto()
     CmdEmailRaw: int = enum.auto()
@@ -638,19 +491,17 @@ class OrgTokenKind(M.Enum):
     DoubleSlash: int = enum.auto()
     ActiveDynamicTimeContent: int = enum.auto()
     InactiveDynamicTimeContent: int = enum.auto()
-    AgendaDiaryTimeContent: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="`%%(` at the start of the line in the subtree, denoting the start of the dynamic agenda."
-        ),
-    ] = enum.auto()
+    AgendaDiaryTimeContent: int = M.EField(
+        enum.auto(),
+        doc="`%%(` at the start of the line in the subtree, denoting the start of the dynamic agenda.",
+    )
     EndOfFile: int = enum.auto()
     Equals: int = enum.auto()
     Escaped: int = enum.auto()
     Exclamation: int = enum.auto()
-    FootnoteInlineBegin: Annotated[
-        int, EnFieldAnnotation(doc="`[fn::` with the inline definition")
-    ] = enum.auto()
+    FootnoteInlineBegin: int = M.EField(
+        enum.auto(), doc="`[fn::` with the inline definition"
+    )
     FootnoteLinked: int = enum.auto()
     ForwardSlash: int = enum.auto()
     HashIdent: int = enum.auto()
@@ -675,7 +526,7 @@ class OrgTokenKind(M.Enum):
     LeadingPipe: int = enum.auto()
     LeadingPlus: int = enum.auto()
     LeadingSpace: int = enum.auto()
-    LeadingCharacter: Annotated[int, EnFieldAnnotation(doc="a)")] = enum.auto()
+    LeadingCharacter: int = M.EField(enum.auto(), doc="a)")
     LineCommand: int = enum.auto()
     LinkBegin: int = enum.auto()
     LinkDescriptionBegin: int = enum.auto()
@@ -795,47 +646,33 @@ class SubtreeTodoSource(M.Enum):
 
     __config__(config=_FULL_ENUM_CONFIG)
 
-    Checkbox: Annotated[
-        int,
-        EnFieldAnnotation(doc="Only count checkbox subnodes as a progress completion"),
-    ] = enum.auto()
-    Todo: Annotated[int, EnFieldAnnotation(doc="Use subtrees with todo keywords")] = (
-        enum.auto()
+    Checkbox: int = M.EField(
+        enum.auto(), doc="Only count checkbox subnodes as a progress completion"
     )
-    Both: Annotated[int, EnFieldAnnotation(doc="Use both subtrees and todo keywords")] = (
-        enum.auto()
-    )
+    Todo: int = M.EField(enum.auto(), doc="Use subtrees with todo keywords")
+    Both: int = M.EField(enum.auto(), doc="Use both subtrees and todo keywords")
 
 
 class ListFormattingMode(M.Enum):
     __config__(config=_FULL_ENUM_CONFIG)
 
-    None_: Annotated[int, EnFieldAnnotation(doc="Default, no custom formatting")] = (
-        enum.auto()
+    None_: int = M.EField(enum.auto(), doc="Default, no custom formatting")
+    Table1D1Col: int = M.EField(
+        enum.auto(), doc="one column, each table item is an individual row"
     )
-    Table1D1Col: Annotated[
-        int, EnFieldAnnotation(doc="one column, each table item is an individual row")
-    ] = enum.auto()
-    Table1D2Col: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="for description lists, treat header row as an individual column"
-        ),
-    ] = enum.auto()
-    Table2DColFirst: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="for tables tables with arbitrary column count, treat the first level of items as "
-            "column names, treat all nested elements in these columns as row values"
-        ),
-    ] = enum.auto()
-    Table2DRowFirst: Annotated[
-        int,
-        EnFieldAnnotation(
-            doc="for tables with arbitrary column count, each top-level list item is an individual "
-            "row, then each item in the nested list is a cell on this row."
-        ),
-    ] = enum.auto()
+    Table1D2Col: int = M.EField(
+        enum.auto(), doc="for description lists, treat header row as an individual column"
+    )
+    Table2DColFirst: int = M.EField(
+        enum.auto(),
+        doc="for tables tables with arbitrary column count, treat the first level of items as "
+        "column names, treat all nested elements in these columns as row values",
+    )
+    Table2DRowFirst: int = M.EField(
+        enum.auto(),
+        doc="for tables with arbitrary column count, each top-level list item is an individual "
+        "row, then each item in the nested list is a cell on this row.",
+    )
 
 
 class InitialSubtreeVisibility(M.Enum):
@@ -1059,54 +896,31 @@ class Tblfm(M.Class):
         class Flag(M.Enum):
             """Flags for table format expression cell formulas"""
 
-            CellLeftAlign: Annotated[
-                int, EnFieldAnnotation(doc="Left-align the result")
-            ] = enum.auto()
-            CellRightAlign: Annotated[
-                int, EnFieldAnnotation(doc="Right-align the result")
-            ] = enum.auto()
-            CellCenterAlign: Annotated[
-                int, EnFieldAnnotation(doc="Center-align the result")
-            ] = enum.auto()
-            CellNumber: Annotated[
-                int, EnFieldAnnotation(doc="Convert result to number/currency format")
-            ] = enum.auto()
-            CellExponential: Annotated[
-                int, EnFieldAnnotation(doc="Use exponential notation for numbers")
-            ] = enum.auto()
-            CellFloating: Annotated[
-                int, EnFieldAnnotation(doc="Use floating point format")
-            ] = enum.auto()
-            CellUnformat: Annotated[
-                int, EnFieldAnnotation(doc="Unformat values before calculating")
-            ] = enum.auto()
-            CellText: Annotated[int, EnFieldAnnotation(doc="Convert result to text")] = (
-                enum.auto()
+            CellLeftAlign: int = M.EField(enum.auto(), doc="Left-align the result")
+            CellRightAlign: int = M.EField(enum.auto(), doc="Right-align the result")
+            CellCenterAlign: int = M.EField(enum.auto(), doc="Center-align the result")
+            CellNumber: int = M.EField(
+                enum.auto(), doc="Convert result to number/currency format"
             )
-            CellBool: Annotated[
-                int, EnFieldAnnotation(doc="Display boolean values as t/nil")
-            ] = enum.auto()
-            CellDecimal: Annotated[
-                int,
-                EnFieldAnnotation(
-                    doc="Fixed format with specified decimal places (e.g., ;D2)"
-                ),
-            ] = enum.auto()
-            CellPercentage: Annotated[int, EnFieldAnnotation(doc="Percentage format")] = (
-                10
+            CellExponential: int = M.EField(
+                enum.auto(), doc="Use exponential notation for numbers"
             )
-            CellHours: Annotated[
-                int, EnFieldAnnotation(doc="Convert to hours/minutes (HH:MM)")
-            ] = enum.auto()
-            CellZero: Annotated[
-                int, EnFieldAnnotation(doc="Display zero as empty cell")
-            ] = enum.auto()
-            CellMarkInvalid: Annotated[
-                int, EnFieldAnnotation(doc="Mark field as invalid if conversion fails")
-            ] = enum.auto()
-            CellQuote: Annotated[int, EnFieldAnnotation(doc="Quote field contents")] = (
-                enum.auto()
+            CellFloating: int = M.EField(enum.auto(), doc="Use floating point format")
+            CellUnformat: int = M.EField(
+                enum.auto(), doc="Unformat values before calculating"
             )
+            CellText: int = M.EField(enum.auto(), doc="Convert result to text")
+            CellBool: int = M.EField(enum.auto(), doc="Display boolean values as t/nil")
+            CellDecimal: int = M.EField(
+                enum.auto(), doc="Fixed format with specified decimal places (e.g., ;D2)"
+            )
+            CellPercentage: int = M.EField(enum.auto(), doc="Percentage format")
+            CellHours: int = M.EField(enum.auto(), doc="Convert to hours/minutes (HH:MM)")
+            CellZero: int = M.EField(enum.auto(), doc="Display zero as empty cell")
+            CellMarkInvalid: int = M.EField(
+                enum.auto(), doc="Mark field as invalid if conversion fails"
+            )
+            CellQuote: int = M.EField(enum.auto(), doc="Quote field contents")
 
         target: "Tblfm.Expr.AxisRef"
         expr: List["Tblfm.Expr"]
@@ -1299,15 +1113,13 @@ class SubtreeLogHead(M.Class):
         class Action(M.Enum):
             """Priority change action"""
 
-            Added: Annotated[
-                int, EnFieldAnnotation(doc="`Priority B added on [timestamp]`")
-            ] = enum.auto()
-            Removed: Annotated[
-                int, EnFieldAnnotation(doc="`Priority C removed on [timestamp]`")
-            ] = enum.auto()
-            Changed: Annotated[
-                int, EnFieldAnnotation(doc="`Priority B changed from C on [timestamp]`")
-            ] = enum.auto()
+            Added: int = M.EField(enum.auto(), doc="`Priority B added on [timestamp]`")
+            Removed: int = M.EField(
+                enum.auto(), doc="`Priority C removed on [timestamp]`"
+            )
+            Changed: int = M.EField(
+                enum.auto(), doc="`Priority B changed from C on [timestamp]`"
+            )
 
         oldPriority: Optional[str] = M.Field(
             doc="Previous priority for change and removal"
@@ -1505,53 +1317,39 @@ class OrgCodeEvalInput(M.Class):
         """What context to use for results"""
 
         None_: int = enum.auto()
-        Table: Annotated[
-            int,
-            EnFieldAnnotation(
-                doc="Interpret the results as an Org table. If the result is a single value, create a table with one row and one column."
-            ),
-        ] = enum.auto()
-        List: Annotated[
-            int,
-            EnFieldAnnotation(
-                doc="Interpret the results as an Org list. If the result is a single value, create a list of one element."
-            ),
-        ] = enum.auto()
-        Scalar: Annotated[
-            int,
-            EnFieldAnnotation(
-                doc="Interpret literally and insert as quoted text. Do not create a table."
-            ),
-        ] = enum.auto()
-        SaveFile: Annotated[
-            int,
-            EnFieldAnnotation(
-                doc="Interpret as a filename. Save the results of execution of the code block to that file, then insert a link to it."
-            ),
-        ] = enum.auto()
+        Table: int = M.EField(
+            enum.auto(),
+            doc="Interpret the results as an Org table. If the result is a single value, create a table with one row and one column.",
+        )
+        List: int = M.EField(
+            enum.auto(),
+            doc="Interpret the results as an Org list. If the result is a single value, create a list of one element.",
+        )
+        Scalar: int = M.EField(
+            enum.auto(),
+            doc="Interpret literally and insert as quoted text. Do not create a table.",
+        )
+        SaveFile: int = M.EField(
+            enum.auto(),
+            doc="Interpret as a filename. Save the results of execution of the code block to that file, then insert a link to it.",
+        )
 
     class ResultFormat(M.Enum):
         """How to interpret output from the script"""
 
         None_: int = enum.auto()
-        Raw: Annotated[
-            int,
-            EnFieldAnnotation(
-                doc="Interpreted as raw Org mode. Inserted directly into the buffer."
-            ),
-        ] = enum.auto()
-        Code: Annotated[
-            int, EnFieldAnnotation(doc="Result enclosed in a code block.")
-        ] = enum.auto()
-        Drawer: Annotated[
-            int,
-            EnFieldAnnotation(
-                doc="Results are added directly to the Org file as with ‘raw’, but are wrapped in a ‘RESULTS’ drawer or results macro (for inline code blocks), for later scripting and automated processing."
-            ),
-        ] = enum.auto()
-        ExportType: Annotated[
-            int, EnFieldAnnotation(doc="Results enclosed in a ‘BEGIN_EXPORT’ block.")
-        ] = enum.auto()
+        Raw: int = M.EField(
+            enum.auto(),
+            doc="Interpreted as raw Org mode. Inserted directly into the buffer.",
+        )
+        Code: int = M.EField(enum.auto(), doc="Result enclosed in a code block.")
+        Drawer: int = M.EField(
+            enum.auto(),
+            doc="Results are added directly to the Org file as with ‘raw’, but are wrapped in a ‘RESULTS’ drawer or results macro (for inline code blocks), for later scripting and automated processing.",
+        )
+        ExportType: int = M.EField(
+            enum.auto(), doc="Results enclosed in a ‘BEGIN_EXPORT’ block."
+        )
         Link: int = enum.auto()
 
     class ResultHandling(M.Enum):
@@ -1685,26 +1483,16 @@ class DocumentExportConfig(M.Class):
     class TagExport(M.Enum):
         None_: int = enum.auto()
         All: int = enum.auto()
-        NotInToc: Annotated[
-            int,
-            EnFieldAnnotation(
-                doc="Export tags in subtree titles but not in the table of content"
-            ),
-        ] = enum.auto()
+        NotInToc: int = M.EField(
+            enum.auto(),
+            doc="Export tags in subtree titles but not in the table of content",
+        )
 
     class TaskFiltering(M.Enum):
-        Whitelist: Annotated[
-            int, EnFieldAnnotation(doc="Include tasks from the whitelist")
-        ] = enum.auto()
-        Done: Annotated[int, EnFieldAnnotation(doc="Include tasks marked as done")] = (
-            enum.auto()
-        )
-        None_: Annotated[
-            int, EnFieldAnnotation(doc="Exclude all task subtrees from export")
-        ] = enum.auto()
-        All: Annotated[int, EnFieldAnnotation(doc="Add all task subtrees to export")] = (
-            enum.auto()
-        )
+        Whitelist: int = M.EField(enum.auto(), doc="Include tasks from the whitelist")
+        Done: int = M.EField(enum.auto(), doc="Include tasks marked as done")
+        None_: int = M.EField(enum.auto(), doc="Exclude all task subtrees from export")
+        All: int = M.EField(enum.auto(), doc="Add all task subtrees to export")
 
     class BrokenLinks(M.Enum):
         None_: int = enum.auto()
@@ -1715,15 +1503,11 @@ class DocumentExportConfig(M.Class):
     class ArchivedTrees(M.Enum):
         """Configure how archived trees are exported"""
 
-        Skip: Annotated[int, EnFieldAnnotation(doc="Skip archived trees entirely")] = (
-            enum.auto()
+        Skip: int = M.EField(enum.auto(), doc="Skip archived trees entirely")
+        Headline: int = M.EField(
+            enum.auto(), doc="Export only headlines of archived trees"
         )
-        Headline: Annotated[
-            int, EnFieldAnnotation(doc="Export only headlines of archived trees")
-        ] = enum.auto()
-        All: Annotated[
-            int, EnFieldAnnotation(doc="Export archived trees with full content")
-        ] = enum.auto()
+        All: int = M.EField(enum.auto(), doc="Export archived trees with full content")
 
     class DoExport(M.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
@@ -1835,34 +1619,23 @@ class SubtreePeriod(M.Class):
     class Kind(M.Enum):
         """Period kind"""
 
-        Clocked: Annotated[
-            int, EnFieldAnnotation(doc="Time period of the task execution.")
-        ] = enum.auto()
-        Closed: Annotated[int, EnFieldAnnotation(doc="Task marked as closed")] = (
-            enum.auto()
+        Clocked: int = M.EField(enum.auto(), doc="Time period of the task execution.")
+        Closed: int = M.EField(enum.auto(), doc="Task marked as closed")
+        Scheduled: int = M.EField(
+            enum.auto(),
+            doc="Date of task execution start plus it's estimated effort duration. If the latter one is missing then only a single time point is returned",
         )
-        Scheduled: Annotated[
-            int,
-            EnFieldAnnotation(
-                doc="Date of task execution start plus it's estimated effort duration. If the latter one is missing then only a single time point is returned"
-            ),
-        ] = enum.auto()
-        Titled: Annotated[
-            int,
-            EnFieldAnnotation(
-                doc="Single point or time range used in title. Single point can also be a simple time, such as `12:20`"
-            ),
-        ] = enum.auto()
-        Deadline: Annotated[
-            int,
-            EnFieldAnnotation(doc="Date of task completion. Must be a single time point"),
-        ] = enum.auto()
-        Created: Annotated[int, EnFieldAnnotation(doc="When the subtree was created")] = (
-            enum.auto()
+        Titled: int = M.EField(
+            enum.auto(),
+            doc="Single point or time range used in title. Single point can also be a simple time, such as `12:20`",
         )
-        Repeated: Annotated[
-            int, EnFieldAnnotation(doc="Last repeat time of the recurring tasks")
-        ] = enum.auto()
+        Deadline: int = M.EField(
+            enum.auto(), doc="Date of task completion. Must be a single time point"
+        )
+        Created: int = M.EField(enum.auto(), doc="When the subtree was created")
+        Repeated: int = M.EField(
+            enum.auto(), doc="Last repeat time of the recurring tasks"
+        )
 
     kind: Kind = M.Field(
         doc="Time period kind -- not associated with point/range distinction"

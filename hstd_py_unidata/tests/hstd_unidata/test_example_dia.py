@@ -5,9 +5,8 @@ Clusters cannot contain themselves because instance data is a tree, so that cons
 import json
 from pathlib import Path
 
-from beartype.typing import Annotated, Dict, List, Optional, cast
+from beartype.typing import Dict, List, Optional, cast
 from hstd_py_unidata.model_dsl import (
-    EnFieldAnnotation,
     GenConfig,
     Severity,
     __check__,
@@ -72,11 +71,9 @@ def endpoints_in(ids: Expr, edge: Expr) -> Expr:
 
 
 class GraphvizEngine(M.Enum):
-    Dot: Annotated[int, EnFieldAnnotation(doc="Hierarchical layout")] = 0
-    Neato: Annotated[int, EnFieldAnnotation(doc="Spring model layout")] = 1
-    Circo: Annotated[
-        int, EnFieldAnnotation(doc="Circular layout, edge weights have no effect")
-    ] = 2
+    Dot: int = M.EField(0, doc="Hierarchical layout")
+    Neato: int = M.EField(1, doc="Spring model layout")
+    Circo: int = M.EField(2, doc="Circular layout, edge weights have no effect")
 
 
 class DiaElement(M.Class):

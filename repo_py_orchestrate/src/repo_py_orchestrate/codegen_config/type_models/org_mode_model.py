@@ -1,9 +1,9 @@
+import enum
 from typing import Annotated, Optional
 from typing import List as ListType
 
 from hstd_py_unidata.model_dsl import (
     ClassConfig,
-    EnFieldAnnotation,
     __config__,
     get_dsl_model,
 )
@@ -445,18 +445,14 @@ class Time(Org, M.Class):
         class Mode(M.Enum):
             """Timestamp repetition mode"""
 
-            None_: Annotated[
-                int, EnFieldAnnotation(doc="Do not repeat task on completion")
-            ] = 0
-            Exact: Annotated[int, EnFieldAnnotation(doc="?")] = 1
-            FirstMatch: Annotated[
-                int,
-                EnFieldAnnotation(doc="Repeat on the first matching day in the future"),
-            ] = 2
-            SameDay: Annotated[
-                int,
-                EnFieldAnnotation(doc="Repeat task on the same day next week/month/year"),
-            ] = 3
+            None_: int = M.EField(enum.auto(), doc="Do not repeat task on completion")
+            Exact: int = M.EField(enum.auto(), doc="?")
+            FirstMatch: int = M.EField(
+                enum.auto(), doc="Repeat on the first matching day in the future"
+            )
+            SameDay: int = M.EField(
+                enum.auto(), doc="Repeat task on the same day next week/month/year"
+            )
 
         class Period(M.Enum):
             """Repetition period. Temporary placeholder for now, until I figure out what would be the proper way to represent whatever org can do ... which is to be determined as well"""

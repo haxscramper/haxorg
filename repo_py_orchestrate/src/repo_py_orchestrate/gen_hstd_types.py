@@ -1,4 +1,10 @@
 import sys
+
+from hstd_py_lib.script_logging import get_custom_traceback_handler
+
+# Placed on top-level to intercept model definition errors
+sys.excepthook = get_custom_traceback_handler()
+
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence

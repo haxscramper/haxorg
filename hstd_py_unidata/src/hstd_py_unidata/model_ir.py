@@ -461,6 +461,16 @@ class FieldConfig(FrozenModel):
 
 
 @beartype
+class CppEnumFieldConfig(FrozenModel):
+    pass
+
+
+@beartype
+class EnumFieldConfig(FrozenModel):
+    cpp: CppEnumFieldConfig = Field(default_factory=CppEnumFieldConfig)
+
+
+@beartype
 class ClassConfig(FrozenModel):
     dynamic_subtyping: bool = False
     cpp: CppClassConfig = Field(default_factory=CppClassConfig)
@@ -535,8 +545,9 @@ class FieldDef(FrozenModel):
 class EnumValueDef(FrozenModel):
     name: str
     value: int
-    doc: str = ""
     loc: SourceLoc
+    config: EnumFieldConfig
+    doc: str = ""
 
 
 @beartype
