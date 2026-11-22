@@ -254,6 +254,10 @@ class TypeTranslation(IndentLogger):
             else:
                 result.Spaces[len(namespaces)].Meta["isOrgType"] = True
 
+        self.debug(
+            f"decl type {package} + {qname.to_id()} -> {result} via namespace {namespaces}"
+        )
+
         return result
 
     # FIXME: This is a backend-specific type, the type conversion config
@@ -272,7 +276,8 @@ class TypeTranslation(IndentLogger):
         if self.is_ast(package, qname):
             return named_cpp_type("org::sem::SemId", [result])
 
-        return result
+        else:
+            return result
 
     def variant_config(
         self,
@@ -476,7 +481,7 @@ class TypeTranslation(IndentLogger):
             case _:
                 raise TypeError(f"Unsupported model type: {typ!r}")
 
-        self.debug(f"Mapped type {type_text(typ)} -> {result}")
+        self.debug(f"Mapped type {type(typ)} {type_text(typ)} -> {result}")
 
         return result
 

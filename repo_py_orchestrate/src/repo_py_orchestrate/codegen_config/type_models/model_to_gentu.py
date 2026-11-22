@@ -85,7 +85,7 @@ DEFAULT_NAMESPACES: dict[str, tuple[str, ...]] = {
     "org.sem.native": ("org", "sem"),
     "org.parse": ("org", "parse"),
     "org.syntax": ("org", "sem"),
-    "hstd": ("hstd",),
+    # "hstd": ("hstd",),
 }
 
 AST_KIND_NAME = "org::sem::OrgSemKind"
