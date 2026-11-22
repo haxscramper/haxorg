@@ -11,6 +11,7 @@ from hstd_py_codegen.gen_cpp.codegen_ir import (
     QualType,
 )
 from hstd_py_lib.external_packages.rich_utils import render_rich
+from hstd_py_lib.indent_logging import hstd_py_global_logger as logger
 from hstd_py_text_layout.base.wrap import BlockId
 from hstd_py_unidata.model_index import ModelIndex
 from hstd_py_unidata.model_ir import (
@@ -32,7 +33,6 @@ from hstd_py_unidata.model_ir import (
     expr_tree_repr,
     type_text,
 )
-from loguru import logger as logger
 from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import (
     CPP_AUTO_T,
     CPP_CONTEXT_T,

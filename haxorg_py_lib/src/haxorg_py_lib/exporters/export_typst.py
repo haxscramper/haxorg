@@ -3,8 +3,8 @@ from pathlib import Path
 
 import toml
 from beartype.typing import Any, Dict, List
+from hstd_py_lib.indent_logging import hstd_py_global_logger as logger
 from hstd_py_text_layout.base.wrap import BlockId
-from loguru import logger as logger
 from pydantic import BaseModel, Field
 
 import haxorg_py_lib.astbuilder.astbuilder_typst as typ

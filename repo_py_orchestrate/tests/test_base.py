@@ -4,11 +4,11 @@ import hstd_py_codegen.lang_build.astbuilder_cpp as cpp
 from beartype import beartype
 from hstd_py_codegen.gen_cpp.codegen_write import gen_description_files
 from hstd_py_codegen.read_cpp.refl_read import ConvTu
+from hstd_py_lib.indent_logging import hstd_py_global_logger as logger
 from hstd_py_lib.os_utils import ensure_clean_dir, latest_file
 from hstd_py_lib.pydantic_utils import format_json_with_fjson
 from hstd_py_lib.script_logging import to_debug_json
 from hstd_py_text_layout.base.wrap import TextLayout
-from loguru import logger as logger
 from repo_py_orchestrate.codegen_config import org_codegen_data
 from repo_py_orchestrate.codegen_config.codegen import (
     gen_haxorg_base_sources1,

@@ -8,8 +8,8 @@ from beartype import beartype
 from beartype.typing import Any, List
 from haxorg_py_lib.exporters.export_tex import ExporterLatex
 from haxorg_py_lib.exporters.export_utils.texoutparse import LatexLogParser
+from hstd_py_lib.indent_logging import hstd_py_global_logger as logger
 from hstd_py_text_layout.base.wrap import BlockId, TextOptions
-from loguru import logger as logger
 
 from py_cli import haxorg_cli, haxorg_opts
 

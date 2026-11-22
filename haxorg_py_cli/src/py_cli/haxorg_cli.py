@@ -8,12 +8,12 @@ import rich_click as click
 from beartype import beartype
 from beartype.typing import Any, Dict, List, Optional
 from hstd_py_lib.files import FileOperation
+from hstd_py_lib.indent_logging import hstd_py_global_logger as logger
 from hstd_py_lib.toml_config_profiler import (
     get_user_provided_params,
     pack_context,
 )
 from hstd_py_lib.tracer import TraceCollector
-from loguru import logger as logger
 
 from py_cli.haxorg_opts import RootOptions
 

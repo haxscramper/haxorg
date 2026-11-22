@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from beartype.typing import Dict, List, Optional, cast
+from hstd_py_lib.indent_logging import hstd_py_global_logger as logger
 from hstd_py_unidata.model_dsl import (
     GenConfig,
     Severity,
@@ -40,7 +41,6 @@ from hstd_py_unidata.model_value import (
     VariantValue,
     walk_values,
 )
-from loguru import logger as logger
 
 M = get_dsl_model("dia.model")
 

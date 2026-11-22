@@ -17,7 +17,6 @@ from hstd_py_lib.algorithm import drop_none, iterate_object_tree
 from hstd_py_lib.pydantic_utils import model_update
 from hstd_py_lib.type_utils import cast_check
 from hstd_py_text_layout.base.wrap import BlockId
-from loguru import logger as logger
 
 import hstd_py_codegen.lang_build.astbuilder_cpp as cpp
 from hstd_py_codegen.gen_cpp import codegen_ir
@@ -157,7 +156,7 @@ class ProtoBuilderConfig:
                 )
 
             case QualType(Name="Vec"):
-                if typ.Params[0].Name in ["int", "bool"]:
+                if typ.par0().Name in ["int", "bool"]:
                     wrap_type = "RepeatedField"
 
                 else:
@@ -215,7 +214,7 @@ class ProtoBuilderConfig:
     def rewrite_for_proto_grammar(self, it: QualType) -> str:
         match it.Name:
             case "Vec":
-                return "repeated " + self.rewrite_for_proto_grammar(it.Params[0])
+                return "repeated " + self.rewrite_for_proto_grammar(it.par0())
 
             case "Str" | "string":
                 return "string"
@@ -235,16 +234,16 @@ class ProtoBuilderConfig:
                 return "uint32"
 
             case "Opt" | "optional":
-                if it.Params[0].Name == "Vec":
-                    return self.rewrite_for_proto_grammar(it.Params[0])
+                if it.par0().Name == "Vec":
+                    return self.rewrite_for_proto_grammar(it.par0())
 
                 else:
-                    return "optional " + self.rewrite_for_proto_grammar(it.Params[0])
+                    return "optional " + self.rewrite_for_proto_grammar(it.par0())
 
             case "UnorderedMap":
                 return "map<{}, {}>".format(
-                    self.rewrite_for_proto_grammar(it.Params[0]),
-                    self.rewrite_for_proto_grammar(it.Params[1]),
+                    self.rewrite_for_proto_grammar(it.par0()),
+                    self.rewrite_for_proto_grammar(it.par1()),
                 )
 
             case "SemId":
@@ -254,7 +253,7 @@ class ProtoBuilderConfig:
                     return "AnyNode"
 
                 else:
-                    return self.rewrite_for_proto_grammar(it.Params[0])
+                    return self.rewrite_for_proto_grammar(it.par0())
 
             case _:
                 spaces, parent_class = it.flatQualNameSegmented()
@@ -291,7 +290,7 @@ class ProtoBuilder:
         else:
             return "kind"
 
-    def aux_field(
+    def gen_schema_field1(
         self, it: codegen_ir.GenTuField, indexer: Generator[int], indent: int
     ) -> BlockId:
         assert it.Type, "Missing type for the field"
@@ -300,7 +299,7 @@ class ProtoBuilder:
                 [
                     self.braced(
                         f"oneof {self.oneof_field_name(it)}",
-                        self.aux_field_list(
+                        self.gen_schema_type_fields(
                             self.build_protobuf_fields_for_variant(it.Type),
                             indexer=indexer,
                             indent=indent + 1,
@@ -329,7 +328,7 @@ class ProtoBuilder:
 
             return self.t.text(f"{type_text} {field_text} = {idx + 1};")
 
-    def aux_enum(
+    def gen_schema_enum(
         self,
         parent: codegen_ir.GenTuEnum,
         it: codegen_ir.GenTuEnumField,
@@ -345,30 +344,30 @@ class ProtoBuilder:
         else:
             return self.t.text(f"{name} = {idx};")
 
-    def aux_field_list(
+    def gen_schema_type_fields(
         self,
         fields: Iterable[codegen_ir.GenTuField],
         indexer: Generator[int],
         indent: int,
     ) -> Iterable[BlockId]:
         return (
-            self.aux_field(field, indexer, indent=indent)
+            self.gen_schema_field1(field, indexer, indent=indent)
             for field in fields
             if not field.IsStatic
         )
 
-    def aux_item(
+    def gen_schema_entry(
         self, it: codegen_ir.GenTuEntry | codegen_ir.GenTuField, indent: int
     ) -> Optional[BlockId]:
         match it:
             case codegen_ir.GenTuStruct():
-                return self.build_struct(it, indent=indent)
+                return self.gen_schema_struct(it, indent=indent)
 
             case codegen_ir.GenTuEnum():
                 return self.braced(
                     "enum " + it.Name.Name,
                     [
-                        self.aux_enum(it, sub, idx, indent)
+                        self.gen_schema_enum(it, sub, idx, indent)
                         for idx, sub in enumerate(it.Fields)
                     ],
                 )
@@ -383,7 +382,7 @@ class ProtoBuilder:
                         [
                             self.braced(
                                 "oneof kind",
-                                self.aux_field_list(
+                                self.gen_schema_type_fields(
                                     (
                                         codegen_ir.GenTuField(
                                             Name=par.Name.lower(), Type=par
@@ -403,7 +402,7 @@ class ProtoBuilder:
             case _:
                 assert False, type(it)
 
-    def build_struct(self, it: codegen_ir.GenTuStruct, indent: int) -> BlockId:
+    def gen_schema_struct(self, it: codegen_ir.GenTuStruct, indent: int) -> BlockId:
         # if it.Name.Name == "CodeSpan":
         #     logger.info(f"{pformat_to_str_json(it)}")
 
@@ -414,9 +413,10 @@ class ProtoBuilder:
                 list(
                     itertools.chain(
                         drop_none(
-                            self.aux_item(sub, indent=indent + 1) for sub in it.Nested
+                            self.gen_schema_entry(sub, indent=indent + 1)
+                            for sub in it.Nested
                         ),
-                        self.aux_field_list(
+                        self.gen_schema_type_fields(
                             (
                                 codegen_ir.get_type_base_fields(it, self.type_map)
                                 + it.Fields
@@ -425,7 +425,7 @@ class ProtoBuilder:
                             indent=indent,
                         ),
                         [
-                            self.aux_field(
+                            self.gen_schema_field1(
                                 it=codegen_ir.GenTuField(
                                     QualType.ForName("Str"), "debug"
                                 ),
@@ -449,7 +449,7 @@ class ProtoBuilder:
             ]
         )
 
-    def build_protobuf(
+    def gen_protobuf_schema(
         self,
         with_any_node: bool = True,
     ) -> BlockId:
@@ -459,7 +459,7 @@ class ProtoBuilder:
                 *(
                     [it, self.t.text("")]
                     for it in drop_none(
-                        self.aux_item(it, indent=0) for it in self.types_list
+                        self.gen_schema_entry(it, indent=0) for it in self.types_list
                     )
                 )
             )
@@ -480,7 +480,7 @@ class ProtoBuilder:
                     [
                         self.braced(
                             "oneof kind",
-                            self.aux_field_list(
+                            self.gen_schema_type_fields(
                                 (
                                     codegen_ir.GenTuField(
                                         Name=rec.Name.Name.lower(), Type=rec.Name
@@ -538,7 +538,7 @@ class ProtoBuilder:
         assert field.Type
         if not is_read_getter and field.Type.Name in ["Opt"]:
             field_read = self.t.line([self.t.text("*"), dot_field])
-            field_type = field.Type.Params[0]
+            field_type = field.Type.par0()
 
         else:
             field_read = dot_field
@@ -595,7 +595,7 @@ class ProtoBuilder:
             presence_name = parent_name + "()." + presence_name
 
         present = self.t.text("true")
-        if field.Type.Name == "Opt" and field.Type.Params[0].Name != "Vec":
+        if field.Type.Name == "Opt" and field.Type.par0().Name != "Vec":
             present = self.ast.XCallRef(proto_value, presence_name)
 
         return self.ast.CallStatic(
@@ -1203,7 +1203,7 @@ def build_protobuf_all(
                     codegen_ir.GenTuPass(f"package {config.protobuf_package_name};"),
                     *proto_imports,
                     codegen_ir.GenTuPass(
-                        builder.build_protobuf(
+                        builder.gen_protobuf_schema(
                             with_any_node=config.with_any_node,
                         )
                     ),

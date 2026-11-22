@@ -1,6 +1,7 @@
 import sys
 
 from hstd_py_codegen.gen_cpp.codegen_type_order import rec_expand_type_entries
+from hstd_py_lib.os_utils import ensure_clean_dir
 from hstd_py_lib.script_logging import get_custom_traceback_handler
 
 # Placed on top-level to intercept model definition errors
@@ -28,12 +29,12 @@ from hstd_py_codegen.gen_cpp.codegen_write import (
     gen_description_files,
     write_gen_ignore,
 )
+from hstd_py_lib.indent_logging import hstd_py_global_logger as logger
 from hstd_py_lib.pydantic_utils import model_update_glom
 from hstd_py_lib.script_logging import get_custom_traceback_handler
 from hstd_py_lib.type_utils import filter_type, glom_check
 from hstd_py_text_layout.base.wrap import TextLayout
 from hstd_py_unidata.model_ir import ModelDef
-from loguru import logger as logger
 
 from repo_py_orchestrate.codegen_config.type_models.model_to_gentu import ModelToGenTu
 from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import (
@@ -348,10 +349,13 @@ from repo_py_orchestrate.codegen_config.type_models import (
 
 @click.command()
 @click.argument("root_dir", type=Path)
-def main(root_dir: Path):
+@click.argument("log_dir", type=Path, default=Path("/tmp/haxorg_tests/codegen"))
+def main(root_dir: Path, log_dir: Path):
     clear_generated_files()
+    ensure_clean_dir(log_dir)
 
-    logger.add("/tmp/gen_hstd_types.log", level="TRACE", mode="w")
+    logger.addTraceFileHandler(log_dir / "main_logger.log")
+    logger.addStreamHandler()
 
     _hstd_proto = Path("hstd_cpp_lib/proto/hstd_cpp_lib")
     _hstd_cpp = Path("hstd_cpp_lib/src/hstd_cpp_lib")
@@ -566,6 +570,7 @@ def main(root_dir: Path):
             imports=[
                 "google/protobuf/struct.proto",
                 "hstd_cpp_lib/hstd_geometry.proto",
+                "hstd_cpp_lib/hstd_common.proto",
             ],
             header_includes=[
                 "hstd_cpp_lib/geometry/hstd_visual.hpp",
@@ -582,6 +587,7 @@ def main(root_dir: Path):
         ),
         context_models=[
             hstd_geometry_typed,
+            hstd_typed,
         ],
         code_write_config=code_write,
     )

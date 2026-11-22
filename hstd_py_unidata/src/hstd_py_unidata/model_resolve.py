@@ -27,7 +27,6 @@ from beartype.typing import (
 )
 from hstd_py_lib.pydantic_utils import model_update
 from hstd_py_lib.script_logging import ExceptionContextNote
-from loguru import logger as logger
 
 from hstd_py_unidata.model_frontend import (
     NO_DEFAULT,

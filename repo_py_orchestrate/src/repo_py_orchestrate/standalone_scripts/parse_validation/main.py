@@ -2,7 +2,7 @@ import argparse
 from pathlib import Path
 
 from beartype import beartype
-from loguru import logger as logger
+from hstd_py_lib.indent_logging import hstd_py_global_logger as logger
 
 from repo_py_orchestrate.standalone_scripts.parse_validation.format_html import (
     render_html,

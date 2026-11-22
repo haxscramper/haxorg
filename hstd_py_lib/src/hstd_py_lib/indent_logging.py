@@ -1,0 +1,497 @@
+# from __future__ import annotations
+
+import inspect
+import json
+import logging
+import os
+import sys
+from contextlib import AbstractContextManager, contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass
+from enum import IntEnum, StrEnum
+from functools import wraps
+from pathlib import Path
+
+from beartype import beartype
+from beartype.typing import (
+    Any,
+    Awaitable,
+    Callable,
+    Iterator,
+    cast,
+)
+
+
+class LogMessageType(StrEnum):
+    DEBUG = "debug"
+    INFO = "info"
+    WARNING = "warning"
+    CRITICAL = "critical"
+
+
+class LogSeverity(IntEnum):
+    TRACE = 5
+    DEBUG = logging.DEBUG
+    INFO = logging.INFO
+    WARNING = logging.WARNING
+    ERROR = logging.ERROR
+    FATAL = logging.CRITICAL
+
+
+@beartype
+@dataclass(frozen=True)
+class CategoryRule:
+    """One Qt-style category rule, with its severity suffix already removed."""
+
+    pattern: str
+    enabled: bool
+    message_type: LogMessageType | None = None
+
+    def __post_init__(self) -> None:
+        if not self.pattern:
+            raise ValueError(
+                "Logging category pattern is empty; use '*' to match all categories"
+            )
+
+        body = self.pattern.removeprefix("*").removesuffix("*")
+        if "*" in body:
+            raise ValueError(
+                f"Invalid logging category pattern {self.pattern!r}: "
+                "Qt wildcards are allowed only at the beginning and/or end"
+            )
+
+    def matches(
+        self,
+        category: str,
+        message_type: LogMessageType,
+    ) -> bool:
+        if self.message_type is not None and self.message_type != message_type:
+            return False
+
+        body = self.pattern.removeprefix("*").removesuffix("*")
+        match (
+            self.pattern.startswith("*"),
+            self.pattern.endswith("*"),
+        ):
+            case (True, True):
+                return body in category
+            case (True, False):
+                return category.endswith(body)
+            case (False, True):
+                return category.startswith(body)
+            case (False, False):
+                return category == body
+
+
+@beartype
+@dataclass(frozen=True)
+class LoggingConfig:
+    """Rules are evaluated in order, with the last matching rule taking effect."""
+
+    rules: tuple[CategoryRule, ...] = ()
+
+    def enabled(self, category: str, severity: LogSeverity) -> bool:
+        match severity:
+            case LogSeverity.TRACE | LogSeverity.DEBUG:
+                message_type = LogMessageType.DEBUG
+            case LogSeverity.INFO:
+                message_type = LogMessageType.INFO
+            case LogSeverity.WARNING:
+                message_type = LogMessageType.WARNING
+            case LogSeverity.ERROR:
+                message_type = LogMessageType.CRITICAL
+            case LogSeverity.FATAL:
+                return True
+
+        enabled = True
+        for rule in self.rules:
+            if rule.matches(category, message_type):
+                enabled = rule.enabled
+
+        return enabled
+
+
+@beartype
+def parse_logging_rules(content: str) -> tuple[CategoryRule, ...]:
+    """Parse newline- or semicolon-separated QT_LOGGING_RULES-style assignments."""
+
+    rules: list[CategoryRule] = []
+
+    for index, raw in enumerate(content.replace(";", "\n").splitlines(), start=1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+
+        if line.count("=") != 1:
+            raise ValueError(
+                f"Invalid logging rule at entry {index}: {raw!r}; "
+                "expected CATEGORY[.SEVERITY]=true or false"
+            )
+
+        pattern, value = (part.strip() for part in line.split("=", maxsplit=1))
+
+        match value:
+            case "true":
+                enabled = True
+            case "false":
+                enabled = False
+            case _:
+                raise ValueError(
+                    f"Invalid logging rule at entry {index}: {raw!r}; "
+                    f"expected 'true' or 'false', got {value!r}"
+                )
+
+        message_type: LogMessageType | None = None
+        for candidate in LogMessageType:
+            suffix = f".{candidate.value}"
+            if pattern.endswith(suffix):
+                pattern = pattern.removesuffix(suffix)
+                message_type = candidate
+                break
+
+        rules.append(
+            CategoryRule(
+                pattern=pattern,
+                enabled=enabled,
+                message_type=message_type,
+            )
+        )
+
+    return tuple(rules)
+
+
+@beartype
+def read_logging_config(environment_variable: str) -> LoggingConfig:
+    return LoggingConfig(
+        rules=parse_logging_rules(os.environ.get(environment_variable, "")),
+    )
+
+
+class CategoryFilter(logging.Filter):
+    @beartype
+    def __init__(self, config: LoggingConfig) -> None:
+        super().__init__()
+        self.config = config
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        return self.config.enabled(
+            category=cast(str, record.__dict__["category"]),
+            severity=cast(LogSeverity, record.__dict__["severity"]),
+        )
+
+
+class IndentFormatter(logging.Formatter):
+    @beartype
+    def __init__(
+        self,
+        *,
+        structured: bool = False,
+        indent: str = "  ",
+    ) -> None:
+        super().__init__()
+        self.structured = structured
+        self.indent = indent
+
+    def format(self, record: logging.LogRecord) -> str:
+        message = record.getMessage()
+        indentation = cast(int, record.__dict__["indentation"])
+        severity = cast(LogSeverity, record.__dict__["severity"])
+        category = cast(str, record.__dict__["category"])
+
+        if self.structured:
+            return json.dumps(
+                {
+                    "timestamp": record.created,
+                    "logger": record.name,
+                    "severity": severity.name.lower(),
+                    "category": category,
+                    "indentation": indentation,
+                    "message": message,
+                    "file": record.pathname,
+                    "function": record.funcName,
+                    "line": record.lineno,
+                },
+                ensure_ascii=False,
+            )
+        else:
+            prefix = self.indent * indentation
+            trail: list[str] = []
+
+            metadata = record.__dict__.get("metadata")
+            if metadata is not None:
+                trail.append(
+                    json.dumps(
+                        metadata,
+                        ensure_ascii=False,
+                        separators=(",", ":"),
+                    )
+                )
+
+            if record.pathname:
+                location = Path(record.pathname).name
+                if record.funcName:
+                    location += f":{record.funcName}"
+                location += f":{record.lineno}"
+                trail.append(location)
+
+            suffix = " ".join(trail)
+
+            if "\n" in message:
+                continuation = " " * len(prefix) + "  "
+                lines = "\n".join(f"{continuation}{line}" for line in message.split("\n"))
+                return f"{prefix}{suffix}\n{lines}"
+            else:
+                if suffix:
+                    return f"{prefix}{message} {suffix}"
+                else:
+                    return f"{prefix}{message}"
+
+
+class IndentLogger:
+    @beartype
+    def __init__(
+        self,
+        config: LoggingConfig,
+        *,
+        name: str = "hstd.trace",
+    ) -> None:
+        self.config = config
+        self.depth: ContextVar[int] = ContextVar(
+            f"{name}.indentation",
+            default=0,
+        )
+
+        # Direct construction avoids logging's named-logger registry.
+        self.backend = logging.Logger(name=name, level=logging.NOTSET)  # noqa
+        self.backend.propagate = False
+
+    @property
+    def indentation(self) -> int:
+        return self.depth.get()
+
+    @beartype
+    def is_enabled(
+        self,
+        severity: LogSeverity,
+        *,
+        category: str = "default",
+    ) -> bool:
+        return self.config.enabled(category, severity)
+
+    def trace_indent(self) -> AbstractContextManager[None]:
+        return indentation_scope(self)
+
+    def on_indent(self) -> None:
+        """Called after entering an indentation scope."""
+        pass
+
+    def on_dedent(self) -> None:
+        """Called after restoring the enclosing indentation."""
+        pass
+
+    def emit(
+        self,
+        severity: LogSeverity,
+        message: str,
+        category: str,
+    ) -> None:
+        filename, line, function, _stack = self.backend.findCaller(
+            stacklevel=3,
+        )
+
+        record = self.backend.makeRecord(
+            name=self.backend.name,
+            level=int(severity),
+            fn=filename,
+            lno=line,
+            msg=message,
+            args=(),
+            exc_info=None,
+            func=function,
+            extra={
+                "category": category,
+                "indentation": self.depth.get(),
+                "severity": severity,
+            },
+        )
+
+        # Direct handling also isolates this logger from logging.disable().
+        if self.backend.handlers:
+            self.backend.handle(record)
+
+    def trace(self, message: str, *, category: str = "default") -> None:
+        self.emit(LogSeverity.TRACE, message, category)
+
+    def debug(self, message: str, *, category: str = "default") -> None:
+        self.emit(LogSeverity.DEBUG, message, category)
+
+    def info(self, message: str, *, category: str = "default") -> None:
+        self.emit(LogSeverity.INFO, message, category)
+
+    def warning(self, message: str, *, category: str = "default") -> None:
+        self.emit(LogSeverity.WARNING, message, category)
+
+    def error(self, message: str, *, category: str = "default") -> None:
+        self.emit(LogSeverity.ERROR, message, category)
+
+    def fatal(self, message: str, *, category: str = "default") -> None:
+        self.emit(LogSeverity.FATAL, message, category)
+
+    def critical(self, message: str, *, category: str = "default") -> None:
+        self.emit(LogSeverity.FATAL, message, category)
+
+    def flush(self) -> None:
+        for handler in self.backend.handlers:
+            handler.flush()
+
+    def close(self) -> None:
+        self.clearHandlers()
+
+    @beartype
+    def configure(self, config: LoggingConfig) -> None:
+        """Replace category rules without changing output handlers."""
+        self.config = config
+        for handler in self.backend.handlers:
+            for handler_filter in handler.filters:
+                if isinstance(handler_filter, CategoryFilter):
+                    handler_filter.config = config
+
+    @beartype
+    def addHandler(
+        self,
+        handler: logging.Handler,
+        *,
+        structured: bool = False,
+        indent: str = "  ",
+    ) -> None:
+        """Append an owned handler, configuring its formatter and category filter."""
+        for handler_filter in tuple(handler.filters):
+            if isinstance(handler_filter, CategoryFilter):
+                handler.removeFilter(handler_filter)
+
+        handler.addFilter(CategoryFilter(self.config))
+        handler.setFormatter(IndentFormatter(structured=structured, indent=indent))
+        self.backend.addHandler(handler)
+
+    def clearHandlers(self) -> None:
+        """Remove, flush, and close all handlers; supplied streams remain open."""
+        for handler in tuple(self.backend.handlers):
+            self.backend.removeHandler(handler)
+            handler.flush()
+            handler.close()
+
+    @beartype
+    def addTraceFileHandler(
+        self,
+        path: Path,
+        *,
+        structured: bool = False,
+        indent: str = "  ",
+        overwrite: bool = True,
+    ) -> logging.FileHandler:
+        """
+        Replace existing outputs with a file handler.
+        Returns the handler so it could be used in the multiple handler instances.
+        """
+        handler = logging.FileHandler(
+            filename=path,
+            mode="w" if overwrite else "a",
+        )
+        self.addHandler(handler, structured=structured, indent=indent)
+        return handler
+
+    @beartype
+    def addStreamHandler(
+        self, stream=sys.stderr, *, structured: bool = False, indent: str = "  "
+    ) -> logging.StreamHandler:
+        """Replace existing outputs with stderr."""
+        h = logging.StreamHandler(stream=stream)
+        self.addHandler(h, structured=structured, indent=indent)
+        return h
+
+    def __enter__(self) -> "IndentLogger":
+        return self
+
+    def __exit__(
+        self,
+        exception_type: type[BaseException] | None,
+        exception: BaseException | None,
+        traceback: Any,
+    ) -> None:
+        self.close()
+
+
+@contextmanager
+@beartype
+def indentation_scope(logger: IndentLogger) -> Iterator[None]:
+    token = logger.depth.set(logger.depth.get() + 1)
+    try:
+        logger.on_indent()
+        yield
+    finally:
+        logger.depth.reset(token)
+        logger.on_dedent()
+
+
+@beartype
+def decorate_indented[**P, R](
+    function: Callable[P, R],
+    resolve_logger: Callable[[tuple[Any, ...]], IndentLogger],
+) -> Callable[P, R]:
+    if inspect.isgeneratorfunction(function) or inspect.isasyncgenfunction(function):
+        raise TypeError(
+            f"Cannot decorate generator function {function.__qualname__!r}: "
+            "a generator suspends across yields; use an explicit indentation "
+            "scope around each execution segment instead"
+        )
+
+    if inspect.iscoroutinefunction(function):
+
+        @wraps(function)
+        async def asynchronous(*args: P.args, **kwargs: P.kwargs) -> Any:
+            with resolve_logger(args).trace_indent():
+                return await cast(Awaitable[Any], function(*args, **kwargs))
+
+        return cast(Callable[P, R], asynchronous)
+    else:
+
+        @wraps(function)
+        def synchronous(*args: P.args, **kwargs: P.kwargs) -> R:
+            with resolve_logger(args).trace_indent():
+                return function(*args, **kwargs)
+
+        return synchronous
+
+
+@beartype
+def get_object_logger(args: tuple[Any, ...]) -> IndentLogger:
+    if not args or not isinstance(args[0], IndentLogger):
+        received = type(args[0]).__qualname__ if args else "no positional argument"
+        raise TypeError(
+            "@trace_indented requires an instance method of an IndentLogger "
+            f"subclass; received {received} as the first argument"
+        )
+
+    return args[0]
+
+
+@beartype
+def trace_indented[**P, R](function: Callable[P, R]) -> Callable[P, R]:
+    """Indent the receiving object's logger for a synchronous or async method."""
+    return decorate_indented(function, get_object_logger)
+
+
+def global_indent() -> AbstractContextManager[None]:
+    return hstd_py_global_logger.trace_indent()
+
+
+@beartype
+def global_indented[**P, R](function: Callable[P, R]) -> Callable[P, R]:
+    """Indent the global logger for a synchronous or async function."""
+    return decorate_indented(function, lambda args: hstd_py_global_logger)
+
+
+hstd_py_global_logger = IndentLogger(
+    read_logging_config("HSTD_PY_GLOBAL_LOGGER_CONFIG"),
+    name="hstd.global",
+)

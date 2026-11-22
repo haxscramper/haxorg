@@ -11,7 +11,7 @@ import pandas as pd
 import rich_click as click
 from beartype import beartype
 from beartype.typing import Any, Dict, List, Optional
-from loguru import logger as logger
+from hstd_py_lib.indent_logging import hstd_py_global_logger as logger
 
 from py_cli import haxorg_cli, haxorg_opts
 

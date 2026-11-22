@@ -4,6 +4,7 @@ from typing import Annotated
 
 from beartype.typing import Any, Callable, Dict, List, Optional, Tuple
 from hstd_py_lib.external_packages.rich_utils import render_rich
+from hstd_py_lib.indent_logging import hstd_py_global_logger as logger
 from hstd_py_lib.pydantic_utils import format_json_with_fjson
 from hstd_py_lib.script_logging import to_debug_json
 from hstd_py_unidata.model_dsl import (
@@ -38,7 +39,6 @@ from hstd_py_unidata.model_ir import (
     model_tree_repr,
 )
 from hstd_py_unidata.model_value import Value
-from loguru import logger as logger
 
 GvModel = get_dsl_model("graphviz.pkg")
 KwModel = get_dsl_model("kiwi.pkg")

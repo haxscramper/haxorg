@@ -8,7 +8,7 @@ from haxorg_py_lib.exporters.export_typst import (
     ExporterTypst,
     refresh_typst_export_package,
 )
-from loguru import logger as logger
+from hstd_py_lib.indent_logging import hstd_py_global_logger as logger
 from py_haxorg import pyhaxorg_utils
 
 from py_cli import haxorg_cli, haxorg_opts

@@ -25,8 +25,8 @@ from hstd_py_codegen.lang_convert.conv_c import (
     gen_struct_direct,
     gen_typedef,
 )
+from hstd_py_lib.indent_logging import hstd_py_global_logger as logger
 from hstd_py_lib.script_logging import pprint_to_file_json
-from loguru import logger as logger
 
 
 @beartype

@@ -22,7 +22,6 @@ from beartype.typing import (
 )
 from hstd_py_lib.external_packages.rich_utils import render_rich
 from hstd_py_lib.script_logging import ExceptionContextNote
-from loguru import logger as logger
 
 from hstd_py_unidata.model_diagnostics import (
     Diagnostic,

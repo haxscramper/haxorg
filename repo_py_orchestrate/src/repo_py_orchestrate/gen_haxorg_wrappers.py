@@ -9,10 +9,10 @@ from hstd_py_codegen.gen_cpp.codegen_write import (
     write_gen_ignore,
 )
 from hstd_py_codegen.read_cpp.refl_read import conv_proto_file
+from hstd_py_lib.indent_logging import hstd_py_global_logger as logger
 from hstd_py_lib.os_utils import latest_file
 from hstd_py_lib.script_logging import get_custom_traceback_handler
 from hstd_py_text_layout.base.wrap import TextLayout
-from loguru import logger as logger
 
 from repo_py_orchestrate.codegen_config.codegen import (
     gen_haxorg_base_sources1,

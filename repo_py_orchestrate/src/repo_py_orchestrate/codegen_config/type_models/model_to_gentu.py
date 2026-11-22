@@ -26,6 +26,7 @@ from hstd_py_codegen.gen_cpp.codegen_ir import (
 from hstd_py_codegen.gen_cpp.codegen_type_order import (
     expand_type_groups,
 )
+from hstd_py_lib.indent_logging import hstd_py_global_logger as logger
 from hstd_py_lib.script_logging import exception_note, to_debug_json
 from hstd_py_text_layout.base.wrap import TextLayout
 from hstd_py_unidata.model_index import ModelIndex
@@ -46,7 +47,6 @@ from hstd_py_unidata.model_ir import (
     TypeRef,
     VariantT,
 )
-from loguru import logger as logger
 from repo_py_orchestrate.codegen_config.codegen_type_groups import (
     OrgTypeGroup,
     PyhaxorgTypeGroups,
