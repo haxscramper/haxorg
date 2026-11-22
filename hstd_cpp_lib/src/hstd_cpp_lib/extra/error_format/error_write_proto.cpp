@@ -88,13 +88,13 @@ void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportSource::Offse
 void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportSource, hstd::ext::ReportSource>::write(hstd::ext::error_write::proto::ReportSource* out, hstd::ext::ReportSource const& in) {
   proto_serde<::google::protobuf::RepeatedPtrField<hstd::ext::error_write::proto::ReportSourceLine>, hstd::Vec<hstd::ext::ReportSourceLine>>::write(out->mutable_lines(), in.lines);
   out->set_len(in.len);
-  proto_serde<hstd::common::proto::ColText, hstd::ColText>::write(out->mutable_content(), in.content);
+  proto_serde<hstd::ColText, hstd::ColText>::write(out->mutable_content(), in.content);
 }
 
 void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportSource, hstd::ext::ReportSource>::read_fields(hstd::ext::error_write::proto::ReportSource const& out, proto_write_accessor<hstd::ext::ReportSource> in) {
   proto_field_reader<::google::protobuf::RepeatedPtrField<hstd::ext::error_write::proto::ReportSourceLine>, hstd::Vec<hstd::ext::ReportSourceLine>, false, false>::read(out.lines(), in.for_field(&hstd::ext::ReportSource::lines), true);
   proto_field_reader<::int32_t, int, true, false>::read(out.len(), in.for_field(&hstd::ext::ReportSource::len), true);
-  proto_field_reader<hstd::common::proto::ColText, hstd::ColText, false, false>::read(out.content(), in.for_field(&hstd::ext::ReportSource::content), true);
+  proto_field_reader<hstd::ColText, hstd::ColText, false, false>::read(out.content(), in.for_field(&hstd::ext::ReportSource::content), true);
 }
 
 void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportSource, hstd::ext::ReportSource>::read(hstd::ext::error_write::proto::ReportSource const& out, proto_write_accessor<hstd::ext::ReportSource> in) {
@@ -153,7 +153,7 @@ void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportLabel, hstd::
   proto_serde<hstd::ext::error_write::proto::ReportLabelId, hstd::ext::ReportLabelId>::write(out->mutable_id(), in.id);
   proto_serde<hstd::ext::error_write::proto::CodeSpan, hstd::ext::CodeSpan>::write(out->mutable_span(), in.span);
   if (in.msg) {
-    proto_serde<hstd::common::proto::ColText, hstd::ColText>::write(out->mutable_msg(), *in.msg);
+    proto_serde<hstd::ColText, hstd::ColText>::write(out->mutable_msg(), *in.msg);
   }
   out->set_order(in.order);
   out->set_priority(in.priority);
@@ -162,7 +162,7 @@ void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportLabel, hstd::
 void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportLabel, hstd::ext::ReportLabel>::read_fields(hstd::ext::error_write::proto::ReportLabel const& out, proto_write_accessor<hstd::ext::ReportLabel> in) {
   proto_field_reader<hstd::ext::error_write::proto::ReportLabelId, hstd::ext::ReportLabelId, false, false>::read(out.id(), in.for_field(&hstd::ext::ReportLabel::id), true);
   proto_field_reader<hstd::ext::error_write::proto::CodeSpan, hstd::ext::CodeSpan, false, false>::read(out.span(), in.for_field(&hstd::ext::ReportLabel::span), true);
-  proto_field_reader<hstd::Opt<hstd::common::proto::ColText>, hstd::Opt<hstd::ColText>, false, false>::read(out.msg(), in.for_field(&hstd::ext::ReportLabel::msg), out.has_msg());
+  proto_field_reader<hstd::Opt<hstd::ColText>, hstd::Opt<hstd::ColText>, false, false>::read(out.msg(), in.for_field(&hstd::ext::ReportLabel::msg), out.has_msg());
   proto_field_reader<::int32_t, int, true, false>::read(out.order(), in.for_field(&hstd::ext::ReportLabel::order), true);
   proto_field_reader<::int32_t, int, true, false>::read(out.priority(), in.for_field(&hstd::ext::ReportLabel::priority), true);
 }
@@ -202,12 +202,12 @@ void hstd::serde::proto_serde<hstd::ext::error_write::proto::SourceGroup, hstd::
 }
 
 void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportRenderConfig, hstd::ext::ReportRenderConfig>::write(hstd::ext::error_write::proto::ReportRenderConfig* out, hstd::ext::ReportRenderConfig const& in) {
-  proto_serde<hstd::common::proto::ColStyle, hstd::ColStyle>::write(out->mutable_error_color(), in.error_color);
-  proto_serde<hstd::common::proto::ColStyle, hstd::ColStyle>::write(out->mutable_warning_color(), in.warning_color);
-  proto_serde<hstd::common::proto::ColStyle, hstd::ColStyle>::write(out->mutable_advice_color(), in.advice_color);
-  proto_serde<hstd::common::proto::ColStyle, hstd::ColStyle>::write(out->mutable_margin_color(), in.margin_color);
-  proto_serde<hstd::common::proto::ColStyle, hstd::ColStyle>::write(out->mutable_unimportant_color(), in.unimportant_color);
-  proto_serde<hstd::common::proto::ColStyle, hstd::ColStyle>::write(out->mutable_note_color(), in.note_color);
+  proto_serde<hstd::ColStyle, hstd::ColStyle>::write(out->mutable_error_color(), in.error_color);
+  proto_serde<hstd::ColStyle, hstd::ColStyle>::write(out->mutable_warning_color(), in.warning_color);
+  proto_serde<hstd::ColStyle, hstd::ColStyle>::write(out->mutable_advice_color(), in.advice_color);
+  proto_serde<hstd::ColStyle, hstd::ColStyle>::write(out->mutable_margin_color(), in.margin_color);
+  proto_serde<hstd::ColStyle, hstd::ColStyle>::write(out->mutable_unimportant_color(), in.unimportant_color);
+  proto_serde<hstd::ColStyle, hstd::ColStyle>::write(out->mutable_note_color(), in.note_color);
   out->set_cross_gap(in.cross_gap);
   out->set_label_attach(static_cast<hstd::ext::error_write::proto::LabelAttach>(in.label_attach));
   out->set_compact(in.compact);
@@ -219,12 +219,12 @@ void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportRenderConfig,
 }
 
 void hstd::serde::proto_serde<hstd::ext::error_write::proto::ReportRenderConfig, hstd::ext::ReportRenderConfig>::read_fields(hstd::ext::error_write::proto::ReportRenderConfig const& out, proto_write_accessor<hstd::ext::ReportRenderConfig> in) {
-  proto_field_reader<hstd::common::proto::ColStyle, hstd::ColStyle, false, false>::read(out.error_color(), in.for_field(&hstd::ext::ReportRenderConfig::error_color), true);
-  proto_field_reader<hstd::common::proto::ColStyle, hstd::ColStyle, false, false>::read(out.warning_color(), in.for_field(&hstd::ext::ReportRenderConfig::warning_color), true);
-  proto_field_reader<hstd::common::proto::ColStyle, hstd::ColStyle, false, false>::read(out.advice_color(), in.for_field(&hstd::ext::ReportRenderConfig::advice_color), true);
-  proto_field_reader<hstd::common::proto::ColStyle, hstd::ColStyle, false, false>::read(out.margin_color(), in.for_field(&hstd::ext::ReportRenderConfig::margin_color), true);
-  proto_field_reader<hstd::common::proto::ColStyle, hstd::ColStyle, false, false>::read(out.unimportant_color(), in.for_field(&hstd::ext::ReportRenderConfig::unimportant_color), true);
-  proto_field_reader<hstd::common::proto::ColStyle, hstd::ColStyle, false, false>::read(out.note_color(), in.for_field(&hstd::ext::ReportRenderConfig::note_color), true);
+  proto_field_reader<hstd::ColStyle, hstd::ColStyle, false, false>::read(out.error_color(), in.for_field(&hstd::ext::ReportRenderConfig::error_color), true);
+  proto_field_reader<hstd::ColStyle, hstd::ColStyle, false, false>::read(out.warning_color(), in.for_field(&hstd::ext::ReportRenderConfig::warning_color), true);
+  proto_field_reader<hstd::ColStyle, hstd::ColStyle, false, false>::read(out.advice_color(), in.for_field(&hstd::ext::ReportRenderConfig::advice_color), true);
+  proto_field_reader<hstd::ColStyle, hstd::ColStyle, false, false>::read(out.margin_color(), in.for_field(&hstd::ext::ReportRenderConfig::margin_color), true);
+  proto_field_reader<hstd::ColStyle, hstd::ColStyle, false, false>::read(out.unimportant_color(), in.for_field(&hstd::ext::ReportRenderConfig::unimportant_color), true);
+  proto_field_reader<hstd::ColStyle, hstd::ColStyle, false, false>::read(out.note_color(), in.for_field(&hstd::ext::ReportRenderConfig::note_color), true);
   proto_field_reader<bool, bool, true, false>::read(out.cross_gap(), in.for_field(&hstd::ext::ReportRenderConfig::cross_gap), true);
   proto_field_reader<hstd::ext::error_write::proto::LabelAttach, hstd::ext::LabelAttach, true, false>::read(out.label_attach(), in.for_field(&hstd::ext::ReportRenderConfig::label_attach), true);
   proto_field_reader<bool, bool, true, false>::read(out.compact(), in.for_field(&hstd::ext::ReportRenderConfig::compact), true);
@@ -245,10 +245,10 @@ void hstd::serde::proto_serde<hstd::ext::error_write::proto::Report, hstd::ext::
     proto_serde<std::string, hstd::Str>::write(out->mutable_code(), *in.code);
   }
   if (in.msg) {
-    proto_serde<hstd::common::proto::ColText, hstd::ColText>::write(out->mutable_msg(), *in.msg);
+    proto_serde<hstd::ColText, hstd::ColText>::write(out->mutable_msg(), *in.msg);
   }
-  proto_serde<::google::protobuf::RepeatedPtrField<hstd::common::proto::ColText>, hstd::Vec<hstd::ColText>>::write(out->mutable_note(), in.note);
-  proto_serde<::google::protobuf::RepeatedPtrField<hstd::common::proto::ColText>, hstd::Vec<hstd::ColText>>::write(out->mutable_help(), in.help);
+  proto_serde<::google::protobuf::RepeatedPtrField<hstd::ColText>, hstd::Vec<hstd::ColText>>::write(out->mutable_note(), in.note);
+  proto_serde<::google::protobuf::RepeatedPtrField<hstd::ColText>, hstd::Vec<hstd::ColText>>::write(out->mutable_help(), in.help);
   proto_serde<::google::protobuf::RepeatedPtrField<hstd::ext::error_write::proto::ReportLabel>, hstd::Vec<hstd::ext::ReportLabel>>::write(out->mutable_labels(), in.labels);
   proto_serde<hstd::ext::error_write::proto::ReportRenderConfig, hstd::ext::ReportRenderConfig>::write(out->mutable_config(), in.config);
 }
@@ -256,9 +256,9 @@ void hstd::serde::proto_serde<hstd::ext::error_write::proto::Report, hstd::ext::
 void hstd::serde::proto_serde<hstd::ext::error_write::proto::Report, hstd::ext::Report>::read_fields(hstd::ext::error_write::proto::Report const& out, proto_write_accessor<hstd::ext::Report> in) {
   proto_field_reader<hstd::ext::error_write::proto::ReportKind, hstd::ext::ReportKind, true, false>::read(out.kind(), in.for_field(&hstd::ext::Report::kind), true);
   proto_field_reader<hstd::Opt<std::string>, hstd::Opt<hstd::Str>, false, false>::read(out.code(), in.for_field(&hstd::ext::Report::code), out.has_code());
-  proto_field_reader<hstd::Opt<hstd::common::proto::ColText>, hstd::Opt<hstd::ColText>, false, false>::read(out.msg(), in.for_field(&hstd::ext::Report::msg), out.has_msg());
-  proto_field_reader<::google::protobuf::RepeatedPtrField<hstd::common::proto::ColText>, hstd::Vec<hstd::ColText>, false, false>::read(out.note(), in.for_field(&hstd::ext::Report::note), true);
-  proto_field_reader<::google::protobuf::RepeatedPtrField<hstd::common::proto::ColText>, hstd::Vec<hstd::ColText>, false, false>::read(out.help(), in.for_field(&hstd::ext::Report::help), true);
+  proto_field_reader<hstd::Opt<hstd::ColText>, hstd::Opt<hstd::ColText>, false, false>::read(out.msg(), in.for_field(&hstd::ext::Report::msg), out.has_msg());
+  proto_field_reader<::google::protobuf::RepeatedPtrField<hstd::ColText>, hstd::Vec<hstd::ColText>, false, false>::read(out.note(), in.for_field(&hstd::ext::Report::note), true);
+  proto_field_reader<::google::protobuf::RepeatedPtrField<hstd::ColText>, hstd::Vec<hstd::ColText>, false, false>::read(out.help(), in.for_field(&hstd::ext::Report::help), true);
   proto_field_reader<::google::protobuf::RepeatedPtrField<hstd::ext::error_write::proto::ReportLabel>, hstd::Vec<hstd::ext::ReportLabel>, false, false>::read(out.labels(), in.for_field(&hstd::ext::Report::labels), true);
   proto_field_reader<hstd::ext::error_write::proto::ReportRenderConfig, hstd::ext::ReportRenderConfig, false, false>::read(out.config(), in.for_field(&hstd::ext::Report::config), true);
 }

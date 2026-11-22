@@ -1,9 +1,99 @@
+/* clang-format off */
+syntax = "proto3";
+package hstd.ext.graph.diagram.proto;
+import "buf/validate/validate.proto";
+import "google/protobuf/struct.proto";
+import "hstd_cpp_lib/hstd_geometry.proto";
+import "hstd_cpp_lib/graph_base.proto";
+import "hstd_cpp_diagram_lib/graph_elk.proto";
+import "hstd_cpp_diagram_lib/graph_graphviz.proto";
+import "hstd_cpp_diagram_lib/graph_kiwi.proto";
+message DiaNode {
+  enum Kind {
 
-/*
+  }
+  string id = 1;
+  oneof data_kind {
+    hstd.ext.graph.gv.proto.NodeAttributePayload nodeattributepayload = 2;
+    hstd.ext.graph.kw.proto.KiwiVertexVisualAttributePayload kiwivertexvisualattributepayload = 3;
+    hstd.ext.graph.elk.proto.ElkNodeVisualAttributePayload elknodevisualattributepayload = 4;
+  }
+  optional hstd.ext.geometry.proto.Rect bbox = 5;
+}
 
-   Simplified representation of the graph structure, for describing
-   the diagram elements using nested elements.
+message DiaEdge {
+  enum Kind {
+    Kind_EdgeAttributePayload_f = 0;
+    Kind_KiwiEdgeVisualAttributePayload_f = 1;
+    Kind_ElkEdgeVisualAttributePayload_f = 2;
+  }
+  message Data {
+    oneof kind {
+      hstd.ext.graph.diagram.proto.EdgeAttributePayload edgeattributepayload = 1;
+      hstd.ext.graph.diagram.proto.KiwiEdgeVisualAttributePayload kiwiedgevisualattributepayload = 2;
+      hstd.ext.graph.diagram.proto.ElkEdgeVisualAttributePayload elkedgevisualattributepayload = 3;
+    }
+  }
+  string source = 1;
+  string target = 2;
+  string id = 3;
+  optional hstd.ext.geometry.proto.Path path = 4;
+  hstd.ext.graph.diagram.proto.DiaEdge.Data data = 5;
+}
 
-   All coordinates are relative to the parent element.
+message DiaConstraint {
+  enum Kind {
+    Kind_KiwiAlignConstraintPayload_f = 0;
+    Kind_KiwiSeparateConstraintPayload_f = 1;
+    Kind_KiwiMultiSeparateConstraintPayload_f = 2;
+    Kind_KiwiRelativeConstraintPayload_f = 3;
+    Kind_KiwiLinearConstraintPayload_f = 4;
+    Kind_KiwiEvenGapConstraintPayload_f = 5;
+  }
+  message Data {
+    oneof kind {
+      hstd.ext.graph.diagram.proto.KiwiAlignConstraintPayload kiwialignconstraintpayload = 1;
+      hstd.ext.graph.diagram.proto.KiwiSeparateConstraintPayload kiwiseparateconstraintpayload = 2;
+      hstd.ext.graph.diagram.proto.KiwiMultiSeparateConstraintPayload kiwimultiseparateconstraintpayload = 3;
+      hstd.ext.graph.diagram.proto.KiwiRelativeConstraintPayload kiwirelativeconstraintpayload = 4;
+      hstd.ext.graph.diagram.proto.KiwiLinearConstraintPayload kiwilinearconstraintpayload = 5;
+      hstd.ext.graph.diagram.proto.KiwiEvenGapConstraintPayload kiwievengapconstraintpayload = 6;
+    }
+  }
+  hstd.ext.graph.diagram.proto.DiaConstraint.Data data = 1;
+}
 
-*/
+message DiaCluster {
+  message NoAlgorithm {
+
+  }
+  enum Kind {
+    Kind_NoAlgorithm_f = 0;
+    Kind_GroupAttributePayload_f = 1;
+    Kind_KiwiGroupVisualAttributePayload_f = 2;
+    Kind_ElkGroupVisualAttributePayload_f = 3;
+  }
+  message Data {
+    oneof kind {
+      hstd.ext.graph.diagram.proto.DiaCluster.NoAlgorithm noalgorithm = 1;
+      hstd.ext.graph.diagram.proto.GroupAttributePayload groupattributepayload = 2;
+      hstd.ext.graph.diagram.proto.KiwiGroupVisualAttributePayload kiwigroupvisualattributepayload = 3;
+      hstd.ext.graph.diagram.proto.ElkGroupVisualAttributePayload elkgroupvisualattributepayload = 4;
+    }
+  }
+  string id = 1;
+  repeated hstd.ext.graph.diagram.proto.DiaNode nodes = 2;
+  repeated hstd.ext.graph.diagram.proto.DiaEdge edges = 3;
+  repeated hstd.ext.graph.diagram.proto.DiaCluster nested = 4;
+  repeated hstd.ext.graph.diagram.proto.DiaConstraint constraints = 5;
+  optional hstd.ext.geometry.proto.Rect bbox = 6;
+  optional hstd.ext.geometry.proto.Padding outer_padding = 7;
+  hstd.ext.graph.diagram.proto.DiaCluster.Data data = 8;
+}
+
+message DiaGraphMetadata {
+  map<string, bool> no_algorithm_cluster_ids = 1;
+  map<string, string> edge_parent_cluster_ids = 2;
+}
+
+/* clang-format on */

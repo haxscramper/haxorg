@@ -12,7 +12,7 @@ hstd::ext::unidata::VerifyResult hstd::ext::geometry_test::GeometryElement::__ch
   auto this_obj = ctx->init_eval_ctx(&static_cast<hstd::ext::geometry_test::GeometryElement const*>(value)->id);
   return ctx->eval_check(
            ud::eval_op<ud::OpId::LT>({ctx->constant(static_cast<int64_t>(0)), ud::eval_op<ud::OpId::STR_SIZE>({ud::eval_op<ud::OpId::THIS>({})})}),
-           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("Geometry element ID must not be empty")),
+           ctx->constant(static_cast<hstd::ext::unidata::UniStr>("string field must not be empty")),
            this_obj
          );
 }

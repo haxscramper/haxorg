@@ -4,349 +4,349 @@ package hstd.ext.geometry_test.proto;
 import "google/protobuf/struct.proto";
 import "hstd_cpp_lib/hstd_geometry.proto";
 enum GeometryDistanceCheck {
-  DISTANCE_BOTH                                                                     = 0;
-  DISTANCE_X_ONLY                                                                   = 1;
-  DISTANCE_Y_ONLY                                                                   = 2;
+  DISTANCE_BOTH = 0;
+  DISTANCE_X_ONLY = 1;
+  DISTANCE_Y_ONLY = 2;
 }
 
 enum GeometryPointAnchor {
-  POINT_ANCHOR_UPPER_LEFT                                                           = 0;
-  POINT_ANCHOR_UPPER_CENTER                                                         = 1;
-  POINT_ANCHOR_UPPER_RIGHT                                                          = 2;
-  POINT_ANCHOR_CENTER_LEFT                                                          = 3;
-  POINT_ANCHOR_CENTER                                                               = 4;
-  POINT_ANCHOR_CENTER_RIGHT                                                         = 5;
-  POINT_ANCHOR_LOWER_LEFT                                                           = 6;
-  POINT_ANCHOR_LOWER_CENTER                                                         = 7;
-  POINT_ANCHOR_LOWER_RIGHT                                                          = 8;
+  POINT_ANCHOR_UPPER_LEFT = 0;
+  POINT_ANCHOR_UPPER_CENTER = 1;
+  POINT_ANCHOR_UPPER_RIGHT = 2;
+  POINT_ANCHOR_CENTER_LEFT = 3;
+  POINT_ANCHOR_CENTER = 4;
+  POINT_ANCHOR_CENTER_RIGHT = 5;
+  POINT_ANCHOR_LOWER_LEFT = 6;
+  POINT_ANCHOR_LOWER_CENTER = 7;
+  POINT_ANCHOR_LOWER_RIGHT = 8;
 }
 
 enum GeometrySideAnchor {
-  SIDE_ANCHOR_UPPER                                                                 = 0;
-  SIDE_ANCHOR_RIGHT                                                                 = 1;
-  SIDE_ANCHOR_LOWER                                                                 = 2;
-  SIDE_ANCHOR_LEFT                                                                  = 3;
+  SIDE_ANCHOR_UPPER = 0;
+  SIDE_ANCHOR_RIGHT = 1;
+  SIDE_ANCHOR_LOWER = 2;
+  SIDE_ANCHOR_LEFT = 3;
 }
 
 enum GeometryMeasureKind {
-  MEASURE_MIN_X                                                                     = 0;
-  MEASURE_MAX_X                                                                     = 1;
-  MEASURE_MIN_Y                                                                     = 2;
-  MEASURE_MAX_Y                                                                     = 3;
-  MEASURE_LENGTH                                                                    = 4;
-  MEASURE_AREA                                                                      = 5;
-  MEASURE_WIDTH                                                                     = 6;
-  MEASURE_HEIGHT                                                                    = 7;
+  MEASURE_MIN_X = 0;
+  MEASURE_MAX_X = 1;
+  MEASURE_MIN_Y = 2;
+  MEASURE_MAX_Y = 3;
+  MEASURE_LENGTH = 4;
+  MEASURE_AREA = 5;
+  MEASURE_WIDTH = 6;
+  MEASURE_HEIGHT = 7;
 }
 
 enum GeometryMathOp {
-  MATH_ADD                                                                          = 0;
-  MATH_SUB                                                                          = 1;
-  MATH_MUL                                                                          = 2;
-  MATH_DIV                                                                          = 3;
+  MATH_ADD = 0;
+  MATH_SUB = 1;
+  MATH_MUL = 2;
+  MATH_DIV = 3;
 }
 
 enum GeometryMathRel {
-  MATH_EQ                                                                           = 0;
-  MATH_LESS_OR_EQUAL                                                                = 1;
-  MATH_LESS                                                                         = 2;
-  MATH_GREATER_OR_EQUAL                                                             = 3;
-  MATH_GREATER                                                                      = 4;
+  MATH_EQ = 0;
+  MATH_LESS_OR_EQUAL = 1;
+  MATH_LESS = 2;
+  MATH_GREATER_OR_EQUAL = 3;
+  MATH_GREATER = 4;
 }
 
 message GeometryElement {
-  string                                           id                               = 1;
+  string id = 1;
   oneof shape_kind {
-    hstd.ext.geometry.proto.Rect                   rect                             = 2;
-    hstd.ext.geometry.proto.Point                  point                            = 3;
-    hstd.ext.geometry.proto.Path                   path                             = 4;
+    hstd.ext.geometry.proto.Rect rect = 2;
+    hstd.ext.geometry.proto.Point point = 3;
+    hstd.ext.geometry.proto.Path path = 4;
   }
 }
 
 message GeometryElementRef {
   message Ref {
     message Shape {
-      string                                       id                               = 1;
+      string id = 1;
     }
     message Anchor {
       oneof point_kind {
-        hstd.ext.geometry_test.proto.GeometryPointAnchor geometrypointanchor              = 1;
-        hstd.ext.geometry_test.proto.GeometrySideAnchor geometrysideanchor               = 2;
+        hstd.ext.geometry_test.proto.GeometryPointAnchor geometrypointanchor = 1;
+        hstd.ext.geometry_test.proto.GeometrySideAnchor geometrysideanchor = 2;
       }
-      Ref                                          ref                              = 3;
+      Ref ref = 3;
     }
     message BBox {
-      repeated hstd.ext.geometry_test.proto.GeometryElementRef.Ref refs                             = 1;
+      repeated hstd.ext.geometry_test.proto.GeometryElementRef.Ref refs = 1;
     }
     message Interpolate {
-      Ref                                          start                            = 1;
-      Ref                                          end                              = 2;
-      optional double                              bias                             = 3;
+      Ref start = 1;
+      Ref end = 2;
+      optional double bias = 3;
     }
     message PathExpression {
-      repeated hstd.ext.geometry_test.proto.GeometryElementRef.Ref points                           = 1;
+      repeated hstd.ext.geometry_test.proto.GeometryElementRef.Ref points = 1;
     }
     message Measure {
-      hstd.ext.geometry_test.proto.GeometryMeasureKind kind                             = 1;
-      Ref                                          ref                              = 2;
+      hstd.ext.geometry_test.proto.GeometryMeasureKind kind = 1;
+      Ref ref = 2;
     }
     message Math {
-      Ref                                          lhs                              = 1;
-      Ref                                          rhs                              = 2;
-      hstd.ext.geometry_test.proto.GeometryMathOp  op                               = 3;
+      Ref lhs = 1;
+      Ref rhs = 2;
+      hstd.ext.geometry_test.proto.GeometryMathOp op = 3;
     }
     message ScalarLiteral {
-      double                                       value                            = 1;
+      double value = 1;
     }
     message PointLiteral {
-      double                                       x                                = 1;
-      double                                       y                                = 2;
+      double x = 1;
+      double y = 2;
     }
     enum Kind {
-      Kind_Shape_f                                                                  = 0;
-      Kind_Anchor_f                                                                 = 1;
-      Kind_BBox_f                                                                   = 2;
-      Kind_Interpolate_f                                                            = 3;
-      Kind_PathExpression_f                                                         = 4;
-      Kind_Measure_f                                                                = 5;
-      Kind_Math_f                                                                   = 6;
-      Kind_ScalarLiteral_f                                                          = 7;
-      Kind_PointLiteral_f                                                           = 8;
+      Kind_Shape_f = 0;
+      Kind_Anchor_f = 1;
+      Kind_BBox_f = 2;
+      Kind_Interpolate_f = 3;
+      Kind_PathExpression_f = 4;
+      Kind_Measure_f = 5;
+      Kind_Math_f = 6;
+      Kind_ScalarLiteral_f = 7;
+      Kind_PointLiteral_f = 8;
     }
     message Data {
       oneof kind {
-        hstd.ext.geometry_test.proto.GeometryElementRef.Ref.Shape shape                            = 1;
-        hstd.ext.geometry_test.proto.GeometryElementRef.Ref.Anchor anchor                           = 2;
-        hstd.ext.geometry_test.proto.GeometryElementRef.Ref.BBox bbox                             = 3;
-        hstd.ext.geometry_test.proto.GeometryElementRef.Ref.Interpolate interpolate                      = 4;
-        hstd.ext.geometry_test.proto.GeometryElementRef.Ref.PathExpression pathexpression                   = 5;
-        hstd.ext.geometry_test.proto.GeometryElementRef.Ref.Measure measure                          = 6;
-        hstd.ext.geometry_test.proto.GeometryElementRef.Ref.Math math                             = 7;
-        hstd.ext.geometry_test.proto.GeometryElementRef.Ref.ScalarLiteral scalarliteral                    = 8;
-        hstd.ext.geometry_test.proto.GeometryElementRef.Ref.PointLiteral pointliteral                     = 9;
+        hstd.ext.geometry_test.proto.GeometryElementRef.Ref.Shape shape = 1;
+        hstd.ext.geometry_test.proto.GeometryElementRef.Ref.Anchor anchor = 2;
+        hstd.ext.geometry_test.proto.GeometryElementRef.Ref.BBox bbox = 3;
+        hstd.ext.geometry_test.proto.GeometryElementRef.Ref.Interpolate interpolate = 4;
+        hstd.ext.geometry_test.proto.GeometryElementRef.Ref.PathExpression pathexpression = 5;
+        hstd.ext.geometry_test.proto.GeometryElementRef.Ref.Measure measure = 6;
+        hstd.ext.geometry_test.proto.GeometryElementRef.Ref.Math math = 7;
+        hstd.ext.geometry_test.proto.GeometryElementRef.Ref.ScalarLiteral scalarliteral = 8;
+        hstd.ext.geometry_test.proto.GeometryElementRef.Ref.PointLiteral pointliteral = 9;
       }
     }
-    hstd.ext.geometry_test.proto.GeometryElementRef.Ref.Data data                             = 1;
+    hstd.ext.geometry_test.proto.GeometryElementRef.Ref.Data data = 1;
   }
-  hstd.ext.geometry_test.proto.GeometryElementRef.Ref expr                             = 1;
+  hstd.ext.geometry_test.proto.GeometryElementRef.Ref expr = 1;
 }
 
 message IntersectsCheck {
-  hstd.ext.geometry_test.proto.GeometryElementRef  first                            = 1;
-  hstd.ext.geometry_test.proto.GeometryElementRef  second                           = 2;
+  hstd.ext.geometry_test.proto.GeometryElementRef first = 1;
+  hstd.ext.geometry_test.proto.GeometryElementRef second = 2;
 }
 
 message LeftOfCheck {
-  hstd.ext.geometry_test.proto.GeometryElementRef  stationary                       = 1;
-  hstd.ext.geometry_test.proto.GeometryElementRef  relative                         = 2;
-  optional double                                  rtol                             = 3;
-  optional double                                  atol                             = 4;
+  hstd.ext.geometry_test.proto.GeometryElementRef stationary = 1;
+  hstd.ext.geometry_test.proto.GeometryElementRef relative = 2;
+  optional double rtol = 3;
+  optional double atol = 4;
 }
 
 message RightOfCheck {
-  hstd.ext.geometry_test.proto.GeometryElementRef  stationary                       = 1;
-  hstd.ext.geometry_test.proto.GeometryElementRef  relative                         = 2;
-  optional double                                  rtol                             = 3;
-  optional double                                  atol                             = 4;
+  hstd.ext.geometry_test.proto.GeometryElementRef stationary = 1;
+  hstd.ext.geometry_test.proto.GeometryElementRef relative = 2;
+  optional double rtol = 3;
+  optional double atol = 4;
 }
 
 message AboveCheck {
-  hstd.ext.geometry_test.proto.GeometryElementRef  stationary                       = 1;
-  hstd.ext.geometry_test.proto.GeometryElementRef  relative                         = 2;
-  optional double                                  rtol                             = 3;
-  optional double                                  atol                             = 4;
+  hstd.ext.geometry_test.proto.GeometryElementRef stationary = 1;
+  hstd.ext.geometry_test.proto.GeometryElementRef relative = 2;
+  optional double rtol = 3;
+  optional double atol = 4;
 }
 
 message BelowCheck {
-  hstd.ext.geometry_test.proto.GeometryElementRef  stationary                       = 1;
-  hstd.ext.geometry_test.proto.GeometryElementRef  relative                         = 2;
-  optional double                                  rtol                             = 3;
-  optional double                                  atol                             = 4;
+  hstd.ext.geometry_test.proto.GeometryElementRef stationary = 1;
+  hstd.ext.geometry_test.proto.GeometryElementRef relative = 2;
+  optional double rtol = 3;
+  optional double atol = 4;
 }
 
 message PartiallyAboveCheck {
-  hstd.ext.geometry_test.proto.GeometryElementRef  stationary                       = 1;
-  hstd.ext.geometry_test.proto.GeometryElementRef  relative                         = 2;
-  double                                           max_under_percent                = 3;
-  optional double                                  rtol                             = 4;
-  optional double                                  atol                             = 5;
+  hstd.ext.geometry_test.proto.GeometryElementRef stationary = 1;
+  hstd.ext.geometry_test.proto.GeometryElementRef relative = 2;
+  double max_under_percent = 3;
+  optional double rtol = 4;
+  optional double atol = 5;
 }
 
 message PartiallyBelowCheck {
-  hstd.ext.geometry_test.proto.GeometryElementRef  stationary                       = 1;
-  hstd.ext.geometry_test.proto.GeometryElementRef  relative                         = 2;
-  double                                           max_over_percent                 = 3;
-  optional double                                  rtol                             = 4;
-  optional double                                  atol                             = 5;
+  hstd.ext.geometry_test.proto.GeometryElementRef stationary = 1;
+  hstd.ext.geometry_test.proto.GeometryElementRef relative = 2;
+  double max_over_percent = 3;
+  optional double rtol = 4;
+  optional double atol = 5;
 }
 
 message PartiallyLeftCheck {
-  hstd.ext.geometry_test.proto.GeometryElementRef  stationary                       = 1;
-  hstd.ext.geometry_test.proto.GeometryElementRef  relative                         = 2;
-  double                                           max_over_percent                 = 3;
-  optional double                                  rtol                             = 4;
-  optional double                                  atol                             = 5;
+  hstd.ext.geometry_test.proto.GeometryElementRef stationary = 1;
+  hstd.ext.geometry_test.proto.GeometryElementRef relative = 2;
+  double max_over_percent = 3;
+  optional double rtol = 4;
+  optional double atol = 5;
 }
 
 message PartiallyRightCheck {
-  hstd.ext.geometry_test.proto.GeometryElementRef  stationary                       = 1;
-  hstd.ext.geometry_test.proto.GeometryElementRef  relative                         = 2;
-  double                                           max_over_percent                 = 3;
-  optional double                                  rtol                             = 4;
-  optional double                                  atol                             = 5;
+  hstd.ext.geometry_test.proto.GeometryElementRef stationary = 1;
+  hstd.ext.geometry_test.proto.GeometryElementRef relative = 2;
+  double max_over_percent = 3;
+  optional double rtol = 4;
+  optional double atol = 5;
 }
 
 message FullyCoversCheck {
-  hstd.ext.geometry_test.proto.GeometryElementRef  main                             = 1;
-  hstd.ext.geometry_test.proto.GeometryElementRef  nested                           = 2;
-  optional double                                  rtol                             = 3;
-  optional double                                  atol                             = 4;
+  hstd.ext.geometry_test.proto.GeometryElementRef main = 1;
+  hstd.ext.geometry_test.proto.GeometryElementRef nested = 2;
+  optional double rtol = 3;
+  optional double atol = 4;
 }
 
 message PartiallyCoversCheck {
-  hstd.ext.geometry_test.proto.GeometryElementRef  main                             = 1;
-  hstd.ext.geometry_test.proto.GeometryElementRef  nested                           = 2;
-  double                                           overlap_percent                  = 3;
-  optional double                                  rtol                             = 4;
-  optional double                                  atol                             = 5;
+  hstd.ext.geometry_test.proto.GeometryElementRef main = 1;
+  hstd.ext.geometry_test.proto.GeometryElementRef nested = 2;
+  double overlap_percent = 3;
+  optional double rtol = 4;
+  optional double atol = 5;
 }
 
 message AlignedHorizontallyCheck {
-  hstd.ext.geometry_test.proto.GeometryElementRef  first                            = 1;
-  hstd.ext.geometry_test.proto.GeometryElementRef  second                           = 2;
-  optional double                                  tolerance                        = 3;
-  optional double                                  rtol                             = 4;
-  optional double                                  atol                             = 5;
+  hstd.ext.geometry_test.proto.GeometryElementRef first = 1;
+  hstd.ext.geometry_test.proto.GeometryElementRef second = 2;
+  optional double tolerance = 3;
+  optional double rtol = 4;
+  optional double atol = 5;
 }
 
 message AlignedVerticallyCheck {
-  hstd.ext.geometry_test.proto.GeometryElementRef  first                            = 1;
-  hstd.ext.geometry_test.proto.GeometryElementRef  second                           = 2;
-  optional double                                  tolerance                        = 3;
-  optional double                                  rtol                             = 4;
-  optional double                                  atol                             = 5;
+  hstd.ext.geometry_test.proto.GeometryElementRef first = 1;
+  hstd.ext.geometry_test.proto.GeometryElementRef second = 2;
+  optional double tolerance = 3;
+  optional double rtol = 4;
+  optional double atol = 5;
 }
 
 message MinDistanceCheck {
-  hstd.ext.geometry_test.proto.GeometryElementRef  first                            = 1;
-  hstd.ext.geometry_test.proto.GeometryElementRef  second                           = 2;
-  double                                           min_distance                     = 3;
-  hstd.ext.geometry_test.proto.GeometryDistanceCheck distance_check                   = 4;
-  optional double                                  rtol                             = 5;
-  optional double                                  atol                             = 6;
+  hstd.ext.geometry_test.proto.GeometryElementRef first = 1;
+  hstd.ext.geometry_test.proto.GeometryElementRef second = 2;
+  double min_distance = 3;
+  hstd.ext.geometry_test.proto.GeometryDistanceCheck distance_check = 4;
+  optional double rtol = 5;
+  optional double atol = 6;
 }
 
 message MaxDistanceCheck {
-  hstd.ext.geometry_test.proto.GeometryElementRef  first                            = 1;
-  hstd.ext.geometry_test.proto.GeometryElementRef  second                           = 2;
-  double                                           max_distance                     = 3;
-  hstd.ext.geometry_test.proto.GeometryDistanceCheck distance_check                   = 4;
-  optional double                                  rtol                             = 5;
-  optional double                                  atol                             = 6;
+  hstd.ext.geometry_test.proto.GeometryElementRef first = 1;
+  hstd.ext.geometry_test.proto.GeometryElementRef second = 2;
+  double max_distance = 3;
+  hstd.ext.geometry_test.proto.GeometryDistanceCheck distance_check = 4;
+  optional double rtol = 5;
+  optional double atol = 6;
 }
 
 message DistanceCheck {
-  hstd.ext.geometry_test.proto.GeometryElementRef  first                            = 1;
-  hstd.ext.geometry_test.proto.GeometryElementRef  second                           = 2;
-  double                                           distance                         = 3;
-  hstd.ext.geometry_test.proto.GeometryDistanceCheck distance_check                   = 4;
-  optional double                                  rtol                             = 5;
-  optional double                                  atol                             = 6;
+  hstd.ext.geometry_test.proto.GeometryElementRef first = 1;
+  hstd.ext.geometry_test.proto.GeometryElementRef second = 2;
+  double distance = 3;
+  hstd.ext.geometry_test.proto.GeometryDistanceCheck distance_check = 4;
+  optional double rtol = 5;
+  optional double atol = 6;
 }
 
 message SameSizeCheck {
-  hstd.ext.geometry_test.proto.GeometryElementRef  first                            = 1;
-  hstd.ext.geometry_test.proto.GeometryElementRef  second                           = 2;
-  optional double                                  tolerance                        = 3;
-  optional double                                  rtol                             = 4;
-  optional double                                  atol                             = 5;
+  hstd.ext.geometry_test.proto.GeometryElementRef first = 1;
+  hstd.ext.geometry_test.proto.GeometryElementRef second = 2;
+  optional double tolerance = 3;
+  optional double rtol = 4;
+  optional double atol = 5;
 }
 
 message SameWidthCheck {
-  hstd.ext.geometry_test.proto.GeometryElementRef  first                            = 1;
-  hstd.ext.geometry_test.proto.GeometryElementRef  second                           = 2;
-  optional double                                  tolerance                        = 3;
-  optional double                                  rtol                             = 4;
-  optional double                                  atol                             = 5;
+  hstd.ext.geometry_test.proto.GeometryElementRef first = 1;
+  hstd.ext.geometry_test.proto.GeometryElementRef second = 2;
+  optional double tolerance = 3;
+  optional double rtol = 4;
+  optional double atol = 5;
 }
 
 message SameHeightCheck {
-  hstd.ext.geometry_test.proto.GeometryElementRef  first                            = 1;
-  hstd.ext.geometry_test.proto.GeometryElementRef  second                           = 2;
-  optional double                                  tolerance                        = 3;
-  optional double                                  rtol                             = 4;
-  optional double                                  atol                             = 5;
+  hstd.ext.geometry_test.proto.GeometryElementRef first = 1;
+  hstd.ext.geometry_test.proto.GeometryElementRef second = 2;
+  optional double tolerance = 3;
+  optional double rtol = 4;
+  optional double atol = 5;
 }
 
 message EquidistantCheck {
-  repeated hstd.ext.geometry_test.proto.GeometryElementRef elements                         = 1;
-  optional double                                  tolerance                        = 2;
+  repeated hstd.ext.geometry_test.proto.GeometryElementRef elements = 1;
+  optional double tolerance = 2;
 }
 
 message RelScalar {
-  hstd.ext.geometry_test.proto.GeometryElementRef  lhs                              = 1;
-  hstd.ext.geometry_test.proto.GeometryElementRef  rhs                              = 2;
-  hstd.ext.geometry_test.proto.GeometryMathRel     rel                              = 3;
-  optional double                                  rtol                             = 4;
-  optional double                                  atol                             = 5;
+  hstd.ext.geometry_test.proto.GeometryElementRef lhs = 1;
+  hstd.ext.geometry_test.proto.GeometryElementRef rhs = 2;
+  hstd.ext.geometry_test.proto.GeometryMathRel rel = 3;
+  optional double rtol = 4;
+  optional double atol = 5;
 }
 
 message GeometryCheck {
   enum Kind {
-    Kind_IntersectsCheck_f                                                          = 0;
-    Kind_LeftOfCheck_f                                                              = 1;
-    Kind_RightOfCheck_f                                                             = 2;
-    Kind_AboveCheck_f                                                               = 3;
-    Kind_BelowCheck_f                                                               = 4;
-    Kind_PartiallyAboveCheck_f                                                      = 5;
-    Kind_PartiallyBelowCheck_f                                                      = 6;
-    Kind_PartiallyLeftCheck_f                                                       = 7;
-    Kind_PartiallyRightCheck_f                                                      = 8;
-    Kind_FullyCoversCheck_f                                                         = 9;
-    Kind_PartiallyCoversCheck_f                                                     = 10;
-    Kind_AlignedHorizontallyCheck_f                                                 = 11;
-    Kind_AlignedVerticallyCheck_f                                                   = 12;
-    Kind_MinDistanceCheck_f                                                         = 13;
-    Kind_MaxDistanceCheck_f                                                         = 14;
-    Kind_DistanceCheck_f                                                            = 15;
-    Kind_SameSizeCheck_f                                                            = 16;
-    Kind_SameWidthCheck_f                                                           = 17;
-    Kind_SameHeightCheck_f                                                          = 18;
-    Kind_EquidistantCheck_f                                                         = 19;
-    Kind_RelScalar_f                                                                = 20;
+    Kind_IntersectsCheck_f = 0;
+    Kind_LeftOfCheck_f = 1;
+    Kind_RightOfCheck_f = 2;
+    Kind_AboveCheck_f = 3;
+    Kind_BelowCheck_f = 4;
+    Kind_PartiallyAboveCheck_f = 5;
+    Kind_PartiallyBelowCheck_f = 6;
+    Kind_PartiallyLeftCheck_f = 7;
+    Kind_PartiallyRightCheck_f = 8;
+    Kind_FullyCoversCheck_f = 9;
+    Kind_PartiallyCoversCheck_f = 10;
+    Kind_AlignedHorizontallyCheck_f = 11;
+    Kind_AlignedVerticallyCheck_f = 12;
+    Kind_MinDistanceCheck_f = 13;
+    Kind_MaxDistanceCheck_f = 14;
+    Kind_DistanceCheck_f = 15;
+    Kind_SameSizeCheck_f = 16;
+    Kind_SameWidthCheck_f = 17;
+    Kind_SameHeightCheck_f = 18;
+    Kind_EquidistantCheck_f = 19;
+    Kind_RelScalar_f = 20;
   }
   message Data {
     oneof kind {
-      hstd.ext.geometry_test.proto.IntersectsCheck intersectscheck                  = 1;
-      hstd.ext.geometry_test.proto.LeftOfCheck     leftofcheck                      = 2;
-      hstd.ext.geometry_test.proto.RightOfCheck    rightofcheck                     = 3;
-      hstd.ext.geometry_test.proto.AboveCheck      abovecheck                       = 4;
-      hstd.ext.geometry_test.proto.BelowCheck      belowcheck                       = 5;
-      hstd.ext.geometry_test.proto.PartiallyAboveCheck partiallyabovecheck              = 6;
-      hstd.ext.geometry_test.proto.PartiallyBelowCheck partiallybelowcheck              = 7;
-      hstd.ext.geometry_test.proto.PartiallyLeftCheck partiallyleftcheck               = 8;
-      hstd.ext.geometry_test.proto.PartiallyRightCheck partiallyrightcheck              = 9;
-      hstd.ext.geometry_test.proto.FullyCoversCheck fullycoverscheck                 = 10;
-      hstd.ext.geometry_test.proto.PartiallyCoversCheck partiallycoverscheck             = 11;
-      hstd.ext.geometry_test.proto.AlignedHorizontallyCheck alignedhorizontallycheck         = 12;
-      hstd.ext.geometry_test.proto.AlignedVerticallyCheck alignedverticallycheck           = 13;
-      hstd.ext.geometry_test.proto.MinDistanceCheck mindistancecheck                 = 14;
-      hstd.ext.geometry_test.proto.MaxDistanceCheck maxdistancecheck                 = 15;
-      hstd.ext.geometry_test.proto.DistanceCheck   distancecheck                    = 16;
-      hstd.ext.geometry_test.proto.SameSizeCheck   samesizecheck                    = 17;
-      hstd.ext.geometry_test.proto.SameWidthCheck  samewidthcheck                   = 18;
-      hstd.ext.geometry_test.proto.SameHeightCheck sameheightcheck                  = 19;
-      hstd.ext.geometry_test.proto.EquidistantCheck equidistantcheck                 = 20;
-      hstd.ext.geometry_test.proto.RelScalar       relscalar                        = 21;
+      hstd.ext.geometry_test.proto.IntersectsCheck intersectscheck = 1;
+      hstd.ext.geometry_test.proto.LeftOfCheck leftofcheck = 2;
+      hstd.ext.geometry_test.proto.RightOfCheck rightofcheck = 3;
+      hstd.ext.geometry_test.proto.AboveCheck abovecheck = 4;
+      hstd.ext.geometry_test.proto.BelowCheck belowcheck = 5;
+      hstd.ext.geometry_test.proto.PartiallyAboveCheck partiallyabovecheck = 6;
+      hstd.ext.geometry_test.proto.PartiallyBelowCheck partiallybelowcheck = 7;
+      hstd.ext.geometry_test.proto.PartiallyLeftCheck partiallyleftcheck = 8;
+      hstd.ext.geometry_test.proto.PartiallyRightCheck partiallyrightcheck = 9;
+      hstd.ext.geometry_test.proto.FullyCoversCheck fullycoverscheck = 10;
+      hstd.ext.geometry_test.proto.PartiallyCoversCheck partiallycoverscheck = 11;
+      hstd.ext.geometry_test.proto.AlignedHorizontallyCheck alignedhorizontallycheck = 12;
+      hstd.ext.geometry_test.proto.AlignedVerticallyCheck alignedverticallycheck = 13;
+      hstd.ext.geometry_test.proto.MinDistanceCheck mindistancecheck = 14;
+      hstd.ext.geometry_test.proto.MaxDistanceCheck maxdistancecheck = 15;
+      hstd.ext.geometry_test.proto.DistanceCheck distancecheck = 16;
+      hstd.ext.geometry_test.proto.SameSizeCheck samesizecheck = 17;
+      hstd.ext.geometry_test.proto.SameWidthCheck samewidthcheck = 18;
+      hstd.ext.geometry_test.proto.SameHeightCheck sameheightcheck = 19;
+      hstd.ext.geometry_test.proto.EquidistantCheck equidistantcheck = 20;
+      hstd.ext.geometry_test.proto.RelScalar relscalar = 21;
     }
   }
-  string                                           id                               = 1;
-  hstd.ext.geometry_test.proto.GeometryCheck.Data  data                             = 2;
+  string id = 1;
+  hstd.ext.geometry_test.proto.GeometryCheck.Data data = 2;
 }
 
 message GeometryValidationSpec {
-  repeated hstd.ext.geometry_test.proto.GeometryElement elements                         = 1;
-  repeated hstd.ext.geometry_test.proto.GeometryCheck checks                           = 2;
+  repeated hstd.ext.geometry_test.proto.GeometryElement elements = 1;
+  repeated hstd.ext.geometry_test.proto.GeometryCheck checks = 2;
 }
 
 /* clang-format on */

@@ -1,61 +1,75 @@
+/* clang-format off */
 syntax = "proto3";
+package hstd.ext.graph.proto;
 import "google/protobuf/struct.proto";
 import "google/protobuf/any.proto";
-
-package hstd.ext.graph.proto;
-
 message IAttribute {
-  google.protobuf.Any payload = 2;
-}
-message IConstraint {
-  google.protobuf.Any payload = 5;
+  google.protobuf.Any payload = 1;
 }
 
-message TrivialVertexPayload {};
+message IConstraint {
+  google.protobuf.Any payload = 1;
+}
+
+message TrivialVertexPayload {
+
+}
+
 message IVertex {
   string stable_id = 1;
-  repeated IAttribute attributes = 3;
-  repeated IConstraint constraints = 4;
-  google.protobuf.Any payload = 5;
+  repeated hstd.ext.graph.proto.IAttribute attributes = 2;
+  repeated hstd.ext.graph.proto.IConstraint constraints = 3;
+  google.protobuf.Any payload = 4;
 }
 
-message TrivialEdgePayload {}
+message TrivialEdgePayload {
+
+}
+
 message IEdge {
   string stable_id = 1;
-  string source_vertex_id = 3;
-  string target_vertex_id = 4;
-  repeated IAttribute attributes = 5;
-  google.protobuf.Any payload = 6;
+  string source_vertex_id = 2;
+  string target_vertex_id = 3;
+  repeated hstd.ext.graph.proto.IAttribute attributes = 4;
+  google.protobuf.Any payload = 5;
 }
 
 message IEdgeCollection {
   string stable_id = 1;
   string type = 2;
-  repeated IEdge edges = 3;
+  repeated hstd.ext.graph.proto.IEdge edges = 3;
   uint32 collection_id = 4;
   google.protobuf.Any payload = 5;
 }
 
-message TrivialEdgeCollectionPayload {};
-message IdOnlyEdgeCollectionPayload {};
-message AutoSegmentingCollectioneCollection {};
+message TrivialEdgeCollectionPayload {
+
+}
+
+message IdOnlyEdgeCollectionPayload {
+
+}
+
+message AutoSegmentingCollectioneCollection {
+
+}
 
 message VertexIDVec {
   repeated string vertices = 1;
 }
 
-message TrivialVertexHierarchyPayload {};
+message TrivialVertexHierarchyPayload {
+
+}
 
 message IVertexHierarchy {
   string stable_id = 1;
-  repeated string root_vertex_ids = 3;
-  map<string, string> parent_map = 4;
-  map<string, bool> vertex_set = 5;
-  // Only nesting map is read for the de-serialization, all other
-  // fields will be verified but are also ignored on read.
-  map<string, VertexIDVec> nested_in_map = 6;
-  repeated IEdge edges = 7;
-  google.protobuf.Any payload = 8;
+  repeated string root_vertex_ids = 2;
+  map<string, string> parent_map = 3;
+  map<string, bool> vertex_set = 4;
+  map<string, hstd.ext.graph.proto.VertexIDVec> nested_in_map = 5;
+  repeated hstd.ext.graph.proto.IEdge edges = 6;
+  google.protobuf.Any payload = 7;
 }
 
 message IPort {
@@ -66,17 +80,21 @@ message IPort {
   google.protobuf.Any payload = 5;
 }
 
-message TrivialPortCollectionPayload {};
+message TrivialPortCollectionPayload {
+
+}
 
 message IPortCollection {
-  repeated IPort ports = 1;
+  repeated hstd.ext.graph.proto.IPort ports = 1;
   google.protobuf.Any payload = 2;
 }
 
 message IGraph {
-  repeated IEdgeCollection collections = 1;
-  repeated IVertexHierarchy hierarchies = 2;
-  repeated IVertex vertices = 3;
-  repeated IPortCollection ports = 4;
+  repeated hstd.ext.graph.proto.IEdgeCollection collections = 1;
+  repeated hstd.ext.graph.proto.IVertexHierarchy hierarchies = 2;
+  repeated hstd.ext.graph.proto.IVertex vertices = 3;
+  repeated hstd.ext.graph.proto.IPortCollection ports = 4;
   google.protobuf.Any payload = 5;
 }
+
+/* clang-format on */

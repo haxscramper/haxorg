@@ -1,9 +1,8 @@
+/* clang-format off */
 syntax = "proto3";
-
-import "buf/validate/validate.proto";
-
 package hstd.ext.kiwi_ir.proto;
-
+import "hstd_cpp_lib/graph_base.proto";
+import "hstd_cpp_diagram_lib/graph_visual.proto";
 enum Axis {
   AXIS_X = 0;
   AXIS_Y = 1;
@@ -51,19 +50,19 @@ enum Strength {
 }
 
 message AnchorSpec {
-  Anchor x = 1;
-  Anchor y = 2;
+  hstd.ext.kiwi_ir.proto.Anchor x = 1;
+  hstd.ext.kiwi_ir.proto.Anchor y = 2;
 }
 
 message RectSpec2Side {
   string rect_id = 1;
-  Anchor min_anchor = 2;
-  Anchor max_anchor = 3;
+  hstd.ext.kiwi_ir.proto.Anchor min_anchor = 2;
+  hstd.ext.kiwi_ir.proto.Anchor max_anchor = 3;
 }
 
 message RectSpec1Side {
   string rect_id = 1;
-  Anchor anchor = 2;
+  hstd.ext.kiwi_ir.proto.Anchor anchor = 2;
 }
 
 message KiwiTerm {
@@ -72,61 +71,37 @@ message KiwiTerm {
 }
 
 message KiwiExpression {
-  repeated KiwiTerm terms = 1;
+  repeated hstd.ext.kiwi_ir.proto.KiwiTerm terms = 1;
   double constant = 2;
 }
 
 message Expr {
-  message VertexRectAttr {
-    string vertex_stable_id = 1;
-    RectAttr attr = 2;
-  }
-
   message Node {
-    message UnaryMath {
-      Node value = 1;
+    enum Kind {
+      Constant = 0;
+      Variable = 1;
+      KiwiExpression = 2;
+      Add = 3;
+      Sub = 4;
+      Mul = 5;
+      Neg = 6;
     }
-
-    message BinMath {
-      Node lhs = 1;
-      Node rhs = 2;
-    }
-
-    message Constant {
-      double constant = 1;
-    }
-
-    message Expression {
-      KiwiExpression expression = 1;
-    }
-
-    message Variable {
-      oneof variable {
-        option (buf.validate.oneof).required = true;
-        string variable_name = 1;
-        VertexRectAttr vertex_rect_attr = 2;
-      }
-    }
-
-    oneof kind {
-      option (buf.validate.oneof).required = true;
-      BinMath add = 1;
-      BinMath sub = 2;
-      BinMath mul = 3;
-      UnaryMath neg = 4;
-      Expression expression = 5;
-      Constant constant = 6;
-      Variable variable = 7;
-    }
+    hstd.ext.kiwi_ir.proto.Expr.Node.Kind kind = 1;
+    optional double constant = 2;
+    optional kiwi.Variable variable = 3;
+    optional kiwi.Expression kiwi_expr = 4;
+    optional hstd.ext.kiwi_ir.proto.Expr.Node lhs = 5;
+    optional hstd.ext.kiwi_ir.proto.Expr.Node rhs = 6;
+    int64 origin_line = 7;
+    string origin_function = 8;
   }
-
-  Node node = 1;
+  hstd.ext.kiwi_ir.proto.Expr.Node node = 1;
 }
 
 message Constraint {
-  Expr lhs = 1;
-  Expr rhs = 2;
-  Relation op = 3;
+  hstd.ext.kiwi_ir.proto.Expr lhs = 1;
+  hstd.ext.kiwi_ir.proto.Expr rhs = 2;
+  hstd.ext.kiwi_ir.proto.Relation op = 3;
   optional double strength = 4;
 }
 
@@ -141,7 +116,7 @@ message Rect {
 message EdgeDesc {
   string rect_id = 1;
   string label = 2;
-  Axis axis = 3;
+  hstd.ext.kiwi_ir.proto.Axis axis = 3;
   optional string color = 4;
 }
 
@@ -153,42 +128,42 @@ message Padding {
 }
 
 message AlignSpec {
-  Anchor anchor = 1;
+  hstd.ext.kiwi_ir.proto.Anchor anchor = 1;
   double offset = 2;
 }
 
 message AlignItem {
   string rect_id = 1;
-  AlignSpec spec = 2;
+  hstd.ext.kiwi_ir.proto.AlignSpec spec = 2;
 }
 
 message AlignConstraint {
-  repeated AlignItem items = 1;
-  Strength strength = 2;
+  repeated hstd.ext.kiwi_ir.proto.AlignItem items = 1;
+  hstd.ext.kiwi_ir.proto.Strength strength = 2;
 }
 
 message SeparateConstraint {
-  RectSpec1Side rect_a = 1;
-  RectSpec1Side rect_b = 2;
+  hstd.ext.kiwi_ir.proto.RectSpec1Side rect_a = 1;
+  hstd.ext.kiwi_ir.proto.RectSpec1Side rect_b = 2;
   double offset = 3;
-  Strength strength = 4;
+  hstd.ext.kiwi_ir.proto.Strength strength = 4;
 }
 
 message RectSpec1SideGroup {
-  repeated RectSpec1Side items = 1;
+  repeated hstd.ext.kiwi_ir.proto.RectSpec1Side items = 1;
 }
 
 message MultiSeparateConstraint {
-  repeated RectSpec1SideGroup groups = 1;
+  repeated hstd.ext.kiwi_ir.proto.RectSpec1SideGroup groups = 1;
   double step = 2;
-  Strength strength = 3;
+  hstd.ext.kiwi_ir.proto.Strength strength = 3;
 }
 
 message ParentWrapConstraint {
   string parent_rect_id = 1;
   repeated string nested_rect_ids = 2;
-  Padding pad = 3;
-  Strength strength = 4;
+  hstd.ext.kiwi_ir.proto.Padding pad = 3;
+  hstd.ext.kiwi_ir.proto.Strength strength = 4;
 }
 
 message RelDimensionSpec {
@@ -200,16 +175,16 @@ message RelDimensionSpec {
 message RelativeConstraint {
   string relative_rect_id = 1;
   string fixed_rect_id = 2;
-  RelDimensionSpec x_dim = 3;
-  RelDimensionSpec y_dim = 4;
-  AnchorSpec anchor_fixed = 5;
-  AnchorSpec anchor_relative = 6;
-  Strength strength = 7;
+  hstd.ext.kiwi_ir.proto.RelDimensionSpec x_dim = 3;
+  hstd.ext.kiwi_ir.proto.RelDimensionSpec y_dim = 4;
+  hstd.ext.kiwi_ir.proto.AnchorSpec anchor_fixed = 5;
+  hstd.ext.kiwi_ir.proto.AnchorSpec anchor_relative = 6;
+  hstd.ext.kiwi_ir.proto.Strength strength = 7;
 }
 
 message EvenGapConstraint {
-  repeated RectSpec2Side rects_spec = 1;
-  Strength strength = 2;
+  repeated hstd.ext.kiwi_ir.proto.RectSpec2Side rects_spec = 1;
+  hstd.ext.kiwi_ir.proto.Strength strength = 2;
 }
 
 message EqualSizeConstraint {
@@ -217,36 +192,48 @@ message EqualSizeConstraint {
   string rect_b_id = 2;
   bool match_width = 3;
   bool match_height = 4;
-  Strength strength = 5;
+  hstd.ext.kiwi_ir.proto.Strength strength = 5;
 }
 
 message LinearConstraint {
-  Expr left = 1;
-  Relation relation = 2;
-  Expr right = 3;
-  Strength strength = 4;
+  hstd.ext.kiwi_ir.proto.Expr left = 1;
+  hstd.ext.kiwi_ir.proto.Relation relation = 2;
+  hstd.ext.kiwi_ir.proto.Expr right = 3;
+  hstd.ext.kiwi_ir.proto.Strength strength = 4;
 }
 
 message ConstraintSpec {
-  oneof kind {
-    option (buf.validate.oneof).required = true;
-    AlignConstraint align = 1;
-    SeparateConstraint separate = 2;
-    MultiSeparateConstraint multi_separate = 3;
-    ParentWrapConstraint parent_wrap = 4;
-    RelativeConstraint relative = 5;
-    EvenGapConstraint even_gap = 6;
-    EqualSizeConstraint equal_size = 7;
-    LinearConstraint linear = 8;
+  enum Kind {
+    Kind_AlignConstraint_f = 0;
+    Kind_SeparateConstraint_f = 1;
+    Kind_MultiSeparateConstraint_f = 2;
+    Kind_ParentWrapConstraint_f = 3;
+    Kind_RelativeConstraint_f = 4;
+    Kind_EvenGapConstraint_f = 5;
+    Kind_EqualSizeConstraint_f = 6;
+    Kind_LinearConstraint_f = 7;
   }
+  message Data {
+    oneof kind {
+      hstd.ext.kiwi_ir.proto.AlignConstraint alignconstraint = 1;
+      hstd.ext.kiwi_ir.proto.SeparateConstraint separateconstraint = 2;
+      hstd.ext.kiwi_ir.proto.MultiSeparateConstraint multiseparateconstraint = 3;
+      hstd.ext.kiwi_ir.proto.ParentWrapConstraint parentwrapconstraint = 4;
+      hstd.ext.kiwi_ir.proto.RelativeConstraint relativeconstraint = 5;
+      hstd.ext.kiwi_ir.proto.EvenGapConstraint evengapconstraint = 6;
+      hstd.ext.kiwi_ir.proto.EqualSizeConstraint equalsizeconstraint = 7;
+      hstd.ext.kiwi_ir.proto.LinearConstraint linearconstraint = 8;
+    }
+  }
+  hstd.ext.kiwi_ir.proto.ConstraintSpec.Data kind = 1;
 }
 
 message ConstraintEntry {
-  oneof source {
-    option (buf.validate.oneof).required = true;
-    string source_text = 1;
-    ConstraintSpec constraint = 2;
+  oneof source_kind {
+    string string = 1;
+    hstd.ext.kiwi_ir.proto.ConstraintSpec constraintspec = 2;
   }
-
-  repeated Constraint lowered = 3;
+  repeated hstd.ext.kiwi_ir.proto.Constraint lowered = 3;
 }
+
+/* clang-format on */

@@ -3,43 +3,43 @@ syntax = "proto3";
 package hstd.ext.geometry.proto;
 import "hstd_cpp_lib/hstd_common.proto";
 message Padding {
-  double                                           top                              = 1;
-  double                                           bottom                           = 2;
-  double                                           left                             = 3;
-  double                                           right                            = 4;
+  double top = 1;
+  double bottom = 2;
+  double left = 3;
+  double right = 4;
 }
 
 message Rect {
-  double                                           min_x                            = 1;
-  double                                           max_x                            = 2;
-  double                                           min_y                            = 3;
-  double                                           max_y                            = 4;
+  double min_x = 1;
+  double max_x = 2;
+  double min_y = 3;
+  double max_y = 4;
 }
 
 message Point {
-  double                                           x                                = 1;
-  double                                           y                                = 2;
+  double x = 1;
+  double y = 2;
 }
 
 message Path {
   message Command {
-    hstd.ext.geometry.proto.Path.CommandType       type                             = 1;
-    hstd.ext.geometry.proto.Point                  p1                               = 2;
-    hstd.ext.geometry.proto.Point                  p2                               = 3;
-    hstd.ext.geometry.proto.Point                  p3                               = 4;
+    hstd.ext.geometry.proto.Path.CommandType type = 1;
+    hstd.ext.geometry.proto.Point p1 = 2;
+    hstd.ext.geometry.proto.Point p2 = 3;
+    hstd.ext.geometry.proto.Point p3 = 4;
   }
   enum CommandType {
-    CommandType_MOVE_TO_f                                                           = 0;
-    CommandType_LINE_TO_f                                                           = 1;
-    CommandType_QUAD_TO_f                                                           = 2;
-    CommandType_CUBIC_TO_f                                                          = 3;
-    CommandType_CLOSE_SUBPATH_f                                                     = 4;
+    CommandType_MOVE_TO_f = 0;
+    CommandType_LINE_TO_f = 1;
+    CommandType_QUAD_TO_f = 2;
+    CommandType_CUBIC_TO_f = 3;
+    CommandType_CLOSE_SUBPATH_f = 4;
   }
-  repeated hstd.ext.geometry.proto.Path.Command    commands                         = 1;
+  repeated hstd.ext.geometry.proto.Path.Command commands = 1;
 }
 
 message Polygon {
-  repeated hstd.ext.geometry.proto.Point           points                           = 1;
+  repeated hstd.ext.geometry.proto.Point points = 1;
 }
 
 /* clang-format on */
