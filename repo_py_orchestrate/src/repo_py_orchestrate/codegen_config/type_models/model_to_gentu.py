@@ -30,6 +30,7 @@ from hstd_py_lib.indent_logging import (
     IndentLogger,
     LoggingConfig,
     read_logging_config,
+    trace_indented,
 )
 from hstd_py_lib.indent_logging import (
     hstd_py_global_logger as logger,
@@ -101,6 +102,7 @@ class ModelToGenTu(IndentLogger):
         dependencies: Sequence[ModelDef] = (),
     ) -> None:
         super().__init__(config=log_config)
+        self.info(f"Mapping package {model.package}")
         self.model = model
         self.ast = ast
         models = [*dependencies, model]
@@ -124,6 +126,7 @@ class ModelToGenTu(IndentLogger):
             indexes=self.indexes,
             models=self.models,
             is_internal_codegen=False,
+            log_config=self,
         )
 
         self.check_gen = CheckGen(
@@ -138,8 +141,10 @@ class ModelToGenTu(IndentLogger):
             ),
         )
 
-    @exception_note(
-        lambda it: f"Converting field {it['item'].name} at {it['item'].loc.render()}"
+    @trace_indented(
+        lambda logger, args: logger.info(
+            f"Converting field {args['item'].name} at {args['item'].loc.render()}"
+        )
     )
     def field(
         self,
@@ -624,9 +629,9 @@ class ModelToGenTu(IndentLogger):
             class_config=item.config,
         )
 
-    @exception_note(
-        lambda it: (
-            f"Converting record {it['item'].qname.to_id()} at {it['item'].loc.render()}"
+    @trace_indented(
+        lambda logger, args: logger.info(
+            f"Converting record {args['item'].qname.to_id()} at {args['item'].loc.render()}"
         )
     )
     def record(self, item: RecordDef) -> GenTuStruct:
@@ -858,7 +863,11 @@ class ModelToGenTu(IndentLogger):
             Meta={DSL_CONFIG_ATTR: EnumConfig()},
         )
 
-    @exception_note(lambda it: f"Converting package {it['self'].model.package}")
+    @trace_indented(
+        lambda logger, args: logger.info(
+            f"Converting package {args['self'].model.package}"
+        )
+    )
     def convert(self) -> list[GenTuEntry]:
         result: list[GenTuEntry] = []
 

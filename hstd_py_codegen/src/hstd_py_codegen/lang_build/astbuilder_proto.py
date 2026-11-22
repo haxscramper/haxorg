@@ -14,6 +14,7 @@ from beartype.typing import (
     Tuple,
 )
 from hstd_py_lib.algorithm import drop_none, iterate_object_tree
+from hstd_py_lib.indent_logging import IndentedConfigInit, IndentLogger, trace_indented
 from hstd_py_lib.pydantic_utils import model_update
 from hstd_py_lib.type_utils import cast_check
 from hstd_py_text_layout.base.wrap import BlockId
@@ -72,14 +73,16 @@ class ProtobufCodeWriteConfig:
 
 
 @beartype
-class ProtoBuilderConfig:
+class ProtoBuilderConfig(IndentLogger):
     def __init__(
         self,
         wrapped: Sequence[codegen_ir.GenTuUnion],
         *,
         namespace_mapping: dict[tuple[str, ...], tuple[str, ...]] = dict(),
         code_config: ProtobufCodeWriteConfig = ProtobufCodeWriteConfig(),
+        log_config: IndentedConfigInit = None,
     ) -> None:
+        super().__init__(config=log_config)
         self.namespace_mapping = namespace_mapping
         self.enum_type_list: List[QualType] = []
         self.variant_type_list: Dict[Tuple[str, ...], codegen_ir.GenTuTypedef] = {}
@@ -266,14 +269,16 @@ class ProtoBuilderConfig:
 
 
 @beartype
-class ProtoBuilder:
+class ProtoBuilder(IndentLogger):
     def __init__(
         self,
         wrapped: Sequence[codegen_ir.GenTuUnion],
         ast: cpp.ASTBuilder,
         type_map: codegen_ir.GenTypeMap,
         config: ProtoBuilderConfig,
+        log_config: IndentedConfigInit = None,
     ):
+        super().__init__(config=log_config)
         self.type_map = type_map
         self.ast = ast
         self.t = ast.b
@@ -290,6 +295,14 @@ class ProtoBuilder:
         else:
             return "kind"
 
+    def rewrite_for_proto_grammar(self, t: QualType) -> str:
+        result = self.config.rewrite_for_proto_grammar(t)
+        self.debug(f"{t.format()} -> {result}")
+        return result
+
+    @trace_indented(
+        lambda logger, args: logger.info(f"Converting field {args['it'].Name}")
+    )
     def gen_schema_field1(
         self, it: codegen_ir.GenTuField, indexer: Generator[int], indent: int
     ) -> BlockId:
@@ -311,12 +324,10 @@ class ProtoBuilder:
         else:
             if self.config.code_config.field_type_width:
                 type_width = self.config.code_config.field_type_width - (2 * indent)
-                type_text = (
-                    f"{self.config.rewrite_for_proto_grammar(it.Type):<{type_width}}"
-                )
+                type_text = f"{self.rewrite_for_proto_grammar(it.Type):<{type_width}}"
 
             else:
-                type_text = self.config.rewrite_for_proto_grammar(it.Type)
+                type_text = self.rewrite_for_proto_grammar(it.Type)
 
             if self.config.code_config.field_name_width:
                 field_text = f"{it.Name:<{self.config.code_config.field_name_width}}"
@@ -904,9 +915,7 @@ class ProtoBuilder:
     ) -> Iterable[codegen_ir.GenTuField]:
         return (
             codegen_ir.GenTuField(
-                Name=self.config.rewrite_for_proto_grammar(
-                    sub.withoutAllScopeQualifiers()
-                )
+                Name=self.rewrite_for_proto_grammar(sub.withoutAllScopeQualifiers())
                 .lower()
                 .replace(" ", "_"),
                 Type=sub,

@@ -20,6 +20,7 @@ from beartype.typing import (
     Callable,
     Iterator,
     Optional,
+    Union,
     cast,
 )
 
@@ -91,7 +92,7 @@ class LoggingConfig:
     """Rules are evaluated in order, with the last matching rule taking effect."""
 
     rules: tuple[CategoryRule, ...] = ()
-    log_file: Optional[Literal["stdout", "stderr"] | str] = None
+    log_file: Optional[Literal["stdout", "stderr"] | Path] = None
     logger_name: str = "hstd.trace"
 
     def enabled(self, category: str, severity: LogSeverity) -> bool:
@@ -170,9 +171,14 @@ def read_logging_config(env_var_prefix: str) -> LoggingConfig:
     Read the `{env_var_prefix}_(RULES|LOG_FILE|NAME)` variables to create
     a configuration for the logger.
     """
+    lfile = os.environ.get(f"{env_var_prefix}_LOG_FILE")
     return LoggingConfig(
         rules=parse_logging_rules(os.environ.get(f"{env_var_prefix}_RULES", "")),
-        log_file=os.environ.get(f"{env_var_prefix}_LOG_FILE"),
+        log_file=(
+            lfile  # type: ignore
+            if lfile in ["stdout", "stderr"]
+            else (Path(lfile) if lfile else None)
+        ),
         logger_name=os.environ.get(f"{env_var_prefix}_NAME", "hstd.trace"),
     )
 
@@ -239,38 +245,76 @@ class IndentFormatter(logging.Formatter):
 
             if record.pathname:
                 location = Path(record.pathname).name
-                if record.funcName:
-                    location += f":{record.funcName}"
+                if False:
+                    if record.funcName:
+                        location += f":{record.funcName}"
+
                 location += f":{record.lineno}"
                 trail.append(location)
+
+            _target = 180
+
+            def format_suffix_line(pre: str, after: str) -> str:
+                result = ""
+                result += pre
+                if not after:
+                    return result
+
+                if len(pre) < _target:
+                    result += " " * (_target - len(pre))
+
+                else:
+                    result += " "
+
+                result += after
+                return result
 
             suffix = " ".join(trail)
 
             if "\n" in message:
                 continuation = " " * len(prefix) + "  "
                 lines = "\n".join(f"{continuation}{line}" for line in message.split("\n"))
-                return f"{prefix}{suffix}\n{lines}"
+                return f"{format_suffix_line(prefix, suffix)}\n{lines}"
             else:
-                if suffix:
-                    return f"{prefix}{message} {suffix}"
-                else:
-                    return f"{prefix}{message}"
+                return format_suffix_line(f"{prefix}{message}", suffix)
 
 
 class IndentLogger:
     @beartype
-    def __init__(
-        self,
-        config: LoggingConfig,
-    ) -> None:
-        self.config = config
-        self.depth: ContextVar[int] = ContextVar(
-            f"{config.logger_name}.indentation", default=0
-        )
+    def __init__(self, config: Union[LoggingConfig, "IndentLogger", None]) -> None:
+        if isinstance(config, LoggingConfig):
+            self.config = config
+            self.depth: ContextVar[int] = ContextVar(
+                f"{config.logger_name}.indentation", default=0
+            )
 
-        # Direct construction avoids logging's named-logger registry.
-        self.backend = logging.Logger(name=config.logger_name, level=logging.NOTSET)  # noqa
-        self.backend.propagate = False
+            # Direct construction avoids logging's named-logger registry.
+            self.backend = logging.Logger(name=config.logger_name, level=logging.NOTSET)  # noqa
+            self.backend.propagate = False
+
+            match config.log_file:
+                case "stderr":
+                    self.addStreamHandler(sys.stderr)
+
+                case "stdout":
+                    self.addStreamHandler(sys.stdout)
+
+                case Path():
+                    self.addTraceFileHandler(config.log_file)
+
+        elif isinstance(config, IndentLogger):
+            self.config = config.config
+            self.backend = config.backend
+            self.depth = config.depth
+
+        else:
+            self.config = LoggingConfig()
+            self.depth = ContextVar("hstd.indent_logger.no_backend", default=0)
+            self.backend = logging.Logger(  # noqa
+                name="hstd.indent_logger.no_backend",
+                level=logging.NOTSET,
+            )
+            self.backend.propagate = False
 
     @property
     def indentation(self) -> int:
@@ -428,6 +472,9 @@ class IndentLogger:
         self.close()
 
 
+type IndentedConfigInit = Union[LoggingConfig, "IndentLogger", None]
+
+
 @contextmanager
 @beartype
 def indentation_scope(logger: IndentLogger) -> Iterator[None]:
@@ -444,6 +491,7 @@ def indentation_scope(logger: IndentLogger) -> Iterator[None]:
 def decorate_indented[**P, R](
     function: Callable[P, R],
     resolve_logger: Callable[[tuple[Any, ...]], IndentLogger],
+    callback: Callable[[IndentLogger, dict[str, Any]], Any] | None = None,
 ) -> Callable[P, R]:
     if inspect.isgeneratorfunction(function) or inspect.isasyncgenfunction(function):
         raise TypeError(
@@ -452,11 +500,23 @@ def decorate_indented[**P, R](
             "scope around each execution segment instead"
         )
 
+    signature = inspect.signature(function)
+
+    def prepare_logger(
+        args: tuple[Any, ...],
+        kwargs: dict[str, Any],
+    ) -> IndentLogger:
+        logger = resolve_logger(args)
+        if callback is not None:
+            callback(logger, signature.bind(*args, **kwargs).arguments)
+        return logger
+
     if inspect.iscoroutinefunction(function):
 
         @wraps(function)
         async def asynchronous(*args: P.args, **kwargs: P.kwargs) -> Any:
-            with resolve_logger(args).trace_indent():
+            logger = prepare_logger(args, kwargs)
+            with logger.trace_indent():
                 return await cast(Awaitable[Any], function(*args, **kwargs))
 
         return cast(Callable[P, R], asynchronous)
@@ -464,7 +524,8 @@ def decorate_indented[**P, R](
 
         @wraps(function)
         def synchronous(*args: P.args, **kwargs: P.kwargs) -> R:
-            with resolve_logger(args).trace_indent():
+            logger = prepare_logger(args, kwargs)
+            with logger.trace_indent():
                 return function(*args, **kwargs)
 
         return synchronous
@@ -483,9 +544,15 @@ def get_object_logger(args: tuple[Any, ...]) -> IndentLogger:
 
 
 @beartype
-def trace_indented[**P, R](function: Callable[P, R]) -> Callable[P, R]:
+def trace_indented[**P, R](
+    callback: Callable[[IndentLogger, dict[str, Any]], Any] | None = None,
+) -> Callable[[Callable[P, R]], Callable[P, R]]:
     """Indent the receiving object's logger for a synchronous or async method."""
-    return decorate_indented(function, get_object_logger)
+
+    def decorate(function: Callable[P, R]) -> Callable[P, R]:
+        return decorate_indented(function, get_object_logger, callback)
+
+    return decorate
 
 
 def global_indent() -> AbstractContextManager[None]:
@@ -493,9 +560,19 @@ def global_indent() -> AbstractContextManager[None]:
 
 
 @beartype
-def global_indented[**P, R](function: Callable[P, R]) -> Callable[P, R]:
+def global_indented[**P, R](
+    callback: Callable[[IndentLogger, dict[str, Any]], Any] | None = None,
+) -> Callable[[Callable[P, R]], Callable[P, R]]:
     """Indent the global logger for a synchronous or async function."""
-    return decorate_indented(function, lambda args: hstd_py_global_logger)
+
+    def decorate(function: Callable[P, R]) -> Callable[P, R]:
+        return decorate_indented(
+            function,
+            lambda args: hstd_py_global_logger,
+            callback,
+        )
+
+    return decorate
 
 
 hstd_py_global_logger = IndentLogger(read_logging_config("HSTD_PY_GLOBAL_LOG"))

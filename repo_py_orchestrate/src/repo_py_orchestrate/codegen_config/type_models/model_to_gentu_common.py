@@ -10,6 +10,7 @@ from hstd_py_codegen.gen_cpp.codegen_ir import (
     QualTypeKind,
     parse_qual_type,
 )
+from hstd_py_lib.indent_logging import IndentedConfigInit, IndentLogger
 from hstd_py_text_layout.base.wrap import BlockId
 from hstd_py_unidata.model_index import ModelIndex
 from hstd_py_unidata.model_ir import (
@@ -40,6 +41,7 @@ from hstd_py_unidata.model_ir import (
     TypeRef,
     UnresolvedT,
     VariantT,
+    type_text,
 )
 
 CPP_SPACE_T = QualType(
@@ -190,7 +192,7 @@ def normalize_ident(text: str) -> str:
 
 
 @beartype
-class TypeTranslation:
+class TypeTranslation(IndentLogger):
     namespaces: dict[str, tuple[str, ...]]
 
     def __init__(
@@ -199,7 +201,9 @@ class TypeTranslation:
         indexes: Dict[str, ModelIndex],
         models: dict[str, ModelDef],
         is_internal_codegen: bool,
+        log_config: IndentedConfigInit = None,
     ) -> None:
+        super().__init__(config=log_config)
         self.namespaces = namespaces
         self.indexes = indexes
         self.models = models
@@ -406,15 +410,15 @@ class TypeTranslation:
 
         match typ:
             case PrimT() | NamedT() | ExternalT():
-                return wrap_result(head)
+                result = wrap_result(head)
 
             case ListT():
-                return wrap_result(
+                result = wrap_result(
                     head.withTemplateParams([self.type(typ.elem, package, space=space)])
                 )
 
             case ArrayT():
-                return wrap_result(
+                result = wrap_result(
                     head.withTemplateParams(
                         [
                             self.type(typ.elem, package, space=space),
@@ -427,7 +431,7 @@ class TypeTranslation:
                 )
 
             case MapT():
-                return wrap_result(
+                result = wrap_result(
                     head.withTemplateParams(
                         [
                             self.type(typ.key, package, space=space),
@@ -437,24 +441,24 @@ class TypeTranslation:
                 )
 
             case OptT():
-                return wrap_result(
+                result = wrap_result(
                     head.withTemplateParams(
                         [self.type(typ.elem, package, space=space)],
                     )
                 )
 
             case TupleT():
-                return wrap_result(
+                result = wrap_result(
                     head.withTemplateParams(
                         [self.type(elem, package, space=space) for elem in typ.elems],
                     )
                 )
 
             case VariantT():
-                return wrap_result(head)
+                result = wrap_result(head)
 
             case TypeParamT():
-                return wrap_result(
+                result = wrap_result(
                     QualType(
                         Name=typ.name,
                         IsTemplateTypeParam=True,
@@ -462,14 +466,19 @@ class TypeTranslation:
                 )
 
             case DynT():
-                return wrap_result(head)
+                result = wrap_result(head)
 
             case UnresolvedT():
                 raise ValueError(
                     f"Unresolved type in finalized model: {typ.text}",
                 )
 
-        raise TypeError(f"Unsupported model type: {typ!r}")
+            case _:
+                raise TypeError(f"Unsupported model type: {typ!r}")
+
+        self.debug(f"Mapped type {type_text(typ)} -> {result}")
+
+        return result
 
     def enum_default(
         self,

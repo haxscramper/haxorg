@@ -29,6 +29,7 @@ from hstd_py_codegen.gen_cpp.codegen_write import (
     gen_description_files,
     write_gen_ignore,
 )
+from hstd_py_lib.indent_logging import IndentedConfigInit, LoggingConfig
 from hstd_py_lib.indent_logging import hstd_py_global_logger as logger
 from hstd_py_lib.pydantic_utils import model_update_glom
 from hstd_py_lib.script_logging import get_custom_traceback_handler
@@ -59,11 +60,13 @@ class HstdProtoBulderConfig(pb.ProtoBuilderConfig):
         wrapped: Sequence[codegen_ir.GenTuUnion],
         namespace_mapping: dict[tuple[str, ...], tuple[str, ...]] = dict(),
         code_config: pb.ProtobufCodeWriteConfig = pb.ProtobufCodeWriteConfig(),
+        log_config: IndentedConfigInit = None,
     ) -> None:
         super().__init__(
             wrapped,
             namespace_mapping=namespace_mapping,
             code_config=code_config,
+            log_config=log_config,
         )
         self.models = models
 
@@ -273,6 +276,9 @@ def _map_model(builder: cpp.ASTBuilder, conf: _ModelMapConfig) -> GenFiles:
         model,
         ast=builder,
         dependencies=conf.context_models,
+        log_config=LoggingConfig(
+            log_file=conf.log_dir.joinpath(f"{conf.model.package.replace('.', '_')}.log")
+        ),
     )
     types = rec_expand_type_entries(builder, converter.convert())
 
@@ -293,6 +299,7 @@ def _map_model(builder: cpp.ASTBuilder, conf: _ModelMapConfig) -> GenFiles:
         ast=builder,
         type_map=type_map,
         config=config,
+        log_config=converter,
     )
 
     gen_files = list()
