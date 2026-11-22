@@ -118,7 +118,7 @@ class KiwiMultiSeparateConstraintPayload(M.Class):
     #   ;
 
     base: KiwiConstraintPayloadBase
-    lines: KiwiAlignConstraintPayload = M.Field(**min_list_size(M, 2))
+    lines: list[KiwiAlignConstraintPayload] = M.Field(**min_list_size(M, 2))
 
     separationDistance: Float64
     dimension: Annotated[object, KiwiIrModel._T["Axis"]]

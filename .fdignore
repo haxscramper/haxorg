@@ -10,6 +10,8 @@ hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/stdlib/kiwi_ir_serde.hpp
 
 hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib/graph_graphviz.proto
 hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib/graph_visual.proto
+hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib/graph_diagram.proto
+hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib/kiwi_ir.proto
 
 hstd_cpp_lib/proto/hstd_cpp_lib/graph_base.proto
 
@@ -37,7 +39,6 @@ hstd_cpp_lib/src/hstd_cpp_lib/extra/error_format/error_write_proto.hpp
 
 hstd_cpp_lib/tests/tUnidataDSLModel.cpp
 hstd_cpp_lib/tests/tUnidataDSLModel.hpp
-
 haxorg_cpp_org_lib/src/haxorg_cpp_org_lib/imm/ImmOrgSerde.tcc
 haxorg_cpp_org_lib/src/haxorg_cpp_org_lib/imm/ImmOrgTypes.hpp
 haxorg_cpp_org_lib/src/haxorg_cpp_org_lib/imm/ImmOrgAdapterGenerated.cpp

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from beartype import beartype
 from beartype.typing import Dict, List, Optional, Set, Tuple
+from hstd_py_lib.script_logging import exception_note
 
 from hstd_py_unidata.model_ir import (
     ArrayT,
@@ -96,6 +97,7 @@ class ModelIndex:
             self.ancestor_cache[qname] = tuple(result)
         return self.ancestor_cache[qname]
 
+    @exception_note(lambda it: f"Retrieving chain for {it['qname'].to_id()}")
     def class_config_chain(self, qname: QName) -> Tuple[ClassConfig, ...]:
         """Tuple of class configs starting from the current one and up"""
 

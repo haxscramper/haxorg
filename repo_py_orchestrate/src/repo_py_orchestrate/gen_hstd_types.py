@@ -330,6 +330,7 @@ from repo_py_orchestrate.codegen_config.type_models import (
     graphviz_model,
     hstd_geometry_model,
     kiwi_ir_model,
+    kiwi_model,
     visual_model,
 )
 
@@ -357,6 +358,7 @@ def main(root_dir: Path):
     graph_visual_typed = graph_visual_model.M.get_typed()
     elk_typed = elk_model.M.get_typed()
     graphviz_typed = graphviz_model.M.get_typed()
+    kiwi_typed = kiwi_model.M.get_typed()
 
     run_for_model(
         kiwi_ir_typed,
@@ -434,6 +436,8 @@ def main(root_dir: Path):
             graph_visual_typed,
             elk_typed,
             graphviz_typed,
+            kiwi_ir_typed,
+            kiwi_typed,
         ],
     )
 

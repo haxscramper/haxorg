@@ -222,14 +222,14 @@ def exception_note[**P, R](
         function_signature = signature(function)
 
         @wraps(function)
-        def wrapped(*args: P.args, **kwargs: P.kwargs) -> R:
+        def __wrapped_skip_func(*args: P.args, **kwargs: P.kwargs) -> R:
             bound = function_signature.bind(*args, **kwargs)
             bound.apply_defaults()
 
             with ExceptionContextNote(lambda: format_note(bound.arguments)):
                 return function(*args, **kwargs)
 
-        return wrapped
+        return __wrapped_skip_func
 
     return decorate
 
@@ -277,7 +277,12 @@ class FrameInfo:
 @beartype
 def should_ignore_traceback_frame(frame: FrameType) -> bool:
     f = frame.f_code.co_filename
-    return ("<@beartype" in f) or ("<frozen importlib" in f) or ("site-packages" in f)
+    return (
+        ("<@beartype" in f)
+        or ("<frozen importlib" in f)
+        or ("site-packages" in f)
+        or frame.f_code.co_name.startswith("__wrapped_skip")
+    )
 
 
 @beartype

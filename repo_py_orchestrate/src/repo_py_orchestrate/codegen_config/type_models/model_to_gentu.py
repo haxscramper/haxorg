@@ -108,9 +108,6 @@ class ModelToGenTu:
         extended_override = DEFAULT_NAMESPACES
         for package, item in self.models.items():
             if item.config.cpp.namespace:
-                logger.debug(
-                    f"Package {package} using namespace {item.config.cpp.namespace}"
-                )
                 extended_override[package] = item.config.cpp.namespace
 
         self.type_map = TypeTranslation(
@@ -342,7 +339,8 @@ class ModelToGenTu:
             # use only qualified type names to generate the underlying
             # variant
             types=[
-                self.record(self.get_record(case)).Name for case in variant_type.cases
+                self.get_record_decl_class(self.get_record(case))
+                for case in variant_type.cases
             ],
             enumName=self.type_map.declaration_type(
                 self.model.package,
@@ -610,6 +608,13 @@ class ModelToGenTu:
 
         return functions, fields
 
+    def get_record_decl_class(self, item: RecordDef) -> QualType:
+        return self.type_map.declaration_type(
+            self.model.package,
+            item.qname,
+            class_config=item.config,
+        )
+
     @exception_note(
         lambda it: (
             f"Converting record {it['item'].qname.to_id()} at {it['item'].loc.render()}"
@@ -620,11 +625,7 @@ class ModelToGenTu:
         index = self.indexes[package]
         options = cpp_config(item)
         is_ast = self.type_map.is_ast(package, item.qname)
-        DeclClass = self.type_map.declaration_type(
-            package,
-            item.qname,
-            class_config=item.config,
-        )
+        DeclClass = self.get_record_decl_class(item)
 
         variant_fields = [field for field in item.fields if field.is_variant]
 
