@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Annotated
 
 from hstd_py_unidata.model_dsl import (
+    DslModel,
     get_dsl_model,
 )
 from hstd_py_unidata.model_ir import (
@@ -40,6 +41,57 @@ HstdModel = get_dsl_model(
                 "proto",
             )
         ),
+    ),
+)
+
+
+def non_empty_string(Mod: DslModel, desc: str = "string field") -> dict[str, Any]:
+    return dict(
+        check=0 < Mod.This._Str.size(),
+        message=f"{desc} must not be empty",
+    )
+
+
+def min_list_size(Mod: DslModel, size: int, desc: str = "field") -> dict[str, Any]:
+    return dict(
+        check=size < Mod.This._List.size(),
+        message=f"{desc} must have at least {size} elements",
+    )
+
+
+PROTO_STRUCT_FIELD = (
+    TypeAnnotation(
+        config=TypeConfig(
+            cpp=CppTypeConfig(gen_type="json"),
+            proto=ProtoTypeConfig(
+                proto_cpp_type="google::protobuf::Struct",
+                proto_grammar_type="google.protobuf.Struct",
+            ),
+        )
+    ),
+)
+
+PROTO_VALUE_FIELD = (
+    TypeAnnotation(
+        config=TypeConfig(
+            cpp=CppTypeConfig(gen_type="json"),
+            proto=ProtoTypeConfig(
+                proto_cpp_type="google::protobuf::Value",
+                proto_grammar_type="google.protobuf.Value",
+            ),
+        )
+    ),
+)
+
+PROTO_ANY_FIELD = (
+    TypeAnnotation(
+        config=TypeConfig(
+            cpp=CppTypeConfig(gen_type="json"),
+            proto=ProtoTypeConfig(
+                proto_cpp_type="google::protobuf::Any",
+                proto_grammar_type="google.protobuf.Any",
+            ),
+        )
     ),
 )
 

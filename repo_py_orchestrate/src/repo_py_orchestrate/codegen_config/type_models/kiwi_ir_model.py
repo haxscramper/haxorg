@@ -3,26 +3,20 @@ from __future__ import annotations
 import enum
 from typing import Annotated, Optional
 
-from hstd_py_text_layout.astbuilder.astbuilder_utils import pascal_case
 from hstd_py_unidata.model_dsl import (
+    __config__,
     get_dsl_model,
 )
 from hstd_py_unidata.model_frontend import Float64, Variant
 from hstd_py_unidata.model_ir import (
     CppTypeConfig,
     EnumConfig,
-    FieldConfig,
     ProtoEnumConfig,
     TypeAnnotation,
     TypeConfig,
 )
 
-M = get_dsl_model("hstd.ext.graph.gv")
-
-
-def _get_set_field(name: str) -> FieldConfig:
-    upper = pascal_case(name)
-
+M = get_dsl_model("hstd.ext.graph.kw")
 
 # syntax = "proto3";
 
@@ -35,11 +29,13 @@ _EC = EnumConfig(proto=ProtoEnumConfig(passthrough_field_names=True))
 
 
 class Axis(M.Enum):
+    __config__(config=_EC)
     AXIS_X = enum.auto()
     AXIS_Y = enum.auto()
 
 
 class Anchor(M.Enum):
+    __config__(config=_EC)
     ANCHOR_LEFT = enum.auto()
     ANCHOR_HCENTER = enum.auto()
     ANCHOR_RIGHT = enum.auto()
@@ -49,12 +45,14 @@ class Anchor(M.Enum):
 
 
 class AnchorAxisRelative(M.Enum):
+    __config__(config=_EC)
     ANCHOR_AXIS_RELATIVE_MIN_POS = enum.auto()
     ANCHOR_AXIS_RELATIVE_MID_POS = enum.auto()
     ANCHOR_AXIS_RELATIVE_MAX_POS = enum.auto()
 
 
 class RectAttr(M.Enum):
+    __config__(config=_EC)
     RECT_ATTR_X = enum.auto()
     RECT_ATTR_Y = enum.auto()
     RECT_ATTR_WIDTH = enum.auto()
@@ -68,12 +66,14 @@ class RectAttr(M.Enum):
 
 
 class Relation(M.Enum):
+    __config__(config=_EC)
     RELATION_EQ = enum.auto()
     RELATION_LE = enum.auto()
     RELATION_GE = enum.auto()
 
 
 class Strength(M.Enum):
+    __config__(config=_EC)
     STRENGTH_REQUIRED = enum.auto()
     STRENGTH_STRONG = enum.auto()
     STRENGTH_MEDIUM = enum.auto()
@@ -109,6 +109,7 @@ class KiwiExpression(M.Class):
 class Expr(M.Class):
     class Node(M.Class):
         class Kind(M.Enum):
+            __config__(config=_EC)
             Constant = enum.auto()
             Variable = enum.auto()
             KiwiExpression = enum.auto()

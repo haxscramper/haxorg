@@ -3,7 +3,6 @@ from __future__ import annotations
 import enum
 from typing import Annotated, Optional
 
-from hstd_py_text_layout.astbuilder.astbuilder_utils import pascal_case
 from hstd_py_unidata.model_dsl import (
     __config__,
     get_dsl_model,
@@ -11,7 +10,6 @@ from hstd_py_unidata.model_dsl import (
 from hstd_py_unidata.model_frontend import Float64, Int32, Variant
 from hstd_py_unidata.model_ir import (
     EnumConfig,
-    FieldConfig,
     ProtoEnumConfig,
     ProtoTypeConfig,
     TypeAnnotation,
@@ -19,10 +17,6 @@ from hstd_py_unidata.model_ir import (
 )
 
 M = get_dsl_model("hstd.ext.graph.gv")
-
-
-def _get_set_field(name: str) -> FieldConfig:
-    upper = pascal_case(name)
 
 
 # syntax = "proto3";

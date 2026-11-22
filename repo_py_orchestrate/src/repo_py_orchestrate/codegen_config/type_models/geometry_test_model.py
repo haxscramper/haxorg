@@ -16,6 +16,7 @@ from hstd_py_unidata.model_ir import (
     TypeAnnotation,
     TypeConfig,
 )
+from repo_py_orchestrate.codegen_config.type_models.common_model import non_empty_string
 from repo_py_orchestrate.codegen_config.type_models.hstd_geometry_model import (
     M as GeometryModel,
 )
@@ -46,9 +47,7 @@ _gte_0_opt: Any = dict(
 
 
 class GeometryElement(M.Class):
-    id: str = M.Field(
-        check=0 < M.This._Str.size(), message="Geometry element ID must not be empty"
-    )
+    id: str = M.Field(**non_empty_string(M))
 
     shape: Variant[
         Annotated[object, GeometryModel._T["Rect"]],

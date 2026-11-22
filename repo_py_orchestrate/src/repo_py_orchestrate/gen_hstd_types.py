@@ -319,6 +319,7 @@ from repo_py_orchestrate.codegen_config.type_models import (
     common_model,
     error_write_model,
     geometry_test_model,
+    graph_diagram_model,
     graphviz_model,
     hstd_geometry_model,
     kiwi_ir_model,
@@ -344,6 +345,7 @@ def main(root_dir: Path):
     geometry_test_typed = geometry_test_model.M.get_typed()
     graph_gv_typed = graphviz_model.M.get_typed()
     kiwi_ir_typed = kiwi_ir_model.M.get_typed()
+    graph_diagram_typed = graph_diagram_model.M.get_typed()
 
     run_for_model(
         kiwi_ir_typed,
