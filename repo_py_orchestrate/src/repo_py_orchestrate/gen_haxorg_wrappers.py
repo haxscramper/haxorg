@@ -3,7 +3,11 @@ from pathlib import Path
 
 import click
 import hstd_py_codegen.lang_build.astbuilder_cpp as cpp
-from hstd_py_codegen.gen_cpp.codegen_write import gen_description_files
+from hstd_py_codegen.gen_cpp.codegen_write import (
+    clear_generated_files,
+    gen_description_files,
+    write_gen_ignore,
+)
 from hstd_py_codegen.read_cpp.refl_read import conv_proto_file
 from hstd_py_lib.os_utils import latest_file
 from hstd_py_lib.script_logging import get_custom_traceback_handler
@@ -73,8 +77,11 @@ def main(source_dir: Path, out_dir: Path):
     )
 
     logger.info("Writing wrapper files")
+    clear_generated_files()
     for wrap in wrappers:
-        gen_description_files(wrap, builder, t)
+        gen_description_files(wrap, builder, t, "haxorg wrappers")
+
+    write_gen_ignore(out_dir / ".fdignore")
 
 
 if __name__ == "__main__":

@@ -12,7 +12,11 @@ from hstd_py_codegen.gen_cpp.codegen_ir import (
     QualType,
 )
 from hstd_py_codegen.gen_cpp.codegen_type_order import rec_expand_type_entries
-from hstd_py_codegen.gen_cpp.codegen_write import gen_description_files
+from hstd_py_codegen.gen_cpp.codegen_write import (
+    clear_generated_files,
+    gen_description_files,
+    write_gen_ignore,
+)
 from hstd_py_lib.script_logging import get_custom_traceback_handler
 from hstd_py_text_layout.base.wrap import TextLayout
 
@@ -66,7 +70,9 @@ def main(root_dir: Path):
         ]
     )
 
-    gen_description_files(sources, builder, t)
+    clear_generated_files()
+    gen_description_files(sources, builder, t, "unidata tests")
+    write_gen_ignore(root_dir / ".fdignore")
 
 
 if __name__ == "__main__":
