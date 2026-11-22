@@ -82,7 +82,7 @@ class ProtoBuilderConfig(IndentLogger):
         code_config: ProtobufCodeWriteConfig = ProtobufCodeWriteConfig(),
         log_config: IndentedConfigInit = None,
     ) -> None:
-        super().__init__(config=log_config)
+        super().__init__(log_config=log_config)
         self.namespace_mapping = namespace_mapping
         self.enum_type_list: List[QualType] = []
         self.variant_type_list: Dict[Tuple[str, ...], codegen_ir.GenTuTypedef] = {}
@@ -278,7 +278,7 @@ class ProtoBuilder(IndentLogger):
         config: ProtoBuilderConfig,
         log_config: IndentedConfigInit = None,
     ):
-        super().__init__(config=log_config)
+        super().__init__(log_config=log_config)
         self.type_map = type_map
         self.ast = ast
         self.t = ast.b

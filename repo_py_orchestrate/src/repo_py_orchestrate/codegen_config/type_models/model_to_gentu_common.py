@@ -2,6 +2,7 @@ import json
 from dataclasses import dataclass
 from typing import Sequence, overload
 
+import glom
 from beartype import beartype
 from beartype.typing import Any, Dict, List, Optional
 from hstd_py_codegen.gen_cpp.codegen_ir import (
@@ -11,6 +12,8 @@ from hstd_py_codegen.gen_cpp.codegen_ir import (
     parse_qual_type,
 )
 from hstd_py_lib.indent_logging import IndentedConfigInit, IndentLogger
+from hstd_py_lib.script_logging import exception_note
+from hstd_py_lib.type_utils import glom_check
 from hstd_py_text_layout.base.wrap import BlockId
 from hstd_py_unidata.model_index import ModelIndex
 from hstd_py_unidata.model_ir import (
@@ -200,51 +203,45 @@ class TypeTranslation(IndentLogger):
         is_internal_codegen: bool,
         log_config: IndentedConfigInit = None,
     ) -> None:
-        super().__init__(config=log_config)
+        super().__init__(log_config=log_config)
         self.indexes = indexes
         self.models = models
         self.is_internal_codegen = is_internal_codegen
 
-        self.ast_records: set[tuple[str, QName]] = set()
+    def get_cpp_namespace(self, package: str) -> tuple[str, ...]:
+        if override := glom_check(
+            tuple[str, ...] | None,
+            self.models,
+            glom.T[package].config.cpp.namespace,
+            format_on_error=lambda it: (
+                "Failed checking for the model configuration when translating "
+                f"package {package!r} to the namespace. All dependency models must "
+                "be fully specified for the correct translation, checked package is "
+                f"missing. Provided models: {sorted(self.models.keys())!r}"
+            ),
+        ):
+            return override
 
-        for package, index in self.indexes.items():
-            roots = [
-                record.qname
-                for record in index.model.records
-                if cpp_config(record).extra.get("ast_root", False)
-            ]
-            for root in roots:
-                for record in index.model.records:
-                    if index.derived_from(record.qname, root):
-                        self.ast_records.add((package, record.qname))
+        else:
+            return tuple(package.split("."))
 
-    def namespace(self, package: str) -> tuple[str, ...]:
-        return tuple(package.split("."))
-
+    @exception_note(
+        lambda args: f"Mapping declaration of {args['package']} + {args['qname'].to_id()}"
+    )
     def declaration_type(
         self,
         package: str,
         qname: QName,
         class_config: ClassConfig | EnumConfig | None = None,
     ) -> QualType:
-        namespaces = self.namespace(package)
+        namespaces = self.get_cpp_namespace(package)
         result = qualified_type(
             (*namespaces, *qname.parts()),
             namespace_count=len(namespaces),
         )
-        outer = qname
-
-        while outer.scope is not None:
-            outer = outer.scope
 
         if class_config:
             result.Meta[DSL_CONFIG_ATTR] = class_config.decl_type_config
-
-        if self.is_ast(package, outer):
-            if qname.scope is None:
-                result.Meta["isOrgType"] = True
-            else:
-                result.Spaces[len(namespaces)].Meta["isOrgType"] = True
 
         self.debug(
             f"decl type {package} + {qname.to_id()} -> {result} via namespace {namespaces}"
@@ -252,24 +249,12 @@ class TypeTranslation(IndentLogger):
 
         return result
 
-    # FIXME: This is a backend-specific type, the type conversion config
-    # should be similar to the type mapping `AstbulderConfig` where conversion
-    # from the input type is done using virtual method, and the specific
-    # derived cases can override this.
-    def is_ast(self, package: str, qname: QName) -> bool:
-        return (package, qname) in self.ast_records
-
     def is_enum(self, package: str, qname: QName) -> bool:
         index = self.indexes.get(package)
         return index is not None and index.is_enum(qname)
 
     def reference_type(self, package: str, qname: QName) -> QualType:
-        result = self.declaration_type(package, qname)
-        if self.is_ast(package, qname):
-            return named_cpp_type("org::sem::SemId", [result])
-
-        else:
-            return result
+        return self.declaration_type(package, qname)
 
     def variant_config(
         self,
@@ -501,6 +486,20 @@ class TypeTranslation(IndentLogger):
             f"Invalid default {value!r} for enum {typ.qname.to_id()}",
         )
 
+    def inferred_default(self, typ: TypeRef, package: str) -> str:
+        match typ:
+            case OptT():
+                return "std::nullopt"
+
+            case NamedT() if self.is_enum(package, typ.qname):
+                return self.enum_default(typ, package, None)
+
+            case ExternalT() if self.is_enum(typ.package, typ.qname):
+                return self.enum_default(typ, package, None)
+
+            case _:
+                return "{}"
+
     def default_value(
         self,
         typ: TypeRef,
@@ -508,27 +507,9 @@ class TypeTranslation(IndentLogger):
         default: ExplicitDefault | None,
         infer_default: bool = False,
     ) -> str | None:
-
         if default is None:
             if infer_default:
-                match typ:
-                    case OptT():
-                        return "std::nullopt"
-                    case NamedT() if self.is_ast(package, typ.qname):
-                        return f"{cpp_type_text(self.type(typ, package))}::Nil()"
-
-                    case ExternalT() if self.is_ast(typ.package, typ.qname):
-                        return f"{cpp_type_text(self.type(typ, package))}::Nil()"
-
-                    case NamedT() if self.is_enum(package, typ.qname):
-                        return self.enum_default(typ, package, None)
-
-                    case ExternalT() if self.is_enum(typ.package, typ.qname):
-                        return self.enum_default(typ, package, None)
-
-                    case _:
-                        return "{}"
-
+                return self.inferred_default(typ, package)
             else:
                 return None
 

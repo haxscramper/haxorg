@@ -30,6 +30,10 @@ def get_proto_package(model: ModelDef) -> tuple[str, ...]:
         return tuple(model.package.split(".") + ["proto"])
 
 
+# for beartype
+IndentLogger = pb.IndentLogger  # noqa
+
+
 @beartype
 class UnidataModelAdapterProtoConfig(pb.ProtoBuilderConfig):
     """

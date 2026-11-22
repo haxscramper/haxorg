@@ -1,14 +1,41 @@
+from typing import Sequence
+
 import hstd_py_codegen.lang_build.astbuilder_cpp as cpp
+from beartype.typing import Dict
 from hstd_py_codegen.gen_cpp import codegen_ir
 from hstd_py_codegen.gen_cpp.codegen_ir import (
+    GenTuDoc,
     GenTuEnum,
+    GenTuEnumField,
+    GenTuField,
+    GenTuFunction,
+    GenTuPass,
     GenTuStruct,
+    GenTuTypeApiTraits,
+    QualType,
 )
 from hstd_py_codegen.gen_cpp.codegen_type_order import (
     expand_type_groups,
 )
 from hstd_py_lib.indent_logging import (
+    IndentedConfigInit,
+    LoggingConfig,
+    beartype,
+    read_logging_config,
+)
+from hstd_py_lib.indent_logging import (
     hstd_py_global_logger as logger,
+)
+from hstd_py_unidata.model_index import ModelIndex
+from hstd_py_unidata.model_ir import (
+    ClassConfig,
+    EnumConfig,
+    ExternalT,
+    ModelDef,
+    NamedT,
+    QName,
+    RecordDef,
+    TypeRef,
 )
 
 from repo_py_orchestrate.codegen_config.codegen_type_groups import (
@@ -22,7 +49,10 @@ from repo_py_orchestrate.codegen_config.type_models.model_to_gentu import (
     ModelToGenTu,
 )
 from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import (
+    DSL_CONFIG_ATTR,
+    TypeTranslation,
     cpp_config,
+    cpp_type_text,
     named_cpp_type,
 )
 from repo_py_orchestrate.codegen_config.type_models.org_mode_model import (
@@ -33,6 +63,216 @@ from repo_py_orchestrate.codegen_config.type_models.org_shared_model import (
 )
 
 
+@beartype
+class OrgTypeTranslation(TypeTranslation):
+    def __init__(
+        self,
+        indexes: Dict[str, ModelIndex],
+        models: dict[str, ModelDef],
+        is_internal_codegen: bool,
+        log_config: IndentedConfigInit = None,
+    ) -> None:
+        super().__init__(
+            indexes=indexes,
+            models=models,
+            is_internal_codegen=is_internal_codegen,
+            log_config=log_config,
+        )
+        self.ast_records: set[tuple[str, QName]] = set()
+
+        for package, index in self.indexes.items():
+            roots = [
+                record.qname
+                for record in index.model.records
+                if cpp_config(record).extra.get("ast_root", False)
+            ]
+            for root in roots:
+                for record in index.model.records:
+                    if index.derived_from(record.qname, root):
+                        self.ast_records.add((package, record.qname))
+
+    # Backend-specific AST conversion is isolated here and implemented
+    # through overrides of the generic translation hooks.
+    def is_ast(self, package: str, qname: QName) -> bool:
+        return (package, qname) in self.ast_records
+
+    def declaration_type(
+        self,
+        package: str,
+        qname: QName,
+        class_config: ClassConfig | EnumConfig | None = None,
+    ) -> QualType:
+        result = super().declaration_type(package, qname, class_config)
+        outer = qname
+
+        while outer.scope is not None:
+            outer = outer.scope
+
+        if self.is_ast(package, outer):
+            if qname.scope is None:
+                result.Meta["isOrgType"] = True
+            else:
+                result.Spaces[len(self.get_cpp_namespace(package))].Meta["isOrgType"] = (
+                    True
+                )
+
+        return result
+
+    def reference_type(self, package: str, qname: QName) -> QualType:
+        result = super().reference_type(package, qname)
+        if self.is_ast(package, qname):
+            return named_cpp_type("org::sem::SemId", [result])
+        else:
+            return result
+
+    def inferred_default(self, typ: TypeRef, package: str) -> str:
+        match typ:
+            case NamedT() if self.is_ast(package, typ.qname):
+                return f"{cpp_type_text(self.type(typ, package))}::Nil()"
+
+            case ExternalT() if self.is_ast(typ.package, typ.qname):
+                return f"{cpp_type_text(self.type(typ, package))}::Nil()"
+
+            case _:
+                return super().inferred_default(typ, package)
+
+
+def add_ast_members(item: RecordDef, result: GenTuStruct) -> None:
+    options = cpp_config(item)
+    kind_type = named_cpp_type(AST_KIND_NAME)
+
+    result.Name.Meta["isOrgType"] = True
+    setattr(result, "isOrgType", True)
+    result.ReflectionParams.backend.python.holder_type = "shared"
+    result.ReflectionParams.backend.wasm.holder_type = named_cpp_type(
+        "org::sem::SemId",
+    )
+    result.ReflectionParams.type_api = GenTuTypeApiTraits(
+        is_org_ast_value=True,
+    )
+
+    result.Nested.insert(
+        0,
+        GenTuPass(f"virtual ~{item.qname.name}() = default;"),
+    )
+
+    if options.extra.get("ast_root", False):
+        result.Nested.append(
+            GenTuPass(
+                "Org(hstd::Vec<org::sem::SemId<Org>> const& subnodes)"
+                " : subnodes(subnodes) {}",
+            ),
+        )
+        result.Methods.insert(
+            0,
+            GenTuFunction(
+                Name="getKind",
+                ReturnType=kind_type,
+                IsConst=True,
+                IsVirtual=True,
+                IsPureVirtual=True,
+                IsExposedForWrap=False,
+                ParentClass=result.Name,
+            ),
+        )
+        return
+
+    for base in result.Bases:
+        result.Nested.insert(
+            0,
+            GenTuPass(
+                f"using {cpp_type_text(base)}::{base.Name};",
+            ),
+        )
+
+    if result.IsAbstract:
+        return
+
+    kind_name = f"{AST_KIND_NAME}::{item.qname.name}"
+    result.Fields.insert(
+        0,
+        GenTuField(
+            Type=kind_type,
+            Name="staticKind",
+            Doc=GenTuDoc(""),
+            IsStatic=True,
+            IsConst=True,
+            IsExposedForWrap=False,
+        ),
+    )
+    result.Methods.insert(
+        0,
+        GenTuFunction(
+            Name="getKind",
+            ReturnType=kind_type,
+            IsConst=True,
+            IsVirtual=True,
+            IsOverride=True,
+            Body=f"return {kind_name};",
+            IsExposedForWrap=False,
+            ParentClass=result.Name,
+        ),
+    )
+
+
+def ast_kind_enum(model: ModelDef, type_map: OrgTypeTranslation) -> GenTuEnum:
+    concrete = [
+        item
+        for item in model.records
+        if type_map.is_ast(model.package, item.qname) and not cpp_config(item).abstract
+    ]
+
+    assert concrete
+
+    names = [item.qname.name for item in concrete]
+    if len(names) != len(set(names)):
+        raise ValueError(
+            "OrgSemKind requires unique short names for concrete AST records",
+        )
+
+    org_sem_kind = named_cpp_type(AST_KIND_NAME)
+    logger.info(f"Created org sem type {org_sem_kind}")
+    return GenTuEnum(
+        Name=org_sem_kind,
+        Doc=GenTuDoc("Concrete semantic AST node kinds"),
+        Fields=[
+            GenTuEnumField(
+                Name=item.qname.name,
+                Doc=GenTuDoc(item.doc),
+                Value=index,
+            )
+            for index, item in enumerate(concrete)
+        ],
+        Meta={DSL_CONFIG_ATTR: EnumConfig()},
+    )
+
+
+class OrgModelToGentu(ModelToGenTu):
+    def __init__(
+        self,
+        model: ModelDef,
+        *,
+        ast: cpp.ASTBuilder,
+        type_translation_class: type[TypeTranslation],
+        log_config: LoggingConfig = read_logging_config("HAXORG_REPO_MODEL_TO_GENTU_LOG"),
+        dependencies: Sequence[ModelDef] = (),
+    ) -> None:
+        super().__init__(
+            model,
+            ast=ast,
+            type_translation_class=type_translation_class,
+            log_config=log_config,
+            dependencies=dependencies,
+        )
+
+    def record(self, item: RecordDef) -> GenTuStruct:
+        result = super().record(item)
+        if self.type_map.is_ast(self.model.package, item.qname):
+            add_ast_members(item, result)
+
+        return result
+
+
 def get_pyhaxorg_type_groups_via_dsl(ast: cpp.ASTBuilder) -> PyhaxorgTypeGroups:
     logger.info("Get haxorg codegen type groups via DSL")
 
@@ -40,8 +280,17 @@ def get_pyhaxorg_type_groups_via_dsl(ast: cpp.ASTBuilder) -> PyhaxorgTypeGroups:
     sem_model = get_ast_model()
 
     converters = [
-        ModelToGenTu(shared, ast=ast),
-        ModelToGenTu(sem_model, dependencies=[shared], ast=ast),
+        OrgModelToGentu(
+            shared,
+            ast=ast,
+            type_translation_class=OrgTypeTranslation,
+        ),
+        OrgModelToGentu(
+            sem_model,
+            dependencies=[shared],
+            ast=ast,
+            type_translation_class=OrgTypeTranslation,
+        ),
     ]
     shared_types: list[GenTuStruct] = []
     sem_types: list[GenTuStruct] = []
@@ -54,9 +303,6 @@ def get_pyhaxorg_type_groups_via_dsl(ast: cpp.ASTBuilder) -> PyhaxorgTypeGroups:
             if item.qname.scope is None
         ]
         entries = converter.convert()
-        if converter.ast_kind_enum() is not None:
-            entries = entries[1:]
-
         for declaration, entry in zip(declarations, entries, strict=True):
             group = cpp_config(declaration).extra.get("org_groups")
             assert group is not None, (

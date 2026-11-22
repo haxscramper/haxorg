@@ -4,6 +4,9 @@ from hstd_py_codegen.gen_cpp.codegen_type_order import rec_expand_type_entries
 from hstd_py_lib.os_utils import ensure_clean_dir
 from hstd_py_lib.script_logging import get_custom_traceback_handler
 
+from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import (
+    TypeTranslation,
+)
 from repo_py_orchestrate.unidata_proto_config import (
     UnidataModelAdapterProtoConfig,
     get_proto_package,
@@ -146,6 +149,7 @@ def _map_model(builder: cpp.ASTBuilder, conf: _ModelMapConfig) -> GenFiles:
         log_config=LoggingConfig(
             log_file=conf.log_dir.joinpath(f"{conf.model.package.replace('.', '_')}.log")
         ),
+        type_translation_class=TypeTranslation,
     )
     types = rec_expand_type_entries(builder, converter.convert())
 

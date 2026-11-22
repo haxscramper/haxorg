@@ -281,18 +281,20 @@ class IndentFormatter(logging.Formatter):
 
 class IndentLogger:
     @beartype
-    def __init__(self, config: Union[LoggingConfig, "IndentLogger", None]) -> None:
-        if isinstance(config, LoggingConfig):
-            self.config = config
+    def __init__(self, log_config: Union[LoggingConfig, "IndentLogger", None]) -> None:
+        if isinstance(log_config, LoggingConfig):
+            self.log_config = log_config
             self.depth: ContextVar[int] = ContextVar(
-                f"{config.logger_name}.indentation", default=0
+                f"{log_config.logger_name}.indentation", default=0
             )
 
             # Direct construction avoids logging's named-logger registry.
-            self.backend = logging.Logger(name=config.logger_name, level=logging.NOTSET)  # noqa
+            self.backend = logging.Logger(  # noqa
+                name=log_config.logger_name, level=logging.NOTSET
+            )
             self.backend.propagate = False
 
-            match config.log_file:
+            match log_config.log_file:
                 case "stderr":
                     self.addStreamHandler(sys.stderr)
 
@@ -300,15 +302,15 @@ class IndentLogger:
                     self.addStreamHandler(sys.stdout)
 
                 case Path():
-                    self.addTraceFileHandler(config.log_file)
+                    self.addTraceFileHandler(log_config.log_file)
 
-        elif isinstance(config, IndentLogger):
-            self.config = config.config
-            self.backend = config.backend
-            self.depth = config.depth
+        elif isinstance(log_config, IndentLogger):
+            self.log_config = log_config.log_config
+            self.backend = log_config.backend
+            self.depth = log_config.depth
 
         else:
-            self.config = LoggingConfig()
+            self.log_config = LoggingConfig()
             self.depth = ContextVar("hstd.indent_logger.no_backend", default=0)
             self.backend = logging.Logger(  # noqa
                 name="hstd.indent_logger.no_backend",
@@ -327,7 +329,7 @@ class IndentLogger:
         *,
         category: str = "default",
     ) -> bool:
-        return self.config.enabled(category, severity)
+        return self.log_config.enabled(category, severity)
 
     def trace_indent(self) -> AbstractContextManager[None]:
         return indentation_scope(self)
@@ -401,7 +403,7 @@ class IndentLogger:
     @beartype
     def configure(self, config: LoggingConfig) -> None:
         """Replace category rules without changing output handlers."""
-        self.config = config
+        self.log_config = config
         for handler in self.backend.handlers:
             for handler_filter in handler.filters:
                 if isinstance(handler_filter, CategoryFilter):
@@ -420,7 +422,7 @@ class IndentLogger:
             if isinstance(handler_filter, CategoryFilter):
                 handler.removeFilter(handler_filter)
 
-        handler.addFilter(CategoryFilter(self.config))
+        handler.addFilter(CategoryFilter(self.log_config))
         handler.setFormatter(IndentFormatter(structured=structured, indent=indent))
         self.backend.addHandler(handler)
 
@@ -472,7 +474,7 @@ class IndentLogger:
         self.close()
 
 
-type IndentedConfigInit = Union[LoggingConfig, "IndentLogger", None]
+type IndentedConfigInit = Union[LoggingConfig, IndentLogger, None]
 
 
 @contextmanager
@@ -514,21 +516,21 @@ def decorate_indented[**P, R](
     if inspect.iscoroutinefunction(function):
 
         @wraps(function)
-        async def asynchronous(*args: P.args, **kwargs: P.kwargs) -> Any:
+        async def __wrapped_skip_asynchronous(*args: P.args, **kwargs: P.kwargs) -> Any:
             logger = prepare_logger(args, kwargs)
             with logger.trace_indent():
                 return await cast(Awaitable[Any], function(*args, **kwargs))
 
-        return cast(Callable[P, R], asynchronous)
+        return cast(Callable[P, R], __wrapped_skip_asynchronous)
     else:
 
         @wraps(function)
-        def synchronous(*args: P.args, **kwargs: P.kwargs) -> R:
+        def __wrapped_skip_synchronous(*args: P.args, **kwargs: P.kwargs) -> R:
             logger = prepare_logger(args, kwargs)
             with logger.trace_indent():
                 return function(*args, **kwargs)
 
-        return synchronous
+        return __wrapped_skip_synchronous
 
 
 @beartype

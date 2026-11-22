@@ -16,7 +16,6 @@ from hstd_py_codegen.gen_cpp.codegen_ir import (
     GenTuPass,
     GenTuReflParams,
     GenTuStruct,
-    GenTuTypeApiTraits,
     GenTuTypeGroup,
     QualType,
 )
@@ -26,15 +25,10 @@ from hstd_py_lib.indent_logging import (
     read_logging_config,
     trace_indented,
 )
-from hstd_py_lib.indent_logging import (
-    hstd_py_global_logger as logger,
-)
 from hstd_py_lib.script_logging import exception_note
-from hstd_py_text_layout.base.wrap import TextLayout
 from hstd_py_unidata.model_index import ModelIndex
 from hstd_py_unidata.model_ir import (
     CppArgConfig,
-    EnumConfig,
     EnumDef,
     ExternalT,
     FieldDef,
@@ -59,7 +53,6 @@ from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import
     CheckFunction,
     TypeTranslation,
     cpp_config,
-    cpp_type_text,
     enum_member_name,
     named_cpp_type,
 )
@@ -74,10 +67,11 @@ class ModelToGenTu(IndentLogger):
         model: ModelDef,
         *,
         ast: cpp.ASTBuilder,
+        type_translation_class: type[TypeTranslation] = TypeTranslation,
         log_config: LoggingConfig = read_logging_config("HAXORG_REPO_MODEL_TO_GENTU_LOG"),
         dependencies: Sequence[ModelDef] = (),
     ) -> None:
-        super().__init__(config=log_config)
+        super().__init__(log_config=log_config)
         self.info(f"Mapping package {model.package}")
         self.model = model
         self.ast = ast
@@ -92,7 +86,7 @@ class ModelToGenTu(IndentLogger):
             package: ModelIndex(item) for package, item in self.models.items()
         }
 
-        self.type_map = TypeTranslation(
+        self.type_map = type_translation_class(
             indexes=self.indexes,
             models=self.models,
             is_internal_codegen=False,
@@ -103,7 +97,7 @@ class ModelToGenTu(IndentLogger):
             ast=self.ast,
             model=self.model,
             indexes=self.indexes,
-            type_map=TypeTranslation(
+            type_map=type_translation_class(
                 indexes=self.type_map.indexes,
                 models=self.type_map.models,
                 is_internal_codegen=True,
@@ -340,83 +334,6 @@ class ModelToGenTu(IndentLogger):
             kindGetter=options.kind_getter,
         )
 
-    def add_ast_members(self, item: RecordDef, result: GenTuStruct) -> None:
-        options = cpp_config(item)
-        kind_type = named_cpp_type(AST_KIND_NAME)
-
-        result.Name.Meta["isOrgType"] = True
-        setattr(result, "isOrgType", True)
-        result.ReflectionParams.backend.python.holder_type = "shared"
-        result.ReflectionParams.backend.wasm.holder_type = named_cpp_type(
-            "org::sem::SemId",
-        )
-        result.ReflectionParams.type_api = GenTuTypeApiTraits(
-            is_org_ast_value=True,
-        )
-
-        result.Nested.insert(
-            0,
-            GenTuPass(f"virtual ~{item.qname.name}() = default;"),
-        )
-
-        if options.extra.get("ast_root", False):
-            result.Nested.append(
-                GenTuPass(
-                    "Org(hstd::Vec<org::sem::SemId<Org>> const& subnodes)"
-                    " : subnodes(subnodes) {}",
-                ),
-            )
-            result.Methods.insert(
-                0,
-                GenTuFunction(
-                    Name="getKind",
-                    ReturnType=kind_type,
-                    IsConst=True,
-                    IsVirtual=True,
-                    IsPureVirtual=True,
-                    IsExposedForWrap=False,
-                    ParentClass=result.Name,
-                ),
-            )
-            return
-
-        for base in result.Bases:
-            result.Nested.insert(
-                0,
-                GenTuPass(
-                    f"using {cpp_type_text(base)}::{base.Name};",
-                ),
-            )
-
-        if result.IsAbstract:
-            return
-
-        kind_name = f"{AST_KIND_NAME}::{item.qname.name}"
-        result.Fields.insert(
-            0,
-            GenTuField(
-                Type=kind_type,
-                Name="staticKind",
-                Doc=GenTuDoc(""),
-                IsStatic=True,
-                IsConst=True,
-                IsExposedForWrap=False,
-            ),
-        )
-        result.Methods.insert(
-            0,
-            GenTuFunction(
-                Name="getKind",
-                ReturnType=kind_type,
-                IsConst=True,
-                IsVirtual=True,
-                IsOverride=True,
-                Body=f"return {kind_name};",
-                IsExposedForWrap=False,
-                ParentClass=result.Name,
-            ),
-        )
-
     def _gen_record_check_registration(
         self,
         check_functions: list[CheckFunction],
@@ -607,7 +524,6 @@ class ModelToGenTu(IndentLogger):
         package = self.model.package
         index = self.indexes[package]
         options = cpp_config(item)
-        is_ast = self.type_map.is_ast(package, item.qname)
         DeclClass = self.get_record_decl_class(item)
 
         variant_fields = [field for field in item.fields if field.is_variant]
@@ -795,73 +711,21 @@ class ModelToGenTu(IndentLogger):
                 ),
             )
 
-        if is_ast:
-            self.add_ast_members(item, result)
-
         return result
 
-    def ast_kind_enum(self) -> GenTuEnum | None:
-        concrete = [
-            item
-            for item in self.model.records
-            if self.type_map.is_ast(self.model.package, item.qname)
-            and not cpp_config(item).abstract
-        ]
-        if not concrete:
-            return None
-
-        names = [item.qname.name for item in concrete]
-        if len(names) != len(set(names)):
-            raise ValueError(
-                "OrgSemKind requires unique short names for concrete AST records",
-            )
-
-        org_sem_kind = named_cpp_type(AST_KIND_NAME)
-        logger.info(f"Created org sem type {org_sem_kind}")
-        return GenTuEnum(
-            Name=org_sem_kind,
-            Doc=GenTuDoc("Concrete semantic AST node kinds"),
-            Fields=[
-                GenTuEnumField(
-                    Name=item.qname.name,
-                    Doc=GenTuDoc(item.doc),
-                    Value=index,
-                )
-                for index, item in enumerate(concrete)
-            ],
-            Meta={DSL_CONFIG_ATTR: EnumConfig()},
-        )
-
     @trace_indented(
-        lambda logger, args: logger.info(
-            f"Converting package {args['self'].model.package}"
-        )
+        lambda l, args: l.info(f"Converting package {args['self'].model.package}")
     )
+    @exception_note(lambda args: f"Converting package {args['self'].model.package}")
     def convert(self) -> list[GenTuEntry]:
         result: list[GenTuEntry] = []
 
-        kind_enum = self.ast_kind_enum()
-        if kind_enum is not None:
-            result.append(kind_enum)
-
-        result.extend(
-            self.enum(item) for item in self.model.enums if item.qname.scope is None
-        )
+        for item in self.model.enums:
+            if item.qname.scope is None:
+                result.append(self.enum(item))
 
         for item in self.model.records:
             if item.qname.scope is None:
                 result.append(self.record(item))
 
         return result
-
-
-def model_to_gentu(
-    model: ModelDef, *, dependencies: Sequence[ModelDef] = ()
-) -> list[GenTuEntry]:
-    t = TextLayout()
-    builder = cpp.ASTBuilder(t)
-    return ModelToGenTu(
-        model,
-        dependencies=dependencies,
-        ast=builder,
-    ).convert()
