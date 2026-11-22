@@ -59,40 +59,34 @@ def min_list_size(Mod: DslModel, size: int, desc: str = "field") -> dict[str, An
     )
 
 
-PROTO_STRUCT_FIELD = (
-    TypeAnnotation(
-        config=TypeConfig(
-            cpp=CppTypeConfig(gen_type="json"),
-            proto=ProtoTypeConfig(
-                proto_cpp_type="google::protobuf::Struct",
-                proto_grammar_type="google.protobuf.Struct",
-            ),
-        )
-    ),
+PROTO_STRUCT_FIELD = TypeAnnotation(
+    config=TypeConfig(
+        cpp=CppTypeConfig(gen_type="json"),
+        proto=ProtoTypeConfig(
+            proto_cpp_type="google::protobuf::Struct",
+            proto_grammar_type="google.protobuf.Struct",
+        ),
+    )
 )
 
-PROTO_VALUE_FIELD = (
-    TypeAnnotation(
-        config=TypeConfig(
-            cpp=CppTypeConfig(gen_type="json"),
-            proto=ProtoTypeConfig(
-                proto_cpp_type="google::protobuf::Value",
-                proto_grammar_type="google.protobuf.Value",
-            ),
-        )
-    ),
+PROTO_VALUE_FIELD = TypeAnnotation(
+    config=TypeConfig(
+        cpp=CppTypeConfig(gen_type="json"),
+        proto=ProtoTypeConfig(
+            proto_cpp_type="google::protobuf::Value",
+            proto_grammar_type="google.protobuf.Value",
+        ),
+    )
 )
 
-PROTO_ANY_FIELD = (
-    TypeAnnotation(
-        config=TypeConfig(
-            cpp=CppTypeConfig(gen_type="json"),
-            proto=ProtoTypeConfig(
-                proto_cpp_type="google::protobuf::Any",
-                proto_grammar_type="google.protobuf.Any",
-            ),
-        )
-    ),
+PROTO_ANY_FIELD = TypeAnnotation(
+    config=TypeConfig(
+        cpp=CppTypeConfig(gen_type="json"),
+        proto=ProtoTypeConfig(
+            proto_cpp_type="google::protobuf::Any",
+            proto_grammar_type="google.protobuf.Any",
+        ),
+    )
 )
 
 

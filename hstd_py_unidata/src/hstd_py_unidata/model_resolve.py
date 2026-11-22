@@ -26,6 +26,7 @@ from beartype.typing import (
     get_origin,
 )
 from hstd_py_lib.pydantic_utils import model_update
+from hstd_py_lib.script_logging import ExceptionContextNote
 from loguru import logger as logger
 
 from hstd_py_unidata.model_frontend import (
@@ -466,7 +467,11 @@ class AnnotationResolver:
                         return annotation_value
 
                     else:
-                        return None
+                        raise TypeError(
+                            f"Unexpected type annotation expression for {ast.unparse(node)}; "
+                            f"expected the TypeAnnotation but got {type(annotation_value)}, "
+                            f"provided value was {annotation_value}"
+                        )
 
                 # TODO: Remove different handling of the annotations, the enum
                 # and the external type annotations are mismatched, and only
@@ -481,8 +486,11 @@ class AnnotationResolver:
                     # second type.
                     return self.expr_to_type(elts[1], scope, module_globals, type_params)
 
-                elif len(elts) == 2 and (
-                    annotation_value := try_eval_as_annotation(elts[1])
+                elif (
+                    len(elts) == 2
+                    and isinstance(node.value, ast.Name)
+                    and node.value.id in ["Annotated"]
+                    and (annotation_value := try_eval_as_annotation(elts[1]))
                 ):
                     result = self.expr_to_type(
                         elts[0], scope, module_globals, type_params
@@ -703,10 +711,13 @@ class ModelFinalizer:
         enums: List[EnumDef] = []
 
         for raw in self.raws:
-            if raw.kind == RecordKind.ENUM:
-                enums.append(self.resolve_enum(raw, kind_values))
-            else:
-                records.append(self.resolve_record(raw))
+            with ExceptionContextNote(
+                f"Running resolve for {raw.qname.to_id()} at {raw.loc.render()}"
+            ):
+                if raw.kind == RecordKind.ENUM:
+                    enums.append(self.resolve_enum(raw, kind_values))
+                else:
+                    records.append(self.resolve_record(raw))
 
         if self.issues:
             raise DslModelError(self.package, self.issues)
@@ -810,7 +821,11 @@ class ModelFinalizer:
         fields: List[FieldDef] = []
         checks: List[CheckDef] = []
         for rf in raw.fields:
-            fdef = self.resolve_field(raw, rf)
+            with ExceptionContextNote(
+                f"Resolve for field {rf.name} at {rf.loc.render()}"
+            ):
+                fdef = self.resolve_field(raw, rf)
+
             if fdef is None:
                 continue
             if rf.check is not None:

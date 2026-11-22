@@ -252,7 +252,11 @@ def map_model(
     pre_updated_model = model
     model = model_update_glom(model, [(glom.T.config.cpp.namespace, None)])
 
-    converter = ModelToGenTu(model, ast=builder)
+    converter = ModelToGenTu(
+        model,
+        ast=builder,
+        dependencies=context_models,
+    )
     types = rec_expand_type_entries(builder, converter.convert())
 
     only_types = filter_type(GenTuUnion, types)
@@ -291,7 +295,7 @@ def map_model(
 def run_for_model(
     model: ModelDef,
     config: pb.ProtoBuilder.BuildProtobufAllConfig,
-    context_models: list[ModelDef],
+    context_models: list[ModelDef] = list(),
     cpp_codegen: Optional[CppCodegenForModel] = None,
 ):
     t = TextLayout()
@@ -317,9 +321,12 @@ def run_for_model(
 
 from repo_py_orchestrate.codegen_config.type_models import (
     common_model,
+    elk_model,
     error_write_model,
     geometry_test_model,
+    graph_base_model,
     graph_diagram_model,
+    graph_visual_model,
     graphviz_model,
     hstd_geometry_model,
     kiwi_ir_model,
@@ -346,6 +353,10 @@ def main(root_dir: Path):
     graph_gv_typed = graphviz_model.M.get_typed()
     kiwi_ir_typed = kiwi_ir_model.M.get_typed()
     graph_diagram_typed = graph_diagram_model.M.get_typed()
+    graph_base_typed = graph_base_model.M.get_typed()
+    graph_visual_typed = graph_visual_model.M.get_typed()
+    elk_typed = elk_model.M.get_typed()
+    graphviz_typed = graphviz_model.M.get_typed()
 
     run_for_model(
         kiwi_ir_typed,
@@ -354,7 +365,6 @@ def main(root_dir: Path):
             header_path=root_dir / _dia_cpp / "stdlib/kiwi_ir_serde.hpp",
             source_path=root_dir / _dia_cpp / "stdlib/kiwi_ir_serde.cpp",
             protobuf_package_name=f"{'.'.join(get_proto_package(kiwi_ir_typed))}",
-            with_any_node=False,
             header_includes=[
                 "hstd_cpp_diagram_lib/kiwi/kiwi_ir.hpp",
                 "hstd_cpp_lib/proto_serde/hstd_serde.hpp",
@@ -372,7 +382,6 @@ def main(root_dir: Path):
         pb.ProtoBuilder.BuildProtobufAllConfig(
             protobuf_file_path=root_dir / _dia_proto / "graph_graphviz.proto",
             protobuf_package_name=f"{'.'.join(get_proto_package(graph_gv_typed))}",
-            with_any_node=False,
             imports=[
                 "hstd_cpp_lib/graph_base.proto",
                 "hstd_cpp_diagram_lib/graph_visual.proto",
@@ -385,13 +394,80 @@ def main(root_dir: Path):
     )
 
     run_for_model(
+        graph_visual_typed,
+        pb.ProtoBuilder.BuildProtobufAllConfig(
+            protobuf_file_path=root_dir / _dia_proto / "graph_visual.proto",
+            protobuf_package_name=f"{'.'.join(get_proto_package(graph_visual_typed))}",
+            imports=[
+                "google/protobuf/any.proto",
+                "hstd_cpp_lib/hstd_geometry.proto",
+                "hstd_cpp_lib/hstd_visual.proto",
+                "hstd_cpp_lib/graph_base.proto",
+            ],
+        ),
+        context_models=[
+            hstd_geometry_typed,
+            visual_typed,
+            graph_base_typed,
+        ],
+    )
+
+    run_for_model(
+        graph_diagram_typed,
+        pb.ProtoBuilder.BuildProtobufAllConfig(
+            protobuf_file_path=root_dir / _dia_proto / "graph_diagram.proto",
+            protobuf_package_name=f"{'.'.join(get_proto_package(graph_diagram_typed))}",
+            imports=[
+                "buf/validate/validate.proto",
+                "google/protobuf/struct.proto",
+                "hstd_cpp_lib/hstd_geometry.proto",
+                "hstd_cpp_lib/graph_base.proto",
+                "hstd_cpp_diagram_lib/graph_elk.proto",
+                "hstd_cpp_diagram_lib/graph_graphviz.proto",
+                "hstd_cpp_diagram_lib/graph_kiwi.proto",
+            ],
+        ),
+        context_models=[
+            hstd_geometry_typed,
+            visual_typed,
+            graph_base_typed,
+            graph_visual_typed,
+            elk_typed,
+            graphviz_typed,
+        ],
+    )
+
+    run_for_model(
+        kiwi_ir_typed,
+        pb.ProtoBuilder.BuildProtobufAllConfig(
+            protobuf_file_path=root_dir / _dia_proto / "kiwi_ir.proto",
+            protobuf_package_name=f"{'.'.join(get_proto_package(kiwi_ir_typed))}",
+            imports=[
+                "hstd_cpp_lib/graph_base.proto",
+                "hstd_cpp_diagram_lib/graph_visual.proto",
+            ],
+        ),
+    )
+
+    run_for_model(
+        graph_base_typed,
+        pb.ProtoBuilder.BuildProtobufAllConfig(
+            protobuf_file_path=root_dir / _hstd_proto / "graph_base.proto",
+            protobuf_package_name=f"{'.'.join(get_proto_package(graph_base_typed))}",
+            imports=[
+                "google/protobuf/struct.proto",
+                "google/protobuf/any.proto",
+            ],
+        ),
+    )
+
+    run_for_model(
         geometry_test_typed,
         pb.ProtoBuilder.BuildProtobufAllConfig(
             protobuf_file_path=root_dir / _hstd_proto / "hstd_geometry_test_ir.proto",
             header_path=root_dir / _hstd_cpp / "geometry/geometry_test_serde.hpp",
             source_path=root_dir / _hstd_cpp / "geometry/geometry_test_serde.cpp",
             protobuf_package_name=f"{'.'.join(get_proto_package(geometry_test_typed))}",
-            with_any_node=False,
             header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
             imports=[
                 "google/protobuf/struct.proto",
@@ -448,7 +524,6 @@ def main(root_dir: Path):
             header_path=root_dir / _hstd_cpp / "geometry/hstd_visual_serde.hpp",
             source_path=root_dir / _hstd_cpp / "geometry/hstd_visual_serde.cpp",
             protobuf_package_name=f"{'.'.join(get_proto_package(visual_typed))}",
-            with_any_node=False,
             header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
             imports=[
                 "google/protobuf/struct.proto",
@@ -479,7 +554,6 @@ def main(root_dir: Path):
             header_path=root_dir / _hstd_cpp / "stdlib/common_serde.hpp",
             source_path=root_dir / _hstd_cpp / "stdlib/common_serde.cpp",
             protobuf_package_name=f"{'.'.join(get_proto_package(hstd_typed))}",
-            with_any_node=False,
             header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
             header_includes=[
                 "hstd_cpp_lib/stdlib/formatting/ColText.hpp",
@@ -500,7 +574,6 @@ def main(root_dir: Path):
             header_path=root_dir / _hstd_cpp / "geometry/hstd_geometry_serde.hpp",
             source_path=root_dir / _hstd_cpp / "geometry/hstd_geometry_serde.cpp",
             protobuf_package_name=f"{'.'.join(get_proto_package(hstd_geometry_typed))}",
-            with_any_node=False,
             header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
             header_includes=[
                 "hstd_cpp_lib/geometry/hstd_geometry.hpp",
@@ -527,7 +600,6 @@ def main(root_dir: Path):
             header_path=root_dir / _hstd_cpp / "extra/error_format/error_write_proto.hpp",
             source_path=root_dir / _hstd_cpp / "extra/error_format/error_write_proto.cpp",
             protobuf_package_name=f"{'.'.join(get_proto_package(error_write_typed))}",
-            with_any_node=False,
             header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
             header_includes=[
                 "hstd_cpp_lib/error_write.pb.h",

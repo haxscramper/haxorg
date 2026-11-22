@@ -21,6 +21,7 @@ from beartype.typing import (
     get_origin,
 )
 from hstd_py_lib.external_packages.rich_utils import render_rich
+from hstd_py_lib.script_logging import ExceptionContextNote
 from loguru import logger as logger
 
 from hstd_py_unidata.model_diagnostics import (
@@ -644,7 +645,8 @@ class DslModel:
         raise_on_type_error: bool = True,
     ) -> TypeDiagResult:
         """Raises `DslTypeError` with one diagnostic per root cause when any check expression is ill-typed."""
-        diagnostics = self.type_check_diagnostics(capture_databases=capture_databases)
+        with ExceptionContextNote(f"Running check on the {self.package}"):
+            diagnostics = self.type_check_diagnostics(capture_databases=capture_databases)
 
         # Path("/tmp/debug.dl").write_text(render_program(diagnostics.type_check.program))
 

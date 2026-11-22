@@ -16,7 +16,7 @@ from repo_py_orchestrate.codegen_config.type_models.common_model import PROTO_AN
 GeometryModel: DslModel = hstd_geometry_model.M
 VisualModel = visual_model.M
 
-M = get_dsl_model("hstd.ext.graph.layout")
+M = get_dsl_model("hstd.ext.graph")
 
 # syntax = "proto3";
 # import "google/protobuf/struct.proto";
@@ -91,7 +91,7 @@ class IVertexHierarchy(M.Class):
     vertex_set: dict[str, bool]
     # Only nesting map is read for the de-serialization, all other
     # fields will be verified but are also ignored on read.
-    nested_in_map: str[list, VertexIDVec]
+    nested_in_map: dict[str, VertexIDVec]
     edges: list[IEdge]
     payload: Annotated[str, PROTO_ANY_FIELD]
 

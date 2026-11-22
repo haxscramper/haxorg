@@ -16,14 +16,7 @@ from hstd_py_unidata.model_ir import (
     TypeConfig,
 )
 
-M = get_dsl_model("hstd.ext.graph.kw")
-
-# syntax = "proto3";
-
-# package hstd.ext.graph.gv.proto;
-
-# import "hstd_cpp_lib/graph_base.proto";
-# import "hstd_cpp_diagram_lib/graph_visual.proto";
+M = get_dsl_model("hstd.ext.kiwi_ir")
 
 _EC = EnumConfig(proto=ProtoEnumConfig(passthrough_field_names=True))
 

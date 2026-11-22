@@ -1138,7 +1138,7 @@ class ProtoBuilder:
         header_includes: list[str] = field(default_factory=list)
         source_includes: list[str] = field(default_factory=list)
         header_guard: Optional[str] = None
-        with_any_node: bool = True
+        with_any_node: bool = False
         imports: list[str] = field(default_factory=list)
         extra_header: list[BlockId] = field(default_factory=list)
         extra_source: list[BlockId] = field(default_factory=list)

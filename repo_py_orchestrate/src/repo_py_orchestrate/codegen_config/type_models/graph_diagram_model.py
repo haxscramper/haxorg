@@ -30,19 +30,6 @@ GeometryModel: DslModel = hstd_geometry_model.M
 M = get_dsl_model("hstd.ext.graph.diagram")
 
 
-# syntax = "proto3";
-
-# package hstd.ext.graph.diagram.proto;
-
-# import "buf/validate/validate.proto";
-# import "google/protobuf/struct.proto";
-# import "hstd_cpp_lib/hstd_geometry.proto";
-# import "hstd_cpp_lib/graph_base.proto";
-# import "hstd_cpp_diagram_lib/graph_elk.proto";
-# import "hstd_cpp_diagram_lib/graph_graphviz.proto";
-# import "hstd_cpp_diagram_lib/graph_kiwi.proto";
-
-
 class DiaNode(M.Class):
     id: str = M.Field(
         check=0 < M.This._Str.size(), message="each node must have non-empty ID"
@@ -58,12 +45,11 @@ class DiaNode(M.Class):
 
     bbox: Optional[Annotated[object, GeometryModel._T["Rect"]]]
 
-
-# option (buf.validate.message).cel = {
-#   id: "dia_node.graphviz_dimensions_required"
-#   message: "graphviz width and height are required in the diagram context"
-#   expression: "!has(this.graphviz) || (has(this.graphviz.width) && has(this.graphviz.height))"
-# };
+    # option (buf.validate.message).cel = {
+    #   id: "dia_node.graphviz_dimensions_required"
+    #   message: "graphviz width and height are required in the diagram context"
+    #   expression: "!has(this.graphviz) || (has(this.graphviz.width) && has(this.graphviz.height))"
+    # };
 
 
 class DiaEdge(M.Class):
@@ -204,8 +190,11 @@ class DiaCluster(M.Class):
 
     class Kind(M.Enum): ...
 
+    class NoAlgorithm(M.Class):
+        pass
+
     data: Variant[
-        Optional[bool],  # no_algorithm
+        NoAlgorithm,  # no_algorithm
         Annotated[object, GvModel._T["GroupAttributePayload"]],  # graphviz
         Annotated[object, KwModel._T["KiwiGroupVisualAttributePayload"]],  # kiwi
         Annotated[object, ElkModel._T["ElkGroupVisualAttributePayload"]],  # elk

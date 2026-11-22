@@ -9,6 +9,9 @@ hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/stdlib/kiwi_ir_serde.cpp
 hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/stdlib/kiwi_ir_serde.hpp
 
 hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib/graph_graphviz.proto
+hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib/graph_visual.proto
+
+hstd_cpp_lib/proto/hstd_cpp_lib/graph_base.proto
 
 hstd_cpp_lib/proto/hstd_cpp_lib/hstd_geometry_test_ir.proto
 hstd_cpp_lib/src/hstd_cpp_lib/geometry/geometry_test_serde.cpp

@@ -2,6 +2,8 @@ import enum
 import sys
 import traceback
 from dataclasses import dataclass, field
+from functools import wraps
+from inspect import signature
 from pathlib import Path
 from pprint import pformat
 from types import FrameType, TracebackType
@@ -209,6 +211,27 @@ class ExceptionContextNote:
             )
 
         return False
+
+
+def exception_note[**P, R](
+    format_note: Callable[[dict[str, Any]], str],
+) -> Callable[[Callable[P, R]], Callable[P, R]]:
+    """Add a note formatted from the bound arguments if the function raises."""
+
+    def decorate(function: Callable[P, R]) -> Callable[P, R]:
+        function_signature = signature(function)
+
+        @wraps(function)
+        def wrapped(*args: P.args, **kwargs: P.kwargs) -> R:
+            bound = function_signature.bind(*args, **kwargs)
+            bound.apply_defaults()
+
+            with ExceptionContextNote(lambda: format_note(bound.arguments)):
+                return function(*args, **kwargs)
+
+        return wrapped
+
+    return decorate
 
 
 def get_function_annotations(frame: Any) -> dict[str, str]:

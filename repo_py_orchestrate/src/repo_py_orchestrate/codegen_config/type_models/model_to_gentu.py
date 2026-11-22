@@ -26,7 +26,7 @@ from hstd_py_codegen.gen_cpp.codegen_ir import (
 from hstd_py_codegen.gen_cpp.codegen_type_order import (
     expand_type_groups,
 )
-from hstd_py_lib.script_logging import to_debug_json
+from hstd_py_lib.script_logging import exception_note, to_debug_json
 from hstd_py_text_layout.base.wrap import TextLayout
 from hstd_py_unidata.model_index import ModelIndex
 from hstd_py_unidata.model_ir import (
@@ -132,6 +132,9 @@ class ModelToGenTu:
             ),
         )
 
+    @exception_note(
+        lambda it: f"Converting field {it['item'].name} at {it['item'].loc.render()}"
+    )
     def field(
         self,
         owner: RecordDef,
@@ -283,6 +286,7 @@ class ModelToGenTu:
             ),
         )
 
+    @exception_note(lambda it: f"Converting enum {it['item'].qname.to_id()}")
     def enum(self, item: EnumDef) -> GenTuEnum:
         names = cpp_config(item).extra.get("value_names", {})
         return GenTuEnum(
@@ -303,18 +307,42 @@ class ModelToGenTu:
             ],
         )
 
+    def get_record(self, name: NamedT | ExternalT) -> RecordDef:
+        if isinstance(name, ExternalT):
+            if name.package in self.indexes:
+                return self.indexes[name.package].record(name.qname)
+
+            else:
+                raise KeyError(
+                    f"Missing package index: external type {name.qname.to_id()} "
+                    f"with package {name.package!r} is not added to the indexes, "
+                    f"known items are: {[i.model.package for i in self.indexes.values()]}."
+                )
+
+        else:
+            candidates = list()
+            for idx in self.indexes.values():
+                if idx.has_record(name.qname):
+                    candidates.append(idx.record(name.qname))
+
+            assert len(candidates) == 1, (
+                f"Ambiguous/missing record name {name}: "
+                f"searched indexes for models: {[i.model.package for i in self.indexes.values()]} "
+                f"got {len(candidates)} matches"
+            )
+
+            return candidates[0]
+
     def variant(self, owner: RecordDef, item: FieldDef) -> GenTuTypeGroup:
         variant_type = cast(VariantT, item.type)
         options = item.config.cpp.variant
-        index = self.indexes[self.model.package]
 
         return GenTuTypeGroup(
             # All types are already generated for the model itself,
             # use only qualified type names to generate the underlying
             # variant
             types=[
-                self.record(index.record(cast(NamedT, case).qname)).Name
-                for case in variant_type.cases
+                self.record(self.get_record(case)).Name for case in variant_type.cases
             ],
             enumName=self.type_map.declaration_type(
                 self.model.package,
@@ -582,6 +610,11 @@ class ModelToGenTu:
 
         return functions, fields
 
+    @exception_note(
+        lambda it: (
+            f"Converting record {it['item'].qname.to_id()} at {it['item'].loc.render()}"
+        )
+    )
     def record(self, item: RecordDef) -> GenTuStruct:
         package = self.model.package
         index = self.indexes[package]
@@ -815,6 +848,7 @@ class ModelToGenTu:
             Meta={DSL_CONFIG_ATTR: EnumConfig()},
         )
 
+    @exception_note(lambda it: f"Converting package {it['self'].model.package}")
     def convert(self) -> list[GenTuEntry]:
         result: list[GenTuEntry] = []
 
@@ -825,9 +859,11 @@ class ModelToGenTu:
         result.extend(
             self.enum(item) for item in self.model.enums if item.qname.scope is None
         )
-        result.extend(
-            self.record(item) for item in self.model.records if item.qname.scope is None
-        )
+
+        for item in self.model.records:
+            if item.qname.scope is None:
+                result.append(self.record(item))
+
         return result
 
 

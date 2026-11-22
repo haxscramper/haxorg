@@ -206,6 +206,9 @@ class ExternalT(BaseType):
     package: str
     qname: QName
 
+    def to_id(self) -> str:
+        return f"{self.package}.{self.qname.to_id()}"
+
 
 @beartype
 class VariantT(BaseType):
