@@ -176,7 +176,7 @@ class HstdProtoBulderConfig(pb.ProtoBuilderConfig):
 
 @beartype
 @dataclass
-class CppCodegenForModel:
+class _CppCodegenForModel:
     header_file: Optional[Path] = None
     source_file: Optional[Path] = None
     header_includes: list[str] = field(default_factory=list)
@@ -185,8 +185,8 @@ class CppCodegenForModel:
     namespace: Optional[Tuple[str, ...]] = None
 
 
-def map_gen_types(
-    config: CppCodegenForModel,
+def _map_gen_types(
+    config: _CppCodegenForModel,
     types: Sequence[codegen_ir.GenTuEntry],
 ) -> codegen_ir.GenUnit:
     result = codegen_ir.GenUnit()
@@ -231,14 +231,20 @@ def map_gen_types(
     return result
 
 
-def map_model(
-    model: ModelDef,
-    builder: cpp.ASTBuilder,
-    protobuf_gen_config: pb.BuildProtobufAllConfig,
-    context_models: list[ModelDef],
-    code_write_config: pb.ProtobufCodeWriteConfig = pb.ProtobufCodeWriteConfig(),
-    cpp_codegen: Optional[CppCodegenForModel] = None,
-) -> GenFiles:
+@beartype
+@dataclass
+class _ModelMapConfig:
+    model: ModelDef
+    proto_codegen: pb.BuildProtobufAllConfig
+    context_models: list[ModelDef] = field(default_factory=list)
+    log_dir: Optional[Path] = None
+    code_write_config: pb.ProtobufCodeWriteConfig = field(
+        default_factory=pb.ProtobufCodeWriteConfig
+    )
+    cpp_codegen: Optional[_CppCodegenForModel] = None
+
+
+def _map_model(builder: cpp.ASTBuilder, conf: _ModelMapConfig) -> GenFiles:
     """
     :arg context_models: List all the dependencies of the current target model
         This is required in order to properly map the external types to the
@@ -260,13 +266,13 @@ def map_model(
     # that reuse the existing C++ classes, the mapping from the DSL package
     # to the C++ class must not interfere with the auto-generatd package
     # names for the protobuf
-    pre_updated_model = model
-    model = model_update_glom(model, [(glom.T.config.cpp.namespace, None)])
+    pre_updated_model = conf.model
+    model = model_update_glom(conf.model, [(glom.T.config.cpp.namespace, None)])
 
     converter = ModelToGenTu(
         model,
         ast=builder,
-        dependencies=context_models,
+        dependencies=conf.context_models,
     )
     types = rec_expand_type_entries(builder, converter.convert())
 
@@ -277,9 +283,9 @@ def map_model(
         # Using the old copy of the model to retain all the namespace
         # mappsings. Override in the `.cpp.namespace` was required to
         # also retain the mappings in the DSL->C++ conversion
-        models=[pre_updated_model] + context_models,
+        models=[pre_updated_model] + conf.context_models,
         wrapped=only_types,
-        code_config=code_write_config,
+        code_config=conf.code_write_config,
     )
 
     protobuf = pb.ProtoBuilder(
@@ -291,40 +297,26 @@ def map_model(
 
     gen_files = list()
 
-    proto_unit, serde_unit = pb.build_protobuf_all(protobuf, protobuf_gen_config)
+    proto_unit, serde_unit = pb.build_protobuf_all(protobuf, conf.proto_codegen)
     gen_files.append(proto_unit)
     if serde_unit:
         gen_files.append(serde_unit)
 
-    if cpp_codegen:
-        gen_files.append(map_gen_types(cpp_codegen, types))
+    if conf.cpp_codegen:
+        gen_files.append(_map_gen_types(conf.cpp_codegen, types))
 
     return GenFiles(gen_files)
 
 
-def run_for_model(
-    model: ModelDef,
-    config: pb.BuildProtobufAllConfig,
-    code_write_config: pb.ProtobufCodeWriteConfig = pb.ProtobufCodeWriteConfig(),
-    context_models: list[ModelDef] = list(),
-    cpp_codegen: Optional[CppCodegenForModel] = None,
-):
+def _run_for_model(conf: _ModelMapConfig):
     t = TextLayout()
     builder = cpp.ASTBuilder(t)
 
-    comments = [builder.Comment(f"Auto-generated file for model {model.package}")]
-    config.extra_source = comments
-    config.extra_header = comments
+    comments = [builder.Comment(f"Auto-generated file for model {conf.model.package}")]
+    conf.proto_codegen.extra_source = comments
+    conf.proto_codegen.extra_header = comments
 
-    sources = map_model(
-        model,
-        builder,
-        config,
-        context_models=context_models,
-        cpp_codegen=cpp_codegen,
-        code_write_config=code_write_config,
-    )
-
+    sources = _map_model(builder, conf)
     gen_description_files(sources, builder, t, "hstd types")
 
 
@@ -377,295 +369,336 @@ def main(root_dir: Path, log_dir: Path):
     graphviz_typed = graphviz_model.M.get_typed()
     kiwi_typed = kiwi_model.M.get_typed()
 
-    code_write = pb.ProtobufCodeWriteConfig(
-        gen_debug_fields=False,
-        field_name_width=None,
-        field_type_width=None,
+    def _upd(m: _ModelMapConfig) -> _ModelMapConfig:
+        m.log_dir = log_dir
+        m.code_write_config = pb.ProtobufCodeWriteConfig(
+            gen_debug_fields=False,
+            field_name_width=None,
+            field_type_width=None,
+        )
+        return m
+
+    _run_for_model(
+        _upd(
+            _ModelMapConfig(
+                model=kiwi_ir_typed,
+                proto_codegen=pb.BuildProtobufAllConfig(
+                    protobuf_file_path=root_dir / _dia_proto / "kiwi_ir.proto",
+                    header_path=root_dir / _dia_cpp / "stdlib/kiwi_ir_serde.hpp",
+                    source_path=root_dir / _dia_cpp / "stdlib/kiwi_ir_serde.cpp",
+                    protobuf_package_name=f"{'.'.join(get_proto_package(kiwi_ir_typed))}",
+                    header_includes=[
+                        "hstd_cpp_diagram_lib/kiwi/kiwi_ir.hpp",
+                        "hstd_cpp_lib/proto_serde/hstd_serde.hpp",
+                    ],
+                    source_includes=[
+                        "hstd_cpp_diagram_lib/kiwi/kiwi_ir_serde.hpp",
+                        "hstd_cpp_lib/proto_serde/hstd_serde.hpp",
+                    ],
+                    imports=[
+                        "hstd_cpp_lib/graph_base.proto",
+                        "hstd_cpp_diagram_lib/graph_visual.proto",
+                    ],
+                ),
+                context_models=[],
+            )
+        ),
     )
 
-    run_for_model(
-        kiwi_ir_typed,
-        pb.BuildProtobufAllConfig(
-            protobuf_file_path=root_dir / _dia_proto / "kiwi_ir.proto",
-            header_path=root_dir / _dia_cpp / "stdlib/kiwi_ir_serde.hpp",
-            source_path=root_dir / _dia_cpp / "stdlib/kiwi_ir_serde.cpp",
-            protobuf_package_name=f"{'.'.join(get_proto_package(kiwi_ir_typed))}",
-            header_includes=[
-                "hstd_cpp_diagram_lib/kiwi/kiwi_ir.hpp",
-                "hstd_cpp_lib/proto_serde/hstd_serde.hpp",
-            ],
-            source_includes=[
-                "hstd_cpp_diagram_lib/kiwi/kiwi_ir_serde.hpp",
-                "hstd_cpp_lib/proto_serde/hstd_serde.hpp",
-            ],
-            imports=[
-                "hstd_cpp_lib/graph_base.proto",
-                "hstd_cpp_diagram_lib/graph_visual.proto",
-            ],
+    _run_for_model(
+        _upd(
+            _ModelMapConfig(
+                model=graph_gv_typed,
+                proto_codegen=pb.BuildProtobufAllConfig(
+                    protobuf_file_path=root_dir / _dia_proto / "graph_graphviz.proto",
+                    protobuf_package_name=f"{'.'.join(get_proto_package(graph_gv_typed))}",
+                    imports=[
+                        "hstd_cpp_lib/graph_base.proto",
+                        "hstd_cpp_diagram_lib/graph_visual.proto",
+                    ],
+                ),
+                context_models=[
+                    hstd_geometry_typed,
+                    visual_typed,
+                ],
+            )
         ),
-        context_models=[],
-        code_write_config=code_write,
     )
 
-    run_for_model(
-        graph_gv_typed,
-        pb.BuildProtobufAllConfig(
-            protobuf_file_path=root_dir / _dia_proto / "graph_graphviz.proto",
-            protobuf_package_name=f"{'.'.join(get_proto_package(graph_gv_typed))}",
-            imports=[
-                "hstd_cpp_lib/graph_base.proto",
-                "hstd_cpp_diagram_lib/graph_visual.proto",
-            ],
-        ),
-        context_models=[
-            hstd_geometry_typed,
-            visual_typed,
-        ],
-        code_write_config=code_write,
+    _run_for_model(
+        _upd(
+            _ModelMapConfig(
+                model=kiwi_typed,
+                proto_codegen=pb.BuildProtobufAllConfig(
+                    protobuf_file_path=root_dir / _dia_proto / "graph_kiwi.proto",
+                    protobuf_package_name=f"{'.'.join(get_proto_package(kiwi_typed))}",
+                    imports=[
+                        "hstd_cpp_lib/graph_base.proto",
+                        "hstd_cpp_diagram_lib/graph_visual.proto",
+                    ],
+                ),
+                context_models=[
+                    hstd_geometry_typed,
+                    visual_typed,
+                ],
+            )
+        )
     )
 
-    run_for_model(
-        kiwi_typed,
-        pb.BuildProtobufAllConfig(
-            protobuf_file_path=root_dir / _dia_proto / "graph_kiwi.proto",
-            protobuf_package_name=f"{'.'.join(get_proto_package(kiwi_typed))}",
-            imports=[
-                "hstd_cpp_lib/graph_base.proto",
-                "hstd_cpp_diagram_lib/graph_visual.proto",
-            ],
-        ),
-        context_models=[
-            hstd_geometry_typed,
-            visual_typed,
-        ],
-        code_write_config=code_write,
+    _run_for_model(
+        _upd(
+            _ModelMapConfig(
+                model=graph_visual_typed,
+                proto_codegen=pb.BuildProtobufAllConfig(
+                    protobuf_file_path=root_dir / _dia_proto / "graph_visual.proto",
+                    protobuf_package_name=f"{'.'.join(get_proto_package(graph_visual_typed))}",
+                    imports=[
+                        "google/protobuf/any.proto",
+                        "hstd_cpp_lib/hstd_geometry.proto",
+                        "hstd_cpp_lib/hstd_visual.proto",
+                        "hstd_cpp_lib/graph_base.proto",
+                    ],
+                ),
+                context_models=[
+                    hstd_geometry_typed,
+                    visual_typed,
+                    graph_base_typed,
+                ],
+            )
+        )
     )
 
-    run_for_model(
-        graph_visual_typed,
-        pb.BuildProtobufAllConfig(
-            protobuf_file_path=root_dir / _dia_proto / "graph_visual.proto",
-            protobuf_package_name=f"{'.'.join(get_proto_package(graph_visual_typed))}",
-            imports=[
-                "google/protobuf/any.proto",
-                "hstd_cpp_lib/hstd_geometry.proto",
-                "hstd_cpp_lib/hstd_visual.proto",
-                "hstd_cpp_lib/graph_base.proto",
-            ],
-        ),
-        context_models=[
-            hstd_geometry_typed,
-            visual_typed,
-            graph_base_typed,
-        ],
-        code_write_config=code_write,
+    _run_for_model(
+        _upd(
+            _ModelMapConfig(
+                graph_diagram_typed,
+                pb.BuildProtobufAllConfig(
+                    protobuf_file_path=root_dir / _dia_proto / "graph_diagram.proto",
+                    protobuf_package_name=f"{'.'.join(get_proto_package(graph_diagram_typed))}",
+                    imports=[
+                        "buf/validate/validate.proto",
+                        "google/protobuf/struct.proto",
+                        "hstd_cpp_lib/hstd_geometry.proto",
+                        "hstd_cpp_lib/graph_base.proto",
+                        "hstd_cpp_diagram_lib/graph_elk.proto",
+                        "hstd_cpp_diagram_lib/graph_graphviz.proto",
+                        "hstd_cpp_diagram_lib/graph_kiwi.proto",
+                    ],
+                ),
+                context_models=[
+                    hstd_geometry_typed,
+                    visual_typed,
+                    graph_base_typed,
+                    graph_visual_typed,
+                    elk_typed,
+                    graphviz_typed,
+                    kiwi_ir_typed,
+                    kiwi_typed,
+                ],
+            )
+        )
     )
 
-    run_for_model(
-        graph_diagram_typed,
-        pb.BuildProtobufAllConfig(
-            protobuf_file_path=root_dir / _dia_proto / "graph_diagram.proto",
-            protobuf_package_name=f"{'.'.join(get_proto_package(graph_diagram_typed))}",
-            imports=[
-                "buf/validate/validate.proto",
-                "google/protobuf/struct.proto",
-                "hstd_cpp_lib/hstd_geometry.proto",
-                "hstd_cpp_lib/graph_base.proto",
-                "hstd_cpp_diagram_lib/graph_elk.proto",
-                "hstd_cpp_diagram_lib/graph_graphviz.proto",
-                "hstd_cpp_diagram_lib/graph_kiwi.proto",
-            ],
-        ),
-        context_models=[
-            hstd_geometry_typed,
-            visual_typed,
-            graph_base_typed,
-            graph_visual_typed,
-            elk_typed,
-            graphviz_typed,
-            kiwi_ir_typed,
-            kiwi_typed,
-        ],
-        code_write_config=code_write,
+    _run_for_model(
+        _upd(
+            _ModelMapConfig(
+                model=graph_base_typed,
+                proto_codegen=pb.BuildProtobufAllConfig(
+                    protobuf_file_path=root_dir / _hstd_proto / "graph_base.proto",
+                    protobuf_package_name=f"{'.'.join(get_proto_package(graph_base_typed))}",
+                    imports=[
+                        "google/protobuf/struct.proto",
+                        "google/protobuf/any.proto",
+                    ],
+                ),
+            )
+        )
     )
 
-    run_for_model(
-        graph_base_typed,
-        pb.BuildProtobufAllConfig(
-            protobuf_file_path=root_dir / _hstd_proto / "graph_base.proto",
-            protobuf_package_name=f"{'.'.join(get_proto_package(graph_base_typed))}",
-            imports=[
-                "google/protobuf/struct.proto",
-                "google/protobuf/any.proto",
-            ],
-        ),
-        code_write_config=code_write,
+    _run_for_model(
+        _upd(
+            _ModelMapConfig(
+                geometry_test_typed,
+                pb.BuildProtobufAllConfig(
+                    protobuf_file_path=root_dir
+                    / _hstd_proto
+                    / "hstd_geometry_test_ir.proto",
+                    header_path=root_dir / _hstd_cpp / "geometry/geometry_test_serde.hpp",
+                    source_path=root_dir / _hstd_cpp / "geometry/geometry_test_serde.cpp",
+                    protobuf_package_name=f"{'.'.join(get_proto_package(geometry_test_typed))}",
+                    header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
+                    imports=[
+                        "google/protobuf/struct.proto",
+                        "hstd_cpp_lib/hstd_geometry.proto",
+                    ],
+                    header_includes=[
+                        "hstd_cpp_lib/proto_serde/hstd_serde.hpp",
+                        "hstd_cpp_lib/geometry/hstd_visual.hpp",
+                        "hstd_cpp_lib/geometry/geometry_test_types.hpp",
+                        "hstd_cpp_lib/hstd_geometry_test_ir.pb.h",
+                    ],
+                    source_includes=[
+                        "hstd_cpp_lib/geometry/geometry_test_serde.hpp",
+                        "hstd_cpp_lib/geometry/hstd_geometry_serde.hpp",
+                        "google/protobuf/struct.pb.h",
+                        "google/protobuf/wrappers.pb.h",
+                        "hstd_cpp_lib/stdlib/serde/Json.hpp",
+                    ],
+                ),
+                context_models=[
+                    hstd_ext_typed,
+                    hstd_typed,
+                    hstd_geometry_typed,
+                ],
+                cpp_codegen=_CppCodegenForModel(
+                    header_file=root_dir / _hstd_cpp / "geometry/geometry_test_types.hpp",
+                    source_file=root_dir / _hstd_cpp / "geometry/geometry_test_types.cpp",
+                    header_includes=[
+                        "hstd_cpp_lib/system/basic_templates.hpp",
+                        "hstd_cpp_lib/system/reflection.hpp",
+                        "hstd_cpp_lib/geometry/hstd_geometry.hpp",
+                        "hstd_cpp_lib/proto_serde/hstd_unidata_ops.hpp",
+                        "boost/variant/recursive_wrapper.hpp",
+                    ],
+                    source_includes=[
+                        "hstd_cpp_lib/proto_serde/hstd_unidata_ops.hpp",
+                        "hstd_cpp_lib/geometry/geometry_test_types.hpp",
+                    ],
+                    source_extra=[
+                        "namespace ud = hstd::ext::unidata;",
+                    ],
+                    namespace=(
+                        "hstd",
+                        "ext",
+                        "geometry_test",
+                    ),
+                ),
+            )
+        )
     )
 
-    run_for_model(
-        geometry_test_typed,
-        pb.BuildProtobufAllConfig(
-            protobuf_file_path=root_dir / _hstd_proto / "hstd_geometry_test_ir.proto",
-            header_path=root_dir / _hstd_cpp / "geometry/geometry_test_serde.hpp",
-            source_path=root_dir / _hstd_cpp / "geometry/geometry_test_serde.cpp",
-            protobuf_package_name=f"{'.'.join(get_proto_package(geometry_test_typed))}",
-            header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
-            imports=[
-                "google/protobuf/struct.proto",
-                "hstd_cpp_lib/hstd_geometry.proto",
-            ],
-            header_includes=[
-                "hstd_cpp_lib/proto_serde/hstd_serde.hpp",
-                "hstd_cpp_lib/geometry/hstd_visual.hpp",
-                "hstd_cpp_lib/geometry/geometry_test_types.hpp",
-                "hstd_cpp_lib/hstd_geometry_test_ir.pb.h",
-            ],
-            source_includes=[
-                "hstd_cpp_lib/geometry/geometry_test_serde.hpp",
-                "hstd_cpp_lib/geometry/hstd_geometry_serde.hpp",
-                "google/protobuf/struct.pb.h",
-                "google/protobuf/wrappers.pb.h",
-                "hstd_cpp_lib/stdlib/serde/Json.hpp",
-            ],
-        ),
-        context_models=[
-            hstd_ext_typed,
-            hstd_typed,
-            hstd_geometry_typed,
-        ],
-        cpp_codegen=CppCodegenForModel(
-            header_file=root_dir / _hstd_cpp / "geometry/geometry_test_types.hpp",
-            source_file=root_dir / _hstd_cpp / "geometry/geometry_test_types.cpp",
-            header_includes=[
-                "hstd_cpp_lib/system/basic_templates.hpp",
-                "hstd_cpp_lib/system/reflection.hpp",
-                "hstd_cpp_lib/geometry/hstd_geometry.hpp",
-                "hstd_cpp_lib/proto_serde/hstd_unidata_ops.hpp",
-                "boost/variant/recursive_wrapper.hpp",
-            ],
-            source_includes=[
-                "hstd_cpp_lib/proto_serde/hstd_unidata_ops.hpp",
-                "hstd_cpp_lib/geometry/geometry_test_types.hpp",
-            ],
-            source_extra=[
-                "namespace ud = hstd::ext::unidata;",
-            ],
-            namespace=(
-                "hstd",
-                "ext",
-                "geometry_test",
-            ),
-        ),
-        code_write_config=code_write,
+    _run_for_model(
+        _upd(
+            _ModelMapConfig(
+                visual_typed,
+                pb.BuildProtobufAllConfig(
+                    protobuf_file_path=root_dir / _hstd_proto / "hstd_visual.proto",
+                    header_path=root_dir / _hstd_cpp / "geometry/hstd_visual_serde.hpp",
+                    source_path=root_dir / _hstd_cpp / "geometry/hstd_visual_serde.cpp",
+                    protobuf_package_name=f"{'.'.join(get_proto_package(visual_typed))}",
+                    header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
+                    imports=[
+                        "google/protobuf/struct.proto",
+                        "hstd_cpp_lib/hstd_geometry.proto",
+                        "hstd_cpp_lib/hstd_common.proto",
+                    ],
+                    header_includes=[
+                        "hstd_cpp_lib/geometry/hstd_visual.hpp",
+                        "hstd_cpp_lib/hstd_visual.pb.h",
+                    ],
+                    source_includes=[
+                        "hstd_cpp_lib/proto_serde/hstd_serde.hpp",
+                        "hstd_cpp_lib/geometry/hstd_geometry_serde.hpp",
+                        "hstd_cpp_lib/geometry/hstd_visual_serde.hpp",
+                        "google/protobuf/struct.pb.h",
+                        "google/protobuf/wrappers.pb.h",
+                        "hstd_cpp_lib/stdlib/serde/Json.hpp",
+                    ],
+                ),
+                context_models=[
+                    hstd_geometry_typed,
+                    hstd_typed,
+                ],
+            )
+        )
     )
 
-    run_for_model(
-        visual_typed,
-        pb.BuildProtobufAllConfig(
-            protobuf_file_path=root_dir / _hstd_proto / "hstd_visual.proto",
-            header_path=root_dir / _hstd_cpp / "geometry/hstd_visual_serde.hpp",
-            source_path=root_dir / _hstd_cpp / "geometry/hstd_visual_serde.cpp",
-            protobuf_package_name=f"{'.'.join(get_proto_package(visual_typed))}",
-            header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
-            imports=[
-                "google/protobuf/struct.proto",
-                "hstd_cpp_lib/hstd_geometry.proto",
-                "hstd_cpp_lib/hstd_common.proto",
-            ],
-            header_includes=[
-                "hstd_cpp_lib/geometry/hstd_visual.hpp",
-                "hstd_cpp_lib/hstd_visual.pb.h",
-            ],
-            source_includes=[
-                "hstd_cpp_lib/proto_serde/hstd_serde.hpp",
-                "hstd_cpp_lib/geometry/hstd_geometry_serde.hpp",
-                "hstd_cpp_lib/geometry/hstd_visual_serde.hpp",
-                "google/protobuf/struct.pb.h",
-                "google/protobuf/wrappers.pb.h",
-                "hstd_cpp_lib/stdlib/serde/Json.hpp",
-            ],
-        ),
-        context_models=[
-            hstd_geometry_typed,
-            hstd_typed,
-        ],
-        code_write_config=code_write,
+    _run_for_model(
+        _upd(
+            _ModelMapConfig(
+                hstd_typed,
+                pb.BuildProtobufAllConfig(
+                    protobuf_file_path=root_dir / _hstd_proto / "hstd_common.proto",
+                    header_path=root_dir / _hstd_cpp / "stdlib/common_serde.hpp",
+                    source_path=root_dir / _hstd_cpp / "stdlib/common_serde.cpp",
+                    protobuf_package_name=f"{'.'.join(get_proto_package(hstd_typed))}",
+                    header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
+                    header_includes=[
+                        "hstd_cpp_lib/stdlib/formatting/ColText.hpp",
+                        "hstd_cpp_lib/proto_serde/hstd_serde.hpp",
+                        "hstd_cpp_lib/hstd_common.pb.h",
+                    ],
+                    source_includes=[
+                        "hstd_cpp_lib/stdlib/common_serde.hpp",
+                    ],
+                ),
+            )
+        )
     )
 
-    run_for_model(
-        hstd_typed,
-        pb.BuildProtobufAllConfig(
-            protobuf_file_path=root_dir / _hstd_proto / "hstd_common.proto",
-            header_path=root_dir / _hstd_cpp / "stdlib/common_serde.hpp",
-            source_path=root_dir / _hstd_cpp / "stdlib/common_serde.cpp",
-            protobuf_package_name=f"{'.'.join(get_proto_package(hstd_typed))}",
-            header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
-            header_includes=[
-                "hstd_cpp_lib/stdlib/formatting/ColText.hpp",
-                "hstd_cpp_lib/proto_serde/hstd_serde.hpp",
-                "hstd_cpp_lib/hstd_common.pb.h",
-            ],
-            source_includes=[
-                "hstd_cpp_lib/stdlib/common_serde.hpp",
-            ],
-        ),
-        context_models=[],
-        code_write_config=code_write,
+    _run_for_model(
+        _upd(
+            _ModelMapConfig(
+                hstd_geometry_typed,
+                pb.BuildProtobufAllConfig(
+                    protobuf_file_path=root_dir / _hstd_proto / "hstd_geometry.proto",
+                    header_path=root_dir / _hstd_cpp / "geometry/hstd_geometry_serde.hpp",
+                    source_path=root_dir / _hstd_cpp / "geometry/hstd_geometry_serde.cpp",
+                    protobuf_package_name=f"{'.'.join(get_proto_package(hstd_geometry_typed))}",
+                    header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
+                    header_includes=[
+                        "hstd_cpp_lib/geometry/hstd_geometry.hpp",
+                        "hstd_cpp_lib/hstd_geometry.pb.h",
+                        "hstd_cpp_lib/proto_serde/hstd_serde.hpp",
+                    ],
+                    source_includes=[
+                        "hstd_cpp_lib/geometry/hstd_geometry_serde.hpp",
+                    ],
+                    imports=[
+                        "hstd_cpp_lib/hstd_common.proto",
+                    ],
+                ),
+                context_models=[
+                    hstd_typed,
+                    hstd_ext_typed,
+                ],
+            )
+        )
     )
 
-    run_for_model(
-        hstd_geometry_typed,
-        pb.BuildProtobufAllConfig(
-            protobuf_file_path=root_dir / _hstd_proto / "hstd_geometry.proto",
-            header_path=root_dir / _hstd_cpp / "geometry/hstd_geometry_serde.hpp",
-            source_path=root_dir / _hstd_cpp / "geometry/hstd_geometry_serde.cpp",
-            protobuf_package_name=f"{'.'.join(get_proto_package(hstd_geometry_typed))}",
-            header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
-            header_includes=[
-                "hstd_cpp_lib/geometry/hstd_geometry.hpp",
-                "hstd_cpp_lib/hstd_geometry.pb.h",
-                "hstd_cpp_lib/proto_serde/hstd_serde.hpp",
-            ],
-            source_includes=[
-                "hstd_cpp_lib/geometry/hstd_geometry_serde.hpp",
-            ],
-            imports=[
-                "hstd_cpp_lib/hstd_common.proto",
-            ],
-        ),
-        context_models=[
-            hstd_typed,
-            hstd_ext_typed,
-        ],
-        code_write_config=code_write,
-    )
-
-    run_for_model(
-        error_write_typed,
-        pb.BuildProtobufAllConfig(
-            protobuf_file_path=root_dir / _hstd_proto / "error_write.proto",
-            header_path=root_dir / _hstd_cpp / "extra/error_format/error_write_proto.hpp",
-            source_path=root_dir / _hstd_cpp / "extra/error_format/error_write_proto.cpp",
-            protobuf_package_name=f"{'.'.join(get_proto_package(error_write_typed))}",
-            header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
-            header_includes=[
-                "hstd_cpp_lib/error_write.pb.h",
-                "hstd_cpp_lib/extra/error_format/error_write.hpp",
-                "hstd_cpp_lib/proto_serde/hstd_serde.hpp",
-            ],
-            source_includes=[
-                "hstd_cpp_lib/extra/error_format/error_write_proto.hpp",
-                "hstd_cpp_lib/stdlib/common_serde.hpp",
-            ],
-            imports=[
-                "hstd_cpp_lib/hstd_common.proto",
-            ],
-        ),
-        context_models=[
-            hstd_typed,
-            hstd_ext_typed,
-        ],
-        code_write_config=code_write,
+    _run_for_model(
+        _upd(
+            _ModelMapConfig(
+                error_write_typed,
+                pb.BuildProtobufAllConfig(
+                    protobuf_file_path=root_dir / _hstd_proto / "error_write.proto",
+                    header_path=root_dir
+                    / _hstd_cpp
+                    / "extra/error_format/error_write_proto.hpp",
+                    source_path=root_dir
+                    / _hstd_cpp
+                    / "extra/error_format/error_write_proto.cpp",
+                    protobuf_package_name=f"{'.'.join(get_proto_package(error_write_typed))}",
+                    header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
+                    header_includes=[
+                        "hstd_cpp_lib/error_write.pb.h",
+                        "hstd_cpp_lib/extra/error_format/error_write.hpp",
+                        "hstd_cpp_lib/proto_serde/hstd_serde.hpp",
+                    ],
+                    source_includes=[
+                        "hstd_cpp_lib/extra/error_format/error_write_proto.hpp",
+                        "hstd_cpp_lib/stdlib/common_serde.hpp",
+                    ],
+                    imports=[
+                        "hstd_cpp_lib/hstd_common.proto",
+                    ],
+                ),
+                context_models=[
+                    hstd_typed,
+                    hstd_ext_typed,
+                ],
+            )
+        )
     )
 
     write_gen_ignore(root_dir / ".fdignore")

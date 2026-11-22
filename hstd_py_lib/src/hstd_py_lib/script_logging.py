@@ -464,6 +464,8 @@ def get_custom_traceback_handler(
 ]:
     """Return a sys.excepthook callback that collects and formats traceback frames."""
 
+    from hstd_py_lib.indent_logging import hstd_py_global_logger as logger
+
     @beartype
     def impl(
         exc_type: type[BaseException],
@@ -473,15 +475,16 @@ def get_custom_traceback_handler(
         """Collect and print the formatted traceback."""
         frames_info = collect_traceback_frames(exc_traceback, config=config)
 
-        print(
-            format_traceback(
-                frames_info,
-                exc_type,
-                exc_value,
-                console=Console(),
-                config=config,
-            )
+        formatted = format_traceback(
+            frames_info,
+            exc_type,
+            exc_value,
+            console=Console(),
+            config=config,
         )
+
+        print(formatted)
+        logger.error(formatted)
 
     return impl
 

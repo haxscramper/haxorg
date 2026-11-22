@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from enum import IntEnum, StrEnum
 from functools import wraps
 from pathlib import Path
+from typing import Literal
 
 from beartype import beartype
 from beartype.typing import (
@@ -18,6 +19,7 @@ from beartype.typing import (
     Awaitable,
     Callable,
     Iterator,
+    Optional,
     cast,
 )
 
@@ -89,6 +91,8 @@ class LoggingConfig:
     """Rules are evaluated in order, with the last matching rule taking effect."""
 
     rules: tuple[CategoryRule, ...] = ()
+    log_file: Optional[Literal["stdout", "stderr"] | str] = None
+    logger_name: str = "hstd.trace"
 
     def enabled(self, category: str, severity: LogSeverity) -> bool:
         match severity:
@@ -161,9 +165,15 @@ def parse_logging_rules(content: str) -> tuple[CategoryRule, ...]:
 
 
 @beartype
-def read_logging_config(environment_variable: str) -> LoggingConfig:
+def read_logging_config(env_var_prefix: str) -> LoggingConfig:
+    """
+    Read the `{env_var_prefix}_(RULES|LOG_FILE|NAME)` variables to create
+    a configuration for the logger.
+    """
     return LoggingConfig(
-        rules=parse_logging_rules(os.environ.get(environment_variable, "")),
+        rules=parse_logging_rules(os.environ.get(f"{env_var_prefix}_RULES", "")),
+        log_file=os.environ.get(f"{env_var_prefix}_LOG_FILE"),
+        logger_name=os.environ.get(f"{env_var_prefix}_NAME", "hstd.trace"),
     )
 
 
@@ -252,17 +262,14 @@ class IndentLogger:
     def __init__(
         self,
         config: LoggingConfig,
-        *,
-        name: str = "hstd.trace",
     ) -> None:
         self.config = config
         self.depth: ContextVar[int] = ContextVar(
-            f"{name}.indentation",
-            default=0,
+            f"{config.logger_name}.indentation", default=0
         )
 
         # Direct construction avoids logging's named-logger registry.
-        self.backend = logging.Logger(name=name, level=logging.NOTSET)  # noqa
+        self.backend = logging.Logger(name=config.logger_name, level=logging.NOTSET)  # noqa
         self.backend.propagate = False
 
     @property
@@ -491,7 +498,10 @@ def global_indented[**P, R](function: Callable[P, R]) -> Callable[P, R]:
     return decorate_indented(function, lambda args: hstd_py_global_logger)
 
 
-hstd_py_global_logger = IndentLogger(
-    read_logging_config("HSTD_PY_GLOBAL_LOGGER_CONFIG"),
-    name="hstd.global",
-)
+hstd_py_global_logger = IndentLogger(read_logging_config("HSTD_PY_GLOBAL_LOG"))
+"""
+Global logger instance. Note; the 'HSTD_PY_GLOBAL_LOG' will configure the global
+logger instance, it *will not apply the config globally* -- each indented logger
+is tied to its object, and they don't have a globa configuration switch for
+the log levels that will affect every indented logger instance at once.
+"""

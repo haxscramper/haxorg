@@ -26,7 +26,14 @@ from hstd_py_codegen.gen_cpp.codegen_ir import (
 from hstd_py_codegen.gen_cpp.codegen_type_order import (
     expand_type_groups,
 )
-from hstd_py_lib.indent_logging import hstd_py_global_logger as logger
+from hstd_py_lib.indent_logging import (
+    IndentLogger,
+    LoggingConfig,
+    read_logging_config,
+)
+from hstd_py_lib.indent_logging import (
+    hstd_py_global_logger as logger,
+)
 from hstd_py_lib.script_logging import exception_note, to_debug_json
 from hstd_py_text_layout.base.wrap import TextLayout
 from hstd_py_unidata.model_index import ModelIndex
@@ -84,14 +91,16 @@ AST_KIND_NAME = "org::sem::OrgSemKind"
 
 
 @beartype
-class ModelToGenTu:
+class ModelToGenTu(IndentLogger):
     def __init__(
         self,
         model: ModelDef,
         *,
         ast: cpp.ASTBuilder,
+        log_config: LoggingConfig = read_logging_config("HAXORG_REPO_MODEL_TO_GENTU_LOG"),
         dependencies: Sequence[ModelDef] = (),
     ) -> None:
+        super().__init__(config=log_config)
         self.model = model
         self.ast = ast
         models = [*dependencies, model]
