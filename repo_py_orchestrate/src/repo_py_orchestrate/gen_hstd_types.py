@@ -4,6 +4,11 @@ from hstd_py_codegen.gen_cpp.codegen_type_order import rec_expand_type_entries
 from hstd_py_lib.os_utils import ensure_clean_dir
 from hstd_py_lib.script_logging import get_custom_traceback_handler
 
+from repo_py_orchestrate.unidata_proto_config import (
+    UnidataModelAdapterProtoConfig,
+    get_proto_package,
+)
+
 # Placed on top-level to intercept model definition errors
 sys.excepthook = get_custom_traceback_handler()
 
@@ -16,165 +21,27 @@ import glom
 import hstd_py_codegen.lang_build.astbuilder_cpp as cpp
 import hstd_py_codegen.lang_build.astbuilder_proto as pb
 from beartype import beartype
-from beartype.typing import Callable, Optional, Tuple
+from beartype.typing import Optional, Tuple
 from hstd_py_codegen.gen_cpp import codegen_ir
 from hstd_py_codegen.gen_cpp.codegen_ir import (
     GenFiles,
     GenTuUnion,
     GenTypeMap,
-    parse_qual_type,
 )
 from hstd_py_codegen.gen_cpp.codegen_write import (
     clear_generated_files,
     gen_description_files,
     write_gen_ignore,
 )
-from hstd_py_lib.indent_logging import IndentedConfigInit, LoggingConfig
+from hstd_py_lib.indent_logging import LoggingConfig
 from hstd_py_lib.indent_logging import hstd_py_global_logger as logger
 from hstd_py_lib.pydantic_utils import model_update_glom
 from hstd_py_lib.script_logging import get_custom_traceback_handler
-from hstd_py_lib.type_utils import filter_type, glom_check
+from hstd_py_lib.type_utils import filter_type
 from hstd_py_text_layout.base.wrap import TextLayout
 from hstd_py_unidata.model_ir import ModelDef
 
 from repo_py_orchestrate.codegen_config.type_models.model_to_gentu import ModelToGenTu
-from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import (
-    DSL_CONFIG_ATTR,
-)
-
-
-@beartype
-def get_proto_package(model: ModelDef) -> tuple[str, ...]:
-    if model.config.proto.package:
-        return model.config.proto.package
-
-    else:
-        return tuple(model.package.split(".") + ["proto"])
-
-
-@beartype
-class HstdProtoBulderConfig(pb.ProtoBuilderConfig):
-    def __init__(
-        self,
-        models: list[ModelDef],
-        wrapped: Sequence[codegen_ir.GenTuUnion],
-        namespace_mapping: dict[tuple[str, ...], tuple[str, ...]] = dict(),
-        code_config: pb.ProtobufCodeWriteConfig = pb.ProtobufCodeWriteConfig(),
-        log_config: IndentedConfigInit = None,
-    ) -> None:
-        super().__init__(
-            wrapped,
-            namespace_mapping=namespace_mapping,
-            code_config=code_config,
-            log_config=log_config,
-        )
-        self.models = models
-
-    @beartype
-    @dataclass
-    class _NameSplit:
-        spaces: Tuple[str, ...]
-        parent_class: Tuple[str, ...]
-        typ: codegen_ir.QualType
-        model: ModelDef
-
-    def get_enum_field_name(
-        self, parent: codegen_ir.GenTuEnum, field: codegen_ir.GenTuEnumField
-    ) -> str:
-        if override := glom_check(
-            bool | None,
-            parent,
-            glom.T.Meta[DSL_CONFIG_ATTR].proto.passthrough_field_names,
-            default=None,
-            format_on_error=lambda it: f"For enum {parent.Name} field {field.Name}",
-        ):
-            return field.Name
-
-        else:
-            return super().get_enum_field_name(parent, field)
-
-    def get_split_for_model_type(
-        self, typ: cpp.QualType, model: ModelDef
-    ) -> Optional[_NameSplit]:
-        spaces, parent_class = typ.flatQualNameSegmented()
-        unmapped_dsl_package = tuple(model.package.split("."))
-        if spaces == unmapped_dsl_package:
-            return HstdProtoBulderConfig._NameSplit(
-                spaces=spaces,
-                parent_class=parent_class,
-                typ=typ,
-                model=model,
-            )
-
-        else:
-            return None
-
-    def get_split_for_type(
-        self,
-        typ: codegen_ir.QualType,
-        use_model: Callable[[ModelDef], bool] = lambda it: True,
-        verbose: bool = False,
-    ) -> Optional[_NameSplit]:
-        result: list[HstdProtoBulderConfig._NameSplit] = list()
-        if verbose:
-            logger.trace(f"Mapping type for the result {typ}")
-
-        for m in self.models:
-            if verbose:
-                logger.trace(f"  Considering model {m.package}")
-            if use_model(m) and (split := self.get_split_for_model_type(typ, m)):
-                result.append(split)
-
-        assert len(result) <= 1, (
-            f"{typ} has ambiguous split mapping, matching models:{[m.model.package for m in result]}"
-        )
-        if result:
-            return result[0]
-
-        else:
-            return None
-
-    def get_proto_cpp_type(self, typ: cpp.QualType) -> cpp.QualType:
-        if override := glom_check(
-            str | None,
-            typ,
-            glom.T.Meta[DSL_CONFIG_ATTR].proto.proto_cpp_type,
-            default=None,
-            # dump_value_on_error=True,
-        ):
-            return super().get_proto_cpp_type(parse_qual_type(override))
-
-        elif split := self.get_split_for_type(typ):
-            result = typ.withSpaces(get_proto_package(split.model) + split.parent_class)
-            # logger.debug(f"Mapping {typ} -> {result} for proto type")
-            return result
-        else:
-            return super().get_proto_cpp_type(typ)
-
-    def get_native_cpp_type(self, it: codegen_ir.QualType) -> codegen_ir.QualType:
-        if split := self.get_split_for_type(it, lambda m: bool(m.config.cpp.namespace)):
-            result = it.withSpaces(split.model.config.cpp.namespace + split.parent_class)
-            # logger.debug(f"Mapping {it} -> {result} for C++ type")
-            return result
-
-        else:
-            return super().get_native_cpp_type(it)
-
-    def rewrite_for_proto_grammar(self, it: codegen_ir.QualType) -> str:
-        if override := glom_check(
-            str | None,
-            it,
-            glom.T.Meta[DSL_CONFIG_ATTR].proto.proto_grammar_type,
-            default=None,
-        ):
-            return override
-
-        if split := self.get_split_for_type(it):
-            result = it.withSpaces(get_proto_package(split.model) + split.parent_class)
-            # logger.debug(f"Mapped for proto {it} -> {result}")
-            return super().rewrite_for_proto_grammar(result)
-        else:
-            return super().rewrite_for_proto_grammar(it)
 
 
 @beartype
@@ -285,13 +152,14 @@ def _map_model(builder: cpp.ASTBuilder, conf: _ModelMapConfig) -> GenFiles:
     only_types = filter_type(GenTuUnion, types)
     type_map = GenTypeMap.FromTypes(only_types)
 
-    config = HstdProtoBulderConfig(
+    config = UnidataModelAdapterProtoConfig(
         # Using the old copy of the model to retain all the namespace
         # mappsings. Override in the `.cpp.namespace` was required to
         # also retain the mappings in the DSL->C++ conversion
         models=[pre_updated_model] + conf.context_models,
         wrapped=only_types,
         code_config=conf.code_write_config,
+        log_config=converter,
     )
 
     protobuf = pb.ProtoBuilder(

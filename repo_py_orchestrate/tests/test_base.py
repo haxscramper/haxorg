@@ -17,9 +17,7 @@ from repo_py_orchestrate.codegen_config.codegen import (
 from repo_py_orchestrate.codegen_config.extract_refl import (
     extract_reflection,
 )
-from repo_py_orchestrate.codegen_config.type_models.model_to_gentu import (
-    get_pyhaxorg_type_groups_via_dsl,
-)
+from repo_py_orchestrate.gen_haxorg_type_groups import get_pyhaxorg_type_groups_via_dsl
 
 
 def test_org_dsl_codegen_conversion(stable_test_dir: Path):

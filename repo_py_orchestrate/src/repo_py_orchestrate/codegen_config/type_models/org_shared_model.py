@@ -13,21 +13,45 @@ from hstd_py_unidata.model_ir import (
     CppEnumConfig,
     CppFieldConfig,
     CppMethodConfig,
+    CppModelConfig,
     CppTypeConfig,
     CppVariantConfig,
     EnumConfig,
     FieldConfig,
     MethodConfig,
+    ModelConfig,
     ModelDef,
     TypeAnnotation,
     TypeConfig,
 )
 from repo_py_orchestrate.codegen_config.codegen_type_groups import OrgTypeGroup
 
-M = get_dsl_model("org.sem.shared")
+M = get_dsl_model(
+    "org.sem.shared",
+    config=ModelConfig(
+        cpp=CppModelConfig(
+            namespace=(
+                "org",
+                "sem",
+            )
+        )
+    ),
+)
 H = get_dsl_model("hstd")
-P = get_dsl_model("org.parse")
-Native = get_dsl_model("org.sem.native")
+P = get_dsl_model(
+    "org.parse", config=ModelConfig(cpp=CppModelConfig(namespace=("org", "parse")))
+)
+Native = get_dsl_model(
+    "org.sem.native",
+    config=ModelConfig(
+        cpp=CppModelConfig(
+            namespace=(
+                "org",
+                "sem",
+            )
+        )
+    ),
+)
 
 _FULL_ENUM_CONFIG = EnumConfig(
     cpp=CppEnumConfig(extra=dict(org_groups=OrgTypeGroup.FULL_ENUMS))

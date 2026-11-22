@@ -1,12 +1,9 @@
-import json
 from collections.abc import Sequence
-from pathlib import Path
 
 import glom
 import hstd_py_codegen.lang_build.astbuilder_cpp as cpp
 from beartype import beartype
 from beartype.typing import List, Optional, Tuple, cast
-from hstd_py_codegen.gen_cpp import codegen_ir
 from hstd_py_codegen.gen_cpp.codegen_ir import (
     GenTuBackendParams,
     GenTuDoc,
@@ -23,9 +20,6 @@ from hstd_py_codegen.gen_cpp.codegen_ir import (
     GenTuTypeGroup,
     QualType,
 )
-from hstd_py_codegen.gen_cpp.codegen_type_order import (
-    expand_type_groups,
-)
 from hstd_py_lib.indent_logging import (
     IndentLogger,
     LoggingConfig,
@@ -35,7 +29,7 @@ from hstd_py_lib.indent_logging import (
 from hstd_py_lib.indent_logging import (
     hstd_py_global_logger as logger,
 )
-from hstd_py_lib.script_logging import exception_note, to_debug_json
+from hstd_py_lib.script_logging import exception_note
 from hstd_py_text_layout.base.wrap import TextLayout
 from hstd_py_unidata.model_index import ModelIndex
 from hstd_py_unidata.model_ir import (
@@ -55,12 +49,6 @@ from hstd_py_unidata.model_ir import (
     TypeRef,
     VariantT,
 )
-from repo_py_orchestrate.codegen_config.codegen_type_groups import (
-    OrgTypeGroup,
-    PyhaxorgTypeGroups,
-    get_concrete_types,
-    populate_immutable_type_groups,
-)
 from repo_py_orchestrate.codegen_config.type_models.model_to_cpp_validate import CheckGen
 from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import (
     CPP_CB_LIST_T,
@@ -75,18 +63,6 @@ from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import
     enum_member_name,
     named_cpp_type,
 )
-
-# TODO: REmove this fixed configuration and move model-specific
-# elements to the ModelConfig to override the namespaces generated
-# for the specific model.
-DEFAULT_NAMESPACES: dict[str, tuple[str, ...]] = {
-    "org.sem.shared": ("org", "sem"),
-    "org.sem.model": ("org", "sem"),
-    "org.sem.native": ("org", "sem"),
-    "org.parse": ("org", "parse"),
-    "org.syntax": ("org", "sem"),
-    # "hstd": ("hstd",),
-}
 
 AST_KIND_NAME = "org::sem::OrgSemKind"
 
@@ -116,13 +92,7 @@ class ModelToGenTu(IndentLogger):
             package: ModelIndex(item) for package, item in self.models.items()
         }
 
-        extended_override = DEFAULT_NAMESPACES
-        for package, item in self.models.items():
-            if item.config.cpp.namespace:
-                extended_override[package] = item.config.cpp.namespace
-
         self.type_map = TypeTranslation(
-            namespaces=extended_override,
             indexes=self.indexes,
             models=self.models,
             is_internal_codegen=False,
@@ -134,7 +104,6 @@ class ModelToGenTu(IndentLogger):
             model=self.model,
             indexes=self.indexes,
             type_map=TypeTranslation(
-                namespaces=self.type_map.namespaces,
                 indexes=self.type_map.indexes,
                 models=self.type_map.models,
                 is_internal_codegen=True,
@@ -896,75 +865,3 @@ def model_to_gentu(
         dependencies=dependencies,
         ast=builder,
     ).convert()
-
-
-def get_pyhaxorg_type_groups_via_dsl(ast: cpp.ASTBuilder) -> PyhaxorgTypeGroups:
-    from .org_mode_model import get_model as get_ast_model
-    from .org_shared_model import get_model as get_shared_model
-
-    shared = get_shared_model()
-    sem_model = get_ast_model()
-
-    Path("/tmp/result.json").write_text(sem_model.model_dump_json(indent=2))
-
-    converters = [
-        ModelToGenTu(shared, ast=ast),
-        ModelToGenTu(sem_model, dependencies=[shared], ast=ast),
-    ]
-    shared_types: list[GenTuStruct] = []
-    sem_types: list[GenTuStruct] = []
-    enums: list[GenTuEnum] = []
-
-    for converter in converters:
-        declarations = [
-            item
-            for item in (*converter.model.enums, *converter.model.records)
-            if item.qname.scope is None
-        ]
-        entries = converter.convert()
-        if converter.ast_kind_enum() is not None:
-            entries = entries[1:]
-
-        for declaration, entry in zip(declarations, entries, strict=True):
-            group = cpp_config(declaration).extra.get("org_groups")
-            assert group is not None, (
-                f"{converter.model.package}.{declaration.qname.to_id()} does not specify group, "
-                f"extra field provided {cpp_config(declaration).extra}"
-            )
-            match (group, entry):
-                case (OrgTypeGroup.SHARED_TYPES, GenTuStruct()):
-                    shared_types.append(entry)
-                case (OrgTypeGroup.SEM_NODE_DEFINITIONS, GenTuStruct()):
-                    sem_types.append(entry)
-                case (OrgTypeGroup.FULL_ENUMS, GenTuEnum()):
-                    enums.append(entry)
-                case (OrgTypeGroup.AST_ROOT, GenTuStruct()):
-                    pass
-                case _:
-                    raise ValueError(
-                        f"Cannot assign {converter.model.package}.{declaration.qname.to_id()} "
-                        f"to an Org type group: got {group!r} for {type(entry).__name__}; "
-                        "expected a group compatible with the declaration kind"
-                    )
-
-    logger.info("Collected type groups from the model")
-    Path("/tmp/sem_types.json").write_text(
-        json.dumps(to_debug_json(sem_types, skip_cyclic_data=False), indent=2)
-    )
-
-    result = PyhaxorgTypeGroups()
-
-    result.shared_types = expand_type_groups(ast, shared_types)
-    populate_immutable_type_groups(ast, result, sem_types)
-
-    osk_enum = codegen_ir.GenTuEnum(
-        named_cpp_type(AST_KIND_NAME),
-        codegen_ir.GenTuDoc(""),
-        Fields=[
-            codegen_ir.GenTuEnumField(struct.Name.Name, codegen_ir.GenTuDoc(""))
-            for struct in get_concrete_types(result.sem_node_definitions)
-        ],
-    )
-
-    result.full_enums = enums + [osk_enum]
-    return result

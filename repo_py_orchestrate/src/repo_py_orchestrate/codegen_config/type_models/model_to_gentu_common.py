@@ -193,18 +193,14 @@ def normalize_ident(text: str) -> str:
 
 @beartype
 class TypeTranslation(IndentLogger):
-    namespaces: dict[str, tuple[str, ...]]
-
     def __init__(
         self,
-        namespaces: dict[str, tuple[str, ...]],
         indexes: Dict[str, ModelIndex],
         models: dict[str, ModelDef],
         is_internal_codegen: bool,
         log_config: IndentedConfigInit = None,
     ) -> None:
         super().__init__(config=log_config)
-        self.namespaces = namespaces
         self.indexes = indexes
         self.models = models
         self.is_internal_codegen = is_internal_codegen
@@ -223,11 +219,7 @@ class TypeTranslation(IndentLogger):
                         self.ast_records.add((package, record.qname))
 
     def namespace(self, package: str) -> tuple[str, ...]:
-        if package in self.namespaces:
-            return self.namespaces[package]
-
-        else:
-            return tuple(package.split("."))
+        return tuple(package.split("."))
 
     def declaration_type(
         self,

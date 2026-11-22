@@ -13,19 +13,33 @@ from hstd_py_unidata.model_ir import (
     CppClassConfig,
     CppFieldConfig,
     CppMethodConfig,
+    CppModelConfig,
     CppSectionCode,
     CppVariantConfig,
     FieldConfig,
     MethodConfig,
+    ModelConfig,
     ModelDef,
 )
 from repo_py_orchestrate.codegen_config.codegen_type_groups import OrgTypeGroup
 
 from .org_shared_model import M as Shared
 
-M = get_dsl_model("org.sem.model")
+M = get_dsl_model(
+    "org.sem.model",
+    config=ModelConfig(
+        cpp=CppModelConfig(
+            namespace=(
+                "org",
+                "sem",
+            )
+        )
+    ),
+)
 H = get_dsl_model("hstd")
-P = get_dsl_model("org.parse")
+P = get_dsl_model(
+    "org.parse", config=ModelConfig(cpp=CppModelConfig(namespace=("org", "parse")))
+)
 
 _SEM_NODE_CONFIG = ClassConfig(
     cpp=CppClassConfig(extra=dict(org_groups=OrgTypeGroup.SEM_NODE_DEFINITIONS))
