@@ -91,40 +91,39 @@ class OrgTypeTranslation(TypeTranslation):
 
     def declaration_type(
         self,
-        package: str,
-        qname: QName,
+        name: ExternalT,
         class_config: ClassConfig | EnumConfig | None = None,
     ) -> QualType:
-        result = super().declaration_type(package, qname, class_config)
-        outer = qname
+        result = super().declaration_type(name, class_config)
+        outer = name.qname
 
         while outer.scope is not None:
             outer = outer.scope
 
-        if self.is_ast(package, outer):
-            if qname.scope is None:
+        if self.is_ast(name.package, outer):
+            if name.qname.scope is None:
                 result.Meta["isOrgType"] = True
             else:
-                result.Spaces[len(self.get_cpp_namespace(package))].Meta["isOrgType"] = (
-                    True
-                )
+                result.Spaces[len(self.get_cpp_namespace(name.package))].Meta[
+                    "isOrgType"
+                ] = True
 
         return result
 
-    def reference_type(self, package: str, qname: QName) -> QualType:
-        result = super().reference_type(package, qname)
-        if self.is_ast(package, qname):
+    def reference_type(self, name: ExternalT) -> QualType:
+        result = super().reference_type(name)
+        if self.is_ast(name.package, name.qname):
             return named_cpp_type("org::sem::SemId", [result])
         else:
             return result
 
-    def inferred_default(self, typ: TypeRef, package: str) -> str:
+    def inferred_default(self, typ: TypeRef) -> str:
         match typ:
             case ExternalT() if self.is_ast(typ.package, typ.qname):
-                return f"{cpp_type_text(self.type(typ, package))}::Nil()"
+                return f"{cpp_type_text(self.type(typ))}::Nil()"
 
             case _:
-                return super().inferred_default(typ, package)
+                return super().inferred_default(typ)
 
 
 def add_ast_members(item: RecordDef, result: GenTuStruct) -> None:

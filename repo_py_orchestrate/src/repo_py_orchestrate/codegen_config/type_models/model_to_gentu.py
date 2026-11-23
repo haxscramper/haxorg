@@ -139,9 +139,15 @@ class ModelToGenTu(IndentLogger):
             )
 
         field_type = (
-            self.type_map.variant_type(self.model.package, owner.qname.qname, item.name)
+            self.type_map.variant_type(
+                ExternalT(
+                    package=self.model.package,
+                    qname=owner.qname.qname,
+                ),
+                item.name,
+            )
             if item.is_variant
-            else self.type_map.type(item.type, self.model.package)
+            else self.type_map.type(item.type)
         )
 
         # if "style" == item.name:
@@ -150,11 +156,7 @@ class ModelToGenTu(IndentLogger):
         value = (
             field_options.default
             if field_options.default is not None
-            else self.type_map.default_value(
-                item.type,
-                self.model.package,
-                item.default,
-            )
+            else self.type_map.default_value(item.type, item.default)
         )
 
         field = GenTuField(
@@ -173,7 +175,7 @@ class ModelToGenTu(IndentLogger):
             case PrimT():
                 return typ.prim in {PrimKind.STRING, PrimKind.PATH}
             case ExternalT():
-                return not self.type_map.is_enum(typ.package, typ.qname)
+                return not self.type_map.is_enum(typ)
             case TypeParamT():
                 return False
             case _:
@@ -195,7 +197,7 @@ class ModelToGenTu(IndentLogger):
                 )
 
             arg_options = options.args.get(arg.name, CppArgConfig())
-            arg_type = self.type_map.type(arg.type, self.model.package)
+            arg_type = self.type_map.type(arg.type)
 
             if arg_options.type:
                 # A container override preserves its model element parameters.
@@ -220,7 +222,6 @@ class ModelToGenTu(IndentLogger):
                     Value=(
                         self.type_map.default_value(
                             arg.type,
-                            self.model.package,
                             arg.default,
                         )
                         if arg.default is not None
@@ -229,7 +230,7 @@ class ModelToGenTu(IndentLogger):
                 ),
             )
 
-        result_type = self.type_map.type(item.return_type, self.model.package)
+        result_type = self.type_map.type(item.return_type)
         if options.return_const_ref:
             result_type = result_type.asConstRef()
 
@@ -255,8 +256,7 @@ class ModelToGenTu(IndentLogger):
             IsOverride=options.is_override,
             IsExposedForWrap=options.exposed,
             ParentClass=self.type_map.declaration_type(
-                self.model.package,
-                owner.qname.qname,
+                owner.qname,
                 class_config=owner.config,
             ),
         )
@@ -265,11 +265,7 @@ class ModelToGenTu(IndentLogger):
     def enum(self, item: EnumDef) -> GenTuEnum:
         names = cpp_config(item).extra.get("value_names", {})
         return GenTuEnum(
-            Name=self.type_map.declaration_type(
-                self.model.package,
-                item.qname.qname,
-                class_config=item.config,
-            ),
+            Name=self.type_map.declaration_type(item.qname, class_config=item.config),
             Doc=GenTuDoc(item.doc),
             Meta={DSL_CONFIG_ATTR: item.config},
             Fields=[
@@ -305,15 +301,13 @@ class ModelToGenTu(IndentLogger):
                 for case in variant_type.cases
             ],
             enumName=self.type_map.declaration_type(
-                self.model.package,
-                cast(QName, item.kind_enum),
+                ExternalT(
+                    package=self.model.package,
+                    qname=cast(QName, item.kind_enum),
+                ),
             ),
             genEnum=False,
-            variantName=self.type_map.variant_type(
-                self.model.package,
-                owner.qname.qname,
-                item.name,
-            ),
+            variantName=self.type_map.variant_type(owner.qname, item.name),
             variantField=item.name,
             variantValue=options.default,
             kindGetter=options.kind_getter,
@@ -494,11 +488,7 @@ class ModelToGenTu(IndentLogger):
         return functions, fields
 
     def get_record_decl_class(self, item: RecordDef) -> QualType:
-        return self.type_map.declaration_type(
-            self.model.package,
-            item.qname.qname,
-            class_config=item.config,
-        )
+        return self.type_map.declaration_type(item.qname, class_config=item.config)
 
     @trace_indented(
         lambda logger, args: logger.info(
@@ -506,8 +496,7 @@ class ModelToGenTu(IndentLogger):
         )
     )
     def record(self, item: RecordDef) -> GenTuStruct:
-        package = self.model.package
-        index = self.indexes[package]
+        index = self.indexes[item.qname.package]
         options = cpp_config(item)
         DeclClass = self.get_record_decl_class(item)
 
@@ -561,7 +550,16 @@ class ModelToGenTu(IndentLogger):
             Doc=GenTuDoc(item.doc),
             Fields=fields,
             Methods=[self.method(item, method) for method in item.methods] + functions,
-            Bases=[self.type_map.declaration_type(package, base) for base in item.bases],
+            Bases=[
+                # FIXME: Assuming the type base comes from the same package as the type
+                # type itself. True for now, but later on the list of base types will
+                # be rewritten to use package+qname and this and similar part of the
+                # code can be removed entirely.
+                self.type_map.declaration_type(
+                    ExternalT(package=item.qname.package, qname=base)
+                )
+                for base in item.bases
+            ],
             Nested=nested,
             IsAbstract=options.abstract,
             IsDescribedRecord=True,
@@ -637,7 +635,6 @@ class ModelToGenTu(IndentLogger):
                             Name=f.Name,
                             Value=self.type_map.default_value(
                                 f_orig.type,
-                                package,
                                 f_orig.default,
                                 infer_default=True,
                             )

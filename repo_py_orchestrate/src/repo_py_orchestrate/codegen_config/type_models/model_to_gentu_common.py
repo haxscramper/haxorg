@@ -36,7 +36,6 @@ from hstd_py_unidata.model_ir import (
     OptT,
     PrimKind,
     PrimT,
-    QName,
     RecordDef,
     TupleT,
     TypeParamT,
@@ -230,15 +229,14 @@ class TypeTranslation(IndentLogger):
     )
     def declaration_type(
         self,
-        package: str,
-        qname: QName,
+        name: ExternalT,
         class_config: ClassConfig | EnumConfig | None = None,
     ) -> QualType:
         # self.indexes[package].record(qname)
 
-        namespaces = self.get_cpp_namespace(package)
+        namespaces = self.get_cpp_namespace(name.package)
         result = qualified_type(
-            (*namespaces, *qname.parts()),
+            (*namespaces, *name.qname.parts()),
             namespace_count=len(namespaces),
         )
 
@@ -246,42 +244,33 @@ class TypeTranslation(IndentLogger):
             result.Meta[DSL_CONFIG_ATTR] = class_config.decl_type_config
 
         self.debug(
-            f"decl type {package} + {qname.to_id()} -> {result} via namespace {namespaces}"
+            f"decl type {name.package} + {name.qname.to_id()} -> {result} via namespace {namespaces}"
         )
 
         return result
 
-    def is_enum(self, package: str, qname: QName) -> bool:
-        index = self.indexes.get(package)
-        return index is not None and index.is_enum(qname)
+    def is_enum(self, name: ExternalT) -> bool:
+        return self.indexes[name.package].is_enum(name.qname)
 
-    def reference_type(self, package: str, qname: QName) -> QualType:
-        return self.declaration_type(package, qname)
+    def reference_type(self, name: ExternalT) -> QualType:
+        return self.declaration_type(name)
 
-    def variant_config(
-        self,
-        package: str,
-        owner: QName,
-        field_name: str,
-    ) -> CppVariantConfig:
-        field = self.field(package, owner, field_name)
+    def variant_config(self, name: ExternalT, field_name: str) -> CppVariantConfig:
+        field = self.field(name, field_name)
         return field.config.cpp.variant if field is not None else CppVariantConfig()
 
-    def field(self, package: str, owner: QName, field_name: str) -> FieldDef | None:
-        return self.indexes[package].field(owner, field_name)
+    def field(self, name: ExternalT, field_name: str) -> FieldDef | None:
+        return self.indexes[name.package].field(name.qname, field_name)
 
-    def variant_type(self, package: str, owner: QName, field_name: str) -> QualType:
-        options = self.variant_config(package, owner, field_name)
-        name = options.variant_name
-        result = self.declaration_type(package, owner.nested(name))
+    def variant_type(self, name: ExternalT, field_name: str) -> QualType:
+        options = self.variant_config(name, field_name)
+        result = self.declaration_type(name.nested(options.variant_name))
         result.Meta = result.Meta | {
-            DSL_CONFIG_ATTR: self.field(package, owner, field_name).variant_type_config
+            DSL_CONFIG_ATTR: self.field(name, field_name).variant_type_config
         }
         return result
 
-    def get_type_name(
-        self, typ: TypeRef, package: str, space: QualType = CPP_SPACE_T
-    ) -> QualType:
+    def get_type_name(self, typ: TypeRef, space: QualType = CPP_SPACE_T) -> QualType:
 
         def wrap_result(result: QualType):
             result.Meta[DSL_CONFIG_ATTR] = typ.annotation.config
@@ -319,7 +308,7 @@ class TypeTranslation(IndentLogger):
                 return wrap_result(named_cpp_type(primitive_types[typ.prim]))
 
             case ExternalT():
-                return wrap_result(self.reference_type(typ.package, typ.qname))
+                return wrap_result(self.reference_type(typ))
 
             case ListT():
                 if self.is_internal_codegen:
@@ -360,14 +349,14 @@ class TypeTranslation(IndentLogger):
                 return wrap_result(
                     named_cpp_type(
                         "std::variant",
-                        [self.type(case, package, space=space) for case in typ.cases],
+                        [self.type(case, space=space) for case in typ.cases],
                     )
                 )
 
             case _:
                 raise TypeError(f"TODO: {type(typ)}")
 
-    def type(self, typ: TypeRef, package: str, space: QualType = CPP_SPACE_T) -> QualType:
+    def type(self, typ: TypeRef, space: QualType = CPP_SPACE_T) -> QualType:
         def wrap_result(result: QualType) -> QualType:
             result.Meta[DSL_CONFIG_ATTR] = typ.annotation.config
             result.Meta[DSL_TYPE_ATTR] = typ
@@ -378,7 +367,7 @@ class TypeTranslation(IndentLogger):
             else:
                 return result
 
-        head = self.get_type_name(typ, package, space=space)
+        head = self.get_type_name(typ, space=space)
 
         match typ:
             case PrimT() | ExternalT():
@@ -386,14 +375,14 @@ class TypeTranslation(IndentLogger):
 
             case ListT():
                 result = wrap_result(
-                    head.withTemplateParams([self.type(typ.elem, package, space=space)])
+                    head.withTemplateParams([self.type(typ.elem, space=space)])
                 )
 
             case ArrayT():
                 result = wrap_result(
                     head.withTemplateParams(
                         [
-                            self.type(typ.elem, package, space=space),
+                            self.type(typ.elem, space=space),
                             QualType(
                                 Kind=QualTypeKind.TypeExpr,
                                 Expr=str(typ.size),
@@ -406,8 +395,8 @@ class TypeTranslation(IndentLogger):
                 result = wrap_result(
                     head.withTemplateParams(
                         [
-                            self.type(typ.key, package, space=space),
-                            self.type(typ.value, package, space=space),
+                            self.type(typ.key, space=space),
+                            self.type(typ.value, space=space),
                         ],
                     )
                 )
@@ -415,14 +404,14 @@ class TypeTranslation(IndentLogger):
             case OptT():
                 result = wrap_result(
                     head.withTemplateParams(
-                        [self.type(typ.elem, package, space=space)],
+                        [self.type(typ.elem, space=space)],
                     )
                 )
 
             case TupleT():
                 result = wrap_result(
                     head.withTemplateParams(
-                        [self.type(elem, package, space=space) for elem in typ.elems],
+                        [self.type(elem, space=space) for elem in typ.elems],
                     )
                 )
 
@@ -457,11 +446,10 @@ class TypeTranslation(IndentLogger):
         typ: ExternalT,
         value: Optional[Any],
     ) -> str:
-        enum_package = typ.package
-        enum_def = self.indexes[enum_package].enums[typ.qname]
-        cpp_name = cpp_type_text(
-            self.declaration_type(enum_package, typ.qname),
-        )
+        # TODO: Refactor the `self.index[typ.package]` pattern into the
+        # commonly used method.
+        enum_def = self.indexes[typ.package].enums[typ.qname]
+        cpp_name = cpp_type_text(self.declaration_type(typ))
 
         if value is None:
             return f"{cpp_name}::{enum_member_name(enum_def.enum_values[0].name)}"
@@ -475,12 +463,12 @@ class TypeTranslation(IndentLogger):
             f"Invalid default {value!r} for enum {typ.qname.to_id()}",
         )
 
-    def inferred_default(self, typ: TypeRef, package: str) -> str:
+    def inferred_default(self, typ: TypeRef) -> str:
         match typ:
             case OptT():
                 return "std::nullopt"
 
-            case ExternalT() if self.is_enum(typ.package, typ.qname):
+            case ExternalT() if self.is_enum(typ):
                 return self.enum_default(typ, None)
 
             case _:
@@ -489,13 +477,12 @@ class TypeTranslation(IndentLogger):
     def default_value(
         self,
         typ: TypeRef,
-        package: str,
         default: ExplicitDefault | None,
         infer_default: bool = False,
     ) -> str | None:
         if default is None:
             if infer_default:
-                return self.inferred_default(typ, package)
+                return self.inferred_default(typ)
             else:
                 return None
 
@@ -508,12 +495,11 @@ class TypeTranslation(IndentLogger):
 
                 inner = self.default_value(
                     typ.elem,
-                    package,
                     ExplicitDefault(value=value),
                 )
-                return f"{cpp_type_text(self.type(typ, package))}{{{inner}}}"
+                return f"{cpp_type_text(self.type(typ))}{{{inner}}}"
 
-            case ExternalT() if self.is_enum(typ.package, typ.qname):
+            case ExternalT() if self.is_enum(typ):
                 return self.enum_default(typ, value)
 
             case PrimT():

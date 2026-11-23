@@ -201,6 +201,9 @@ class ExternalT(BaseType):
     def to_id(self) -> str:
         return f"{self.package}.{self.qname.to_id()}"
 
+    def nested(self, name: str) -> ExternalT:
+        return ExternalT(package=self.package, qname=self.qname.nested(name))
+
 
 @beartype
 class VariantT(BaseType):

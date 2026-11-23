@@ -211,18 +211,14 @@ class CheckGen:
         ]
 
     def _expression_native_type(
-        self,
-        typ: TypeRef,
-        package: Optional[str] = None,
-        space: QualType = _CPP_SHORT_SPACE_T,
+        self, typ: TypeRef, space: QualType = _CPP_SHORT_SPACE_T
     ) -> QualType:
         """
         Given a model type, map it directly to the C++ type, without adding
         any extra wrappers or rewriting this result. This performs direct
         1:1 translation of the type as-is.
         """
-        package = self.model.package if package is None else package
-        return self.type_map.type(typ, package, space=space)
+        return self.type_map.type(typ, space=space)
 
     def _expression_result_type(
         self, expr: ExprNode, space: QualType = _CPP_SHORT_SPACE_T
@@ -290,7 +286,7 @@ class CheckGen:
         )
 
         return self.ast.Scoped(
-            self.type_map.declaration_type(package, qname),
+            self.type_map.declaration_type(typ),
             self.ast.string(cpp_name),
         )
 
@@ -560,12 +556,7 @@ class CheckGen:
         object_ptr_expr = self.ast.XCall(
             "static_cast",
             args=[self.ast.string(_ARG_VALUE_NAME)],
-            Params=[
-                self.type_map.declaration_type(
-                    self.model.package,
-                    owner.qname.qname,
-                ).asConstPtr()
-            ],
+            Params=[self.type_map.declaration_type(owner.qname).asConstPtr()],
         )
 
         if field is None:
