@@ -88,8 +88,8 @@ message Expr {
     }
     hstd.ext.kiwi_ir.proto.Expr.Node.Kind kind = 1;
     optional double constant = 2;
-    optional kiwi.Variable variable = 3;
-    optional kiwi.Expression kiwi_expr = 4;
+    optional string variable = 3;
+    optional string kiwi_expr = 4;
     optional hstd.ext.kiwi_ir.proto.Expr.Node lhs = 5;
     optional hstd.ext.kiwi_ir.proto.Expr.Node rhs = 6;
     int64 origin_line = 7;

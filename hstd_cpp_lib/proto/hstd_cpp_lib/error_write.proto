@@ -51,7 +51,7 @@ message ReportSource {
   }
   repeated hstd.ext.error_write.proto.ReportSourceLine lines = 1;
   int32 len = 2;
-  hstd.ColText content = 3;
+  hstd.common.proto.ColText content = 3;
 }
 
 message ReportCharacters {
@@ -79,7 +79,7 @@ message ReportCharacters {
 message ReportLabel {
   hstd.ext.error_write.proto.ReportLabelId id = 1;
   hstd.ext.error_write.proto.CodeSpan span = 2;
-  optional hstd.ColText msg = 3;
+  optional hstd.common.proto.ColText msg = 3;
   int32 order = 4;
   int32 priority = 5;
 }
@@ -96,12 +96,12 @@ message SourceGroup {
 }
 
 message ReportRenderConfig {
-  hstd.ColStyle error_color = 1;
-  hstd.ColStyle warning_color = 2;
-  hstd.ColStyle advice_color = 3;
-  hstd.ColStyle margin_color = 4;
-  hstd.ColStyle unimportant_color = 5;
-  hstd.ColStyle note_color = 6;
+  hstd.common.proto.ColStyle error_color = 1;
+  hstd.common.proto.ColStyle warning_color = 2;
+  hstd.common.proto.ColStyle advice_color = 3;
+  hstd.common.proto.ColStyle margin_color = 4;
+  hstd.common.proto.ColStyle unimportant_color = 5;
+  hstd.common.proto.ColStyle note_color = 6;
   bool cross_gap = 7;
   hstd.ext.error_write.proto.LabelAttach label_attach = 8;
   bool compact = 9;
@@ -115,9 +115,9 @@ message ReportRenderConfig {
 message Report {
   hstd.ext.error_write.proto.ReportKind kind = 1;
   optional string code = 2;
-  optional hstd.ColText msg = 3;
-  repeated hstd.ColText note = 4;
-  repeated hstd.ColText help = 5;
+  optional hstd.common.proto.ColText msg = 3;
+  repeated hstd.common.proto.ColText note = 4;
+  repeated hstd.common.proto.ColText help = 5;
   repeated hstd.ext.error_write.proto.ReportLabel labels = 6;
   hstd.ext.error_write.proto.ReportRenderConfig config = 7;
 }

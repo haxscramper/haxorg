@@ -40,18 +40,18 @@ enum Style {
 }
 
 message ColStyle {
-  hstd.TermColorFg8Bit fg = 1;
-  hstd.TermColorBg8Bit bg = 2;
+  hstd.common.proto.TermColorFg8Bit fg = 1;
+  hstd.common.proto.TermColorBg8Bit bg = 2;
   repeated hstd.common.proto.Style style = 3;
 }
 
 message ColRune {
   string rune = 1;
-  hstd.ColStyle style = 2;
+  hstd.common.proto.ColStyle style = 2;
 }
 
 message ColText {
-  repeated hstd.ColRune runes = 1;
+  repeated hstd.common.proto.ColRune runes = 1;
 }
 
 /* clang-format on */

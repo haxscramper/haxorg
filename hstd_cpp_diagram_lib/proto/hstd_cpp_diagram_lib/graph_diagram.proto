@@ -10,15 +10,20 @@ import "hstd_cpp_diagram_lib/graph_graphviz.proto";
 import "hstd_cpp_diagram_lib/graph_kiwi.proto";
 message DiaNode {
   enum Kind {
-
+    Kind_NodeAttributePayload_f = 0;
+    Kind_KiwiVertexVisualAttributePayload_f = 1;
+    Kind_ElkNodeVisualAttributePayload_f = 2;
+  }
+  message Data {
+    oneof kind {
+      hstd.ext.graph.diagram.proto.NodeAttributePayload nodeattributepayload = 1;
+      hstd.ext.graph.diagram.proto.KiwiVertexVisualAttributePayload kiwivertexvisualattributepayload = 2;
+      hstd.ext.graph.diagram.proto.ElkNodeVisualAttributePayload elknodevisualattributepayload = 3;
+    }
   }
   string id = 1;
-  oneof data_kind {
-    hstd.ext.graph.gv.proto.NodeAttributePayload nodeattributepayload = 2;
-    hstd.ext.graph.kw.proto.KiwiVertexVisualAttributePayload kiwivertexvisualattributepayload = 3;
-    hstd.ext.graph.elk.proto.ElkNodeVisualAttributePayload elknodevisualattributepayload = 4;
-  }
-  optional hstd.ext.geometry.proto.Rect bbox = 5;
+  optional hstd.ext.geometry.proto.Rect bbox = 2;
+  hstd.ext.graph.diagram.proto.DiaNode.Data data = 3;
 }
 
 message DiaEdge {

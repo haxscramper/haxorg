@@ -2,56 +2,58 @@
 syntax = "proto3";
 package hstd.ext.graph.kw.proto;
 import "hstd_cpp_lib/graph_base.proto";
+import "hstd_cpp_lib/hstd_geometry.proto";
 import "hstd_cpp_diagram_lib/graph_visual.proto";
+import "hstd_cpp_diagram_lib/kiwi_ir.proto";
 message KiwiPortVisualAttributePayload {
-  hstd.ext.graph.layout.IPortVisualAttributePayload base = 1;
+  hstd.ext.graph.layout.proto.IPortVisualAttributePayload base = 1;
 }
 
 message KiwiPortLayoutAttributePayload {
-  hstd.ext.graph.layout.IPortLayoutAttributePayload base = 1;
+  hstd.ext.graph.layout.proto.IPortLayoutAttributePayload base = 1;
 }
 
 message KiwiEdgeVisualAttributePayload {
-  hstd.ext.graph.layout.IEdgeVisualAttributePayload base = 1;
+  hstd.ext.graph.layout.proto.IEdgeVisualAttributePayload base = 1;
   string parent_stable_id = 2;
 }
 
 message KiwiEdgeLayoutAttributePayload {
-  hstd.ext.graph.layout.IEdgeLayoutAttributePayload base = 1;
+  hstd.ext.graph.layout.proto.IEdgeLayoutAttributePayload base = 1;
 }
 
 message KiwiVertexVisualAttributePayload {
-  hstd.ext.graph.layout.IVertexVisualAttributePayload base = 1;
-  hstd.ext.kiwi_ir.Rect rect = 2;
+  hstd.ext.graph.layout.proto.IVertexVisualAttributePayload base = 1;
+  hstd.ext.kiwi_ir.proto.Rect rect = 2;
   string parent_stable_id = 3;
 }
 
 message KiwiGroupVisualAttributePayload {
-  hstd.ext.graph.layout.IGroupVisualAttributePayload base = 1;
+  hstd.ext.graph.layout.proto.IGroupVisualAttributePayload base = 1;
   string parent_stable_id = 2;
   hstd.ext.geometry.proto.Padding outer_padding = 3;
 }
 
 message KiwiVertexLayoutAttributePayload {
-  hstd.ext.graph.layout.IVertexLayoutAttributePayload base = 1;
+  hstd.ext.graph.layout.proto.IVertexLayoutAttributePayload base = 1;
 }
 
 message KiwiGroupLayoutAttributePayload {
-  hstd.ext.graph.layout.IGroupLayoutAttributePayload base = 1;
+  hstd.ext.graph.layout.proto.IGroupLayoutAttributePayload base = 1;
 }
 
 message KiwiConstraintPayloadBase {
-  hstd.ext.kiwi_ir.Strength strength = 1;
+  hstd.ext.kiwi_ir.proto.Strength strength = 1;
 }
 
 message KiwiAlignConstraintPayload {
   message Spec {
     string id = 1;
-    hstd.ext.kiwi_ir.AlignSpec spec = 2;
+    hstd.ext.kiwi_ir.proto.AlignSpec spec = 2;
   }
   hstd.ext.graph.kw.proto.KiwiConstraintPayloadBase base = 1;
   repeated hstd.ext.graph.kw.proto.KiwiAlignConstraintPayload.Spec vertices = 2;
-  hstd.ext.kiwi_ir.Axis dimension = 3;
+  hstd.ext.kiwi_ir.proto.Axis dimension = 3;
 }
 
 message KiwiSeparateConstraintPayload {
@@ -59,39 +61,39 @@ message KiwiSeparateConstraintPayload {
   hstd.ext.graph.kw.proto.KiwiAlignConstraintPayload left = 2;
   hstd.ext.graph.kw.proto.KiwiAlignConstraintPayload right = 3;
   double separationDistance = 4;
-  hstd.ext.kiwi_ir.Axis dimension = 5;
+  hstd.ext.kiwi_ir.proto.Axis dimension = 5;
 }
 
 message KiwiMultiSeparateConstraintPayload {
   hstd.ext.graph.kw.proto.KiwiConstraintPayloadBase base = 1;
   repeated hstd.ext.graph.kw.proto.KiwiAlignConstraintPayload lines = 2;
   double separationDistance = 3;
-  hstd.ext.kiwi_ir.Axis dimension = 4;
+  hstd.ext.kiwi_ir.proto.Axis dimension = 4;
 }
 
 message KiwiLinearConstraintPayload {
   hstd.ext.graph.kw.proto.KiwiConstraintPayloadBase base = 1;
-  hstd.ext.kiwi_ir.Expr lhs = 2;
-  hstd.ext.kiwi_ir.Expr rhs = 3;
-  hstd.ext.kiwi_ir.Relation op = 4;
+  hstd.ext.kiwi_ir.proto.Expr lhs = 2;
+  hstd.ext.kiwi_ir.proto.Expr rhs = 3;
+  hstd.ext.kiwi_ir.proto.Relation op = 4;
 }
 
 message KiwiRelativeConstraintPayload {
   message VertexRef {
     string id = 1;
-    hstd.ext.kiwi_ir.AnchorSpec anchor = 2;
+    hstd.ext.kiwi_ir.proto.AnchorSpec anchor = 2;
   }
   hstd.ext.graph.kw.proto.KiwiRelativeConstraintPayload.VertexRef fixed = 1;
   hstd.ext.graph.kw.proto.KiwiRelativeConstraintPayload.VertexRef relative = 2;
-  hstd.ext.kiwi_ir.RelDimensionSpec x_dim = 3;
-  hstd.ext.kiwi_ir.RelDimensionSpec y_dim = 4;
+  hstd.ext.kiwi_ir.proto.RelDimensionSpec x_dim = 3;
+  hstd.ext.kiwi_ir.proto.RelDimensionSpec y_dim = 4;
 }
 
 message KiwiEvenGapConstraintPayload {
   hstd.ext.graph.kw.proto.KiwiConstraintPayloadBase base = 1;
-  hstd.ext.graph.VertexIDVec vertices = 2;
-  hstd.ext.kiwi_ir.Anchor anchor = 3;
-  hstd.ext.kiwi_ir.Axis axis = 4;
+  hstd.ext.graph.proto.VertexIDVec vertices = 2;
+  hstd.ext.kiwi_ir.proto.Anchor anchor = 3;
+  hstd.ext.kiwi_ir.proto.Axis axis = 4;
 }
 
 /* clang-format on */
