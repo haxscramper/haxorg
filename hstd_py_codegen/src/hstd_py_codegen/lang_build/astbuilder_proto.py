@@ -413,10 +413,10 @@ class ProtoBuilder(IndentLogger):
             case _:
                 assert False, type(it)
 
+    @trace_indented(
+        lambda logger, args: logger.info(f"Converting struct {args['it'].Name}")
+    )
     def gen_schema_struct(self, it: codegen_ir.GenTuStruct, indent: int) -> BlockId:
-        # if it.Name.Name == "CodeSpan":
-        #     logger.info(f"{pformat_to_str_json(it)}")
-
         return self.braced(
             "message " + it.Name.Name,
             cast_check(
@@ -460,12 +460,8 @@ class ProtoBuilder(IndentLogger):
             ]
         )
 
-    def gen_protobuf_schema(
-        self,
-        with_any_node: bool = True,
-    ) -> BlockId:
-
-        decls = list(
+    def gen_protobuf_schema(self) -> list[BlockId]:
+        return list(
             itertools.chain(
                 *(
                     [it, self.t.text("")]
@@ -475,38 +471,6 @@ class ProtoBuilder(IndentLogger):
                 )
             )
         )
-
-        # FIXME: Remove the org-mode node handling from the protobuf generator,
-        # with the utility functions hoisted up to the class level it is now
-        # possible to remove the special handling in this function. On top of
-        # that, the org-mode-specific derived type for the protobuf builder
-        # can override the type rewrite handling and inject the custom
-        # `SemId` handling, completely removing any logical dependencies
-        # between the generic protobuf codegen builder and the backend-specific
-        # type conversion handling.
-        if with_any_node:
-            decls.append(
-                self.braced(
-                    "message AnyNode",
-                    [
-                        self.braced(
-                            "oneof kind",
-                            self.gen_schema_type_fields(
-                                (
-                                    codegen_ir.GenTuField(
-                                        Name=rec.Name.Name.lower(), Type=rec.Name
-                                    )
-                                    for rec in self.get_all_concrete_types()
-                                ),
-                                indent=0,
-                                indexer=make_full_enumerator(),
-                            ),
-                        )
-                    ],
-                )
-            )
-
-        return self.t.stack(decls)
 
     @beartype
     def get_all_concrete_types(self) -> Iterable[codegen_ir.GenTuStruct]:
@@ -1176,7 +1140,6 @@ class BuildProtobufAllConfig:
     header_includes: list[str] = field(default_factory=list)
     source_includes: list[str] = field(default_factory=list)
     header_guard: Optional[str] = None
-    with_any_node: bool = False
     imports: list[str] = field(default_factory=list)
     extra_header: list[BlockId] = field(default_factory=list)
     extra_source: list[BlockId] = field(default_factory=list)
@@ -1212,9 +1175,7 @@ def build_protobuf_all(
                     codegen_ir.GenTuPass(f"package {config.protobuf_package_name};"),
                     *proto_imports,
                     codegen_ir.GenTuPass(
-                        builder.gen_protobuf_schema(
-                            with_any_node=config.with_any_node,
-                        )
+                        builder.ast.stack(builder.gen_protobuf_schema())
                     ),
                 ],
             ),

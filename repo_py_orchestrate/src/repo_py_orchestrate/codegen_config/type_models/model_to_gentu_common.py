@@ -58,6 +58,7 @@ CPP_SPACE_T = QualType(
 
 
 DSL_CONFIG_ATTR = "__dsl_config__"
+DSL_TYPE_ATTR = "__dsl_type__"
 
 
 def CPP_RESULT_T(space: QualType = CPP_SPACE_T) -> QualType:
@@ -381,6 +382,7 @@ class TypeTranslation(IndentLogger):
     def type(self, typ: TypeRef, package: str, space: QualType = CPP_SPACE_T) -> QualType:
         def wrap_result(result: QualType) -> QualType:
             result.Meta[DSL_CONFIG_ATTR] = typ.annotation.config
+            result.Meta[DSL_TYPE_ATTR] = typ
 
             if typ.annotation.config.cpp.is_ref:
                 return result.asConstRef()

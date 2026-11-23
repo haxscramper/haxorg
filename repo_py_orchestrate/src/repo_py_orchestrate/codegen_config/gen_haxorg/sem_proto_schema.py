@@ -1,5 +1,6 @@
 import hstd_py_codegen.lang_build.astbuilder_cpp as cpp
 import hstd_py_codegen.lang_build.astbuilder_proto as pb
+from hstd_py_codegen.gen_cpp import codegen_ir
 from repo_py_orchestrate.codegen_config.codegen_type_groups import (
     PyhaxorgTypeGroups,
 )
@@ -29,7 +30,28 @@ def gen(ast: cpp.ASTBuilder, groups: PyhaxorgTypeGroups, proto_out_root: Path):
         ),
     )
 
-    protobuf = proto.build_protobuf()
+    decls = proto.gen_protobuf_schema()
+
+    decls.append(
+        proto.braced(
+            "message AnyNode",
+            [
+                proto.braced(
+                    "oneof kind",
+                    proto.gen_schema_type_fields(
+                        (
+                            codegen_ir.GenTuField(
+                                Name=rec.Name.Name.lower(), Type=rec.Name
+                            )
+                            for rec in proto.get_all_concrete_types()
+                        ),
+                        indent=0,
+                        indexer=pb.make_full_enumerator(),
+                    ),
+                )
+            ],
+        )
+    )
 
     return GenFiles(
         [
@@ -40,7 +62,7 @@ def gen(ast: cpp.ASTBuilder, groups: PyhaxorgTypeGroups, proto_out_root: Path):
                         GenTuPass('syntax = "proto3";'),
                         GenTuPass("package orgproto;"),
                         GenTuPass('import "haxorg_cpp_org_lib/SemOrgProtoManual.proto";'),
-                        GenTuPass(protobuf),
+                        GenTuPass(proto.ast.stack(decls)),
                     ],
                 )
             ),

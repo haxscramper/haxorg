@@ -139,13 +139,15 @@ def _map_model(builder: cpp.ASTBuilder, conf: _ModelMapConfig) -> GenFiles:
     # that reuse the existing C++ classes, the mapping from the DSL package
     # to the C++ class must not interfere with the auto-generatd package
     # names for the protobuf
-    pre_updated_model = conf.model
-    model = model_update_glom(conf.model, [(glom.T.config.cpp.namespace, None)])
+    model_no_cpp_namespace, *context_no_cpp_namespace = [
+        model_update_glom(m, [(glom.T.config.cpp.namespace, None)])
+        for m in [conf.model] + conf.context_models
+    ]
 
     converter = ModelToGenTu(
-        model,
+        model_no_cpp_namespace,
         ast=builder,
-        dependencies=conf.context_models,
+        dependencies=context_no_cpp_namespace,
         log_config=LoggingConfig(
             log_file=conf.log_dir.joinpath(f"{conf.model.package.replace('.', '_')}.log")
         ),
@@ -158,9 +160,9 @@ def _map_model(builder: cpp.ASTBuilder, conf: _ModelMapConfig) -> GenFiles:
 
     config = UnidataModelAdapterProtoConfig(
         # Using the old copy of the model to retain all the namespace
-        # mappsings. Override in the `.cpp.namespace` was required to
+        # mappings. Override in the `.cpp.namespace` was required to
         # also retain the mappings in the DSL->C++ conversion
-        models=[pre_updated_model] + conf.context_models,
+        models=[conf.model] + conf.context_models,
         wrapped=only_types,
         code_config=conf.code_write_config,
         log_config=converter,
@@ -317,6 +319,7 @@ def main(root_dir: Path, log_dir: Path):
                     imports=[
                         "hstd_cpp_lib/graph_base.proto",
                         "hstd_cpp_diagram_lib/graph_visual.proto",
+                        "hstd_cpp_diagram_lib/kiwi_ir.proto",
                     ],
                 ),
                 context_models=[

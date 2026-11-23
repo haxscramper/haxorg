@@ -135,7 +135,7 @@ def gen_tu(
 
     opts = TextOptions()
     opts.rightMargin = 160
-    newCode = t.toString(result, opts)
+    newCode = t.toString(result, opts) + "\n"
 
     if os.path.exists(define.path):
         oldCode = define.path.read_text()
