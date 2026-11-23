@@ -10,8 +10,8 @@ from hstd_py_unidata.model_ir import (
     CheckContext,
     CheckDef,
     ExprNode,
+    ExternalT,
     ItemPath,
-    NamedT,
     OpId,
     PrimT,
     QName,
@@ -77,9 +77,9 @@ class Evaluator(EvalHost):
 
     def matches_type(self, value: Value, t: TypeRef) -> bool:
         match value, t:
-            case RecordValue(), NamedT():
+            case RecordValue(), ExternalT() if self.index.is_model_ref(t):
                 return self.index.derived_from(value.qname, t.qname)
-            case EnumValue(), NamedT():
+            case EnumValue(), ExternalT() if self.index.is_model_ref(t):
                 return value.enum == t.qname
             case ScalarValue(), PrimT():
                 return value.prim == t.prim

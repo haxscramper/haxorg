@@ -32,7 +32,6 @@ from hstd_py_unidata.model_ir import (
     EnumConfig,
     ExternalT,
     ModelDef,
-    NamedT,
     QName,
     RecordDef,
     TypeRef,
@@ -76,14 +75,14 @@ class OrgTypeTranslation(TypeTranslation):
 
         for package, index in self.indexes.items():
             roots = [
-                record.qname
+                record.qname.qname
                 for record in index.model.records
                 if cpp_config(record).extra.get("ast_root", False)
             ]
             for root in roots:
                 for record in index.model.records:
-                    if index.derived_from(record.qname, root):
-                        self.ast_records.add((package, record.qname))
+                    if index.derived_from(record.qname.qname, root):
+                        self.ast_records.add((package, record.qname.qname))
 
     # Backend-specific AST conversion is isolated here and implemented
     # through overrides of the generic translation hooks.
@@ -121,9 +120,6 @@ class OrgTypeTranslation(TypeTranslation):
 
     def inferred_default(self, typ: TypeRef, package: str) -> str:
         match typ:
-            case NamedT() if self.is_ast(package, typ.qname):
-                return f"{cpp_type_text(self.type(typ, package))}::Nil()"
-
             case ExternalT() if self.is_ast(typ.package, typ.qname):
                 return f"{cpp_type_text(self.type(typ, package))}::Nil()"
 
@@ -147,7 +143,7 @@ def add_ast_members(item: RecordDef, result: GenTuStruct) -> None:
 
     result.Nested.insert(
         0,
-        GenTuPass(f"virtual ~{item.qname.name}() = default;"),
+        GenTuPass(f"virtual ~{item.qname.qname.name}() = default;"),
     )
 
     if options.extra.get("ast_root", False):
@@ -182,7 +178,7 @@ def add_ast_members(item: RecordDef, result: GenTuStruct) -> None:
     if result.IsAbstract:
         return
 
-    kind_name = f"{AST_KIND_NAME}::{item.qname.name}"
+    kind_name = f"{AST_KIND_NAME}::{item.qname.qname.name}"
     result.Fields.insert(
         0,
         GenTuField(
@@ -213,12 +209,13 @@ def ast_kind_enum(model: ModelDef, type_map: OrgTypeTranslation) -> GenTuEnum:
     concrete = [
         item
         for item in model.records
-        if type_map.is_ast(model.package, item.qname) and not cpp_config(item).abstract
+        if type_map.is_ast(model.package, item.qname.qname)
+        and not cpp_config(item).abstract
     ]
 
     assert concrete
 
-    names = [item.qname.name for item in concrete]
+    names = [item.qname.qname.name for item in concrete]
     if len(names) != len(set(names)):
         raise ValueError(
             "OrgSemKind requires unique short names for concrete AST records",
@@ -231,7 +228,7 @@ def ast_kind_enum(model: ModelDef, type_map: OrgTypeTranslation) -> GenTuEnum:
         Doc=GenTuDoc("Concrete semantic AST node kinds"),
         Fields=[
             GenTuEnumField(
-                Name=item.qname.name,
+                Name=item.qname.qname.name,
                 Doc=GenTuDoc(item.doc),
                 Value=index,
             )
@@ -261,7 +258,7 @@ class OrgModelToGentu(ModelToGenTu):
 
     def record(self, item: RecordDef) -> GenTuStruct:
         result = super().record(item)
-        if self.type_map.is_ast(self.model.package, item.qname):
+        if self.type_map.is_ast(self.model.package, item.qname.qname):
             add_ast_members(item, result)
 
         return result
@@ -314,13 +311,13 @@ def get_pyhaxorg_type_groups_via_dsl(ast: cpp.ASTBuilder) -> PyhaxorgTypeGroups:
         declarations = [
             item
             for item in (*converter.model.enums, *converter.model.records)
-            if item.qname.scope is None
+            if item.qname.qname.scope is None
         ]
         entries = converter.convert()
         for declaration, entry in zip(declarations, entries, strict=True):
             group = cpp_config(declaration).extra.get("org_groups")
             assert group is not None, (
-                f"{converter.model.package}.{declaration.qname.to_id()} does not specify group, "
+                f"{converter.model.package}.{declaration.qname.qname.to_id()} does not specify group, "
                 f"extra field provided {cpp_config(declaration).extra}"
             )
             match (group, entry):
@@ -334,7 +331,7 @@ def get_pyhaxorg_type_groups_via_dsl(ast: cpp.ASTBuilder) -> PyhaxorgTypeGroups:
                     pass
                 case _:
                     raise ValueError(
-                        f"Cannot assign {converter.model.package}.{declaration.qname.to_id()} "
+                        f"Cannot assign {converter.model.package}.{declaration.qname.qname.to_id()} "
                         f"to an Org type group: got {group!r} for {type(entry).__name__}; "
                         "expected a group compatible with the declaration kind"
                     )

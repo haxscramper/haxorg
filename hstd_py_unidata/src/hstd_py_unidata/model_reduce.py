@@ -11,9 +11,9 @@ from hstd_py_unidata.model_eval import errors_only, validate
 from hstd_py_unidata.model_index import ModelIndex
 from hstd_py_unidata.model_ir import (
     INTEGER_RANGES,
+    ExternalT,
     ListT,
     MapT,
-    NamedT,
     OpId,
     TypeRef,
     type_text,
@@ -189,9 +189,11 @@ class Reducer:
             if inner.path == pos.path or not pos.path.is_prefix_of(inner.path):
                 continue
             match pos.type, inner.value:
-                case NamedT(), RecordValue() if not self.index.is_enum(
-                    pos.type.qname
-                ) and self.index.derived_from(inner.value.qname, pos.type.qname):
+                case ExternalT(), RecordValue() if (
+                    self.index.is_model_ref(pos.type)
+                    and not self.index.is_enum(pos.type.qname)
+                    and self.index.derived_from(inner.value.qname, pos.type.qname)
+                ):
                     yield self.place(root, pos, inner.value)
                 case ListT(), ListValue() if inner.type == pos.type:
                     yield self.place(root, pos, inner.value)
@@ -214,7 +216,7 @@ class Reducer:
                         ),
                     )
             case RecordValue() if (
-                isinstance(pos.type, NamedT)
+                self.index.is_model_ref(pos.type)
                 and not pos.is_case_item
                 and pos.value.qname != pos.type.qname
             ):

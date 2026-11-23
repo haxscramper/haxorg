@@ -61,11 +61,11 @@ from hstd_py_unidata.model_ir import (
     EnumConfig,
     EnumFieldConfig,
     EnumValueDef,
+    ExternalT,
     FieldConfig,
     MethodConfig,
     ModelConfig,
     ModelDef,
-    NamedT,
     OpId,
     QName,
     RecordKind,
@@ -394,7 +394,7 @@ class DslMeta(type):
 
         model = DslMeta.get_model(bases, where)
         qname = qname_from_qualname(str(ns.get(DslInjected.QUALNAME.value, name)))
-        ns[DslAttr.QNAME.value] = qname
+        ns[DslAttr.QNAME.value] = ExternalT(package=model.package, qname=qname)
         ns[DslAttr.KIND] = kind
         cls = super().__new__(mcls, name, bases, ns)
         module = sys.modules.get(str(ns.get(DslInjected.MODULE.value, "")))
@@ -403,9 +403,9 @@ class DslMeta(type):
 
         raw = RawRecord(
             kind=kind,
-            qname=qname,
+            qname=ExternalT(package=model.package, qname=qname),
             bases=tuple(
-                getattr(b, DslAttr.QNAME.value)
+                getattr(b, DslAttr.QNAME.value).qname
                 for b in bases
                 if DslAttr.QNAME.value in b.__dict__
             ),
@@ -418,6 +418,8 @@ class DslMeta(type):
 
         if kind == RecordKind.ENUM:
             raw.enum_values = DslMeta.get_enum_defs(cls, qname, loc, ns)
+            for enum_value in raw.enum_values:
+                setattr(cls, enum_value.name, enum_value.value)
 
         else:
             raw.fields = DslMeta.get_field_defs(cls=cls, loc=loc, ns=ns)
@@ -682,10 +684,10 @@ class DslModel:
         index = self.index
         lookup = NameLookup()
         for rec in index.model.records:
-            lookup.add(rec.qname)
+            lookup.add(rec.qname.qname)
 
         for enum_def in index.model.enums:
-            lookup.add(enum_def.qname)
+            lookup.add(enum_def.qname.qname)
 
         return AnnotationResolver(lookup, self.package).resolve(target)
 
@@ -711,10 +713,14 @@ class DslModel:
             overrides.types[self.type_of(key)] = func
         for (owner, fname), func in (field_overrides or {}).items():
             t = self.type_of(owner)
-            if not isinstance(t, NamedT) or self.index.field(t.qname, fname) is None:
+            if (
+                not isinstance(t, ExternalT)
+                or t.package != self.index.model.package
+                or self.index.field(t.qname, fname) is None
+            ):
                 known = (
                     ", ".join(f.name for f in self.index.effective_fields(t.qname))
-                    if isinstance(t, NamedT)
+                    if isinstance(t, ExternalT) and t.package == self.index.model.package
                     else "(not a record)"
                 )
                 raise KeyError(

@@ -20,7 +20,6 @@ from hstd_py_unidata.model_ir import (
     ItemPath,
     ListT,
     MapT,
-    NamedT,
     OpId,
     OptT,
     PrimKind,
@@ -144,7 +143,11 @@ class ConstantPool:
 
 @beartype
 def external_types(index: ModelIndex, root: TypeRef) -> List[ExternalT]:
-    return [t for t in index.reachable_types(root) if isinstance(t, ExternalT)]
+    return [
+        t
+        for t in index.reachable_types(root)
+        if isinstance(t, ExternalT) and not index.is_model_ref(t)
+    ]
 
 
 @beartype
@@ -192,7 +195,7 @@ class ValueGenerator:
     def gen(self, t: TypeRef, depth: int) -> Value:
         if t in self.overrides.types:
             return self.overrides.types[t](GenContext(self, depth))
-        if self.config.max_depth + 2 <= depth and not isinstance(t, NamedT):
+        if self.config.max_depth + 2 <= depth and not self.index.is_model_ref(t):
             return default_value(self.index, t)
         match t:
             case PrimT():
@@ -220,12 +223,14 @@ class ValueGenerator:
                 return OptValue(value=self.gen(t.elem, depth + 1))
             case TupleT():
                 return TupleValue(items=tuple(self.gen(e, depth + 1) for e in t.elems))
-            case NamedT() if self.index.is_enum(t.qname):
+            case ExternalT() if self.index.is_model_ref(t) and self.index.is_enum(
+                t.qname
+            ):
                 return EnumValue(
                     enum=t.qname,
                     name=self.rng.choice(self.index.enum_values(t.qname)).name,
                 )
-            case NamedT():
+            case ExternalT() if self.index.is_model_ref(t):
                 options = self.index.descendants(t.qname)
                 concrete = (
                     options[0]
@@ -257,7 +262,7 @@ class ValueGenerator:
         self, qname: QName, depth: int, fixed: Dict[str, Value]
     ) -> RecordValue:
         if self.config.max_depth + 2 <= depth:
-            base = default_value(self.index, NamedT(qname=qname))
+            base = default_value(self.index, self.index.ref(qname))
             assert isinstance(base, RecordValue)
             fields = dict(base.fields)
             fields.update(fixed)

@@ -129,7 +129,10 @@ def test_invalid_case_type_lists_cases(stable_test_dir: Path) -> None:
 
     diags = M.type_check_diagnostics().diagnostics
     assert [d.code for d in diags] == [DiagCode.INVALID_CASE_TYPE]
-    assert "declared cases: 0: Shape::Circle, 1: Shape::Square" in diags[0].message
+    assert (
+        "declared cases: 0: @test.tc.case:Shape::Circle, "
+        "1: @test.tc.case:Shape::Square" in diags[0].message
+    )
 
 
 def test_unreachable_type_case(stable_test_dir: Path) -> None:

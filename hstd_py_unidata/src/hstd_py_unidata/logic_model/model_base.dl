@@ -40,7 +40,7 @@ related(A, B) :- derived_from(B, A).
 effective_field(Q, N, T) :- derived_from(Q, B), field(B, N, T).
 
 .decl variant_field(cases: TypeList, name: FieldName, t: Type)
-variant_field(Cases, N, T) :- tlist_elem(Cases, $TNamed(C)), effective_field(C, N, T).
+variant_field(Cases, N, T) :- tlist_elem(Cases, $TExternal(_, C)), effective_field(C, N, T).
 
 .decl is_enum(qname: QName)
 is_enum(Q) :- record(Q, "enum").
@@ -84,7 +84,7 @@ expr_type(E, $TPrim($PBool())) :- expr(E, "const_bool").
 expr_type(E, T) :-
     expr(E, "get_field"),
     expr_str(E, N),
-    operand(E, 0, $TNamed(Q)),
+    operand(E, 0, $TExternal(_, Q)),
     effective_field(Q, as(N, FieldName), T).
 expr_type(E, T) :-
     expr(E, "get_field"),
@@ -223,13 +223,13 @@ expr_type(E, $TPrim($PInt64())) :-
 expr_type(E, $TPrim($PBool())) :-
     expr(E, "enum_is"),
     expr_str(E, N),
-    operand(E, 0, $TNamed(Q)),
+    operand(E, 0, $TExternal(_, Q)),
     enum_value(Q, as(N, EnumName)).
 expr_type(E, T) :- expr(E, "nth_get"), expr_int(E, I), operand(E, 0, $TTuple(L)), tuple_nth(L, I, T).
 expr_type(E, $TPrim($PBool())) :-
     expr(E, "is_derived"),
-    operand(E, 0, $TNamed(Q)),
-    expr_type_val(E, $TNamed(P)),
+    operand(E, 0, $TExternal(_, Q)),
+    expr_type_val(E, $TExternal(_, P)),
     related(Q, P).
 
 .decl type_seen(t: Type)
@@ -272,8 +272,8 @@ reach(R, K) :- reach(R, $TMap(K, _)).
 reach(R, V) :- reach(R, $TMap(_, V)).
 reach(R, T) :- reach(R, $TOpt(T)).
 reach(R, T) :- reach(R, $TTuple(L)), tlist_elem(L, T).
-reach(R, $TNamed(D)) :- reach(R, $TNamed(Q)), derived_from(D, Q).
-reach(R, T) :- reach(R, $TNamed(Q)), effective_field(Q, _, T).
+reach(R, $TExternal(P, D)) :- reach(R, $TExternal(P, Q)), derived_from(D, Q).
+reach(R, T) :- reach(R, $TExternal(_, Q)), effective_field(Q, _, T).
 reach(R, T) :- reach(R, $TVariant(Cases)), tlist_elem(Cases, T).
 
 .decl case_subject(e: ExprId, t: Type)
@@ -283,13 +283,13 @@ case_subject(C, T) :- expr(P, "type_cond"), expr_arg(P, I, C), 0 < I, operand(P,
 dyn_case_reachable(C) :- case_subject(C, $TDyn(R)), expr_type_val(C, P), reach(R, P).
 dyn_case_reachable(C) :-
     case_subject(C, $TDyn(R)),
-    expr_type_val(C, $TNamed(P)),
-    reach(R, $TNamed(Q)),
+    expr_type_val(C, $TExternal(_, P)),
+    reach(R, $TExternal(_, Q)),
     derived_from(Q, P).
 
 .decl type_case_compatible(e: ExprId)
 type_case_compatible(C) :- dyn_case_reachable(C).
-type_case_compatible(C) :- case_subject(C, $TNamed(Q)), expr_type_val(C, $TNamed(P)), related(Q, P).
+type_case_compatible(C) :- case_subject(C, $TExternal(_, Q)), expr_type_val(C, $TExternal(_, P)), related(Q, P).
 type_case_compatible(C) :- case_subject(C, T), expr_type_val(C, T).
 type_case_compatible(C) :-
     case_subject(C, $TVariant(Cases)),
@@ -316,14 +316,14 @@ expr_type(E, T) :-
     type_cond_prefix(E, N, T).
 
 .decl record_like(t: Type)
-record_like(T) :- type_seen(T), T = $TNamed(Q), record(Q, K), K != "enum".
+record_like(T) :- type_seen(T), T = $TExternal(_, Q), record(Q, K), K != "enum".
 record_like(T) :- type_seen(T), T = $TVariant(_).
 
 .decl variant_like(t: Type)
 variant_like(T) :- type_seen(T), T = $TVariant(_).
 
 .decl enum_like(t: Type)
-enum_like(T) :- type_seen(T), T = $TNamed(Q), is_enum(Q).
+enum_like(T) :- type_seen(T), T = $TExternal(_, Q), is_enum(Q).
 
 .decl tuple_like(t: Type)
 tuple_like(T) :- type_seen(T), T = $TTuple(_).

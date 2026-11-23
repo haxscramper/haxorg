@@ -14,7 +14,7 @@ from hstd_py_unidata.model_index import ModelIndex
 from hstd_py_unidata.model_ir import (
     BaseType,
     DynT,
-    NamedT,
+    ExternalT,
     OpId,
     QName,
     SourceLoc,
@@ -194,14 +194,18 @@ class DiagnosticBuilder:
                     for case_index, case in enumerate(subject_type.cases)
                 ]
                 return "fields per case: " + "; ".join(per_case)
-            case NamedT():
+            case ExternalT() if self.index.is_model_ref(
+                subject_type
+            ) and self.index.has_record(subject_type.qname):
                 return f"available fields: {self.case_fields(subject_type)}"
             case _:
                 return f"no fields are available for type '{type_text(subject_type)}'"
 
     def case_fields(self, t: TypeRef) -> str:
         match t:
-            case NamedT():
+            case ExternalT() if self.index.is_model_ref(t) and self.index.has_record(
+                t.qname
+            ):
                 names = [f.name for f in self.index.effective_fields(t.qname)]
                 return ", ".join(names) or "(none)"
             case _:
@@ -269,16 +273,10 @@ class DiagnosticBuilder:
                 return f"the check {o.root.part.value} must have type '{row.detail}', but has type '{act_t()}'"
             case DiagCode.UNREACHABLE_TYPE_CASE:
                 assert isinstance(row.subject, DynT)
-                assert isinstance(row.subject.root, NamedT)
-                reachable = (
-                    ", ".join(
-                        q.to_id()
-                        for q in self.index.reachable_records(
-                            NamedT(qname=self.index.by_id[row.subject.root.qname.to_id()])
-                        )
-                    )
-                    if row.subject
-                    else "(unknown)"
+                assert isinstance(row.subject.root, ExternalT)
+                assert self.index.is_model_ref(row.subject.root)
+                reachable = ", ".join(
+                    q.to_id() for q in self.index.reachable_records(row.subject.root)
                 )
                 return f"type_case pattern '{row.detail}' can never match because no value of that type or of its subtypes is reachable from '{act_t()}'; reachable declarations: {reachable}"
             case DiagCode.INCOMPATIBLE_TYPE_CASE:

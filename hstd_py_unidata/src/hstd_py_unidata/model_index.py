@@ -16,7 +16,6 @@ from hstd_py_unidata.model_ir import (
     ListT,
     MapT,
     ModelDef,
-    NamedT,
     OptT,
     PrimT,
     QName,
@@ -36,20 +35,29 @@ class ModelIndex:
 
     def __init__(self, model: ModelDef) -> None:
         self.model = model
-        self.records: Dict[QName, RecordDef] = {r.qname: r for r in model.records}
-        self.enums: Dict[QName, EnumDef] = {e.qname: e for e in model.enums}
+        self.records: Dict[QName, RecordDef] = {r.qname.qname: r for r in model.records}
+        self.enums: Dict[QName, EnumDef] = {e.qname.qname: e for e in model.enums}
         declarations = model.records + model.enums
         self.by_id: Dict[str, QName] = {
-            declaration.qname.to_id(): declaration.qname for declaration in declarations
+            declaration.qname.qname.to_id(): declaration.qname.qname
+            for declaration in declarations
         }
         self.order: Dict[QName, int] = {
-            declaration.qname: i for i, declaration in enumerate(declarations)
+            declaration.qname.qname: i for i, declaration in enumerate(declarations)
         }
         self.field_cache: Dict[QName, Tuple[FieldDef, ...]] = {}
         self.ancestor_cache: Dict[QName, Tuple[QName, ...]] = {}
 
     def has_record(self, qname: QName) -> bool:
         return qname in self.records
+
+    def ref(self, qname: QName) -> ExternalT:
+        """Package-qualified reference to a declaration of this model."""
+        return ExternalT(package=self.model.package, qname=qname)
+
+    def is_model_ref(self, t: TypeRef) -> bool:
+        """Whether the type reference points into the package of this model."""
+        return isinstance(t, ExternalT) and t.package == self.model.package
 
     def record(self, qname: QName) -> RecordDef:
         if qname not in self.records:
@@ -112,7 +120,11 @@ class ModelIndex:
 
     def descendants(self, qname: QName) -> List[QName]:
         """Every record deriving from the given one, including itself, in declaration order."""
-        return [r.qname for r in self.model.records if self.derived_from(r.qname, qname)]
+        return [
+            r.qname.qname
+            for r in self.model.records
+            if self.derived_from(r.qname.qname, qname)
+        ]
 
     def effective_fields(self, qname: QName) -> Tuple[FieldDef, ...]:
         """Fields of all bases first, followed by the own fields of the record."""
@@ -188,16 +200,22 @@ class ModelIndex:
                     pending.append(cur.root)
                 case VariantT():
                     pending.extend(cur.cases)
-                case NamedT() if not self.is_enum(cur.qname):
+                case ExternalT() if self.is_model_ref(cur) and not self.is_enum(
+                    cur.qname
+                ):
                     for desc in self.descendants(cur.qname):
-                        pending.append(NamedT(qname=desc))
+                        pending.append(self.ref(desc))
                         pending.extend(f.type for f in self.effective_fields(desc))
-                case NamedT() | PrimT() | ExternalT() | TypeParamT() | UnresolvedT():
+                case ExternalT() | PrimT() | TypeParamT() | UnresolvedT():
                     pass
         return result
 
     def reachable_records(self, root: TypeRef) -> List[QName]:
         return sorted(
-            (t.qname for t in self.reachable_types(root) if isinstance(t, NamedT)),
+            (
+                t.qname
+                for t in self.reachable_types(root)
+                if isinstance(t, ExternalT) and t.package == self.model.package
+            ),
             key=lambda q: self.order.get(q, 0),
         )

@@ -191,16 +191,8 @@ class TupleT(BaseType):
 
 
 @beartype
-class NamedT(BaseType):
-    """Reference to a record or enum declared in the model."""
-
-    kind: Literal["named"] = "named"  # noqa
-    qname: QName
-
-
-@beartype
 class ExternalT(BaseType):
-    """Opaque type provided by another package, the model never inspects its content."""
+    """Package-qualified reference to a model declaration or to an opaque external type."""
 
     kind: Literal["external"] = "external"  # noqa
     package: str
@@ -248,7 +240,6 @@ type TypeRef = Annotated[
         MapT,
         OptT,
         TupleT,
-        NamedT,
         ExternalT,
         VariantT,
         DynT,
@@ -275,8 +266,6 @@ def type_text(t: TypeRef) -> str:
             return f"optional<{type_text(t.elem)}>"
         case TupleT():
             return f"tuple<{', '.join(type_text(e) for e in t.elems)}>"
-        case NamedT():
-            return t.qname.to_id()
         case ExternalT():
             return f"@{t.package}:{t.qname.to_id()}"
         case VariantT():
@@ -603,7 +592,7 @@ class CheckDef(FrozenModel):
 
 @beartype
 class EnumDef(FrozenModel):
-    qname: QName
+    qname: ExternalT
     kind: Literal[RecordKind.ENUM] = RecordKind.ENUM
     doc: str = ""
     enum_values: Tuple[EnumValueDef, ...] = ()
@@ -614,7 +603,7 @@ class EnumDef(FrozenModel):
 @beartype
 class RecordDef(FrozenModel):
     kind: Literal[RecordKind.CLASS] = RecordKind.CLASS
-    qname: QName
+    qname: ExternalT
     doc: str = ""
     bases: Tuple[QName, ...] = ()
     fields: Tuple[FieldDef, ...] = ()
@@ -812,7 +801,7 @@ def add_check_tree(tree: Tree, check: CheckDef) -> None:
 
 @beartype
 def enum_tree_repr(value: EnumDef) -> IndentedTree:
-    tree = IndentedTree(Text(f"{value.kind} {value.qname}"))
+    tree = IndentedTree(Text(f"{value.kind} {value.qname.to_id()}"))
     add_tree_doc(tree, value.doc)
 
     for item in value.enum_values:
@@ -830,7 +819,7 @@ def enum_tree_repr(value: EnumDef) -> IndentedTree:
 
 @beartype
 def record_tree_repr(value: RecordDef) -> IndentedTree:
-    tree = IndentedTree(Text(f"{value.kind} {value.qname}"))
+    tree = IndentedTree(Text(f"{value.kind} {value.qname.to_id()}"))
     add_tree_doc(tree, value.doc)
 
     for base in value.bases:
@@ -952,8 +941,6 @@ def type_ast_repr(t: TypeRef) -> ast.expr:
             return generic("optional", type_ast_repr(t.elem))
         case TupleT():
             return generic("tuple", *(type_ast_repr(elem) for elem in t.elems))
-        case NamedT():
-            return qname_to_ast(t.qname)
         case ExternalT():
             return generic(
                 "ExternalT",

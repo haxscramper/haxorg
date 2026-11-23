@@ -14,7 +14,7 @@ diag("unknown-field", E, 0, $TextDetail(N), T, $SomeType(T)) :-
     expr(E, "get_field"),
     expr_str(E, N),
     operand(E, 0, T),
-    T = $TNamed(Q),
+    T = $TExternal(_, Q),
     record_like(T),
     !effective_field(Q, as(N, FieldName), _).
 
@@ -57,7 +57,7 @@ diag("invalid-enum-value", E, 0, $TextDetail(N), T, $SomeType(T)) :-
     expr(E, "enum_is"),
     expr_str(E, N),
     operand(E, 0, T),
-    T = $TNamed(Q),
+    T = $TExternal(_, Q),
     is_enum(Q),
     !enum_value(Q, as(N, EnumName)).
 
@@ -135,7 +135,7 @@ diag("incompatible-type-case", E, 0, $TypeDetail(P), ST, $NoType()) :-
 diag("not-derivable", E, 0, $TypeDetail(PT), T, $NoType()) :-
     expr(E, "is_derived"),
     operand(E, 0, T),
-    T = $TNamed(Q),
+    T = $TExternal(_, Q),
     expr_type_val(E, PT),
-    PT = $TNamed(P),
+    PT = $TExternal(_, P),
     !related(Q, P).

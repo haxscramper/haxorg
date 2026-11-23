@@ -46,8 +46,8 @@ M = get_dsl_model("org.sem.model")
 
 
 class TaskStatus(M.Enum):
-    PENDING: int = M.Field(1, doc="Task is pending")
-    DONE: int = M.Field(2, doc="Task is completed")
+    PENDING: int = M.EField(1, doc="Task is pending")
+    DONE: int = M.EField(2, doc="Task is completed")
 
 
 class ScalarShowcase(M.Class):
@@ -82,19 +82,19 @@ class ColumnView(M.Class):
     class Summary(M.Class):
         class CheckboxAggregate(M.Class):
             class Kind(M.Enum):
-                IfAllNested: int = M.Field(0, doc="All nested")
-                AggregateFractionRec: int = M.Field(1, doc="Fraction")
-                AggregatePercentRec: int = M.Field(2, doc="Percent")
+                IfAllNested: int = M.EField(0, doc="All nested")
+                AggregateFractionRec: int = M.EField(1, doc="Fraction")
+                AggregatePercentRec: int = M.EField(2, doc="Percent")
 
             kind: Kind
 
         class MathAggregate(M.Class):
             class Kind(M.Enum):
-                Min: int = M.Field(0, doc="Minimum")
-                Max: int = M.Field(1, doc="Maximum")
-                Mean: int = M.Field(2, doc="Mean")
-                Sum: int = M.Field(3, doc="Sum")
-                LowHighEst: int = M.Field(4, doc="Low-High estimate")
+                Min: int = M.EField(0, doc="Minimum")
+                Max: int = M.EField(1, doc="Maximum")
+                Mean: int = M.EField(2, doc="Mean")
+                Sum: int = M.EField(3, doc="Sum")
+                LowHighEst: int = M.EField(4, doc="Low-High estimate")
 
             kind: Kind
             formatDigits: Optional[Int32] = None

@@ -33,7 +33,6 @@ from hstd_py_unidata.model_ir import (
     ListT,
     MapT,
     ModelDef,
-    NamedT,
     OpId,
     OptT,
     PrimKind,
@@ -180,7 +179,7 @@ class Lowering:
             return value
 
         match value:
-            case NamedT() | ExternalT():
+            case ExternalT():
                 self.lower_qname(value.qname)
             case VariantT():
                 for case in value.cases:
@@ -208,7 +207,7 @@ class Lowering:
             self.lower_record(record)
 
         for enum_def in self.index.model.enums:
-            qname = self.lower_qname(enum_def.qname)
+            qname = self.lower_qname(enum_def.qname.qname)
             self.database.execute(
                 insert(db.InputRecord),
                 {"qname": qname, "kind": "enum"},
@@ -224,7 +223,7 @@ class Lowering:
                 self.lower_check(
                     record,
                     check,
-                    NamedT(qname=record.qname),
+                    record.qname,
                 )
 
             for field_def in record.fields:
@@ -302,7 +301,7 @@ class Lowering:
                 )
 
     def lower_record(self, record: RecordDef) -> None:
-        qname = self.lower_qname(record.qname)
+        qname = self.lower_qname(record.qname.qname)
         self.database.execute(
             insert(db.InputRecord),
             {"qname": qname, "kind": record.kind.value},
@@ -337,7 +336,7 @@ class Lowering:
             (CheckPart.COND, check.cond, BOOL_T),
             (CheckPart.MESSAGE, check.message, STRING_T),
         ):
-            root = CheckRoot(record=record.qname, check=check, part=part)
+            root = CheckRoot(record=record.qname.qname, check=check, part=part)
             identity = self.lower_expr(
                 node,
                 None,
@@ -777,20 +776,21 @@ def run_type_check(
 
     for record in index.model.records:
         for f in record.fields:
-            if f"{record.qname.name}::{f.name}" == "ColStyle::style":
+            if f"{record.qname.qname.name}::{f.name}" == "ColStyle::style":
                 assert "IntSet" in str(f.type.annotation), f"{f.type.annotation}"
 
         records.append(
             record.model_copy(
                 update={
                     "checks": tuple(
-                        rewrite_check(record.qname, check) for check in record.checks
+                        rewrite_check(record.qname.qname, check)
+                        for check in record.checks
                     ),
                     "fields": tuple(
                         field_def.model_copy(
                             update={
                                 "checks": [
-                                    rewrite_check(record.qname, check)
+                                    rewrite_check(record.qname.qname, check)
                                     for check in field_def.checks
                                 ]
                             }

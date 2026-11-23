@@ -24,7 +24,6 @@ from hstd_py_unidata.model_ir import (
     ListT,
     MapT,
     ModelDef,
-    NamedT,
     OpId,
     OptT,
     RecordDef,
@@ -260,10 +259,6 @@ class CheckGen:
         name: str,
     ) -> BlockId:
         match typ:
-            case NamedT():
-                package = self.model.package
-                qname = typ.qname
-
             case ExternalT():
                 package = typ.package
                 qname = typ.qname
@@ -568,7 +563,7 @@ class CheckGen:
             Params=[
                 self.type_map.declaration_type(
                     self.model.package,
-                    owner.qname,
+                    owner.qname.qname,
                 ).asConstPtr()
             ],
         )

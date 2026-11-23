@@ -6,7 +6,7 @@ from hstd_py_unidata.model_dsl import (
 )
 from hstd_py_unidata.model_expr import op_all
 from hstd_py_unidata.model_frontend import Int32, Variant
-from hstd_py_unidata.model_ir import NamedT, RecordKind, VariantT
+from hstd_py_unidata.model_ir import ExternalT, RecordKind, VariantT
 from hstd_py_unidata.model_resolve import DslModelError
 
 
@@ -26,7 +26,7 @@ def test_variant_creates_data_field_and_kind_enum() -> None:
 
     index = M.index
     shape = M.type_of(Shape)
-    assert isinstance(shape, NamedT)
+    assert isinstance(shape, ExternalT)
     data = index.field(shape.qname, "data")
     assert data is not None and isinstance(data.type, VariantT)
     assert data.is_variant
@@ -116,7 +116,9 @@ def test_dotted_string_annotation_resolves_nested_declaration() -> None:
         columns: List[Column]
 
     column = M.index.record_by_id("View::Column")
-    assert column.fields[0].type.elem == NamedT(qname=M.type_of(View.Summary).qname)
+    assert column.fields[0].type.elem == ExternalT(
+        package="test.dotted", qname=M.type_of(View.Summary).qname
+    )
 
 
 def test_structural_hash_and_eq_fields_are_parsed() -> None:

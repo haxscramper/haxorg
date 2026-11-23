@@ -39,7 +39,6 @@
     | TMap { key: Type, value: Type }
     | TOpt { elem: Type }
     | TTuple { elems: TypeList }
-    | TNamed { qname: QName }
     | TExternal { package: symbol, qname: QName }
     | TVariant { cases: TypeList }
     | TDyn { root: Type }

@@ -71,7 +71,6 @@ from hstd_py_unidata.model_ir import (
     MethodDef,
     ModelConfig,
     ModelDef,
-    NamedT,
     OpId,
     OptT,
     PrimKind,
@@ -238,7 +237,7 @@ class AnnotationResolver:
                 )
             scope = found
         assert scope is not None
-        return NamedT(qname=scope)
+        return t
 
     def resolve(
         self,
@@ -280,7 +279,7 @@ class AnnotationResolver:
             ):
                 return self.resolve(args[1], scope, globals_map, type_params)
 
-            case PrimT() | NamedT() | ExternalT() | TypeParamT():
+            case PrimT() | ExternalT() | TypeParamT():
                 return ann
 
             case None:
@@ -316,7 +315,7 @@ class AnnotationResolver:
             return PrimT(prim=PRIMITIVE_TYPES[ann])
 
         if isinstance(ann, type) and hasattr(ann, DslAttr.QNAME.value):
-            return NamedT(qname=getattr(ann, DslAttr.QNAME.value))
+            return getattr(ann, DslAttr.QNAME.value)
 
         origin = get_origin(ann)
         args = get_args(ann)
@@ -402,6 +401,7 @@ class AnnotationResolver:
         """
 
         assert self.lookup is not None
+        assert self.package is not None
         match node:
             case ast.Name():
                 if node.id in type_params:
@@ -410,7 +410,7 @@ class AnnotationResolver:
                 found = self.lookup.find(node.id, scope)
 
                 if found is not None:
-                    return NamedT(qname=found)
+                    return ExternalT(package=self.package, qname=found)
 
                 if node.id in BUILTIN_NAMES:
                     return BUILTIN_NAMES[node.id]
@@ -429,7 +429,7 @@ class AnnotationResolver:
 
             case ast.Attribute():
                 base = self.expr_to_type(node.value, scope, module_globals, type_params)
-                if isinstance(base, NamedT):
+                if isinstance(base, ExternalT) and base.package == self.package:
                     found = self.lookup.member(base.qname, node.attr)
                     if found is None:
                         nested = (
@@ -439,7 +439,7 @@ class AnnotationResolver:
                         raise AnnotationError(
                             f"'{base.qname.to_id()}' has no nested declaration '{node.attr}', nested declarations: {nested}"
                         )
-                    return NamedT(qname=found)
+                    return ExternalT(package=base.package, qname=found)
                 if not hasattr(base, node.attr):
                     raise AnnotationError(
                         f"object {base!r} has no attribute '{node.attr}' used in annotation '{ast.unparse(node)}'"
@@ -697,14 +697,14 @@ class ModelFinalizer:
 
     def finalize(self) -> ModelDef:
         for raw in self.raws:
-            if raw.qname in self.by_qname:
+            if raw.qname.qname in self.by_qname:
                 self.issue(
                     raw.loc,
-                    f"declaration '{raw.qname.to_id()}' is declared twice, first at {self.by_qname[raw.qname].loc.render()}",
+                    f"declaration '{raw.qname.to_id()}' is declared twice, first at {self.by_qname[raw.qname.qname].loc.render()}",
                 )
                 continue
-            self.by_qname[raw.qname] = raw
-            self.lookup.add(raw.qname)
+            self.by_qname[raw.qname.qname] = raw
+            self.lookup.add(raw.qname.qname)
         kind_values = self.resolve_variant_kinds()
         records: List[RecordDef] = []
         enums: List[EnumDef] = []
@@ -764,7 +764,7 @@ class ModelFinalizer:
                 raw.loc,
                 f"enum '{name}' cannot declare '{DslSpecialMethods.EQ.value}' because structural equality fields apply to records",
             )
-        nested = self.lookup.members.get(raw.qname, {})
+        nested = self.lookup.members.get(raw.qname.qname, {})
         if nested:
             names = ", ".join(sorted(nested))
             self.issue(
@@ -774,7 +774,7 @@ class ModelFinalizer:
         return EnumDef(
             qname=raw.qname,
             doc=raw.doc,
-            enum_values=tuple(kind_values.get(raw.qname, raw.enum_values)),
+            enum_values=tuple(kind_values.get(raw.qname.qname, raw.enum_values)),
             config=raw.config,
             loc=raw.loc,
         )
@@ -790,20 +790,26 @@ class ModelFinalizer:
                     continue
                 # Failures are reported by `resolve_field`, which resolves the same annotations.
                 try:
-                    kind = self.resolver.resolve(rf.kind, raw.qname, raw.module_globals)
+                    kind = self.resolver.resolve(
+                        rf.kind, raw.qname.qname, raw.module_globals
+                    )
                     ftype = self.resolver.resolve(
-                        rf.annotation, raw.qname, raw.module_globals
+                        rf.annotation, raw.qname.qname, raw.module_globals
                     )
 
                 except AnnotationError:
                     continue
 
-                if not isinstance(kind, NamedT) or not isinstance(ftype, VariantT):
+                if (
+                    not isinstance(kind, ExternalT)
+                    or kind.package != self.package
+                    or not isinstance(ftype, VariantT)
+                ):
                     continue
 
                 result[kind.qname] = [
                     EnumValueDef(
-                        name=cast(NamedT, case).qname.name,
+                        name=cast(ExternalT, case).qname.name,
                         value=index,
                         loc=rf.loc,
                         # TODO: Allow individual declared enum field to define override
@@ -881,7 +887,7 @@ class ModelFinalizer:
                     raw.loc,
                     f"'{raw.qname.to_id()}' cannot derive from enum '{b.to_id()}'",
                 )
-        nested = tuple(self.lookup.members.get(raw.qname, {}).values())
+        nested = tuple(self.lookup.members.get(raw.qname.qname, {}).values())
         return RecordDef(
             qname=raw.qname,
             doc=raw.doc,
@@ -927,7 +933,9 @@ class ModelFinalizer:
 
     def resolve_field(self, raw: RawRecord, rf: RawField) -> Optional[FieldDef]:
         try:
-            ftype = self.resolver.resolve(rf.annotation, raw.qname, raw.module_globals)
+            ftype = self.resolver.resolve(
+                rf.annotation, raw.qname.qname, raw.module_globals
+            )
         except AnnotationError as err:
             self.issue(
                 rf.loc,
@@ -937,14 +945,14 @@ class ModelFinalizer:
         kind_enum: Optional[QName] = None
         if rf.kind is not None:
             try:
-                kind = self.resolver.resolve(rf.kind, raw.qname, raw.module_globals)
+                kind = self.resolver.resolve(rf.kind, raw.qname.qname, raw.module_globals)
             except AnnotationError as err:
                 self.issue(
                     rf.loc,
                     f"kind enum of field '{rf.name}' in '{raw.qname.to_id()}' cannot be resolved: {err}",
                 )
                 return None
-            if not isinstance(kind, NamedT):
+            if not isinstance(kind, ExternalT) or kind.package != self.package:
                 self.issue(
                     rf.loc,
                     f"kind of field '{rf.name}' in '{raw.qname.to_id()}' must be an enum declared in this model, got '{type_text(kind)}'",
@@ -971,13 +979,16 @@ class ModelFinalizer:
         where = f"method '{rm.name}' of '{raw.qname.to_id()}'"
         try:
             if is_constructor:
-                ret = NamedT(qname=raw.qname)
+                ret = raw.qname
             elif "return" not in annotations:
                 self.issue(rm.loc, f"{where} is missing a return type annotation")
                 return None
             else:
                 ret = self.resolver.resolve(
-                    annotations["return"], raw.qname, raw.module_globals, type_params
+                    annotations["return"],
+                    raw.qname.qname,
+                    raw.module_globals,
+                    type_params,
                 )
             args: List[MethodArgDef] = []
             for idx, param in enumerate(inspect.signature(func).parameters.values()):
@@ -994,7 +1005,7 @@ class ModelFinalizer:
                         name=param.name,
                         type=self.resolver.resolve(
                             annotations[param.name],
-                            raw.qname,
+                            raw.qname.qname,
                             raw.module_globals,
                             type_params,
                         ),
@@ -1054,21 +1065,24 @@ class ModelFinalizer:
         type_val = node.type_val
         if type_val is not None:
             try:
-                type_val = self.resolver.resolve(type_val, raw.qname, raw.module_globals)
+                type_val = self.resolver.resolve(
+                    type_val, raw.qname.qname, raw.module_globals
+                )
             except AnnotationError as err:
                 self.issue(
                     node.loc,
                     f"type argument of '{node.op.value}' cannot be resolved: {err}",
                 )
         match node.op:
-            case OpId.TYPE_CASE if not isinstance(type_val, (NamedT, PrimT, VariantT)):
+            case OpId.TYPE_CASE if not isinstance(type_val, (ExternalT, PrimT, VariantT)):
                 self.issue(
                     node.loc,
                     f"type_case pattern '{type_text(type_val) if type_val else '?'}' must be a record, enum, primitive or variant type, "
                     f"because container values carry no runtime element type; match the element type instead",
                 )
             case OpId.IS_DERIVED if not (
-                isinstance(type_val, NamedT)
+                isinstance(type_val, ExternalT)
+                and type_val.package == self.package
                 and type_val.qname in self.by_qname
                 and self.by_qname[type_val.qname].kind != RecordKind.ENUM
             ):
@@ -1098,7 +1112,7 @@ class ModelFinalizer:
         records: List[RecordDef] = []
         for rec in model.records:
             inherited: Dict[str, QName] = {}
-            for anc in index.ancestors(rec.qname)[1:]:
+            for anc in index.ancestors(rec.qname.qname)[1:]:
                 for f in index.record(anc).fields:
                     inherited.setdefault(f.name, anc)
             for f in rec.fields:
@@ -1107,7 +1121,7 @@ class ModelFinalizer:
                         f.loc,
                         f"field '{f.name}' of '{rec.qname.to_id()}' redeclares the field inherited from '{inherited[f.name].to_id()}'",
                     )
-            names = [f.name for f in index.effective_fields(rec.qname)]
+            names = [f.name for f in index.effective_fields(rec.qname.qname)]
             for label, key_fields in (
                 (DslSpecialMethods.HASH.value, rec.hash_fields),
                 (DslSpecialMethods.EQ.value, rec.eq_fields),
@@ -1154,7 +1168,7 @@ class ModelFinalizer:
         normalized_index = ModelIndex(normalized_model)
         for rec in normalized_model.records:
             try:
-                record_default(normalized_index, rec.qname)
+                record_default(normalized_index, rec.qname.qname)
             except TypeError as err:
                 self.issue(rec.loc, str(err))
         return normalized_model

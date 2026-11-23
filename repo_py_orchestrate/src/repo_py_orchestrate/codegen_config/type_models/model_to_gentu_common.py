@@ -33,7 +33,6 @@ from hstd_py_unidata.model_ir import (
     MapT,
     MethodDef,
     ModelDef,
-    NamedT,
     OptT,
     PrimKind,
     PrimT,
@@ -235,7 +234,7 @@ class TypeTranslation(IndentLogger):
         qname: QName,
         class_config: ClassConfig | EnumConfig | None = None,
     ) -> QualType:
-        self.indexes[package].record(qname)
+        # self.indexes[package].record(qname)
 
         namespaces = self.get_cpp_namespace(package)
         result = qualified_type(
@@ -319,9 +318,6 @@ class TypeTranslation(IndentLogger):
 
                 return wrap_result(named_cpp_type(primitive_types[typ.prim]))
 
-            case NamedT():
-                return wrap_result(self.reference_type(package, typ.qname))
-
             case ExternalT():
                 return wrap_result(self.reference_type(typ.package, typ.qname))
 
@@ -385,7 +381,7 @@ class TypeTranslation(IndentLogger):
         head = self.get_type_name(typ, package, space=space)
 
         match typ:
-            case PrimT() | NamedT() | ExternalT():
+            case PrimT() | ExternalT():
                 result = wrap_result(head)
 
             case ListT():
@@ -458,11 +454,10 @@ class TypeTranslation(IndentLogger):
 
     def enum_default(
         self,
-        typ: NamedT | ExternalT,
-        package: str,
+        typ: ExternalT,
         value: Optional[Any],
     ) -> str:
-        enum_package = typ.package if isinstance(typ, ExternalT) else package
+        enum_package = typ.package
         enum_def = self.indexes[enum_package].enums[typ.qname]
         cpp_name = cpp_type_text(
             self.declaration_type(enum_package, typ.qname),
@@ -485,11 +480,8 @@ class TypeTranslation(IndentLogger):
             case OptT():
                 return "std::nullopt"
 
-            case NamedT() if self.is_enum(package, typ.qname):
-                return self.enum_default(typ, package, None)
-
             case ExternalT() if self.is_enum(typ.package, typ.qname):
-                return self.enum_default(typ, package, None)
+                return self.enum_default(typ, None)
 
             case _:
                 return "{}"
@@ -521,11 +513,8 @@ class TypeTranslation(IndentLogger):
                 )
                 return f"{cpp_type_text(self.type(typ, package))}{{{inner}}}"
 
-            case NamedT() if self.is_enum(package, typ.qname):
-                return self.enum_default(typ, package, value)
-
             case ExternalT() if self.is_enum(typ.package, typ.qname):
-                return self.enum_default(typ, package, value)
+                return self.enum_default(typ, value)
 
             case PrimT():
                 integer_kinds = {

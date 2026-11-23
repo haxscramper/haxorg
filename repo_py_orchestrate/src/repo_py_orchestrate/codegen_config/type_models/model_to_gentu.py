@@ -34,7 +34,6 @@ from hstd_py_unidata.model_ir import (
     FieldDef,
     MethodDef,
     ModelDef,
-    NamedT,
     PrimKind,
     PrimT,
     QName,
@@ -134,13 +133,13 @@ class ModelToGenTu(IndentLogger):
                 )
 
             check_functions = CheckFunction(
-                class_type_name=owner.qname.to_id(),
+                class_type_name=owner.qname.qname.to_id(),
                 impl=impl_cb,
                 class_field=item.name,
             )
 
         field_type = (
-            self.type_map.variant_type(self.model.package, owner.qname, item.name)
+            self.type_map.variant_type(self.model.package, owner.qname.qname, item.name)
             if item.is_variant
             else self.type_map.type(item.type, self.model.package)
         )
@@ -169,12 +168,10 @@ class ModelToGenTu(IndentLogger):
 
         return (field, check_functions)
 
-    def argument_const_ref(self, typ: TypeRef, package: str) -> bool:
+    def argument_const_ref(self, typ: TypeRef) -> bool:
         match typ:
             case PrimT():
                 return typ.prim in {PrimKind.STRING, PrimKind.PATH}
-            case NamedT():
-                return not self.type_map.is_enum(package, typ.qname)
             case ExternalT():
                 return not self.type_map.is_enum(typ.package, typ.qname)
             case TypeParamT():
@@ -194,7 +191,7 @@ class ModelToGenTu(IndentLogger):
         for arg in item.args:
             if arg.is_vararg or arg.is_kwarg:
                 raise NotImplementedError(
-                    f"Variadic model method: {owner.qname.to_id()}.{item.name}",
+                    f"Variadic model method: {owner.qname.qname.to_id()}.{item.name}",
                 )
 
             arg_options = options.args.get(arg.name, CppArgConfig())
@@ -208,7 +205,7 @@ class ModelToGenTu(IndentLogger):
                 )
 
             by_const_ref = (
-                self.argument_const_ref(arg.type, self.model.package)
+                self.argument_const_ref(arg.type)
                 if arg_options.const_ref is None
                 else arg_options.const_ref
             )
@@ -238,7 +235,9 @@ class ModelToGenTu(IndentLogger):
 
         return GenTuFunction(
             Name=(
-                owner.qname.name if item.is_constructor else (options.name or item.name)
+                owner.qname.qname.name
+                if item.is_constructor
+                else (options.name or item.name)
             ),
             ReturnType=result_type,
             Doc=GenTuDoc(item.doc),
@@ -257,18 +256,18 @@ class ModelToGenTu(IndentLogger):
             IsExposedForWrap=options.exposed,
             ParentClass=self.type_map.declaration_type(
                 self.model.package,
-                owner.qname,
+                owner.qname.qname,
                 class_config=owner.config,
             ),
         )
 
-    @exception_note(lambda it: f"Converting enum {it['item'].qname.to_id()}")
+    @exception_note(lambda it: f"Converting enum {it['item'].qname.qname.to_id()}")
     def enum(self, item: EnumDef) -> GenTuEnum:
         names = cpp_config(item).extra.get("value_names", {})
         return GenTuEnum(
             Name=self.type_map.declaration_type(
                 self.model.package,
-                item.qname,
+                item.qname.qname,
                 class_config=item.config,
             ),
             Doc=GenTuDoc(item.doc),
@@ -283,31 +282,15 @@ class ModelToGenTu(IndentLogger):
             ],
         )
 
-    def get_record(self, name: NamedT | ExternalT) -> RecordDef:
-        if isinstance(name, ExternalT):
-            if name.package in self.indexes:
-                return self.indexes[name.package].record(name.qname)
-
-            else:
-                raise KeyError(
-                    f"Missing package index: external type {name.qname.to_id()} "
-                    f"with package {name.package!r} is not added to the indexes, "
-                    f"known items are: {[i.model.package for i in self.indexes.values()]}."
-                )
-
-        else:
-            candidates = list()
-            for idx in self.indexes.values():
-                if idx.has_record(name.qname):
-                    candidates.append(idx.record(name.qname))
-
-            assert len(candidates) == 1, (
-                f"Ambiguous/missing record name {name}: "
-                f"searched indexes for models: {[i.model.package for i in self.indexes.values()]} "
-                f"got {len(candidates)} matches"
+    def get_record(self, name: ExternalT) -> RecordDef:
+        if name.package not in self.indexes:
+            raise KeyError(
+                f"Missing package index: type {name.qname.to_id()} "
+                f"with package {name.package!r} is not added to the indexes, "
+                f"known items are: {[i.model.package for i in self.indexes.values()]}."
             )
 
-            return candidates[0]
+        return self.indexes[name.package].record(name.qname)
 
     def variant(self, owner: RecordDef, item: FieldDef) -> GenTuTypeGroup:
         variant_type = cast(VariantT, item.type)
@@ -328,7 +311,7 @@ class ModelToGenTu(IndentLogger):
             genEnum=False,
             variantName=self.type_map.variant_type(
                 self.model.package,
-                owner.qname,
+                owner.qname.qname,
                 item.name,
             ),
             variantField=item.name,
@@ -446,7 +429,7 @@ class ModelToGenTu(IndentLogger):
         if item.checks:
             check_functions.append(
                 CheckFunction(
-                    class_type_name=item.qname.to_id(),
+                    class_type_name=item.qname.qname.to_id(),
                     class_field=None,
                     impl=[
                         self.check_gen.gen_record_check(
@@ -481,7 +464,7 @@ class ModelToGenTu(IndentLogger):
             GenTuField(
                 Name="unidata_id",
                 Type=QualType.ForName("std::string_view"),
-                Value=self.ast.StringLiteral(item.qname.to_id()),
+                Value=self.ast.StringLiteral(item.qname.qname.to_id()),
                 IsStatic=True,
                 IsConst=True,
                 IsConstexpr=True,
@@ -489,7 +472,7 @@ class ModelToGenTu(IndentLogger):
             )
         )
 
-        if any(c.dynamic_subtyping for c in index.class_config_chain(item.qname)):
+        if any(c.dynamic_subtyping for c in index.class_config_chain(item.qname.qname)):
             functions.append(
                 GenTuFunction(
                     Name="get_unidata_runtime_type",
@@ -497,7 +480,7 @@ class ModelToGenTu(IndentLogger):
                     IsStatic=False,
                     IsVirtual=True,
                     IsConst=True,
-                    IsOverride=not index.is_root_class(item.qname),
+                    IsOverride=not index.is_root_class(item.qname.qname),
                     Body=self.ast.Return(
                         self.ast.XConstructObj(
                             self.ast.string("std::string"),
@@ -513,13 +496,13 @@ class ModelToGenTu(IndentLogger):
     def get_record_decl_class(self, item: RecordDef) -> QualType:
         return self.type_map.declaration_type(
             self.model.package,
-            item.qname,
+            item.qname.qname,
             class_config=item.config,
         )
 
     @trace_indented(
         lambda logger, args: logger.info(
-            f"Converting record {args['item'].qname.to_id()} at {args['item'].loc.render()}"
+            f"Converting record {args['item'].qname.qname.to_id()} at {args['item'].loc.render()}"
         )
     )
     def record(self, item: RecordDef) -> GenTuStruct:
@@ -534,11 +517,11 @@ class ModelToGenTu(IndentLogger):
         # synthetic variant enums in a particular finalizer implementation.
         nested: list[GenTuEntry] = []
         for record in self.model.records:
-            if record.qname.scope == item.qname:
+            if record.qname.qname.scope == item.qname.qname:
                 nested.append(self.record(record))
 
         for enum in self.model.enums:
-            if enum.qname.scope == item.qname:
+            if enum.qname.qname.scope == item.qname.qname:
                 nested.append(self.enum(enum))
 
         fields: List[GenTuField] = list()
@@ -641,11 +624,11 @@ class ModelToGenTu(IndentLogger):
             fields = [self.field(item, f, parentClass=DeclClass)[0] for f in item.fields]
             result.Methods.append(
                 GenTuFunction(
-                    Name=item.qname.name,
+                    Name=item.qname.qname.name,
                     IsConstructor=True,
                     ParentClass=result.Name,
                     ReflectionParams=GenTuReflParams(
-                        unique_name=f"init_{item.qname.name}_field_pass",
+                        unique_name=f"init_{item.qname.qname.name}_field_pass",
                         backend=GenTuBackendParams(target_backends=["python"]),
                     ),
                     Args=[
@@ -674,12 +657,12 @@ class ModelToGenTu(IndentLogger):
 
             result.Methods.append(
                 GenTuFunction(
-                    Name=item.qname.name,
+                    Name=item.qname.qname.name,
                     IsConstructor=True,
                     Body="",
                     ParentClass=result.Name,
                     ReflectionParams=GenTuReflParams(
-                        unique_name=f"init_{item.qname.name}_default"
+                        unique_name=f"init_{item.qname.qname.name}_default"
                     ),
                 ),
             )
@@ -687,7 +670,7 @@ class ModelToGenTu(IndentLogger):
         elif default_constructor:
             result.Methods.append(
                 GenTuFunction(
-                    Name=item.qname.name,
+                    Name=item.qname.qname.name,
                     IsConstructor=True,
                     Body="",
                     ParentClass=result.Name,
@@ -725,11 +708,11 @@ class ModelToGenTu(IndentLogger):
         result: list[GenTuEntry] = []
 
         for item in self.model.enums:
-            if item.qname.scope is None:
+            if item.qname.qname.scope is None:
                 result.append(self.enum(item))
 
         for item in self.model.records:
-            if item.qname.scope is None:
+            if item.qname.qname.scope is None:
                 result.append(self.record(item))
 
         return result

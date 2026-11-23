@@ -25,7 +25,7 @@ class DslAttr(enum.StrEnum):
     """Attributes the declaration metaclass stores on user classes."""
 
     QNAME = "__dsl_qname__"
-    """Qualified name without the parent package specified, `QName` type"""
+    """Package-qualified declaration reference, `ExternalT` type"""
     MODEL = "__dsl_model__"
     "DslModel"
     KIND = "__dsl_kind__"
@@ -199,7 +199,7 @@ class RawRecord:
     """Class declaration captured by the metaclass before any name or type resolution."""
 
     kind: RecordKind
-    qname: QName
+    qname: ExternalT
     bases: Tuple[QName, ...]
     doc: str
     loc: SourceLoc

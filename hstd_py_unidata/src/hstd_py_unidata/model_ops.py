@@ -24,7 +24,7 @@ from hstd_py_unidata.model_index import ModelIndex
 from hstd_py_unidata.model_ir import (
     INTEGER_RANGES,
     ExprNode,
-    NamedT,
+    ExternalT,
     OpId,
     PrimKind,
     PrimT,
@@ -1005,7 +1005,11 @@ class IsDerivedOp(Operator):
 
     def evaluate(self, host: EvalHost, node: ExprNode, env: Env) -> Value:
         value = host.eval(node.args[0], env)
-        if not isinstance(value, RecordValue) or not isinstance(node.type_val, NamedT):
+        if (
+            not isinstance(value, RecordValue)
+            or not isinstance(node.type_val, ExternalT)
+            or not host.index.is_model_ref(node.type_val)
+        ):
             host.fail(
                 node,
                 f"derivation test requires a record value, got {concrete_type_text(value)}",

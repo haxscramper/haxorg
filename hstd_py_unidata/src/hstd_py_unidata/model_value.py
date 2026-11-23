@@ -20,7 +20,6 @@ from hstd_py_unidata.model_ir import (
     KeySeg,
     ListT,
     MapT,
-    NamedT,
     OptT,
     PathSeg,
     PrimKind,
@@ -364,14 +363,14 @@ def default_value(index: ModelIndex, t: TypeRef, stack: Tuple[QName, ...] = ()) 
             return TupleValue(
                 items=tuple(default_value(index, e, stack) for e in t.elems)
             )
-        case NamedT() if index.is_enum(t.qname):
+        case ExternalT() if index.is_model_ref(t) and index.is_enum(t.qname):
             values = index.enum_values(t.qname)
             if len(values) == 0:
                 raise TypeError(
                     f"Enum '{t.qname.to_id()}' has no values, so it has no default value"
                 )
             return EnumValue(enum=t.qname, name=values[0].name)
-        case NamedT():
+        case ExternalT() if index.is_model_ref(t):
             return record_default(index, t.qname, stack)
         case VariantT():
             return VariantValue(
@@ -497,9 +496,9 @@ def decode_json(
                     for i, (e, d) in enumerate(zip(t.elems, data))
                 )
             )
-        case NamedT() if index.is_enum(t.qname):
+        case ExternalT() if index.is_model_ref(t) and index.is_enum(t.qname):
             return decode_enum(index, t.qname, data, path)
-        case NamedT():
+        case ExternalT() if index.is_model_ref(t):
             return decode_record(index, t.qname, data, path)
         case VariantT():
             return decode_variant(index, t, data, path)
@@ -668,7 +667,11 @@ def encode_json(index: ModelIndex, t: TypeRef, value: Value) -> Any:
                     )
         case RecordValue():
             result: Dict[str, Any] = {}
-            if not (isinstance(t, NamedT) and t.qname == value.qname):
+            if not (
+                isinstance(t, ExternalT)
+                and index.is_model_ref(t)
+                and t.qname == value.qname
+            ):
                 result["$type"] = value.qname.to_id()
             for f in index.effective_fields(value.qname):
                 result[f.name] = encode_json(index, f.type, value.fields[f.name])
