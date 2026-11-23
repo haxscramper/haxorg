@@ -2,7 +2,11 @@ import sys
 
 from hstd_py_codegen.gen_cpp.codegen_type_order import rec_expand_type_entries
 from hstd_py_lib.os_utils import ensure_clean_dir
-from hstd_py_lib.script_logging import exception_note, get_custom_traceback_handler
+from hstd_py_lib.script_logging import (
+    TracebackFormatConfig,
+    exception_note,
+    get_custom_traceback_handler,
+)
 
 from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import (
     TypeTranslation,
@@ -13,7 +17,7 @@ from repo_py_orchestrate.unidata_proto_config import (
 )
 
 # Placed on top-level to intercept model definition errors
-sys.excepthook = get_custom_traceback_handler()
+sys.excepthook = get_custom_traceback_handler(TracebackFormatConfig(notification=True))
 
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -318,6 +322,7 @@ def main(root_dir: Path, log_dir: Path):
                     protobuf_package_name=f"{'.'.join(get_proto_package(kiwi_typed))}",
                     imports=[
                         "hstd_cpp_lib/graph_base.proto",
+                        "hstd_cpp_lib/hstd_geometry.proto",
                         "hstd_cpp_diagram_lib/graph_visual.proto",
                         "hstd_cpp_diagram_lib/kiwi_ir.proto",
                     ],
@@ -593,5 +598,7 @@ def main(root_dir: Path, log_dir: Path):
 
 
 if __name__ == "__main__":
-    sys.excepthook = get_custom_traceback_handler()
+    sys.excepthook = get_custom_traceback_handler(
+        TracebackFormatConfig(notification=True)
+    )
     main()

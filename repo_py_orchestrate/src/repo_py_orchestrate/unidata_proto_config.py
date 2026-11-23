@@ -160,7 +160,7 @@ class UnidataModelAdapterProtoConfig(pb.ProtoBuilderConfig):
 
         if split := self.get_split_for_type(it):
             result = it.withSpaces(get_proto_package(split.model) + split.parent_class)
-            self.trace(f"Mapped for proto {it} -> {result}")
+            self.trace(f"Mapped for proto grammar {it} -> {result}")
             return super().rewrite_for_proto_grammar(result)
         else:
             self.trace(f"Using native mapping for {it}")

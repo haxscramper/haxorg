@@ -327,6 +327,7 @@ class TracebackFormatConfig:
     show_argument_type_runtime: bool = False
     use_python_syntax: bool = field(default_factory=lambda: sys.stdout.isatty())
     ignore_junk_traceback: bool = True
+    notification: bool = False
 
 
 @beartype
@@ -518,6 +519,16 @@ def get_custom_traceback_handler(
 
         print(formatted)
         logger.error(formatted)
+
+        if config.notification:
+            from plumbum import local
+
+            local["notify-send"](
+                "--expire-time=3000",
+                "--urgency=critical",
+                "--",
+                f"{exc_type.__name__}: {exc_value}",
+            )
 
     return impl
 

@@ -84,6 +84,7 @@ def gen_haxorg_base_sources1(
     groups: PyhaxorgTypeGroups,
     context_tu: refl_read.ConvTu = refl_read.ConvTu(),
     with_context: bool = True,
+    log_dir: Optional[Path] = None,
 ) -> tuple[list[GenTuUnion], GenFiles]:
     groups.context_tu = context_tu
     type_map = GenTypeMap.FromTypes(groups.get_all())
@@ -93,6 +94,7 @@ def gen_haxorg_base_sources1(
         groups=groups,
         root=monorepo_root / "haxorg_cpp_org_lib",
         type_map=type_map,
+        log_dir=log_dir,
     )
 
     return groups.get_all(with_context=with_context), sources

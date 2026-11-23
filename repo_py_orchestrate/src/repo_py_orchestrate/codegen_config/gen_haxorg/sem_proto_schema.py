@@ -8,15 +8,74 @@ from repo_py_orchestrate.codegen_config.org_codegen_data import *
 
 
 class OrgProtoBuilderConfig(pb.ProtoBuilderConfig):
-    def get_proto_cpp_type(self, typ: cpp.QualType) -> cpp.QualType:
-        if "sem" in str(typ):
-            org_cleaned = (
-                typ.withoutSpace("sem").withoutSpace("org").withExtraSpace("orgproto")
-            )
+    def rewrite_for_proto_grammar(self, it: cpp.QualType) -> str:
+        match it.Name:
+            case "SemId":
+                par0 = it.par0()
+                assert par0, "SemId template type must have a template parameter"
+                if par0.Name == "Org":
+                    return "AnyNode"
 
-            return org_cleaned.withGlobalSpace()
-        else:
-            return super().get_proto_cpp_type(typ)
+                else:
+                    return self.rewrite_for_proto_grammar(it.par0())
+
+            case _:
+                return super().rewrite_for_proto_grammar(it)
+
+    def get_proto_cpp_type(self, typ: cpp.QualType) -> cpp.QualType:
+        match typ:
+            case QualType(Name="SemId", Params=[nodeType]):
+                if nodeType.Name == "Org":
+                    result = QualType.ForName("AnyNode").withExtraSpace("orgproto")
+
+                else:
+                    result = (
+                        nodeType.withoutSpace("sem")
+                        .withoutSpace("org")
+                        .withExtraSpace("orgproto")
+                    )
+
+                return result
+
+            case _ if codegen_ir.in_type_list(typ, self.enum_type_list):
+                result = QualType.ForName(
+                    "_".join(typ.withoutSpace("sem").withoutSpace("org").flatQualName())
+                ).withExtraSpace("orgproto")
+
+                return result
+
+            case QualType(Name="SourceLoc"):
+                # FIXME Undocumented hardcoded list of types, easily breaking
+                # when adding new data shared between cxx and protobuf type
+                # definitions.
+                result = typ.copy_update(
+                    Params=[self.get_proto_cpp_type(p) for p in typ.Params],
+                    Spaces=[
+                        QualType.ForName("orgproto"),
+                        QualType.ForName("org_parse"),
+                    ],
+                )
+
+                return result
+
+            case _:
+                result = super().get_proto_cpp_type(typ)
+
+                if "sem" in result.flatSpaceNames() or typ.Name in ["UserTime"]:
+                    result = (
+                        result.withoutSpace("sem")
+                        .withoutSpace("org")
+                        .withExtraSpace("orgproto")
+                    )
+
+                return result
+
+        # if "sem" in str(typ):
+        #     org_cleaned = (
+        #         typ.withoutSpace("sem").withoutSpace("org").withExtraSpace("orgproto")
+        #     )
+
+        #     return org_cleaned.withGlobalSpace()
 
 
 def gen(ast: cpp.ASTBuilder, groups: PyhaxorgTypeGroups, proto_out_root: Path):

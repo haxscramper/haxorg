@@ -125,31 +125,20 @@ class ProtoBuilderConfig(IndentLogger):
             return [self.get_proto_cpp_type(p) for p in typ.Params]
 
         match typ:
-            case QualType(Name="SemId", Params=[nodeType]):
-                if nodeType.Name == "Org":
-                    return QualType.ForName("AnyNode").withExtraSpace("orgproto")
-
-                else:
-                    return (
-                        nodeType.withoutSpace("sem")
-                        .withoutSpace("org")
-                        .withExtraSpace("orgproto")
-                    )
-
             case QualType(Name="bool"):
-                return typ
+                result = typ
 
             case QualType(Name="Str"):
-                return QualType.ForName("string").withExtraSpace("std")
+                result = QualType.ForName("string").withExtraSpace("std")
 
             case QualType(Name="int"):
-                return QualType.ForName("int32_t").withGlobalSpace()
+                result = QualType.ForName("int32_t").withGlobalSpace()
 
             case QualType(Name="Opt") if is_integral_type(typ.par0()):
-                return self.get_proto_cpp_type(typ.par0())
+                result = self.get_proto_cpp_type(typ.par0())
 
             case QualType(Name="IntSet"):
-                return typ.copy_update(
+                result = typ.copy_update(
                     Params=aux_parameters(typ),
                     # Int set can contain only integer-like types (integrals or
                     # enumerations)
@@ -165,7 +154,7 @@ class ProtoBuilderConfig(IndentLogger):
                 else:
                     wrap_type = "RepeatedPtrField"
 
-                return typ.copy_update(
+                result = typ.copy_update(
                     Params=aux_parameters(typ),
                     Name=wrap_type,
                     Spaces=[QualType.ForName("google"), QualType.ForName("protobuf")],
@@ -173,7 +162,7 @@ class ProtoBuilderConfig(IndentLogger):
                 )
 
             case QualType(Name="UnorderedMap"):
-                return typ.copy_update(
+                result = typ.copy_update(
                     Params=aux_parameters(typ),
                     Name="Map",
                     Spaces=[QualType.ForName("google"), QualType.ForName("protobuf")],
@@ -181,37 +170,10 @@ class ProtoBuilderConfig(IndentLogger):
                 )
 
             case _:
-                if codegen_ir.in_type_list(typ, self.enum_type_list):
-                    return QualType.ForName(
-                        "_".join(
-                            typ.withoutSpace("sem").withoutSpace("org").flatQualName()
-                        )
-                    ).withExtraSpace("orgproto")
+                result = typ.copy_update(Params=aux_parameters(typ))
 
-                # FIXME Undocumented hardcoded list of types, easily breaking
-                # when adding new data shared between cxx and protobuf type
-                # definitions.
-                elif typ.Name == "SourceLoc":
-                    result = typ.copy_update(
-                        Params=aux_parameters(typ),
-                        Spaces=[
-                            QualType.ForName("orgproto"),
-                            QualType.ForName("org_parse"),
-                        ],
-                    )
-
-                    return result
-
-                else:
-                    result = typ.copy_update(Params=aux_parameters(typ))
-                    if "sem" in result.flatSpaceNames() or typ.Name in ["UserTime"]:
-                        result = (
-                            result.withoutSpace("sem")
-                            .withoutSpace("org")
-                            .withExtraSpace("orgproto")
-                        )
-
-                    return result
+        self.debug(f"Proto cpp type {typ} -> {result}")
+        return result
 
     @beartype
     def rewrite_for_proto_grammar(self, it: QualType) -> str:
@@ -248,15 +210,6 @@ class ProtoBuilderConfig(IndentLogger):
                     self.rewrite_for_proto_grammar(it.par0()),
                     self.rewrite_for_proto_grammar(it.par1()),
                 )
-
-            case "SemId":
-                par0 = it.par0()
-                assert par0, "SemId template type must have a template parameter"
-                if par0.Name == "Org":
-                    return "AnyNode"
-
-                else:
-                    return self.rewrite_for_proto_grammar(it.par0())
 
             case _:
                 spaces, parent_class = it.flatQualNameSegmented()
@@ -297,7 +250,7 @@ class ProtoBuilder(IndentLogger):
 
     def rewrite_for_proto_grammar(self, t: QualType) -> str:
         result = self.config.rewrite_for_proto_grammar(t)
-        self.debug(f"{t.format()} -> {result}")
+        # self.debug(f"{t.format()} -> {result}")
         return result
 
     @trace_indented(
@@ -679,13 +632,13 @@ class ProtoBuilder(IndentLogger):
         self,
         field: codegen_ir.GenTuField,
         proto_type: QualType,
-        org_type: QualType,
+        native_type: QualType,
     ) -> Tuple[BlockId, BlockId]:
         t = self.ast.b
         field_ptr = self.t.line(
             [
                 self.t.text("&"),
-                self.ast.Type(org_type),
+                self.ast.Type(native_type),
                 self.t.text("::"),
                 t.text(field.Name),
             ]
@@ -694,7 +647,7 @@ class ProtoBuilder(IndentLogger):
         if bool(field.Getter) != bool(field.Setter):
             raise ValueError(
                 f"Cannot generate protobuf serde for "
-                f"{org_type.Name}::{field.Name}: "
+                f"{native_type.Name}::{field.Name}: "
                 f"Getter={field.Getter!r}, Setter={field.Setter!r}; "
                 f"property-backed fields require both method names"
             )
@@ -703,7 +656,7 @@ class ProtoBuilder(IndentLogger):
             getter_ptr = self.t.line(
                 [
                     self.t.text("&"),
-                    self.ast.Type(org_type),
+                    self.ast.Type(native_type),
                     self.t.text("::"),
                     t.text(field.Getter),
                 ]
@@ -711,7 +664,7 @@ class ProtoBuilder(IndentLogger):
             setter_ptr = self.t.line(
                 [
                     self.t.text("&"),
-                    self.ast.Type(org_type),
+                    self.ast.Type(native_type),
                     self.t.text("::"),
                     t.text(field.Setter),
                 ]
@@ -891,7 +844,7 @@ class ProtoBuilder(IndentLogger):
     def build_protobuf_serde_method_body(
         self,
         it: codegen_ir.GenTuStruct,
-        org_param_type: QualType,
+        native_param_type: QualType,
         proto_param_type: QualType,
     ) -> tuple[list[BlockId], list[BlockId]]:
         out = self.t.text(PROTO_VALUE_NAME)
@@ -936,14 +889,14 @@ class ProtoBuilder(IndentLogger):
                 )
             )
 
-        for field in it.Fields:
-            if field.IsStatic:
+        for f in it.Fields:
+            if f.IsStatic:
                 continue
 
             write_op, read_op = self.build_protobuf_writer_for_field(
-                field,
+                f,
                 proto_type=proto_param_type,
-                org_type=org_param_type,
+                native_type=native_param_type,
             )
 
             writer_body.append(write_op)
@@ -964,7 +917,7 @@ class ProtoBuilder(IndentLogger):
     ]:
         writer_body, reader_body = self.build_protobuf_serde_method_body(
             it=it,
-            org_param_type=org_param_type,
+            native_param_type=org_param_type,
             proto_param_type=proto_param_type,
         )
 

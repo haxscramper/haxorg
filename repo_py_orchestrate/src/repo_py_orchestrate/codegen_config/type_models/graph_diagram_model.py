@@ -41,7 +41,7 @@ class DiaNode(M.Class):
         Annotated[object, GvModel._T["NodeAttributePayload"]],
         Annotated[object, KwModel._T["KiwiVertexVisualAttributePayload"]],
         Annotated[object, ElkModel._T["ElkNodeVisualAttributePayload"]],
-    ]
+    ] = M.Field(isVariant=True, kind=Kind)
 
     bbox: Optional[Annotated[object, GeometryModel._T["Rect"]]]
 

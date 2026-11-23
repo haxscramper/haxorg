@@ -166,10 +166,14 @@ def parse_logging_rules(content: str) -> tuple[CategoryRule, ...]:
 
 
 @beartype
-def read_logging_config(env_var_prefix: str) -> LoggingConfig:
+def read_logging_config(
+    env_var_prefix: str, log_file: Optional[Path] = None
+) -> LoggingConfig:
     """
     Read the `{env_var_prefix}_(RULES|LOG_FILE|NAME)` variables to create
     a configuration for the logger.
+
+    If _LOG_FILE env var is not provided, `log_file` is used as a default.
     """
     lfile = os.environ.get(f"{env_var_prefix}_LOG_FILE")
     return LoggingConfig(
@@ -177,7 +181,7 @@ def read_logging_config(env_var_prefix: str) -> LoggingConfig:
         log_file=(
             lfile  # type: ignore
             if lfile in ["stdout", "stderr"]
-            else (Path(lfile) if lfile else None)
+            else (Path(lfile) if lfile else log_file)
         ),
         logger_name=os.environ.get(f"{env_var_prefix}_NAME", "hstd.trace"),
     )

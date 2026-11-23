@@ -235,6 +235,8 @@ class TypeTranslation(IndentLogger):
         qname: QName,
         class_config: ClassConfig | EnumConfig | None = None,
     ) -> QualType:
+        self.indexes[package].record(qname)
+
         namespaces = self.get_cpp_namespace(package)
         result = qualified_type(
             (*namespaces, *qname.parts()),
@@ -266,20 +268,10 @@ class TypeTranslation(IndentLogger):
         field = self.field(package, owner, field_name)
         return field.config.cpp.variant if field is not None else CppVariantConfig()
 
-    def field(
-        self,
-        package: str,
-        owner: QName,
-        field_name: str,
-    ) -> FieldDef | None:
+    def field(self, package: str, owner: QName, field_name: str) -> FieldDef | None:
         return self.indexes[package].field(owner, field_name)
 
-    def variant_type(
-        self,
-        package: str,
-        owner: QName,
-        field_name: str,
-    ) -> QualType:
+    def variant_type(self, package: str, owner: QName, field_name: str) -> QualType:
         options = self.variant_config(package, owner, field_name)
         name = options.variant_name
         result = self.declaration_type(package, owner.nested(name))

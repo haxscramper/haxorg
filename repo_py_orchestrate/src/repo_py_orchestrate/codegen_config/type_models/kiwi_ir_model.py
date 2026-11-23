@@ -12,6 +12,7 @@ from hstd_py_unidata.model_ir import (
     CppTypeConfig,
     EnumConfig,
     ProtoEnumConfig,
+    ProtoTypeConfig,
     TypeAnnotation,
     TypeConfig,
 )
@@ -117,7 +118,10 @@ class Expr(M.Class):
             Annotated[
                 str,
                 TypeAnnotation(
-                    config=TypeConfig(cpp=CppTypeConfig(gen_type="kiwi::Variable"))
+                    config=TypeConfig(
+                        cpp=CppTypeConfig(gen_type="kiwi::Variable"),
+                        proto=ProtoTypeConfig(proto_grammar_type="string"),
+                    )
                 ),
             ]
         ]
@@ -125,7 +129,10 @@ class Expr(M.Class):
             Annotated[
                 str,
                 TypeAnnotation(
-                    config=TypeConfig(cpp=CppTypeConfig(gen_type="kiwi::Expression"))
+                    config=TypeConfig(
+                        cpp=CppTypeConfig(gen_type="kiwi::Expression"),
+                        proto=ProtoTypeConfig(proto_grammar_type="string"),
+                    )
                 ),
             ]
         ]

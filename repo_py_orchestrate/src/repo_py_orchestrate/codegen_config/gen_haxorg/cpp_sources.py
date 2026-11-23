@@ -6,6 +6,12 @@ from hstd_py_codegen.gen_cpp.iteration_macros import (
     gen_pyhaxorg_iteration_macros,
     gen_pyhaxorg_shared_iteration_macros,
 )
+from hstd_py_lib.indent_logging import (
+    IndentedConfigInit,
+    LoggingConfig,
+    read_logging_config,
+)
+from hstd_py_lib.indent_logging import hstd_py_global_logger as logger
 from repo_py_orchestrate.codegen_config.codegen_type_groups import (
     PyhaxorgTypeGroups,
 )
@@ -88,6 +94,7 @@ def _gen_imm_org_serde(
     groups: PyhaxorgTypeGroups,
     template_file: Path,
     type_map: GenTypeMap,
+    log_config: LoggingConfig,
 ) -> GenUnit:
     return GenUnit(
         header=GenTu(
@@ -147,11 +154,17 @@ def _gen_sem_org_serde(
     header: Path,
     source: Path,
     type_map: GenTypeMap,
+    log_config: IndentedConfigInit,
 ) -> GenUnit:
 
     wrapped = groups.get_protobuf_target_entires()
+    config = OrgProtoBuilderConfig(wrapped, log_config=log_config)
     proto = pb.ProtoBuilder(
-        wrapped=wrapped, ast=ast, type_map=type_map, config=OrgProtoBuilderConfig(wrapped)
+        wrapped=wrapped,
+        ast=ast,
+        type_map=type_map,
+        config=config,
+        log_config=config,
     )
 
     protobuf_writer_declarations, protobuf_writer_implementation = (
@@ -200,7 +213,17 @@ def gen_haxorg_source(
     groups: PyhaxorgTypeGroups,
     root: Path,
     type_map: GenTypeMap,
+    log_dir: Optional[Path] = None,
 ) -> GenFiles:
+
+    def get_config(name: str, rel: str) -> LoggingConfig:
+        if log_dir:
+            logger.info(f"Writing {name} to log file {log_dir / rel}")
+            return read_logging_config(f"HAXORG_GEN_{name}", log_dir / rel)
+
+        else:
+            return LoggingConfig()
+
     return GenFiles(
         [
             _gen_imm_org_serde(
@@ -208,6 +231,7 @@ def gen_haxorg_source(
                 groups,
                 template_file=root / "src/haxorg_cpp_org_lib/imm/ImmOrgSerde.tcc",
                 type_map=type_map,
+                log_config=get_config("IMM_ORG_SERDE", "imm_org_serde.log"),
             ),
             _gen_imm_org_type(
                 ast,
@@ -225,6 +249,7 @@ def gen_haxorg_source(
                 header=root / "src/haxorg_cpp_org_lib/serde/SemOrgSerdeDeclarations.hpp",
                 source=root / "src/haxorg_cpp_org_lib/serde/SemOrgSerdeDefinitions.cpp",
                 type_map=type_map,
+                log_config=get_config("SEM_ORG_SERDE", "sem_org_serde.log"),
             ),
             _gen_sem_org_shared_type(
                 groups,
