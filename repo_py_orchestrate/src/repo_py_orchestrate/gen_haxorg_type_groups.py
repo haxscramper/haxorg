@@ -55,12 +55,6 @@ from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import
     cpp_type_text,
     named_cpp_type,
 )
-from repo_py_orchestrate.codegen_config.type_models.org_mode_model import (
-    get_model as get_ast_model,
-)
-from repo_py_orchestrate.codegen_config.type_models.org_shared_model import (
-    get_model as get_shared_model,
-)
 
 
 @beartype
@@ -276,18 +270,38 @@ class OrgModelToGentu(ModelToGenTu):
 def get_pyhaxorg_type_groups_via_dsl(ast: cpp.ASTBuilder) -> PyhaxorgTypeGroups:
     logger.info("Get haxorg codegen type groups via DSL")
 
-    shared = get_shared_model()
-    sem_model = get_ast_model()
+    from repo_py_orchestrate.codegen_config.type_models import (
+        org_native_model,
+        org_parse_model,
+        org_sem_model,
+        org_shared_model,
+    )
+    from repo_py_orchestrate.codegen_config.type_models.common_model import HstdModel
+
+    shared_typed = org_shared_model.OrgSharedModel.get_typed()
+    sem_typed = org_sem_model.OrgSemModel.get_typed()
+    native_typed = org_native_model.OrgNativeModel.get_typed()
+    parse_typed = org_parse_model.OrgParseModel.get_typed()
+    hstd_typed = HstdModel.get_typed()
 
     converters = [
         OrgModelToGentu(
-            shared,
+            shared_typed,
             ast=ast,
+            dependencies=[
+                hstd_typed,
+                native_typed,
+                parse_typed,
+            ],
             type_translation_class=OrgTypeTranslation,
         ),
         OrgModelToGentu(
-            sem_model,
-            dependencies=[shared],
+            sem_typed,
+            dependencies=[
+                shared_typed,
+                hstd_typed,
+                parse_typed,
+            ],
             ast=ast,
             type_translation_class=OrgTypeTranslation,
         ),

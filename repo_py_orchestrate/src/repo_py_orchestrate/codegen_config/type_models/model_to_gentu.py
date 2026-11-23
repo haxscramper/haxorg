@@ -43,7 +43,9 @@ from hstd_py_unidata.model_ir import (
     TypeRef,
     VariantT,
 )
-from repo_py_orchestrate.codegen_config.type_models.model_to_cpp_validate import CheckGen
+from repo_py_orchestrate.codegen_config.type_models.model_to_cpp_validate import (
+    CheckGen,
+)
 from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import (
     CPP_CB_LIST_T,
     CPP_CB_T,
@@ -716,7 +718,9 @@ class ModelToGenTu(IndentLogger):
     @trace_indented(
         lambda l, args: l.info(f"Converting package {args['self'].model.package}")
     )
-    @exception_note(lambda args: f"Converting package {args['self'].model.package}")
+    @exception_note(
+        lambda args: f"Converting package {args['self'].model.package} to the C++ model"
+    )
     def convert(self) -> list[GenTuEntry]:
         result: list[GenTuEntry] = []
 

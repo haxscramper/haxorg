@@ -193,21 +193,30 @@ def pprint_to_string(value: Any, width: int = 120) -> str:
 
 class ExceptionContextNote:
     """
-    If context body raises an exception, add a note to it.
+    If context body raises an exception, add a note with its source location.
     """
 
-    def __init__(self, note: str | Callable) -> None:
+    def __init__(
+        self,
+        note: str | Callable[[], str],
+        *,
+        location: traceback.FrameSummary | None = None,
+    ) -> None:
         self.note = note
+        self.location = (
+            traceback.extract_stack(limit=2)[0] if location is None else location
+        )
 
     def __enter__(self) -> "ExceptionContextNote":
         return self
 
     def __exit__(self, exc_type: Any, exc_value: Any, traceback: Any) -> Literal[False]:
         if exc_value is not None:
-            if not hasattr(exc_value, "__notes__"):
-                exc_value.__notes__ = []
-            exc_value.__notes__.append(
-                self.note if isinstance(self.note, str) else self.note()
+            note = self.note if isinstance(self.note, str) else self.note()
+            exc_value.add_note(
+                f"{note}\n"
+                f"  at {self.location.filename}:{self.location.lineno}"
+                f" in {self.location.name}"
             )
 
         return False
@@ -215,8 +224,11 @@ class ExceptionContextNote:
 
 def exception_note[**P, R](
     format_note: Callable[[dict[str, Any]], str],
+    *,
+    use_call_location: bool = True,
 ) -> Callable[[Callable[P, R]], Callable[P, R]]:
-    """Add a note formatted from the bound arguments if the function raises."""
+    """Add a note with bound arguments and the filtered call or decorator location."""
+    decorator_location = traceback.extract_stack(limit=2)[0]
 
     def decorate(function: Callable[P, R]) -> Callable[P, R]:
         function_signature = signature(function)
@@ -226,7 +238,28 @@ def exception_note[**P, R](
             bound = function_signature.bind(*args, **kwargs)
             bound.apply_defaults()
 
-            with ExceptionContextNote(lambda: format_note(bound.arguments)):
+            if use_call_location:
+                for frame, lineno in traceback.walk_stack(sys._getframe(1)):
+                    if not should_ignore_traceback_frame(frame):
+                        location = traceback.FrameSummary(
+                            filename=frame.f_code.co_filename,
+                            lineno=lineno,
+                            name=frame.f_code.co_name,
+                        )
+                        break
+                else:
+                    raise RuntimeError(
+                        f"Cannot determine call location for "
+                        f"{function.__qualname__}: "
+                        f"should_ignore_traceback_frame rejected every caller frame."
+                    )
+            else:
+                location = decorator_location
+
+            with ExceptionContextNote(
+                lambda: format_note(bound.arguments),
+                location=location,
+            ):
                 return function(*args, **kwargs)
 
         return __wrapped_skip_func
@@ -234,7 +267,7 @@ def exception_note[**P, R](
     return decorate
 
 
-def get_function_annotations(frame: Any) -> dict[str, str]:
+def get_function_annotations(frame: FrameType) -> dict[str, str]:
     func_name = frame.f_code.co_name
     annotations = {}
 

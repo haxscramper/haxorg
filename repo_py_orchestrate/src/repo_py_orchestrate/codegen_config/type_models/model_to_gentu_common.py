@@ -217,7 +217,7 @@ class TypeTranslation(IndentLogger):
                 "Failed checking for the model configuration when translating "
                 f"package {package!r} to the namespace. All dependency models must "
                 "be fully specified for the correct translation, checked package is "
-                f"missing. Provided models: {sorted(self.models.keys())!r}"
+                f"missing. Provided models: {sorted(self.models.keys())!r}."
             ),
         ):
             return override

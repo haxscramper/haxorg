@@ -22,10 +22,11 @@ from hstd_py_unidata.model_ir import (
     ModelDef,
 )
 from repo_py_orchestrate.codegen_config.codegen_type_groups import OrgTypeGroup
+from repo_py_orchestrate.codegen_config.type_models.common_model import HstdModel
+from repo_py_orchestrate.codegen_config.type_models.org_parse_model import OrgParseModel
+from repo_py_orchestrate.codegen_config.type_models.org_shared_model import OrgSharedModel
 
-from .org_shared_model import M as Shared
-
-M = get_dsl_model(
+OrgSemModel = get_dsl_model(
     "org.sem.model",
     config=ModelConfig(
         cpp=CppModelConfig(
@@ -35,10 +36,6 @@ M = get_dsl_model(
             )
         )
     ),
-)
-H = get_dsl_model("hstd")
-P = get_dsl_model(
-    "org.parse", config=ModelConfig(cpp=CppModelConfig(namespace=("org", "parse")))
 )
 
 _SEM_NODE_CONFIG = ClassConfig(
@@ -50,10 +47,10 @@ _SEM_NODE_ABSTRACT_CONFIG = ClassConfig(
 )
 
 
-class Org(M.Class):
+class Org(OrgSemModel.Class):
     """Root semantic AST node."""
 
-    loc: Optional[Annotated[object, P._T["SourceLoc"]]] = None
+    loc: Optional[Annotated[object, OrgParseModel._T["SourceLoc"]]] = None
     subnodes: ListType["Org"]
 
     __config__(
@@ -70,19 +67,19 @@ class Org(M.Class):
     )
 
 
-class NoNode(Org, M.Class):
+class NoNode(Org, OrgSemModel.Class):
     """No node"""
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class ErrorItem(Org, M.Class):
-    diag: Annotated[object, Shared._T["OrgDiagnostics"]]
+class ErrorItem(Org, OrgSemModel.Class):
+    diag: Annotated[object, OrgSharedModel._T["OrgDiagnostics"]]
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class ErrorGroup(Org, M.Class):
+class ErrorGroup(Org, OrgSemModel.Class):
     """Group of value conversion errors"""
 
     diagnostics: ListType[ErrorItem]
@@ -90,7 +87,7 @@ class ErrorGroup(Org, M.Class):
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class Stmt(Org, M.Class):
+class Stmt(Org, OrgSemModel.Class):
     """Base class for all document-level entries. Note that some node kinds might also have inline entries (examples include links, source code blocks, call blocks)"""
 
     attached: ListType[Org]
@@ -124,18 +121,18 @@ class Stmt(Org, M.Class):
 
     def getName(self) -> ListType[str]: ...
 
-    @M.Method(config=MethodConfig(cpp=CppMethodConfig(is_virtual=True)))
+    @OrgSemModel.Method(config=MethodConfig(cpp=CppMethodConfig(is_virtual=True)))
     def getAttrs(
         self,
         kind: Optional[str] = None,
-    ) -> ListType[Annotated[object, Shared._T["AttrValue"]]]:
+    ) -> ListType[Annotated[object, OrgSharedModel._T["AttrValue"]]]:
         """Get all named arguments for the command, across all attached properties. If kind is nullopt returns all attached arguments for all properties."""
         ...
 
-    @M.Method(config=MethodConfig(cpp=CppMethodConfig(is_virtual=True)))
+    @OrgSemModel.Method(config=MethodConfig(cpp=CppMethodConfig(is_virtual=True)))
     def getFirstAttr(
         self, kind: str
-    ) -> Optional[Annotated[object, Shared._T["AttrValue"]]]:
+    ) -> Optional[Annotated[object, OrgSharedModel._T["AttrValue"]]]:
         """Get the first parameter for the statement. In case there is a longer list of values matching a given kind, different node kinds can implement different priorities."""
         ...
 
@@ -150,131 +147,135 @@ class Stmt(Org, M.Class):
     def getFirstAttrLisp(
         self,
         kind: str,
-    ) -> Optional[Annotated[object, Shared._T["AttrValue.LispValue"]]]: ...
+    ) -> Optional[Annotated[object, OrgSharedModel._T["AttrValue.LispValue"]]]: ...
 
     def getFirstAttrKind(
         self,
         kind: str,
-    ) -> Optional[Annotated[object, Shared._T["AttrValue.Kind"]]]: ...
+    ) -> Optional[Annotated[object, OrgSharedModel._T["AttrValue.Kind"]]]: ...
 
 
-class Inline(Org, M.Class):
+class Inline(Org, OrgSemModel.Class):
     """Base class for all inline elements"""
 
     __config__(config=_SEM_NODE_ABSTRACT_CONFIG)
 
 
-class StmtList(Org, M.Class):
+class StmtList(Org, OrgSemModel.Class):
     """Zero or more statement nodes"""
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class Empty(Org, M.Class):
+class Empty(Org, OrgSemModel.Class):
     """Node without content"""
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class Cmd(Stmt, M.Class):
+class Cmd(Stmt, OrgSemModel.Class):
     """Base class for block or line commands"""
 
-    attrs: Annotated[object, Shared._T["AttrGroup"]] = M.Field(
+    attrs: Annotated[object, OrgSharedModel._T["AttrGroup"]] = OrgSemModel.Field(
         doc="Additional parameters aside from 'exporter',"
     )
 
     __config__(config=_SEM_NODE_ABSTRACT_CONFIG)
 
-    @M.Method(config=MethodConfig(cpp=CppMethodConfig(is_virtual=True, is_override=True)))
+    @OrgSemModel.Method(
+        config=MethodConfig(cpp=CppMethodConfig(is_virtual=True, is_override=True))
+    )
     def getAttrs(
         self,
         key: Optional[str] = None,
-    ) -> ListType[Annotated[object, Shared._T["AttrValue"]]]:
+    ) -> ListType[Annotated[object, OrgSharedModel._T["AttrValue"]]]:
         """Return all parameters with keys matching name. This is an override implementation that accounts for the explicit command parameters if any."""
         ...
 
-    @M.Method(config=MethodConfig(cpp=CppMethodConfig(is_virtual=True, is_override=True)))
+    @OrgSemModel.Method(
+        config=MethodConfig(cpp=CppMethodConfig(is_virtual=True, is_override=True))
+    )
     def getFirstAttr(
         self, kind: str
-    ) -> Optional[Annotated[object, Shared._T["AttrValue"]]]:
+    ) -> Optional[Annotated[object, OrgSharedModel._T["AttrValue"]]]:
         """Override of the base statement argument get, prioritizing the explicit command parameters"""
         ...
 
 
-class Block(Cmd, M.Class):
+class Block(Cmd, OrgSemModel.Class):
     """Block command type"""
 
     __config__(config=_SEM_NODE_ABSTRACT_CONFIG)
 
 
-class LineCommand(Cmd, M.Class):
+class LineCommand(Cmd, OrgSemModel.Class):
     """Line commands"""
 
     __config__(config=_SEM_NODE_ABSTRACT_CONFIG)
 
 
-class Attached(LineCommand, M.Class):
+class Attached(LineCommand, OrgSemModel.Class):
     """Line command that might get attached to some block element"""
 
     __config__(config=_SEM_NODE_ABSTRACT_CONFIG)
 
 
-class Leaf(Org, M.Class):
+class Leaf(Org, OrgSemModel.Class):
     """Final node"""
 
-    text: str = M.Field(doc="Final leaf value", default="")
+    text: str = OrgSemModel.Field(doc="Final leaf value", default="")
 
     __config__(config=_SEM_NODE_ABSTRACT_CONFIG)
 
-    @M.Method(config=MethodConfig(cpp=CppMethodConfig(body="return text;")))
+    @OrgSemModel.Method(config=MethodConfig(cpp=CppMethodConfig(body="return text;")))
     def getText(self) -> str: ...
 
 
-class CmdCaption(Attached, M.Class):
+class CmdCaption(Attached, OrgSemModel.Class):
     """Caption annotation for any subsequent node"""
 
-    text: "Paragraph" = M.Field(doc="Content description")
+    text: "Paragraph" = OrgSemModel.Field(doc="Content description")
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class CmdCreator(Cmd, M.Class):
+class CmdCreator(Cmd, OrgSemModel.Class):
     """Creator of the document"""
 
-    text: "Paragraph" = M.Field(doc="Creator name text")
+    text: "Paragraph" = OrgSemModel.Field(doc="Creator name text")
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class CmdAuthor(Cmd, M.Class):
+class CmdAuthor(Cmd, OrgSemModel.Class):
     """Author of the document"""
 
-    text: "Paragraph" = M.Field(doc="Author name text")
+    text: "Paragraph" = OrgSemModel.Field(doc="Author name text")
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class CmdEmail(Cmd, M.Class):
+class CmdEmail(Cmd, OrgSemModel.Class):
     text: str
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class CmdLanguage(Cmd, M.Class):
+class CmdLanguage(Cmd, OrgSemModel.Class):
     text: str
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class CmdColumns(Attached, M.Class):
+class CmdColumns(Attached, OrgSemModel.Class):
     """Caption annotation for any subsequent node"""
 
-    view: Annotated[object, Shared._T["ColumnView"]]
+    view: Annotated[object, OrgSharedModel._T["ColumnView"]]
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class CmdName(Attached, M.Class):
+class CmdName(Attached, OrgSemModel.Class):
     """Name identifier for the statement elements."""
 
     name: str
@@ -282,7 +283,7 @@ class CmdName(Attached, M.Class):
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class CmdCustomArgs(Cmd, M.Class):
+class CmdCustomArgs(Cmd, OrgSemModel.Class):
     """Custom line command with list of parsed arguments"""
 
     name: str
@@ -291,7 +292,7 @@ class CmdCustomArgs(Cmd, M.Class):
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class CmdCustomRaw(Stmt, M.Class):
+class CmdCustomRaw(Stmt, OrgSemModel.Class):
     """Custom command with raw unparsed string value"""
 
     name: str
@@ -301,7 +302,7 @@ class CmdCustomRaw(Stmt, M.Class):
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class CmdCustomText(Stmt, M.Class):
+class CmdCustomText(Stmt, OrgSemModel.Class):
     """Custom line command with text paragraph value"""
 
     name: str
@@ -311,70 +312,72 @@ class CmdCustomText(Stmt, M.Class):
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class CmdCall(Attached, M.Class):
-    name: str = M.Field(doc="Code block call name")
-    fileName: Optional[str] = M.Field(
+class CmdCall(Attached, OrgSemModel.Class):
+    name: str = OrgSemModel.Field(doc="Code block call name")
+    fileName: Optional[str] = OrgSemModel.Field(
         doc="Which file code block should come from", default=None
     )
-    insideHeaderAttrs: Annotated[object, Shared._T["AttrGroup"]] = M.Field(
+    insideHeaderAttrs: Annotated[object, OrgSharedModel._T["AttrGroup"]] = (
+        OrgSemModel.Field(doc="Additional parameters aside from 'exporter',")
+    )
+    callAttrs: Annotated[object, OrgSharedModel._T["AttrGroup"]] = OrgSemModel.Field(
         doc="Additional parameters aside from 'exporter',"
     )
-    callAttrs: Annotated[object, Shared._T["AttrGroup"]] = M.Field(
+    endHeaderAttrs: Annotated[object, OrgSharedModel._T["AttrGroup"]] = OrgSemModel.Field(
         doc="Additional parameters aside from 'exporter',"
     )
-    endHeaderAttrs: Annotated[object, Shared._T["AttrGroup"]] = M.Field(
-        doc="Additional parameters aside from 'exporter',"
+    result: ListType["BlockCodeEvalResult"] = OrgSemModel.Field(
+        doc="Code evaluation results"
     )
-    result: ListType["BlockCodeEvalResult"] = M.Field(doc="Code evaluation results")
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class CmdTblfm(Cmd, M.Class):
+class CmdTblfm(Cmd, OrgSemModel.Class):
     """Tblfm command type"""
 
-    expr: Annotated[object, Shared._T["Tblfm"]]
+    expr: Annotated[object, OrgSharedModel._T["Tblfm"]]
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class BlockCenter(Block, M.Class):
+class BlockCenter(Block, OrgSemModel.Class):
     """Center nested content in export"""
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class BlockQuote(Block, M.Class):
+class BlockQuote(Block, OrgSemModel.Class):
     """Quotation block"""
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class BlockComment(Stmt, M.Class):
+class BlockComment(Stmt, OrgSemModel.Class):
     """Comment block"""
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class BlockVerse(Block, M.Class):
+class BlockVerse(Block, OrgSemModel.Class):
     """Verse quotation block"""
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class BlockDynamicFallback(Block, M.Class):
+class BlockDynamicFallback(Block, OrgSemModel.Class):
     name: str
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class BlockExample(Block, M.Class):
+class BlockExample(Block, OrgSemModel.Class):
     """Example block"""
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class BlockExport(Block, M.Class):
+class BlockExport(Block, OrgSemModel.Class):
     """Direct export passthrough"""
 
     exporter: str
@@ -387,61 +390,63 @@ class BlockExport(Block, M.Class):
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class BlockAdmonition(Block, M.Class):
+class BlockAdmonition(Block, OrgSemModel.Class):
     """Block of text with admonition tag: 'note',', 'warning','"""
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class BlockCodeEvalResult(Block, M.Class):
+class BlockCodeEvalResult(Block, OrgSemModel.Class):
     """Parsed results of code block evaluation"""
 
-    raw: ListType[Annotated[object, Shared._T["OrgCodeEvalOutput"]]]
+    raw: ListType[Annotated[object, OrgSharedModel._T["OrgCodeEvalOutput"]]]
     node: Org
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class BlockCode(Block, M.Class):
+class BlockCode(Block, OrgSemModel.Class):
     """Base class for all code blocks"""
 
-    lang: Optional[str] = M.Field(doc="Code block language name", default=None)
-    result: ListType[BlockCodeEvalResult] = M.Field(doc="Code evaluation results")
-    lines: ListType[Annotated[object, Shared._T["BlockCodeLine"]]] = M.Field(
-        doc="Collected code lines"
+    lang: Optional[str] = OrgSemModel.Field(doc="Code block language name", default=None)
+    result: ListType[BlockCodeEvalResult] = OrgSemModel.Field(
+        doc="Code evaluation results"
     )
-    switches: Annotated[object, Shared._T["AttrGroup"]] = M.Field(
+    lines: ListType[Annotated[object, OrgSharedModel._T["BlockCodeLine"]]] = (
+        OrgSemModel.Field(doc="Collected code lines")
+    )
+    switches: Annotated[object, OrgSharedModel._T["AttrGroup"]] = OrgSemModel.Field(
         doc="Dash-based switches for code block execution"
     )
 
     def getVariable(
         self, varname: str
-    ) -> Optional[Annotated[object, Shared._T["AttrValue"]]]: ...
+    ) -> Optional[Annotated[object, OrgSharedModel._T["AttrValue"]]]: ...
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class HashTag(Inline, M.Class):
-    text: Annotated[object, Shared._T["HashTagText"]]
+class HashTag(Inline, OrgSemModel.Class):
+    text: Annotated[object, OrgSharedModel._T["HashTagText"]]
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class InlineFootnote(Inline, M.Class):
+class InlineFootnote(Inline, OrgSemModel.Class):
     r"""Inline footnote definition
 
     \note in-text link to the footnotes are implemented using `Link` nodes
     """
 
-    tag: str = M.Field(doc="Footnote text target name", default="")
-    definition: Optional[Org] = M.Field(
+    tag: str = OrgSemModel.Field(doc="Footnote text target name", default="")
+    definition: Optional[Org] = OrgSemModel.Field(
         doc="Link to possibly resolved definition", default=None
     )
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class InlineExport(Inline, M.Class):
+class InlineExport(Inline, OrgSemModel.Class):
     """Inline export"""
 
     exporter: str
@@ -450,25 +455,27 @@ class InlineExport(Inline, M.Class):
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class Time(Org, M.Class):
+class Time(Org, OrgSemModel.Class):
     """Single static or dynamic timestamp (active or inactive)"""
 
-    class Repeat(M.Class):
+    class Repeat(OrgSemModel.Class):
         """Repetition information for static time"""
 
-        class Mode(M.Enum):
+        class Mode(OrgSemModel.Enum):
             """Timestamp repetition mode"""
 
-            None_: int = M.EField(enum.auto(), doc="Do not repeat task on completion")
-            Exact: int = M.EField(enum.auto(), doc="?")
-            FirstMatch: int = M.EField(
+            None_: int = OrgSemModel.EField(
+                enum.auto(), doc="Do not repeat task on completion"
+            )
+            Exact: int = OrgSemModel.EField(enum.auto(), doc="?")
+            FirstMatch: int = OrgSemModel.EField(
                 enum.auto(), doc="Repeat on the first matching day in the future"
             )
-            SameDay: int = M.EField(
+            SameDay: int = OrgSemModel.EField(
                 enum.auto(), doc="Repeat task on the same day next week/month/year"
             )
 
-        class Period(M.Enum):
+        class Period(OrgSemModel.Enum):
             """Repetition period. Temporary placeholder for now, until I figure out what would be the proper way to represent whatever org can do ... which is to be determined as well"""
 
             Year: int = 0
@@ -478,24 +485,24 @@ class Time(Org, M.Class):
             Hour: int = 4
             Minute: int = 5
 
-        mode: Mode = M.Field(doc="mode")
-        period: Period = M.Field(doc="period")
-        count: Int32 = M.Field(doc="count")
+        mode: Mode = OrgSemModel.Field(doc="mode")
+        period: Period = OrgSemModel.Field(doc="period")
+        count: Int32 = OrgSemModel.Field(doc="count")
 
-    class Static(M.Class):
+    class Static(OrgSemModel.Class):
         repeat: ListType["Time.Repeat"]
         warn: Optional["Time.Repeat"] = None
-        time: Annotated[object, H._T["UserTime"]]
+        time: Annotated[object, HstdModel._T["UserTime"]]
         __config__(config=ClassConfig(cpp=CppClassConfig(default_constructor=True)))
 
-    class Dynamic(M.Class):
-        expr: Annotated[object, Shared._T["LispCode"]]
+    class Dynamic(OrgSemModel.Class):
+        expr: Annotated[object, OrgSharedModel._T["LispCode"]]
         __config__(config=ClassConfig(cpp=CppClassConfig(default_constructor=True)))
 
-    class TimeKind(M.Enum): ...
+    class TimeKind(OrgSemModel.Enum): ...
 
-    isActive: bool = M.Field(doc="<active> vs [inactive]", default=False)
-    time: Variant[Static, Dynamic] = M.Field(
+    isActive: bool = OrgSemModel.Field(doc="<active> vs [inactive]", default=False)
+    time: Variant[Static, Dynamic] = OrgSemModel.Field(
         isVariant=True,
         kind=TimeKind,
         config=FieldConfig(
@@ -531,17 +538,17 @@ class Time(Org, M.Class):
 
     def getSecond(self) -> Optional[Int32]: ...
 
-    def getStaticTime(self) -> H._T["UserTime"]: ...
+    def getStaticTime(self) -> HstdModel._T["UserTime"]: ...
 
 
-class TimeRange(Org, M.Class):
+class TimeRange(Org, OrgSemModel.Class):
     """Range of time delimited by two points"""
 
-    from_: Time = M.Field(
+    from_: Time = OrgSemModel.Field(
         doc="Starting time",
         config=FieldConfig(cpp=CppFieldConfig(name="from")),
     )
-    to: Time = M.Field(doc="Finishing time")
+    to: Time = OrgSemModel.Field(doc="Finishing time")
 
     __config__(
         config=ClassConfig(
@@ -556,100 +563,102 @@ class TimeRange(Org, M.Class):
     def getClockedTimeSeconds(self) -> Optional[Int64]: ...
 
 
-class Macro(Org, M.Class):
+class Macro(Org, OrgSemModel.Class):
     """Inline macro invocation"""
 
-    name: str = M.Field(doc="Macro name", default="")
-    attrs: Annotated[object, Shared._T["AttrGroup"]] = M.Field(
+    name: str = OrgSemModel.Field(doc="Macro name", default="")
+    attrs: Annotated[object, OrgSharedModel._T["AttrGroup"]] = OrgSemModel.Field(
         doc="Additional parameters aside from 'exporter',"
     )
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class Symbol(Org, M.Class):
+class Symbol(Org, OrgSemModel.Class):
     """Text symbol or symbol command"""
 
-    class Param(M.Class):
+    class Param(OrgSemModel.Class):
         """Symbol parameters"""
 
-        key: Optional[str] = M.Field(doc="Key -- for non-positional", default=None)
-        value: str = M.Field(doc="Uninterpreted value")
+        key: Optional[str] = OrgSemModel.Field(
+            doc="Key -- for non-positional", default=None
+        )
+        value: str = OrgSemModel.Field(doc="Uninterpreted value")
 
-    name: str = M.Field(doc="Name of the symbol")
-    parameters: ListType[Param] = M.Field(doc="Optional list of parameters")
-    positional: ListType[Org] = M.Field(doc="Positional parameters")
+    name: str = OrgSemModel.Field(doc="Name of the symbol")
+    parameters: ListType[Param] = OrgSemModel.Field(doc="Optional list of parameters")
+    positional: ListType[Org] = OrgSemModel.Field(doc="Positional parameters")
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class Escaped(Leaf, M.Class):
+class Escaped(Leaf, OrgSemModel.Class):
     """Escaped text"""
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class Newline(Leaf, M.Class):
+class Newline(Leaf, OrgSemModel.Class):
     r"""\n newline"""
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class Space(Leaf, M.Class):
+class Space(Leaf, OrgSemModel.Class):
     """' "space","""
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class Word(Leaf, M.Class):
+class Word(Leaf, OrgSemModel.Class):
     """word"""
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class AtMention(Leaf, M.Class):
+class AtMention(Leaf, OrgSemModel.Class):
     """`@mention`"""
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class RawText(Leaf, M.Class):
+class RawText(Leaf, OrgSemModel.Class):
     pass
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class Punctuation(Leaf, M.Class):
+class Punctuation(Leaf, OrgSemModel.Class):
     pass
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class Placeholder(Leaf, M.Class):
+class Placeholder(Leaf, OrgSemModel.Class):
     pass
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class BigIdent(Leaf, M.Class):
+class BigIdent(Leaf, OrgSemModel.Class):
     pass
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class TextTarget(Leaf, M.Class):
+class TextTarget(Leaf, OrgSemModel.Class):
     """`<<target>>`"""
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class ErrorSkipToken(Leaf, M.Class):
+class ErrorSkipToken(Leaf, OrgSemModel.Class):
     """Single token skipped during error recovery"""
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class ErrorSkipGroup(Org, M.Class):
+class ErrorSkipGroup(Org, OrgSemModel.Class):
     """Group of tokens skipped in search of the next synchronization point during parse fail recovery"""
 
     skipped: ListType[ErrorSkipToken]
@@ -657,59 +666,59 @@ class ErrorSkipGroup(Org, M.Class):
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class Markup(Org, M.Class):
+class Markup(Org, OrgSemModel.Class):
     __config__(config=_SEM_NODE_ABSTRACT_CONFIG)
 
 
-class Bold(Markup, M.Class):
+class Bold(Markup, OrgSemModel.Class):
     pass
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class Underline(Markup, M.Class):
+class Underline(Markup, OrgSemModel.Class):
     pass
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class Monospace(Markup, M.Class):
+class Monospace(Markup, OrgSemModel.Class):
     pass
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class MarkQuote(Markup, M.Class):
+class MarkQuote(Markup, OrgSemModel.Class):
     pass
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class Verbatim(Markup, M.Class):
+class Verbatim(Markup, OrgSemModel.Class):
     pass
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class Italic(Markup, M.Class):
+class Italic(Markup, OrgSemModel.Class):
     pass
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class Strike(Markup, M.Class):
+class Strike(Markup, OrgSemModel.Class):
     pass
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class Par(Markup, M.Class):
+class Par(Markup, OrgSemModel.Class):
     pass
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class RadioTarget(Org, M.Class):
+class RadioTarget(Org, OrgSemModel.Class):
     """`<<<target>>>`"""
 
     words: ListType[str]
@@ -717,28 +726,28 @@ class RadioTarget(Org, M.Class):
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class Latex(Org, M.Class):
+class Latex(Org, OrgSemModel.Class):
     """Latex code body"""
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class Link(Stmt, M.Class):
+class Link(Stmt, OrgSemModel.Class):
     description: Optional["Paragraph"] = None
-    target: Annotated[object, Shared._T["LinkTarget"]]
+    target: Annotated[object, OrgSharedModel._T["LinkTarget"]]
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class SubtreeLog(Org, M.Class):
+class SubtreeLog(Org, OrgSemModel.Class):
     """Single subtree log entry"""
 
-    head: Annotated[object, Shared._T["SubtreeLogHead"]]
-    desc: Optional[StmtList] = M.Field(
+    head: Annotated[object, OrgSharedModel._T["SubtreeLogHead"]]
+    desc: Optional[StmtList] = OrgSemModel.Field(
         doc="Optional description of the log entry", default=None
     )
 
-    @M.Method(
+    @OrgSemModel.Method(
         config=MethodConfig(
             cpp=CppMethodConfig(
                 is_const=False,
@@ -751,36 +760,38 @@ class SubtreeLog(Org, M.Class):
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class Subtree(Org, M.Class):
+class Subtree(Org, OrgSemModel.Class):
     """Subtree"""
 
-    level: Int32 = M.Field(doc="Subtree level", default=0)
-    treeId: Optional[str] = M.Field(doc=":ID: property", default=None)
-    todo: Optional[str] = M.Field(doc="Todo state of the tree", default=None)
-    completion: Optional[Annotated[object, Shared._T["SubtreeCompletion"]]] = M.Field(
-        doc="Task completion state", default=None
+    level: Int32 = OrgSemModel.Field(doc="Subtree level", default=0)
+    treeId: Optional[str] = OrgSemModel.Field(doc=":ID: property", default=None)
+    todo: Optional[str] = OrgSemModel.Field(doc="Todo state of the tree", default=None)
+    completion: Optional[Annotated[object, OrgSharedModel._T["SubtreeCompletion"]]] = (
+        OrgSemModel.Field(doc="Task completion state", default=None)
     )
     description: Optional["Paragraph"] = None
-    tags: ListType[HashTag] = M.Field(doc="Trailing tags")
-    title: "Paragraph" = M.Field(doc="Main title")
-    logbook: ListType[SubtreeLog] = M.Field(doc="Associated subtree log")
-    properties: ListType[Annotated[object, Shared._T["NamedProperty"]]] = M.Field(
-        doc="Immediate properties"
+    tags: ListType[HashTag] = OrgSemModel.Field(doc="Trailing tags")
+    title: "Paragraph" = OrgSemModel.Field(doc="Main title")
+    logbook: ListType[SubtreeLog] = OrgSemModel.Field(doc="Associated subtree log")
+    properties: ListType[Annotated[object, OrgSharedModel._T["NamedProperty"]]] = (
+        OrgSemModel.Field(doc="Immediate properties")
     )
-    closed: Optional[Time] = M.Field(
+    closed: Optional[Time] = OrgSemModel.Field(
         doc="When subtree was marked as closed", default=None
     )
-    deadline: Optional[Time] = M.Field(doc="When is the deadline", default=None)
-    scheduled: Optional[Time] = M.Field(doc="When the event is scheduled", default=None)
-    isComment: bool = M.Field(
+    deadline: Optional[Time] = OrgSemModel.Field(doc="When is the deadline", default=None)
+    scheduled: Optional[Time] = OrgSemModel.Field(
+        doc="When the event is scheduled", default=None
+    )
+    isComment: bool = OrgSemModel.Field(
         doc="Subtree is annotated with the COMMENT keyword", default=False
     )
-    isArchived: bool = M.Field(
+    isArchived: bool = OrgSemModel.Field(
         doc="Subtree is tagged with `:ARCHIVE:` tag", default=False
     )
     priority: Optional[str] = None
 
-    @M.Method(
+    @OrgSemModel.Method(
         config=MethodConfig(
             cpp=CppMethodConfig(
                 args=dict(
@@ -794,32 +805,34 @@ class Subtree(Org, M.Class):
     )
     def getTimePeriods(
         self,
-        kinds: ListType[Annotated[object, Shared._T["SubtreePeriod.Kind"]]],
-    ) -> ListType[Annotated[object, Shared._T["SubtreePeriod"]]]: ...
+        kinds: ListType[Annotated[object, OrgSharedModel._T["SubtreePeriod.Kind"]]],
+    ) -> ListType[Annotated[object, OrgSharedModel._T["SubtreePeriod"]]]: ...
 
     def getProperties(
         self,
         kind: str,
         subkind: Optional[str] = None,
-    ) -> ListType[Annotated[object, Shared._T["NamedProperty"]]]: ...
+    ) -> ListType[Annotated[object, OrgSharedModel._T["NamedProperty"]]]: ...
 
     def getProperty(
         self,
         kind: str,
         subkind: Optional[str] = None,
-    ) -> Optional[Annotated[object, Shared._T["NamedProperty"]]]: ...
+    ) -> Optional[Annotated[object, OrgSharedModel._T["NamedProperty"]]]: ...
 
-    @M.Method(config=MethodConfig(cpp=CppMethodConfig(is_const=False)))
+    @OrgSemModel.Method(config=MethodConfig(cpp=CppMethodConfig(is_const=False)))
     def removeProperty(self, kind: str, subkind: Optional[str] = None) -> None:
         """Remove all instances of the property with matching kind/subkind from the property list"""
         ...
 
-    @M.Method(config=MethodConfig(cpp=CppMethodConfig(is_const=False)))
-    def setProperty(self, value: Annotated[object, Shared._T["NamedProperty"]]) -> None:
+    @OrgSemModel.Method(config=MethodConfig(cpp=CppMethodConfig(is_const=False)))
+    def setProperty(
+        self, value: Annotated[object, OrgSharedModel._T["NamedProperty"]]
+    ) -> None:
         """Create or override existing property value in the subtree property list"""
         ...
 
-    @M.Method(config=MethodConfig(cpp=CppMethodConfig(is_const=False)))
+    @OrgSemModel.Method(config=MethodConfig(cpp=CppMethodConfig(is_const=False)))
     def setPropertyStrValue(
         self,
         value: str,
@@ -841,39 +854,39 @@ class Subtree(Org, M.Class):
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class Cell(Cmd, M.Class):
+class Cell(Cmd, OrgSemModel.Class):
     """Table cell"""
 
-    isBlock: bool = M.Field(
+    isBlock: bool = OrgSemModel.Field(
         doc="Single-line pipe cell or `#+cell:` command", default=False
     )
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class Row(Cmd, M.Class):
+class Row(Cmd, OrgSemModel.Class):
     """Table row"""
 
-    cells: ListType[Cell] = M.Field(doc="List of cells on the row")
-    isBlock: bool = M.Field(
+    cells: ListType[Cell] = OrgSemModel.Field(doc="List of cells on the row")
+    isBlock: bool = OrgSemModel.Field(
         doc="Single-line pipe cell or `#+cell:` command", default=False
     )
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class Table(Block, M.Class):
+class Table(Block, OrgSemModel.Class):
     """Table"""
 
-    rows: ListType[Row] = M.Field(doc="List of rows for the table")
-    isBlock: bool = M.Field(
+    rows: ListType[Row] = OrgSemModel.Field(doc="List of rows for the table")
+    isBlock: bool = OrgSemModel.Field(
         doc="Single-line pipe cell or `#+cell:` command", default=False
     )
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class Paragraph(Stmt, M.Class):
+class Paragraph(Stmt, OrgSemModel.Class):
     """Top-level or inline paragraph"""
 
     def isFootnoteDefinition(self) -> bool: ...
@@ -888,7 +901,7 @@ class Paragraph(Stmt, M.Class):
 
     def hasTimestamp(self) -> bool: ...
 
-    def getTimestamps(self) -> ListType[Annotated[object, H._T["UserTime"]]]: ...
+    def getTimestamps(self) -> ListType[Annotated[object, HstdModel._T["UserTime"]]]: ...
 
     def getTimestampNodes(self) -> ListType[Time]: ...
 
@@ -903,13 +916,13 @@ class Paragraph(Stmt, M.Class):
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class ColonExample(Org, M.Class):
+class ColonExample(Org, OrgSemModel.Class):
     """Shortened colon example block"""
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class CmdAttr(Attached, M.Class):
+class CmdAttr(Attached, OrgSemModel.Class):
     """Caption annotation for any subsequent node"""
 
     target: str
@@ -917,7 +930,7 @@ class CmdAttr(Attached, M.Class):
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class CmdExport(Attached, M.Class):
+class CmdExport(Attached, OrgSemModel.Class):
     """Single line of passthrough code"""
 
     exporter: str
@@ -926,11 +939,11 @@ class CmdExport(Attached, M.Class):
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class Call(Org, M.Class):
+class Call(Org, OrgSemModel.Class):
     """Inline, statement or block call"""
 
-    name: str = M.Field(doc="Call target name")
-    attrs: Annotated[object, Shared._T["AttrGroup"]] = M.Field(
+    name: str = OrgSemModel.Field(doc="Call target name")
+    attrs: Annotated[object, OrgSharedModel._T["AttrGroup"]] = OrgSemModel.Field(
         doc="Additional parameters aside from 'exporter'"
     )
     isCommand: bool = False
@@ -938,12 +951,12 @@ class Call(Org, M.Class):
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class List(Stmt, M.Class):
+class List(Stmt, OrgSemModel.Class):
     def getListAttrs(
         self, key: str
-    ) -> ListType[Annotated[object, Shared._T["AttrValue"]]]: ...
+    ) -> ListType[Annotated[object, OrgSharedModel._T["AttrValue"]]]: ...
 
-    def getListFormattingMode(self) -> Shared._T["ListFormattingMode"]: ...
+    def getListFormattingMode(self) -> OrgSharedModel._T["ListFormattingMode"]: ...
 
     def isDescriptionList(self) -> bool:
         """List is marked as description if any list item has a header"""
@@ -956,12 +969,12 @@ class List(Stmt, M.Class):
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class ListItem(Org, M.Class):
-    checkbox: Annotated[object, Shared._T["CheckboxState"]]
-    header: Optional[Paragraph] = M.Field(
+class ListItem(Org, OrgSemModel.Class):
+    checkbox: Annotated[object, OrgSharedModel._T["CheckboxState"]]
+    header: Optional[Paragraph] = OrgSemModel.Field(
         doc="Description list item header", default=None
     )
-    bullet: Optional[str] = M.Field(
+    bullet: Optional[str] = OrgSemModel.Field(
         doc="Full text of the numbered list item, e.g. `a)`, `a.`", default=None
     )
 
@@ -974,26 +987,32 @@ class ListItem(Org, M.Class):
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class DocumentOptions(Org, M.Class):
-    initialVisibility: Annotated[object, Shared._T["InitialSubtreeVisibility"]] = M.Field(
+class DocumentOptions(Org, OrgSemModel.Class):
+    initialVisibility: Annotated[
+        object, OrgSharedModel._T["InitialSubtreeVisibility"]
+    ] = OrgSemModel.Field(
         config=FieldConfig(
             cpp=CppFieldConfig(
                 default="org::sem::InitialSubtreeVisibility::ShowEverything"
             )
         )
     )
-    properties: ListType[Annotated[object, Shared._T["NamedProperty"]]]
-    exportConfig: Annotated[object, Shared._T["DocumentExportConfig"]]
+    properties: ListType[Annotated[object, OrgSharedModel._T["NamedProperty"]]]
+    exportConfig: Annotated[object, OrgSharedModel._T["DocumentExportConfig"]]
     fixedWidthSections: Optional[bool] = None
-    linkVisibility: Optional[Annotated[object, Shared._T["LinkVisibility"]]] = None
-    blockVisibility: Optional[Annotated[object, Shared._T["BlockVisibility"]]] = None
+    linkVisibility: Optional[Annotated[object, OrgSharedModel._T["LinkVisibility"]]] = (
+        None
+    )
+    blockVisibility: Optional[Annotated[object, OrgSharedModel._T["BlockVisibility"]]] = (
+        None
+    )
     startupIndented: Optional[bool] = None
     category: Optional[str] = None
     setupfile: Optional[str] = None
     maxSubtreeLevelExport: Optional[Int32] = None
-    columns: Optional[Annotated[object, Shared._T["ColumnView"]]] = None
-    todoKeywords: ListType[Annotated[object, Shared._T["TodoKeyword"]]]
-    doneKeywords: ListType[Annotated[object, Shared._T["TodoKeyword"]]]
+    columns: Optional[Annotated[object, OrgSharedModel._T["ColumnView"]]] = None
+    todoKeywords: ListType[Annotated[object, OrgSharedModel._T["TodoKeyword"]]]
+    doneKeywords: ListType[Annotated[object, OrgSharedModel._T["TodoKeyword"]]]
 
     __config__(
         config=ClassConfig(
@@ -1009,16 +1028,16 @@ class DocumentOptions(Org, M.Class):
         self,
         kind: str,
         subKind: Optional[str] = None,
-    ) -> ListType[Annotated[object, Shared._T["NamedProperty"]]]: ...
+    ) -> ListType[Annotated[object, OrgSharedModel._T["NamedProperty"]]]: ...
 
     def getProperty(
         self,
         kind: str,
         subKind: Optional[str] = None,
-    ) -> Optional[Annotated[object, Shared._T["NamedProperty"]]]: ...
+    ) -> Optional[Annotated[object, OrgSharedModel._T["NamedProperty"]]]: ...
 
 
-class DocumentFragment(Org, M.Class):
+class DocumentFragment(Org, OrgSemModel.Class):
     """Part of the document embedded in a larger file (e.g. in comments)"""
 
     baseLine: Int32 = 0
@@ -1027,10 +1046,10 @@ class DocumentFragment(Org, M.Class):
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class CriticMarkup(Org, M.Class):
+class CriticMarkup(Org, OrgSemModel.Class):
     """https://fletcher.github.io/MultiMarkdown-6/syntax/critic.html"""
 
-    class Kind(M.Enum):
+    class Kind(OrgSemModel.Enum):
         Deletion: int = 0
         Addition: int = 1
         Substitution: int = 2
@@ -1042,7 +1061,7 @@ class CriticMarkup(Org, M.Class):
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class Document(Org, M.Class):
+class Document(Org, OrgSemModel.Class):
     title: Optional[Paragraph] = None
     author: Optional[Paragraph] = None
     creator: Optional[Paragraph] = None
@@ -1056,18 +1075,18 @@ class Document(Org, M.Class):
         self,
         kind: str,
         subKind: Optional[str] = None,
-    ) -> ListType[Annotated[object, Shared._T["NamedProperty"]]]: ...
+    ) -> ListType[Annotated[object, OrgSharedModel._T["NamedProperty"]]]: ...
 
     def getProperty(
         self,
         kind: str,
         subKind: Optional[str] = None,
-    ) -> Optional[Annotated[object, Shared._T["NamedProperty"]]]: ...
+    ) -> Optional[Annotated[object, OrgSharedModel._T["NamedProperty"]]]: ...
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class FileTarget(Org, M.Class):
+class FileTarget(Org, OrgSemModel.Class):
     path: str
     line: Optional[Int32] = None
     searchTarget: Optional[str] = None
@@ -1078,33 +1097,33 @@ class FileTarget(Org, M.Class):
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class TextSeparator(Org, M.Class):
+class TextSeparator(Org, OrgSemModel.Class):
     pass
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class DocumentGroup(Org, M.Class):
+class DocumentGroup(Org, OrgSemModel.Class):
     pass
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class File(Org, M.Class):
-    class Document(M.Class):
+class File(Org, OrgSemModel.Class):
+    class Document(OrgSemModel.Class):
         pass
 
-    class Attachment(M.Class):
+    class Attachment(OrgSemModel.Class):
         pass
 
-    class Source(M.Class):
+    class Source(OrgSemModel.Class):
         pass
 
-    class Kind(M.Enum): ...
+    class Kind(OrgSemModel.Enum): ...
 
-    relPath: str = M.Field(doc="Relative path from the root directory")
-    absPath: str = M.Field(doc="Absolute resolved path to physical file")
-    data: Variant[Document, Attachment, Source] = M.Field(
+    relPath: str = OrgSemModel.Field(doc="Relative path from the root directory")
+    absPath: str = OrgSemModel.Field(doc="Absolute resolved path to physical file")
+    data: Variant[Document, Attachment, Source] = OrgSemModel.Field(
         isVariant=True,
         kind=Kind,
         config=FieldConfig(
@@ -1125,70 +1144,74 @@ class File(Org, M.Class):
     )
 
 
-class Directory(Org, M.Class):
-    relPath: str = M.Field(
+class Directory(Org, OrgSemModel.Class):
+    relPath: str = OrgSemModel.Field(
         doc="Relative path from the root directory, empty if this is the root directory"
     )
-    absPath: str = M.Field(doc="Absolute resolved path to physical directory")
+    absPath: str = OrgSemModel.Field(doc="Absolute resolved path to physical directory")
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class Symlink(Org, M.Class):
+class Symlink(Org, OrgSemModel.Class):
     isDirectory: bool
-    absPath: str = M.Field(
+    absPath: str = OrgSemModel.Field(
         doc="Absolute path to the symlinked target directory. All relative paths under symlink node use its absolute path as a root."
     )
 
     __config__(config=_SEM_NODE_CONFIG)
 
 
-class CmdInclude(Org, M.Class):
-    class IncludeBase(M.Class):
+class CmdInclude(Org, OrgSemModel.Class):
+    class IncludeBase(OrgSemModel.Class):
         pass
 
     class Example(IncludeBase):
         pass
 
     class Export(IncludeBase):
-        language: str = M.Field(doc="Source code language for export")
+        language: str = OrgSemModel.Field(doc="Source code language for export")
 
     class Custom(IncludeBase):
         """Second positional argument in the include command can have any arbitrary value -- default src/export/example have additional properties, but user can provide anything else there."""
 
-        blockName: str = M.Field(doc="Block name not covered by the default values")
+        blockName: str = OrgSemModel.Field(
+            doc="Block name not covered by the default values"
+        )
 
     class Src(IncludeBase):
-        language: str = M.Field(doc="Source code language for code block")
+        language: str = OrgSemModel.Field(doc="Source code language for code block")
 
     class OrgDocument(IncludeBase):
-        onlyContent: Optional[bool] = M.Field(
+        onlyContent: Optional[bool] = OrgSemModel.Field(
             doc="omits any planning lines or property drawers", default=None
         )
-        subtreePath: Optional[Annotated[object, Shared._T["SubtreePath"]]] = M.Field(
-            doc="Include first subtree matching path with `file.org::* tree`",
-            default=None,
+        subtreePath: Optional[Annotated[object, OrgSharedModel._T["SubtreePath"]]] = (
+            OrgSemModel.Field(
+                doc="Include first subtree matching path with `file.org::* tree`",
+                default=None,
+            )
         )
-        minLevel: Optional[Int32] = M.Field(
+        minLevel: Optional[Int32] = OrgSemModel.Field(
             doc="The minimum level of headlines to include. Headlines with a level smaller than this value will be demoted to this level.",
             default=None,
         )
-        customIdTarget: Optional[str] = M.Field(
+        customIdTarget: Optional[str] = OrgSemModel.Field(
             doc="Include target subtree content with `file.org::#custom`", default=None
         )
 
-    path: str = M.Field(doc="Path to include")
-    firstLine: Optional[Int32] = M.Field(
+    path: str = OrgSemModel.Field(doc="Path to include")
+    firstLine: Optional[Int32] = OrgSemModel.Field(
         doc="0-based index of the first line to include. NOTE: Org-mode syntax uses 1-based half-open range in the text",
         default=None,
     )
-    lastLine: Optional[Int32] = M.Field(
+    lastLine: Optional[Int32] = OrgSemModel.Field(
         doc="0-based index of the last line to include", default=None
     )
 
-    class Kind(M.Enum): ...
+    class Kind(OrgSemModel.Enum): ...
 
-    data: Variant[Example, Export, Custom, Src, OrgDocument] = M.Field(
+    data: Variant[Example, Export, Custom, Src, OrgDocument] = OrgSemModel.Field(
         isVariant=True,
         kind=Kind,
         config=FieldConfig(
@@ -1210,4 +1233,4 @@ class CmdInclude(Org, M.Class):
 
 
 def get_model() -> ModelDef:
-    return M.finalize()
+    return OrgSemModel.finalize()

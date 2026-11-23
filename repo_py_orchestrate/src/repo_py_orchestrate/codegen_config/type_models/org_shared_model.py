@@ -20,13 +20,15 @@ from hstd_py_unidata.model_ir import (
     FieldConfig,
     MethodConfig,
     ModelConfig,
-    ModelDef,
     TypeAnnotation,
     TypeConfig,
 )
 from repo_py_orchestrate.codegen_config.codegen_type_groups import OrgTypeGroup
+from repo_py_orchestrate.codegen_config.type_models.common_model import HstdModel
+from repo_py_orchestrate.codegen_config.type_models.org_native_model import OrgNativeModel
+from repo_py_orchestrate.codegen_config.type_models.org_parse_model import OrgParseModel
 
-M = get_dsl_model(
+OrgSharedModel = get_dsl_model(
     "org.sem.shared",
     config=ModelConfig(
         cpp=CppModelConfig(
@@ -37,28 +39,14 @@ M = get_dsl_model(
         )
     ),
 )
-H = get_dsl_model("hstd")
-P = get_dsl_model(
-    "org.parse", config=ModelConfig(cpp=CppModelConfig(namespace=("org", "parse")))
-)
-Native = get_dsl_model(
-    "org.sem.native",
-    config=ModelConfig(
-        cpp=CppModelConfig(
-            namespace=(
-                "org",
-                "sem",
-            )
-        )
-    ),
-)
+
 
 _FULL_ENUM_CONFIG = EnumConfig(
     cpp=CppEnumConfig(extra=dict(org_groups=OrgTypeGroup.FULL_ENUMS))
 )
 
 
-class OrgSpecName(M.Enum):
+class OrgSpecName(OrgSharedModel.Enum):
     __config__(config=_FULL_ENUM_CONFIG)
 
     Unnamed: int = enum.auto()
@@ -122,97 +110,117 @@ class OrgSpecName(M.Enum):
     Chunks: int = enum.auto()
 
 
-class OrgNodeKind(M.Enum):
+class OrgNodeKind(OrgSharedModel.Enum):
     __config__(config=_FULL_ENUM_CONFIG)
 
-    None_: int = M.EField(enum.auto(), doc="Default valye for node - invalid state")
-    Document: int = M.EField(
+    None_: int = OrgSharedModel.EField(
+        enum.auto(), doc="Default valye for node - invalid state"
+    )
+    Document: int = OrgSharedModel.EField(
         enum.auto(),
         doc="Toplevel part of the ast, not created by parser, and only used in `semorg` stage",
     )
-    Empty: int = M.EField(
+    Empty: int = OrgSharedModel.EField(
         enum.auto(), doc="Empty node - valid state that does not contain any value"
     )
     InlineStmtList: int = enum.auto()
-    StmtList: int = M.EField(
+    StmtList: int = OrgSharedModel.EField(
         enum.auto(),
         doc="List of statements, possibly recursive. Used as toplevel part of the document, in recursive parsing of subtrees, or as regular list, in cases where multiple subnodes have to be grouped together.",
     )
-    Checkbox: int = M.EField(enum.auto(), doc="Single checkbox item like `[X]` or `[-]`")
+    Checkbox: int = OrgSharedModel.EField(
+        enum.auto(), doc="Single checkbox item like `[X]` or `[-]`"
+    )
     List: int = enum.auto()
-    Bullet: int = M.EField(enum.auto(), doc="List item prefix")
+    Bullet: int = OrgSharedModel.EField(enum.auto(), doc="List item prefix")
     ListItem: int = enum.auto()
-    ListTag: int = M.EField(
+    ListTag: int = OrgSharedModel.EField(
         enum.auto(),
         doc="Auxilliary wrapper for the paragraph placed at the start of the description list.",
     )
     Counter: int = enum.auto()
     File: int = enum.auto()
-    ColonExample: int = M.EField(enum.auto(), doc="Colon example block")
-    TextSeparator: int = M.EField(enum.auto(), doc="Long horizontal line `----`")
-    Paragraph: int = M.EField(
+    ColonExample: int = OrgSharedModel.EField(enum.auto(), doc="Colon example block")
+    TextSeparator: int = OrgSharedModel.EField(
+        enum.auto(), doc="Long horizontal line `----`"
+    )
+    Paragraph: int = OrgSharedModel.EField(
         enum.auto(),
         doc="Single 'paragraph' of text. Used as generic container for any place in AST where unordered sentence might be encountered (e.g. caption, link description) - not limited to actual paragraph",
     )
-    TableRow: int = M.EField(enum.auto(), doc="Horizontal table row")
-    TableCell: int = M.EField(
+    TableRow: int = OrgSharedModel.EField(enum.auto(), doc="Horizontal table row")
+    TableCell: int = OrgSharedModel.EField(
         enum.auto(),
         doc="Single cell in row. Might contain anyting, including other tables, simple text paragraph etc.",
     )
-    Table: int = M.EField(enum.auto(), doc="Org-mode table")
-    InlineFootnote: int = M.EField(
+    Table: int = OrgSharedModel.EField(enum.auto(), doc="Org-mode table")
+    InlineFootnote: int = OrgSharedModel.EField(
         enum.auto(), doc="Inline footnote with text placed directly in the node body."
     )
-    Footnote: int = M.EField(
+    Footnote: int = OrgSharedModel.EField(
         enum.auto(),
         doc="Footnote entry. Just as regular links - internal content is not parsed, and instead just cut out verbatim into target AST node.",
     )
-    Cmd: int = M.EField(
+    Cmd: int = OrgSharedModel.EField(
         enum.auto(),
         doc="Undefined single-line command -- most likely custom user-provided oe",
     )
-    Attrs: int = M.EField(enum.auto(), doc="Arguments for the command block")
-    AttrValue: int = M.EField(enum.auto(), doc=":key name=value syntax")
-    LispExpr: int = M.EField(enum.auto(), doc="S-expression as an attribute value value")
-    LispList: int = M.EField(enum.auto(), doc="`(a b c)` without quoting")
-    LispVector: int = M.EField(enum.auto(), doc="[1 2 3 4]` without quoting")
-    LispQuoted: int = M.EField(enum.auto(), doc="Extra wrapping node for quoted elements")
-    CmdTitle: int = M.EField(enum.auto(), doc="`#+title:` - full document title")
-    CmdAuthor: int = M.EField(enum.auto(), doc="`#+author:` Document author")
-    CmdCreator: int = M.EField(enum.auto(), doc="`#+creator:` Document creator")
-    CmdInclude: int = M.EField(
+    Attrs: int = OrgSharedModel.EField(enum.auto(), doc="Arguments for the command block")
+    AttrValue: int = OrgSharedModel.EField(enum.auto(), doc=":key name=value syntax")
+    LispExpr: int = OrgSharedModel.EField(
+        enum.auto(), doc="S-expression as an attribute value value"
+    )
+    LispList: int = OrgSharedModel.EField(enum.auto(), doc="`(a b c)` without quoting")
+    LispVector: int = OrgSharedModel.EField(enum.auto(), doc="[1 2 3 4]` without quoting")
+    LispQuoted: int = OrgSharedModel.EField(
+        enum.auto(), doc="Extra wrapping node for quoted elements"
+    )
+    CmdTitle: int = OrgSharedModel.EField(
+        enum.auto(), doc="`#+title:` - full document title"
+    )
+    CmdAuthor: int = OrgSharedModel.EField(enum.auto(), doc="`#+author:` Document author")
+    CmdCreator: int = OrgSharedModel.EField(
+        enum.auto(), doc="`#+creator:` Document creator"
+    )
+    CmdInclude: int = OrgSharedModel.EField(
         enum.auto(),
         doc="`#+include:` - include other org-mode document (or subsection of it), source code or backend-specific chunk.",
     )
-    CmdLanguage: int = M.EField(enum.auto(), doc="`#+language:`")
-    CmdEmail: int = M.EField(enum.auto(), doc="`#+email:`")
-    CmdAttr: int = M.EField(enum.auto(), doc="`#+attr_html:`, `#+attr_image` etc.")
-    CmdStartup: int = M.EField(enum.auto(), doc="`#+startup:`")
-    CmdName: int = M.EField(enum.auto(), doc="`#+name:` - name of the associated entry")
-    CmdCustomTextCommand: int = M.EField(
+    CmdLanguage: int = OrgSharedModel.EField(enum.auto(), doc="`#+language:`")
+    CmdEmail: int = OrgSharedModel.EField(enum.auto(), doc="`#+email:`")
+    CmdAttr: int = OrgSharedModel.EField(
+        enum.auto(), doc="`#+attr_html:`, `#+attr_image` etc."
+    )
+    CmdStartup: int = OrgSharedModel.EField(enum.auto(), doc="`#+startup:`")
+    CmdName: int = OrgSharedModel.EField(
+        enum.auto(), doc="`#+name:` - name of the associated entry"
+    )
+    CmdCustomTextCommand: int = OrgSharedModel.EField(
         enum.auto(), doc="Line command with parsed text value"
     )
-    CmdCustomArgsCommand: int = M.EField(
+    CmdCustomArgsCommand: int = OrgSharedModel.EField(
         enum.auto(), doc="Line command with parsed argument list"
     )
-    CmdCustomRawCommand: int = M.EField(
+    CmdCustomRawCommand: int = OrgSharedModel.EField(
         enum.auto(), doc="Line command with raw text argument"
     )
-    CmdResults: int = M.EField(
+    CmdResults: int = OrgSharedModel.EField(
         enum.auto(), doc="`#+results:` - source code block evaluation results"
     )
-    CmdHeader: int = M.EField(
+    CmdHeader: int = OrgSharedModel.EField(
         enum.auto(),
         doc="`#+header:` - extended list of parameters passed to associated block",
     )
-    CmdOptions: int = M.EField(
+    CmdOptions: int = OrgSharedModel.EField(
         enum.auto(), doc="`#+options:` - document-wide formatting options"
     )
     CmdTblfm: int = enum.auto()
-    CmdCaption: int = M.EField(enum.auto(), doc="`#+caption:` command")
-    CmdResult: int = M.EField(enum.auto(), doc="Command evaluation result")
-    CmdCallCode: int = M.EField(enum.auto(), doc="Call to named source code block.")
-    CmdFlag: int = M.EField(
+    CmdCaption: int = OrgSharedModel.EField(enum.auto(), doc="`#+caption:` command")
+    CmdResult: int = OrgSharedModel.EField(enum.auto(), doc="Command evaluation result")
+    CmdCallCode: int = OrgSharedModel.EField(
+        enum.auto(), doc="Call to named source code block."
+    )
+    CmdFlag: int = OrgSharedModel.EField(
         enum.auto(),
         doc="Flag for source code block. For example `-n`, which is used to to make source code block export with lines",
     )
@@ -221,54 +229,72 @@ class OrgNodeKind(M.Enum):
     CmdLatexCompiler: int = enum.auto()
     CmdLatexClassOptions: int = enum.auto()
     CmdHtmlHead: int = enum.auto()
-    CmdColumns: int = M.EField(
+    CmdColumns: int = OrgSharedModel.EField(
         enum.auto(),
         doc="`#+columns:` line command for specifying formatting of the org-mode clock table visualization on per-file basis.",
     )
-    CmdPropertyArgs: int = M.EField(enum.auto(), doc="`#+property:` command")
-    CmdPropertyText: int = M.EField(enum.auto(), doc="`#+property:` command")
-    CmdPropertyRaw: int = M.EField(enum.auto(), doc="`#+property:` command")
-    CmdFiletags: int = M.EField(enum.auto(), doc="`#+filetags:` line command")
+    CmdPropertyArgs: int = OrgSharedModel.EField(enum.auto(), doc="`#+property:` command")
+    CmdPropertyText: int = OrgSharedModel.EField(enum.auto(), doc="`#+property:` command")
+    CmdPropertyRaw: int = OrgSharedModel.EField(enum.auto(), doc="`#+property:` command")
+    CmdFiletags: int = OrgSharedModel.EField(
+        enum.auto(), doc="`#+filetags:` line command"
+    )
     CmdKeywords: int = enum.auto()
-    BlockVerbatimMultiline: int = M.EField(
+    BlockVerbatimMultiline: int = OrgSharedModel.EField(
         enum.auto(),
         doc="Verbatim mulitiline block that *might* be a part of `orgMultilineCommand` (in case of `#+begin-src`), but not necessarily. Can also be a part of =quote= and =example= multiline blocks.",
     )
-    CodeLine: int = M.EField(enum.auto(), doc="Single line of source code")
-    CodeText: int = M.EField(enum.auto(), doc="Block of source code text")
-    CodeTangle: int = M.EField(enum.auto(), doc="Single tangle target in the code block")
-    CodeCallout: int = M.EField(enum.auto(), doc="`(refs:` callout in the source code")
+    CodeLine: int = OrgSharedModel.EField(enum.auto(), doc="Single line of source code")
+    CodeText: int = OrgSharedModel.EField(enum.auto(), doc="Block of source code text")
+    CodeTangle: int = OrgSharedModel.EField(
+        enum.auto(), doc="Single tangle target in the code block"
+    )
+    CodeCallout: int = OrgSharedModel.EField(
+        enum.auto(), doc="`(refs:` callout in the source code"
+    )
     BlockCode: int = enum.auto()
-    BlockQuote: int = M.EField(enum.auto(), doc="`#+begin_quote:` block in code")
-    BlockComment: int = M.EField(enum.auto(), doc="`#+begin_comment:` block in code")
+    BlockQuote: int = OrgSharedModel.EField(
+        enum.auto(), doc="`#+begin_quote:` block in code"
+    )
+    BlockComment: int = OrgSharedModel.EField(
+        enum.auto(), doc="`#+begin_comment:` block in code"
+    )
     BlockCenter: int = enum.auto()
     BlockVerse: int = enum.auto()
-    BlockExample: int = M.EField(enum.auto(), doc="Verbatim example text block")
+    BlockExample: int = OrgSharedModel.EField(
+        enum.auto(), doc="Verbatim example text block"
+    )
     BlockExport: int = enum.auto()
-    BlockDetails: int = M.EField(enum.auto(), doc="`#+begin_details`  section")
-    BlockSummary: int = M.EField(enum.auto(), doc="`#+begin_summary` section")
-    BlockDynamicFallback: int = M.EField(enum.auto(), doc="#+begin: <name> section")
-    BlockCustomText: int = M.EField(
+    BlockDetails: int = OrgSharedModel.EField(
+        enum.auto(), doc="`#+begin_details`  section"
+    )
+    BlockSummary: int = OrgSharedModel.EField(
+        enum.auto(), doc="`#+begin_summary` section"
+    )
+    BlockDynamicFallback: int = OrgSharedModel.EField(
+        enum.auto(), doc="#+begin: <name> section"
+    )
+    BlockCustomText: int = OrgSharedModel.EField(
         enum.auto(), doc="#+begin_<any> section for text blocks"
     )
-    BlockCustomRaw: int = M.EField(
+    BlockCustomRaw: int = OrgSharedModel.EField(
         enum.auto(), doc="#+begin_<any> section for raw content blocks"
     )
-    BigIdent: int = M.EField(
+    BigIdent: int = OrgSharedModel.EField(
         enum.auto(), doc="full-uppsercase identifier such as `MUST` or `TODO`"
     )
-    Bold: int = M.EField(
+    Bold: int = OrgSharedModel.EField(
         enum.auto(),
         doc='Region of text with formatting, which contains standalone words -\n     can itself contain subnodes, which allows to represent nested\n     formatting regions, such as `*bold /italic/*` text. Particular type\n     of identifier is stored in string form in `str` field for `OrgNode`\n     -- bold is represented as `"*"`, italic as `/` and so on. In case\n     of explicit open/close pairs only opening one is stored.\n\n     NOTE: when structured sentences are enabled, regular punctuation\n     elements like `some text (notes)` are also represented as `Word,\n     Word, Markup(str: "(", [Word])` - e.g. structure is not fully flat.',
     )
-    ErrorInfoToken: int = M.EField(
+    ErrorInfoToken: int = OrgSharedModel.EField(
         enum.auto(), doc="Error leaf node inserted into the parse tree on failure"
     )
-    ErrorSkipGroup: int = M.EField(
+    ErrorSkipGroup: int = OrgSharedModel.EField(
         enum.auto(),
         doc="Parent node for one or more tokens skipped during error recovery",
     )
-    ErrorSkipToken: int = M.EField(
+    ErrorSkipToken: int = OrgSharedModel.EField(
         enum.auto(),
         doc="Single token node skipped while the parser searched for recovery point",
     )
@@ -282,33 +308,39 @@ class OrgNodeKind(M.Enum):
     Monospace: int = enum.auto()
     Par: int = enum.auto()
     CriticMarkStructure: int = enum.auto()
-    InlineMath: int = M.EField(
+    InlineMath: int = OrgSharedModel.EField(
         enum.auto(),
         doc="Inline latex math. Contains latex math body - either from `$dollar-wrapped$` or `\\(paren-wrapped\\)` inline text.",
     )
-    DisplayMath: int = M.EField(
+    DisplayMath: int = OrgSharedModel.EField(
         enum.auto(),
         doc="Inline display latex math from `$$double-dollar$$` or `\\[bracket-wrapped\\]` code.",
     )
-    Space: int = M.EField(enum.auto(), doc="Space or tab character in regular text")
+    Space: int = OrgSharedModel.EField(
+        enum.auto(), doc="Space or tab character in regular text"
+    )
     Punctuation: int = enum.auto()
     Colon: int = enum.auto()
-    Word: int = M.EField(
+    Word: int = OrgSharedModel.EField(
         enum.auto(),
         doc="Regular word - technically not different from `orgIdent`, but defined separately to disiguish between places where special syntax is required and free-form text.",
     )
-    Escaped: int = M.EField(enum.auto(), doc="Escaped formatting character in the text")
+    Escaped: int = OrgSharedModel.EField(
+        enum.auto(), doc="Escaped formatting character in the text"
+    )
     Newline: int = enum.auto()
-    RawLink: int = M.EField(enum.auto(), doc="Raw unwrapped link that was pasted in text")
-    Link: int = M.EField(
+    RawLink: int = OrgSharedModel.EField(
+        enum.auto(), doc="Raw unwrapped link that was pasted in text"
+    )
+    Link: int = OrgSharedModel.EField(
         enum.auto(),
         doc="External or internal link. Consists of one or two elements - target\n     (url, file location etc.) and description (`orgParagraph` of text).\n     Description might be empty, and represented as empty node in this\n     case. For external links particular formatting of the address is\n     not handled by parser and instead contains raw string from input\n     text.",
     )
-    Macro: int = M.EField(
+    Macro: int = OrgSharedModel.EField(
         enum.auto(),
         doc="Org-mode macro replacement - during export each macro is expanded\n     and evaluated according to it's environment. Body of the macro is\n     not parsed fully during org-mode evaluation, but is checked for\n     correct parenthesis balance (as macro might contain elisp code)",
     )
-    Symbol: int = M.EField(
+    Symbol: int = OrgSharedModel.EField(
         enum.auto(),
         doc="Special symbol that should be exported differently to various backends - greek letters (`\alpha`), mathematical notations and so on.",
     )
@@ -316,65 +348,73 @@ class OrgNodeKind(M.Enum):
     StaticInactiveTime: int = enum.auto()
     DynamicActiveTime: int = enum.auto()
     DiaryTime: int = enum.auto()
-    DynamicInactiveTime: int = M.EField(
+    DynamicInactiveTime: int = OrgSharedModel.EField(
         enum.auto(),
         doc="Single date and time entry (active or inactive),, possibly with repeater interval. Is not parsed directly, and instead contains `orgRawText` that can be parsed later",
     )
-    TimeRange: int = M.EField(
+    TimeRange: int = OrgSharedModel.EField(
         enum.auto(), doc="Date and time range format - two `orgDateTime` entries"
     )
-    SimpleTime: int = M.EField(
+    SimpleTime: int = OrgSharedModel.EField(
         enum.auto(),
         doc="Result of the time range evaluation or trailing annotation a subtree",
     )
     HashTag: int = enum.auto()
-    MetaSymbol: int = M.EField(enum.auto(), doc="`\\sym{}` with explicit arguments")
-    AtMention: int = M.EField(enum.auto(), doc="`@user`")
-    Placeholder: int = M.EField(
+    MetaSymbol: int = OrgSharedModel.EField(
+        enum.auto(), doc="`\\sym{}` with explicit arguments"
+    )
+    AtMention: int = OrgSharedModel.EField(enum.auto(), doc="`@user`")
+    Placeholder: int = OrgSharedModel.EField(
         enum.auto(),
         doc="Placeholder entry in text, usually writte like `<text to replace>`",
     )
-    RadioTarget: int = M.EField(enum.auto(), doc="`<<<RADIO>>>`")
-    Target: int = M.EField(enum.auto(), doc="`<<TARGET>>`")
-    SrcInlineCode: int = M.EField(
+    RadioTarget: int = OrgSharedModel.EField(enum.auto(), doc="`<<<RADIO>>>`")
+    Target: int = OrgSharedModel.EField(enum.auto(), doc="`<<TARGET>>`")
+    SrcInlineCode: int = OrgSharedModel.EField(
         enum.auto(),
         doc="inline piece of code (such as `src_nim`),. Latter is different from regular monospaced text inside of `~~` pair as it contains additional internal structure, optional parameter for code evaluation etc.",
     )
-    InlineCallCode: int = M.EField(enum.auto(), doc="Call to named source code block.")
-    InlineExport: int = M.EField(
+    InlineCallCode: int = OrgSharedModel.EField(
+        enum.auto(), doc="Call to named source code block."
+    )
+    InlineExport: int = OrgSharedModel.EField(
         enum.auto(),
         doc="Passthrough block. Inline, multiline, or single-line. Syntax is `@@<backend-name>:<any-body>@@`. Has line and block syntax respectively",
     )
     InlineComment: int = enum.auto()
-    RawText: int = M.EField(
+    RawText: int = OrgSharedModel.EField(
         enum.auto(),
         doc="Raw string of text from input buffer. Things like particular syntax details of every single command, link formats are not handled in parser, deferring formatting to future processing layers ",
     )
-    SubtreeDescription: int = M.EField(enum.auto(), doc="`:description:` entry")
+    SubtreeDescription: int = OrgSharedModel.EField(
+        enum.auto(), doc="`:description:` entry"
+    )
     SubtreeUrgency: int = enum.auto()
-    DrawerLogbook: int = M.EField(
+    DrawerLogbook: int = OrgSharedModel.EField(
         enum.auto(), doc="`:logbook:` entry storing note information"
     )
-    Drawer: int = M.EField(
+    Drawer: int = OrgSharedModel.EField(
         enum.auto(),
         doc="Single enclosed drawer like `:properties: ... :end:` or `:logbook: ... :end:`",
     )
     DrawerPropertyList: int = enum.auto()
-    DrawerProperty: int = M.EField(enum.auto(), doc="`:property:` drawer")
-    Subtree: int = M.EField(enum.auto(), doc="Section subtree")
-    SubtreeTimes: int = M.EField(enum.auto(), doc="Time? associated with subtree entry")
+    DrawerProperty: int = OrgSharedModel.EField(enum.auto(), doc="`:property:` drawer")
+    Subtree: int = OrgSharedModel.EField(enum.auto(), doc="Section subtree")
+    SubtreeTimes: int = OrgSharedModel.EField(
+        enum.auto(), doc="Time? associated with subtree entry"
+    )
     SubtreeStars: int = enum.auto()
-    SubtreeCompletion: int = M.EField(
+    SubtreeCompletion: int = OrgSharedModel.EField(
         enum.auto(),
         doc="Task compleation cookie, indicated either in percents of completion, or as `<done>/<todo>` ratio.",
     )
-    SubtreeImportance: int = M.EField(
+    SubtreeImportance: int = OrgSharedModel.EField(
         enum.auto(),
         doc="Subtree importance level, such as `[#A]` or `[#B]`. Default org-mode only allows single character for contents inside of `[]`, but this parser makes it possible to use any regular identifier, such as `[#urgent]`.",
     )
 
 
-class OrgTokenKind(M.Enum):
+class OrgTokenKind(OrgSharedModel.Enum):
     __config__(config=_FULL_ENUM_CONFIG)
 
     Ampersand: int = enum.auto()
@@ -416,17 +456,17 @@ class OrgTokenKind(M.Enum):
     CmdDateRaw: int = enum.auto()
     CmdDescription: int = enum.auto()
     CmdDrawersRaw: int = enum.auto()
-    CmdDynamicBlockBegin: int = M.EField(
+    CmdDynamicBlockBegin: int = OrgSharedModel.EField(
         enum.auto(), doc="`#+begin:` with the unspecified name"
     )
-    CmdDynamicBlockEnd: int = M.EField(
+    CmdDynamicBlockEnd: int = OrgSharedModel.EField(
         enum.auto(), doc="`#+end:` matching with `#+begin:`"
     )
-    CmdCustomTextBlockBegin: int = M.EField(
+    CmdCustomTextBlockBegin: int = OrgSharedModel.EField(
         enum.auto(), doc="`#+begin_` with the text content inside"
     )
     CmdCustomTextBlockEnd: int = enum.auto()
-    CmdCustomRawBlockBegin: int = M.EField(
+    CmdCustomRawBlockBegin: int = OrgSharedModel.EField(
         enum.auto(), doc="`#+begin_` block with the raw string"
     )
     CmdCustomRawBlockLine: int = enum.auto()
@@ -515,7 +555,7 @@ class OrgTokenKind(M.Enum):
     DoubleSlash: int = enum.auto()
     ActiveDynamicTimeContent: int = enum.auto()
     InactiveDynamicTimeContent: int = enum.auto()
-    AgendaDiaryTimeContent: int = M.EField(
+    AgendaDiaryTimeContent: int = OrgSharedModel.EField(
         enum.auto(),
         doc="`%%(` at the start of the line in the subtree, denoting the start of the dynamic agenda.",
     )
@@ -523,7 +563,7 @@ class OrgTokenKind(M.Enum):
     Equals: int = enum.auto()
     Escaped: int = enum.auto()
     Exclamation: int = enum.auto()
-    FootnoteInlineBegin: int = M.EField(
+    FootnoteInlineBegin: int = OrgSharedModel.EField(
         enum.auto(), doc="`[fn::` with the inline definition"
     )
     FootnoteLinked: int = enum.auto()
@@ -550,7 +590,7 @@ class OrgTokenKind(M.Enum):
     LeadingPipe: int = enum.auto()
     LeadingPlus: int = enum.auto()
     LeadingSpace: int = enum.auto()
-    LeadingCharacter: int = M.EField(enum.auto(), doc="a)")
+    LeadingCharacter: int = OrgSharedModel.EField(enum.auto(), doc="a)")
     LineCommand: int = enum.auto()
     LinkBegin: int = enum.auto()
     LinkDescriptionBegin: int = enum.auto()
@@ -630,7 +670,7 @@ class OrgTokenKind(M.Enum):
     Word: int = enum.auto()
 
 
-class OrgJsonKind(M.Enum):
+class OrgJsonKind(OrgSharedModel.Enum):
     __config__(config=_FULL_ENUM_CONFIG)
 
     Null: int = enum.auto()
@@ -642,7 +682,7 @@ class OrgJsonKind(M.Enum):
     Float: int = enum.auto()
 
 
-class CheckboxState(M.Enum):
+class CheckboxState(OrgSharedModel.Enum):
     __config__(config=_FULL_ENUM_CONFIG)
 
     None_: int = enum.auto()
@@ -651,55 +691,57 @@ class CheckboxState(M.Enum):
     Partial: int = enum.auto()
 
 
-class LinkVisibility(M.Enum):
+class LinkVisibility(OrgSharedModel.Enum):
     __config__(config=_FULL_ENUM_CONFIG)
 
     LiteralLinks: int = enum.auto()
     DescriptiveLinks: int = enum.auto()
 
 
-class BlockVisibility(M.Enum):
+class BlockVisibility(OrgSharedModel.Enum):
     __config__(config=_FULL_ENUM_CONFIG)
 
     HideBlocks: int = enum.auto()
     NoHideBlocks: int = enum.auto()
 
 
-class SubtreeTodoSource(M.Enum):
+class SubtreeTodoSource(OrgSharedModel.Enum):
     """Where to take todo completion statistics from"""
 
     __config__(config=_FULL_ENUM_CONFIG)
 
-    Checkbox: int = M.EField(
+    Checkbox: int = OrgSharedModel.EField(
         enum.auto(), doc="Only count checkbox subnodes as a progress completion"
     )
-    Todo: int = M.EField(enum.auto(), doc="Use subtrees with todo keywords")
-    Both: int = M.EField(enum.auto(), doc="Use both subtrees and todo keywords")
+    Todo: int = OrgSharedModel.EField(enum.auto(), doc="Use subtrees with todo keywords")
+    Both: int = OrgSharedModel.EField(
+        enum.auto(), doc="Use both subtrees and todo keywords"
+    )
 
 
-class ListFormattingMode(M.Enum):
+class ListFormattingMode(OrgSharedModel.Enum):
     __config__(config=_FULL_ENUM_CONFIG)
 
-    None_: int = M.EField(enum.auto(), doc="Default, no custom formatting")
-    Table1D1Col: int = M.EField(
+    None_: int = OrgSharedModel.EField(enum.auto(), doc="Default, no custom formatting")
+    Table1D1Col: int = OrgSharedModel.EField(
         enum.auto(), doc="one column, each table item is an individual row"
     )
-    Table1D2Col: int = M.EField(
+    Table1D2Col: int = OrgSharedModel.EField(
         enum.auto(), doc="for description lists, treat header row as an individual column"
     )
-    Table2DColFirst: int = M.EField(
+    Table2DColFirst: int = OrgSharedModel.EField(
         enum.auto(),
         doc="for tables tables with arbitrary column count, treat the first level of items as "
         "column names, treat all nested elements in these columns as row values",
     )
-    Table2DRowFirst: int = M.EField(
+    Table2DRowFirst: int = OrgSharedModel.EField(
         enum.auto(),
         doc="for tables with arbitrary column count, each top-level list item is an individual "
         "row, then each item in the nested list is a cell on this row.",
     )
 
 
-class InitialSubtreeVisibility(M.Enum):
+class InitialSubtreeVisibility(OrgSharedModel.Enum):
     __config__(config=_FULL_ENUM_CONFIG)
 
     Overview: int = enum.auto()
@@ -741,7 +783,7 @@ _CXX_SHARED_AGGREGATE = ClassConfig(
 )
 
 
-class LispCode(M.Class):
+class LispCode(OrgSharedModel.Class):
     __config__(
         config=ClassConfig(
             cpp=CppClassConfig(
@@ -754,59 +796,59 @@ class LispCode(M.Class):
         )
     )
 
-    class Call(M.Class):
+    class Call(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
         name: str
         args: List["LispCode"]
 
-    class Quoted(M.Class):
+    class Quoted(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
         items: List["LispCode"]
 
-    class List(M.Class):
+    class List(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
         items: List["LispCode"]
 
-    class Vector(M.Class):
+    class Vector(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
         items: List["LispCode"]
 
-    class KeyValue(M.Class):
+    class KeyValue(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
         name: str
         value: List["LispCode"]
 
-    class Number(M.Class):
+    class Number(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
         value: Int32 = 0
 
-    class Text(M.Class):
+    class Text(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
         value: str
 
-    class Ident(M.Class):
+    class Ident(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
         name: str
 
-    class Boolean(M.Class):
+    class Boolean(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
         value: bool = False
 
-    class Real(M.Class):
+    class Real(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
         value: Float32
 
-    class Kind(M.Enum): ...
+    class Kind(OrgSharedModel.Enum): ...
 
     data: Variant[
         Call,
@@ -819,90 +861,94 @@ class LispCode(M.Class):
         Ident,
         Boolean,
         Real,
-    ] = M.Field(isVariant=True, kind=Kind)
+    ] = OrgSharedModel.Field(isVariant=True, kind=Kind)
 
 
-class TimeValue(M.Class):
+class TimeValue(OrgSharedModel.Class):
     __config__(config=_CXX_SHARED_AGGREGATE)
 
-    class FixedTime(M.Class):
+    class FixedTime(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
-        time: Annotated[object, H._T["UserTime"]]
+        time: Annotated[object, HstdModel._T["UserTime"]]
 
-    class DynamicTime(M.Class):
+    class DynamicTime(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
         time: LispCode
 
-    class Kind(M.Enum): ...
+    class Kind(OrgSharedModel.Enum): ...
 
     isActive: bool = False
-    data: Variant[FixedTime, DynamicTime] = M.Field(isVariant=True, kind=Kind)
+    data: Variant[FixedTime, DynamicTime] = OrgSharedModel.Field(
+        isVariant=True, kind=Kind
+    )
 
 
-class Tblfm(M.Class):
+class Tblfm(OrgSharedModel.Class):
     __config__(config=_CXX_SHARED_AGGREGATE)
 
-    class Expr(M.Class):
+    class Expr(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
-        class AxisRef(M.Class):
+        class AxisRef(OrgSharedModel.Class):
             __config__(config=_CXX_BACKEND)
 
-            class Position(M.Class):
+            class Position(OrgSharedModel.Class):
                 __config__(config=_CXX_BACKEND)
 
-                class Index(M.Class):
+                class Index(OrgSharedModel.Class):
                     __config__(config=_CXX_BACKEND)
 
                     index: Int32
 
-                class Name(M.Class):
+                class Name(OrgSharedModel.Class):
                     __config__(config=_CXX_BACKEND)
 
                     name: str
 
-                class Kind(M.Enum): ...
+                class Kind(OrgSharedModel.Enum): ...
 
-                data: Variant[Index, Name] = M.Field(isVariant=True, kind=Kind)
+                data: Variant[Index, Name] = OrgSharedModel.Field(
+                    isVariant=True, kind=Kind
+                )
 
             col: Position
             row: Optional[Position] = None
 
-        class AxisName(M.Class):
+        class AxisName(OrgSharedModel.Class):
             __config__(config=_CXX_BACKEND)
 
             name: str
 
-        class IntLiteral(M.Class):
+        class IntLiteral(OrgSharedModel.Class):
             __config__(config=_CXX_BACKEND)
 
             value: Int32
 
-        class FloatLiteral(M.Class):
+        class FloatLiteral(OrgSharedModel.Class):
             __config__(config=_CXX_BACKEND)
 
             value: Float32
 
-        class RangeRef(M.Class):
+        class RangeRef(OrgSharedModel.Class):
             __config__(config=_CXX_BACKEND)
 
             first: Optional["Tblfm.Expr.AxisRef"] = None
             last: Optional["Tblfm.Expr.AxisRef"] = None
 
-        class Call(M.Class):
+        class Call(OrgSharedModel.Class):
             __config__(config=_CXX_BACKEND)
 
             name: str
             args: List["Tblfm.Expr"]
 
-        class Elisp(M.Class):
+        class Elisp(OrgSharedModel.Class):
             __config__(config=_CXX_BACKEND)
 
             value: str
 
-        class Kind(M.Enum): ...
+        class Kind(OrgSharedModel.Enum): ...
 
         data: Variant[
             AxisRef,
@@ -912,39 +958,59 @@ class Tblfm(M.Class):
             RangeRef,
             Call,
             Elisp,
-        ] = M.Field(isVariant=True, kind=Kind)
+        ] = OrgSharedModel.Field(isVariant=True, kind=Kind)
 
-    class Assign(M.Class):
+    class Assign(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
-        class Flag(M.Enum):
+        class Flag(OrgSharedModel.Enum):
             """Flags for table format expression cell formulas"""
 
-            CellLeftAlign: int = M.EField(enum.auto(), doc="Left-align the result")
-            CellRightAlign: int = M.EField(enum.auto(), doc="Right-align the result")
-            CellCenterAlign: int = M.EField(enum.auto(), doc="Center-align the result")
-            CellNumber: int = M.EField(
+            CellLeftAlign: int = OrgSharedModel.EField(
+                enum.auto(), doc="Left-align the result"
+            )
+            CellRightAlign: int = OrgSharedModel.EField(
+                enum.auto(), doc="Right-align the result"
+            )
+            CellCenterAlign: int = OrgSharedModel.EField(
+                enum.auto(), doc="Center-align the result"
+            )
+            CellNumber: int = OrgSharedModel.EField(
                 enum.auto(), doc="Convert result to number/currency format"
             )
-            CellExponential: int = M.EField(
+            CellExponential: int = OrgSharedModel.EField(
                 enum.auto(), doc="Use exponential notation for numbers"
             )
-            CellFloating: int = M.EField(enum.auto(), doc="Use floating point format")
-            CellUnformat: int = M.EField(
+            CellFloating: int = OrgSharedModel.EField(
+                enum.auto(), doc="Use floating point format"
+            )
+            CellUnformat: int = OrgSharedModel.EField(
                 enum.auto(), doc="Unformat values before calculating"
             )
-            CellText: int = M.EField(enum.auto(), doc="Convert result to text")
-            CellBool: int = M.EField(enum.auto(), doc="Display boolean values as t/nil")
-            CellDecimal: int = M.EField(
+            CellText: int = OrgSharedModel.EField(
+                enum.auto(), doc="Convert result to text"
+            )
+            CellBool: int = OrgSharedModel.EField(
+                enum.auto(), doc="Display boolean values as t/nil"
+            )
+            CellDecimal: int = OrgSharedModel.EField(
                 enum.auto(), doc="Fixed format with specified decimal places (e.g., ;D2)"
             )
-            CellPercentage: int = M.EField(enum.auto(), doc="Percentage format")
-            CellHours: int = M.EField(enum.auto(), doc="Convert to hours/minutes (HH:MM)")
-            CellZero: int = M.EField(enum.auto(), doc="Display zero as empty cell")
-            CellMarkInvalid: int = M.EField(
+            CellPercentage: int = OrgSharedModel.EField(
+                enum.auto(), doc="Percentage format"
+            )
+            CellHours: int = OrgSharedModel.EField(
+                enum.auto(), doc="Convert to hours/minutes (HH:MM)"
+            )
+            CellZero: int = OrgSharedModel.EField(
+                enum.auto(), doc="Display zero as empty cell"
+            )
+            CellMarkInvalid: int = OrgSharedModel.EField(
                 enum.auto(), doc="Mark field as invalid if conversion fails"
             )
-            CellQuote: int = M.EField(enum.auto(), doc="Quote field contents")
+            CellQuote: int = OrgSharedModel.EField(
+                enum.auto(), doc="Quote field contents"
+            )
 
         target: "Tblfm.Expr.AxisRef"
         expr: List["Tblfm.Expr"]
@@ -953,41 +1019,41 @@ class Tblfm(M.Class):
     exprs: List[Assign]
 
 
-class AttrValue(M.Class):
+class AttrValue(OrgSharedModel.Class):
     __config__(config=_CXX_SHARED_AGGREGATE)
 
-    class DimensionSpan(M.Class):
+    class DimensionSpan(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         first: Int32 = 0
         last: Optional[Int32] = None
 
-    class TextValue(M.Class):
+    class TextValue(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         value: str
 
-    class FileReference(M.Class):
+    class FileReference(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         file: str
         reference: str
 
-    class LispValue(M.Class):
+    class LispValue(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         code: LispCode
 
-    class Kind(M.Enum): ...
+    class Kind(OrgSharedModel.Enum): ...
 
     name: Optional[str] = None
     varname: Optional[str] = None
     span: List[DimensionSpan]
-    isQuoted: bool = M.Field(
+    isQuoted: bool = OrgSharedModel.Field(
         doc="If the original value was explicitly quoted in the org-mode code",
         default=False,
     )
-    data: Variant[TextValue, FileReference, LispValue] = M.Field(
+    data: Variant[TextValue, FileReference, LispValue] = OrgSharedModel.Field(
         isVariant=True,
         kind=Kind,
         config=FieldConfig(
@@ -1009,19 +1075,19 @@ class AttrValue(M.Class):
     def getDouble(self) -> Optional[float]: ...
 
 
-class HashTagFlat(M.Class):
+class HashTagFlat(OrgSharedModel.Class):
     __config__(config=_CXX_SHARED_AGGREGATE)
 
     tags: List[str]
 
-    @M.Method(config=MethodConfig(cpp=CppMethodConfig(name="operator<")))
+    @OrgSharedModel.Method(config=MethodConfig(cpp=CppMethodConfig(name="operator<")))
     def less(self, other: "HashTagFlat") -> bool: ...
 
 
-class TodoKeyword(M.Class):
+class TodoKeyword(OrgSharedModel.Class):
     __config__(config=_CXX_SHARED_AGGREGATE)
 
-    class Transition(M.Enum):
+    class Transition(OrgSharedModel.Enum):
         None_: int = enum.auto()
         NoteWithTimestamp: int = enum.auto()
         Timestamp: int = enum.auto()
@@ -1032,13 +1098,13 @@ class TodoKeyword(M.Class):
     onLeave: Transition
 
 
-class HashTagText(M.Class):
+class HashTagText(OrgSharedModel.Class):
     """Single or nested inline hash-tag"""
 
     __config__(config=_CXX_SHARED_AGGREGATE)
 
-    head: str = M.Field(doc="Main part of the tag")
-    subtags: List["HashTagText"] = M.Field(doc="List of nested tags")
+    head: str = OrgSharedModel.Field(doc="Main part of the tag")
+    subtags: List["HashTagText"] = OrgSharedModel.Field(doc="List of nested tags")
 
     def prefixMatch(self, prefix: List[str]) -> bool:
         """Check if list of tag names is a prefix for either of the nested hash tags in this one"""
@@ -1049,68 +1115,68 @@ class HashTagText(M.Class):
         ...
 
 
-class SubtreePath(M.Class):
+class SubtreePath(OrgSharedModel.Class):
     __config__(config=_CXX_SHARED_AGGREGATE)
 
     path: List[str]
 
 
-class LinkTarget(M.Class):
+class LinkTarget(OrgSharedModel.Class):
     __config__(config=_CXX_SHARED_AGGREGATE)
 
-    class Raw(M.Class):
+    class Raw(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         text: str
 
-    class Id(M.Class):
+    class Id(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         text: str
 
-    class CustomId(M.Class):
+    class CustomId(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         text: str
 
-    class SubtreeTitle(M.Class):
+    class SubtreeTitle(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         title: SubtreePath
         level: Int32
 
-    class Person(M.Class):
+    class Person(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         name: str
 
-    class UserProtocol(M.Class):
+    class UserProtocol(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         protocol: str
         target: str
 
-    class Internal(M.Class):
+    class Internal(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         target: str
 
-    class Footnote(M.Class):
+    class Footnote(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         target: str
 
-    class File(M.Class):
+    class File(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         file: str
 
-    class Attachment(M.Class):
+    class Attachment(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         file: str
 
-    class Kind(M.Enum): ...
+    class Kind(OrgSharedModel.Enum): ...
 
     data: Variant[
         Raw,
@@ -1123,116 +1189,132 @@ class LinkTarget(M.Class):
         Footnote,
         File,
         Attachment,
-    ] = M.Field(isVariant=True, kind=Kind)
+    ] = OrgSharedModel.Field(isVariant=True, kind=Kind)
 
 
-class SubtreeLogHead(M.Class):
+class SubtreeLogHead(OrgSharedModel.Class):
     __config__(config=_CXX_SHARED)
 
-    class Priority(M.Class):
+    class Priority(OrgSharedModel.Class):
         """Priority added"""
 
         __config__(config=_CXX_SHARED_AGGREGATE)
 
-        class Action(M.Enum):
+        class Action(OrgSharedModel.Enum):
             """Priority change action"""
 
-            Added: int = M.EField(enum.auto(), doc="`Priority B added on [timestamp]`")
-            Removed: int = M.EField(
+            Added: int = OrgSharedModel.EField(
+                enum.auto(), doc="`Priority B added on [timestamp]`"
+            )
+            Removed: int = OrgSharedModel.EField(
                 enum.auto(), doc="`Priority C removed on [timestamp]`"
             )
-            Changed: int = M.EField(
+            Changed: int = OrgSharedModel.EField(
                 enum.auto(), doc="`Priority B changed from C on [timestamp]`"
             )
 
-        oldPriority: Optional[str] = M.Field(
+        oldPriority: Optional[str] = OrgSharedModel.Field(
             doc="Previous priority for change and removal"
         )
-        newPriority: Optional[str] = M.Field(doc="New priority for change and addition")
-        on: Annotated[object, H._T["UserTime"]] = M.Field(doc="When priority was changed")
-        action: Action = M.Field(doc="Which action taken")
+        newPriority: Optional[str] = OrgSharedModel.Field(
+            doc="New priority for change and addition"
+        )
+        on: Annotated[object, HstdModel._T["UserTime"]] = OrgSharedModel.Field(
+            doc="When priority was changed"
+        )
+        action: Action = OrgSharedModel.Field(doc="Which action taken")
 
-    class Note(M.Class):
+    class Note(OrgSharedModel.Class):
         """Timestamped note"""
 
         __config__(config=_CXX_SHARED_AGGREGATE)
 
-        on: Annotated[object, H._T["UserTime"]] = M.Field(doc="Where log was taken")
+        on: Annotated[object, HstdModel._T["UserTime"]] = OrgSharedModel.Field(
+            doc="Where log was taken"
+        )
 
-    class Refile(M.Class):
+    class Refile(OrgSharedModel.Class):
         """Refiling action"""
 
         __config__(config=_CXX_SHARED_AGGREGATE)
 
-        on: Annotated[object, H._T["UserTime"]] = M.Field(
+        on: Annotated[object, HstdModel._T["UserTime"]] = OrgSharedModel.Field(
             doc="When the refiling happened"
         )
-        from_: LinkTarget = M.Field(
+        from_: LinkTarget = OrgSharedModel.Field(
             doc="Link to the original subtree",
             config=FieldConfig(cpp=CppFieldConfig(name="from")),
         )
 
-    class Clock(M.Class):
+    class Clock(OrgSharedModel.Class):
         """Clock entry `CLOCK: [2023-04-30 Sun 13:29:04]--[2023-04-30 Sun 14:51:16] => 1:22`"""
 
         __config__(config=_CXX_SHARED_AGGREGATE)
 
-        from_: Annotated[object, H._T["UserTime"]] = M.Field(
+        from_: Annotated[object, HstdModel._T["UserTime"]] = OrgSharedModel.Field(
             doc="Clock start time",
             config=FieldConfig(cpp=CppFieldConfig(name="from")),
         )
-        to: Optional[Annotated[object, H._T["UserTime"]]] = M.Field(
+        to: Optional[Annotated[object, HstdModel._T["UserTime"]]] = OrgSharedModel.Field(
             doc="Optional end of the clock", default=None
         )
 
-    class State(M.Class):
+    class State(OrgSharedModel.Class):
         """Change of the subtree state -- `- State "WIP" from "TODO" [2023-04-30 Sun 13:29:04]`"""
 
         __config__(config=_CXX_SHARED_AGGREGATE)
 
-        from_: str = M.Field(config=FieldConfig(cpp=CppFieldConfig(name="from")))
+        from_: str = OrgSharedModel.Field(
+            config=FieldConfig(cpp=CppFieldConfig(name="from"))
+        )
         to: str
-        on: Annotated[object, H._T["UserTime"]]
+        on: Annotated[object, HstdModel._T["UserTime"]]
 
-    class Deadline(M.Class):
+    class Deadline(OrgSharedModel.Class):
         """Change of the subtree deadline"""
 
         __config__(config=_CXX_SHARED_AGGREGATE)
 
-        from_: Optional[Annotated[object, H._T["UserTime"]]] = M.Field(
-            default=None,
-            config=FieldConfig(cpp=CppFieldConfig(name="from")),
+        from_: Optional[Annotated[object, HstdModel._T["UserTime"]]] = (
+            OrgSharedModel.Field(
+                default=None,
+                config=FieldConfig(cpp=CppFieldConfig(name="from")),
+            )
         )
-        to: Annotated[object, H._T["UserTime"]]
-        on: Annotated[object, H._T["UserTime"]]
+        to: Annotated[object, HstdModel._T["UserTime"]]
+        on: Annotated[object, HstdModel._T["UserTime"]]
 
-    class Schedule(M.Class):
+    class Schedule(OrgSharedModel.Class):
         """Change of the subtree Schedule"""
 
         __config__(config=_CXX_SHARED_AGGREGATE)
 
-        from_: Optional[Annotated[object, H._T["UserTime"]]] = M.Field(
-            default=None,
-            config=FieldConfig(cpp=CppFieldConfig(name="from")),
+        from_: Optional[Annotated[object, HstdModel._T["UserTime"]]] = (
+            OrgSharedModel.Field(
+                default=None,
+                config=FieldConfig(cpp=CppFieldConfig(name="from")),
+            )
         )
-        to: Annotated[object, H._T["UserTime"]]
-        on: Annotated[object, H._T["UserTime"]]
+        to: Annotated[object, HstdModel._T["UserTime"]]
+        on: Annotated[object, HstdModel._T["UserTime"]]
 
-    class Tag(M.Class):
+    class Tag(OrgSharedModel.Class):
         """Assign tag to the subtree `- Tag "project##haxorg" Added on [2023-04-30 Sun 13:29:06]`"""
 
         __config__(config=_CXX_SHARED_AGGREGATE)
 
-        on: Annotated[object, H._T["UserTime"]] = M.Field(doc="When the log was assigned")
-        tag: HashTagText = M.Field(doc="Tag in question")
-        added: bool = M.Field(doc="Added/removed?", default=False)
+        on: Annotated[object, HstdModel._T["UserTime"]] = OrgSharedModel.Field(
+            doc="When the log was assigned"
+        )
+        tag: HashTagText = OrgSharedModel.Field(doc="Tag in question")
+        added: bool = OrgSharedModel.Field(doc="Added/removed?", default=False)
 
-    class Unknown(M.Class):
+    class Unknown(OrgSharedModel.Class):
         """Unknown subtree log entry kind"""
 
         __config__(config=_CXX_SHARED_AGGREGATE)
 
-    class Kind(M.Enum): ...
+    class Kind(OrgSharedModel.Enum): ...
 
     log: Variant[
         Priority,
@@ -1244,7 +1326,7 @@ class SubtreeLogHead(M.Class):
         Schedule,
         Tag,
         Unknown,
-    ] = M.Field(
+    ] = OrgSharedModel.Field(
         isVariant=True,
         kind=Kind,
         config=FieldConfig(
@@ -1259,38 +1341,38 @@ class SubtreeLogHead(M.Class):
     )
 
 
-class SubtreeCompletion(M.Class):
+class SubtreeCompletion(OrgSharedModel.Class):
     """Completion status of the subtree list element"""
 
     __config__(config=_CXX_SHARED_AGGREGATE)
 
-    done: Int32 = M.Field(doc="Number of completed tasks", default=0)
-    full: Int32 = M.Field(doc="Full number of tasks", default=0)
-    isPercent: bool = M.Field(
+    done: Int32 = OrgSharedModel.Field(doc="Number of completed tasks", default=0)
+    full: Int32 = OrgSharedModel.Field(doc="Full number of tasks", default=0)
+    isPercent: bool = OrgSharedModel.Field(
         doc="Use fraction or percent to display completion", default=False
     )
 
 
-class AttrList(M.Class):
+class AttrList(OrgSharedModel.Class):
     __config__(config=_CXX_SHARED_AGGREGATE)
 
     items: List[AttrValue]
 
 
-class AttrGroup(M.Class):
+class AttrGroup(OrgSharedModel.Class):
     __config__(config=_CXX_SHARED_AGGREGATE)
 
-    positional: AttrList = M.Field(doc="Positional arguments with no keys")
-    named: Dict[str, AttrList] = M.Field(doc="Stored key-value mapping")
+    positional: AttrList = OrgSharedModel.Field(doc="Positional arguments with no keys")
+    named: Dict[str, AttrList] = OrgSharedModel.Field(doc="Stored key-value mapping")
 
     def getFlatArgs(self) -> List[AttrValue]: ...
 
     def getAttrs(self, key: Optional[str] = None) -> List[AttrValue]: ...
 
-    @M.Method(config=MethodConfig(cpp=CppMethodConfig(is_const=False)))
+    @OrgSharedModel.Method(config=MethodConfig(cpp=CppMethodConfig(is_const=False)))
     def setNamedAttr(self, key: str, attrs: List[AttrValue]) -> None: ...
 
-    @M.Method(config=MethodConfig(cpp=CppMethodConfig(is_const=False)))
+    @OrgSharedModel.Method(config=MethodConfig(cpp=CppMethodConfig(is_const=False)))
     def setPositionalAttr(self, items: List[AttrValue]) -> None: ...
 
     def getPositionalSize(self) -> Int32: ...
@@ -1301,12 +1383,16 @@ class AttrGroup(M.Class):
 
     def getAll(self) -> AttrList: ...
 
-    @M.Method(config=MethodConfig(cpp=CppMethodConfig(return_const_ref=True)))
+    @OrgSharedModel.Method(
+        config=MethodConfig(cpp=CppMethodConfig(return_const_ref=True))
+    )
     def atPositional(self, index: Int32) -> AttrValue: ...
 
     def getPositional(self, index: Int32) -> Optional[AttrValue]: ...
 
-    @M.Method(config=MethodConfig(cpp=CppMethodConfig(return_const_ref=True)))
+    @OrgSharedModel.Method(
+        config=MethodConfig(cpp=CppMethodConfig(return_const_ref=True))
+    )
     def atNamed(self, index: str) -> AttrList: ...
 
     def getNamed(self, index: str) -> Optional[AttrList]: ...
@@ -1328,55 +1414,57 @@ class AttrGroup(M.Class):
     def getFirstNamed(self, index: str) -> Optional[AttrValue]: ...
 
 
-class OrgCodeEvalInput(M.Class):
+class OrgCodeEvalInput(OrgSharedModel.Class):
     __config__(config=_CXX_SHARED_AGGREGATE)
 
-    class Var(M.Class):
+    class Var(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
         name: str
-        value: Annotated[object, Native._T["OrgJson"]]
+        value: Annotated[object, OrgNativeModel._T["OrgJson"]]
 
-    class ResultType(M.Enum):
+    class ResultType(OrgSharedModel.Enum):
         """What context to use for results"""
 
         None_: int = enum.auto()
-        Table: int = M.EField(
+        Table: int = OrgSharedModel.EField(
             enum.auto(),
             doc="Interpret the results as an Org table. If the result is a single value, create a table with one row and one column.",
         )
-        List: int = M.EField(
+        List: int = OrgSharedModel.EField(
             enum.auto(),
             doc="Interpret the results as an Org list. If the result is a single value, create a list of one element.",
         )
-        Scalar: int = M.EField(
+        Scalar: int = OrgSharedModel.EField(
             enum.auto(),
             doc="Interpret literally and insert as quoted text. Do not create a table.",
         )
-        SaveFile: int = M.EField(
+        SaveFile: int = OrgSharedModel.EField(
             enum.auto(),
             doc="Interpret as a filename. Save the results of execution of the code block to that file, then insert a link to it.",
         )
 
-    class ResultFormat(M.Enum):
+    class ResultFormat(OrgSharedModel.Enum):
         """How to interpret output from the script"""
 
         None_: int = enum.auto()
-        Raw: int = M.EField(
+        Raw: int = OrgSharedModel.EField(
             enum.auto(),
             doc="Interpreted as raw Org mode. Inserted directly into the buffer.",
         )
-        Code: int = M.EField(enum.auto(), doc="Result enclosed in a code block.")
-        Drawer: int = M.EField(
+        Code: int = OrgSharedModel.EField(
+            enum.auto(), doc="Result enclosed in a code block."
+        )
+        Drawer: int = OrgSharedModel.EField(
             enum.auto(),
             doc="Results are added directly to the Org file as with ‘raw’, but are wrapped in a ‘RESULTS’ drawer or results macro (for inline code blocks), for later scripting and automated processing.",
         )
-        ExportType: int = M.EField(
+        ExportType: int = OrgSharedModel.EField(
             enum.auto(), doc="Results enclosed in a ‘BEGIN_EXPORT’ block."
         )
         Link: int = enum.auto()
 
-    class ResultHandling(M.Enum):
+    class ResultHandling(OrgSharedModel.Enum):
         """What to do with the final evaluation results"""
 
         None_: int = enum.auto()
@@ -1389,13 +1477,13 @@ class OrgCodeEvalInput(M.Class):
     blockAttrs: AttrGroup
     tangledCode: str
     exportType: Optional[str] = None
-    resultType: ResultType = M.Field(
+    resultType: ResultType = OrgSharedModel.Field(
         config=FieldConfig(cpp=CppFieldConfig(default="ResultType::None"))
     )
-    resultFormat: ResultFormat = M.Field(
+    resultFormat: ResultFormat = OrgSharedModel.Field(
         config=FieldConfig(cpp=CppFieldConfig(default="ResultFormat::None"))
     )
-    resultHandling: ResultHandling = M.Field(
+    resultHandling: ResultHandling = OrgSharedModel.Field(
         config=FieldConfig(cpp=CppFieldConfig(default="ResultHandling::None"))
     )
     language: str
@@ -1404,7 +1492,7 @@ class OrgCodeEvalInput(M.Class):
     def getVariable(self, name: str) -> Optional["OrgCodeEvalInput.Var"]: ...
 
 
-class OrgCodeEvalOutput(M.Class):
+class OrgCodeEvalOutput(OrgSharedModel.Class):
     """Single command/subprocess executed to evaluate org babel code entry"""
 
     __config__(config=_CXX_SHARED_AGGREGATE)
@@ -1412,37 +1500,39 @@ class OrgCodeEvalOutput(M.Class):
     stdoutText: str
     stderrText: str
     code: Int32 = 0
-    cmd: Optional[str] = M.Field(
+    cmd: Optional[str] = OrgSharedModel.Field(
         doc="Command evaluated, if none then eval output did not run CLI subprocess",
         default=None,
     )
-    args: List[str] = M.Field(doc="Command line arguments provided for execution")
-    cwd: str = M.Field(doc="Working directory where command was executed")
-    appliedHeaderArg: AttrGroup = M.Field(
+    args: List[str] = OrgSharedModel.Field(
+        doc="Command line arguments provided for execution"
+    )
+    cwd: str = OrgSharedModel.Field(doc="Working directory where command was executed")
+    appliedHeaderArg: AttrGroup = OrgSharedModel.Field(
         doc="Final set of header arguments applied during evaluation"
     )
 
 
-class ColumnView(M.Class):
+class ColumnView(OrgSharedModel.Class):
     __config__(config=_CXX_SHARED_AGGREGATE)
 
-    class Summary(M.Class):
+    class Summary(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
-        class CheckboxAggregate(M.Class):
+        class CheckboxAggregate(OrgSharedModel.Class):
             __config__(config=_CXX_SHARED_AGGREGATE)
 
-            class Kind(M.Enum):
+            class Kind(OrgSharedModel.Enum):
                 IfAllNested: int = enum.auto()
                 AggregateFractionRec: int = enum.auto()
                 AggregatePercentRec: int = enum.auto()
 
             kind: Kind
 
-        class MathAggregate(M.Class):
+        class MathAggregate(OrgSharedModel.Class):
             __config__(config=_CXX_SHARED_AGGREGATE)
 
-            class Kind(M.Enum):
+            class Kind(OrgSharedModel.Enum):
                 Min: int = enum.auto()
                 Max: int = enum.auto()
                 Mean: int = enum.auto()
@@ -1453,14 +1543,14 @@ class ColumnView(M.Class):
             formatDigits: Optional[Int32] = None
             formatPrecision: Optional[Int32] = None
 
-        class Kind(M.Enum): ...
+        class Kind(OrgSharedModel.Enum): ...
 
-        data: Variant[CheckboxAggregate, MathAggregate] = M.Field(
+        data: Variant[CheckboxAggregate, MathAggregate] = OrgSharedModel.Field(
             isVariant=True,
             kind=Kind,
         )
 
-    class Column(M.Class):
+    class Column(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         summary: Optional["ColumnView.Summary"] = None
@@ -1471,156 +1561,182 @@ class ColumnView(M.Class):
     columns: List[Column]
 
 
-class BlockCodeLine(M.Class):
+class BlockCodeLine(OrgSharedModel.Class):
     __config__(config=_CXX_SHARED_AGGREGATE)
 
-    class Part(M.Class):
+    class Part(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
-        class Raw(M.Class):
+        class Raw(OrgSharedModel.Class):
             __config__(config=_CXX_SHARED_AGGREGATE)
             code: str
 
-        class Callout(M.Class):
+        class Callout(OrgSharedModel.Class):
             __config__(config=_CXX_SHARED_AGGREGATE)
             name: str
 
-        class Tangle(M.Class):
+        class Tangle(OrgSharedModel.Class):
             __config__(config=_CXX_SHARED_AGGREGATE)
             target: str
 
-        class Kind(M.Enum): ...
+        class Kind(OrgSharedModel.Enum): ...
 
-        data: Variant[Raw, Callout, Tangle] = M.Field(isVariant=True, kind=Kind)
+        data: Variant[Raw, Callout, Tangle] = OrgSharedModel.Field(
+            isVariant=True, kind=Kind
+        )
 
-    parts: List[Part] = M.Field(doc="parts of the single line")
+    parts: List[Part] = OrgSharedModel.Field(doc="parts of the single line")
 
 
-class DocumentExportConfig(M.Class):
+class DocumentExportConfig(OrgSharedModel.Class):
     __config__(config=_CXX_SHARED)
 
-    class TaskExport(M.Class):
+    class TaskExport(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
         taskWhitelist: List[str]
 
-    class TagExport(M.Enum):
+    class TagExport(OrgSharedModel.Enum):
         None_: int = enum.auto()
         All: int = enum.auto()
-        NotInToc: int = M.EField(
+        NotInToc: int = OrgSharedModel.EField(
             enum.auto(),
             doc="Export tags in subtree titles but not in the table of content",
         )
 
-    class TaskFiltering(M.Enum):
-        Whitelist: int = M.EField(enum.auto(), doc="Include tasks from the whitelist")
-        Done: int = M.EField(enum.auto(), doc="Include tasks marked as done")
-        None_: int = M.EField(enum.auto(), doc="Exclude all task subtrees from export")
-        All: int = M.EField(enum.auto(), doc="Add all task subtrees to export")
+    class TaskFiltering(OrgSharedModel.Enum):
+        Whitelist: int = OrgSharedModel.EField(
+            enum.auto(), doc="Include tasks from the whitelist"
+        )
+        Done: int = OrgSharedModel.EField(enum.auto(), doc="Include tasks marked as done")
+        None_: int = OrgSharedModel.EField(
+            enum.auto(), doc="Exclude all task subtrees from export"
+        )
+        All: int = OrgSharedModel.EField(
+            enum.auto(), doc="Add all task subtrees to export"
+        )
 
-    class BrokenLinks(M.Enum):
+    class BrokenLinks(OrgSharedModel.Enum):
         None_: int = enum.auto()
         Mark: int = enum.auto()
         Raise: int = enum.auto()
         Ignore: int = enum.auto()
 
-    class ArchivedTrees(M.Enum):
+    class ArchivedTrees(OrgSharedModel.Enum):
         """Configure how archived trees are exported"""
 
-        Skip: int = M.EField(enum.auto(), doc="Skip archived trees entirely")
-        Headline: int = M.EField(
+        Skip: int = OrgSharedModel.EField(enum.auto(), doc="Skip archived trees entirely")
+        Headline: int = OrgSharedModel.EField(
             enum.auto(), doc="Export only headlines of archived trees"
         )
-        All: int = M.EField(enum.auto(), doc="Export archived trees with full content")
+        All: int = OrgSharedModel.EField(
+            enum.auto(), doc="Export archived trees with full content"
+        )
 
-    class DoExport(M.Class):
+    class DoExport(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
         exportToc: bool
 
-    class ExportFixed(M.Class):
+    class ExportFixed(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
         exportLevels: Int32
 
-    inlinetasks: Optional[bool] = M.Field(
+    inlinetasks: Optional[bool] = OrgSharedModel.Field(
         doc="Toggle inclusion of inlinetasks", default=None
     )
-    footnotes: Optional[bool] = M.Field(
+    footnotes: Optional[bool] = OrgSharedModel.Field(
         doc="Toggle the inclusion of footnotes", default=None
     )
-    clock: Optional[bool] = M.Field(
+    clock: Optional[bool] = OrgSharedModel.Field(
         doc="Toggle inclusion of 'CLOCK' keywords", default=None
     )
-    author: Optional[bool] = M.Field(
+    author: Optional[bool] = OrgSharedModel.Field(
         doc="Toggle inclusion of author name into exported file", default=None
     )
-    emphasis: Optional[bool] = M.Field(doc="Toggle emphasized text", default=None)
-    specialStrings: Optional[bool] = M.Field(
+    emphasis: Optional[bool] = OrgSharedModel.Field(
+        doc="Toggle emphasized text", default=None
+    )
+    specialStrings: Optional[bool] = OrgSharedModel.Field(
         doc="Toggle conversion of special strings", default=None
     )
-    propertyDrawers: Optional[bool] = M.Field(
+    propertyDrawers: Optional[bool] = OrgSharedModel.Field(
         doc="Toggle inclusion of property drawers", default=None
     )
-    statisticsCookies: Optional[bool] = M.Field(
+    statisticsCookies: Optional[bool] = OrgSharedModel.Field(
         doc="Toggle inclusion of statistics cookies", default=None
     )
-    todoText: Optional[bool] = M.Field(
+    todoText: Optional[bool] = OrgSharedModel.Field(
         doc="Toggle inclusion of TODO keywords into exported text", default=None
     )
-    smartQuotes: Optional[bool] = M.Field(doc="Toggle smart quotes", default=None)
-    fixedWidth: Optional[bool] = M.Field(doc="Toggle fixed-width sections", default=None)
-    timestamps: Optional[bool] = M.Field(
+    smartQuotes: Optional[bool] = OrgSharedModel.Field(
+        doc="Toggle smart quotes", default=None
+    )
+    fixedWidth: Optional[bool] = OrgSharedModel.Field(
+        doc="Toggle fixed-width sections", default=None
+    )
+    timestamps: Optional[bool] = OrgSharedModel.Field(
         doc="Toggle inclusion of time/date active/inactive stamps", default=None
     )
-    preserveBreaks: Optional[bool] = M.Field(
+    preserveBreaks: Optional[bool] = OrgSharedModel.Field(
         doc="Toggles whether to preserve line breaks", default=None
     )
-    subSuperscripts: Optional[bool] = M.Field(
+    subSuperscripts: Optional[bool] = OrgSharedModel.Field(
         doc="Toggle TeX-like syntax for sub- and superscripts", default=None
     )
-    expandLinks: Optional[bool] = M.Field(
+    expandLinks: Optional[bool] = OrgSharedModel.Field(
         doc="Toggle expansion of environment variables in file paths", default=None
     )
-    creator: Optional[bool] = M.Field(
+    creator: Optional[bool] = OrgSharedModel.Field(
         doc="Toggle inclusion of creator information in the exported file", default=None
     )
-    drawers: Optional[bool] = M.Field(doc="Toggle inclusion of drawers", default=None)
-    date: Optional[bool] = M.Field(
+    drawers: Optional[bool] = OrgSharedModel.Field(
+        doc="Toggle inclusion of drawers", default=None
+    )
+    date: Optional[bool] = OrgSharedModel.Field(
         doc="Toggle inclusion of a date into exported file", default=None
     )
-    entities: Optional[bool] = M.Field(doc="Toggle inclusion of entities", default=None)
-    email: Optional[bool] = M.Field(
+    entities: Optional[bool] = OrgSharedModel.Field(
+        doc="Toggle inclusion of entities", default=None
+    )
+    email: Optional[bool] = OrgSharedModel.Field(
         doc="Toggle inclusion of the author's e-mail into exported file", default=None
     )
-    sectionNumbers: Optional[bool] = M.Field(doc="Toggle section-numbers", default=None)
-    planning: Optional[bool] = M.Field(
+    sectionNumbers: Optional[bool] = OrgSharedModel.Field(
+        doc="Toggle section-numbers", default=None
+    )
+    planning: Optional[bool] = OrgSharedModel.Field(
         doc="Toggle export of planning information", default=None
     )
-    priority: Optional[bool] = M.Field(
+    priority: Optional[bool] = OrgSharedModel.Field(
         doc="Toggle inclusion of priority cookies", default=None
     )
-    latex: Optional[bool] = M.Field(doc="Toggle LaTeX export", default=None)
-    timestamp: Optional[bool] = M.Field(
+    latex: Optional[bool] = OrgSharedModel.Field(doc="Toggle LaTeX export", default=None)
+    timestamp: Optional[bool] = OrgSharedModel.Field(
         doc="Toggle inclusion of the creation time in the exported file", default=None
     )
-    title: Optional[bool] = M.Field(doc="Toggle inclusion of title", default=None)
-    tables: Optional[bool] = M.Field(doc="Toggle inclusion of tables", default=None)
-    headlineLevels: Optional[Int32] = M.Field(
+    title: Optional[bool] = OrgSharedModel.Field(
+        doc="Toggle inclusion of title", default=None
+    )
+    tables: Optional[bool] = OrgSharedModel.Field(
+        doc="Toggle inclusion of tables", default=None
+    )
+    headlineLevels: Optional[Int32] = OrgSharedModel.Field(
         doc="Set the number of headline levels for export", default=None
     )
     brokenLinks: BrokenLinks
-    tagExport: TagExport = M.Field(
+    tagExport: TagExport = OrgSharedModel.Field(
         config=FieldConfig(cpp=CppFieldConfig(default="TagExport::NotInToc"))
     )
-    taskFiltering: TaskFiltering = M.Field(
+    taskFiltering: TaskFiltering = OrgSharedModel.Field(
         config=FieldConfig(cpp=CppFieldConfig(default="TaskFiltering::All"))
     )
-    archivedTrees: ArchivedTrees = M.Field(
+    archivedTrees: ArchivedTrees = OrgSharedModel.Field(
         config=FieldConfig(cpp=CppFieldConfig(default="ArchivedTrees::Headline"))
     )
 
-    class TocExportKind(M.Enum): ...
+    class TocExportKind(OrgSharedModel.Enum): ...
 
-    tocExport: Variant[DoExport, ExportFixed] = M.Field(
+    tocExport: Variant[DoExport, ExportFixed] = OrgSharedModel.Field(
         isVariant=True,
         kind=TocExportKind,
         config=FieldConfig(
@@ -1635,95 +1751,99 @@ class DocumentExportConfig(M.Class):
     )
 
 
-class SubtreePeriod(M.Class):
+class SubtreePeriod(OrgSharedModel.Class):
     """Type of the subtree associated time periods"""
 
     __config__(config=_CXX_SHARED)
 
-    class Kind(M.Enum):
+    class Kind(OrgSharedModel.Enum):
         """Period kind"""
 
-        Clocked: int = M.EField(enum.auto(), doc="Time period of the task execution.")
-        Closed: int = M.EField(enum.auto(), doc="Task marked as closed")
-        Scheduled: int = M.EField(
+        Clocked: int = OrgSharedModel.EField(
+            enum.auto(), doc="Time period of the task execution."
+        )
+        Closed: int = OrgSharedModel.EField(enum.auto(), doc="Task marked as closed")
+        Scheduled: int = OrgSharedModel.EField(
             enum.auto(),
             doc="Date of task execution start plus it's estimated effort duration. If the latter one is missing then only a single time point is returned",
         )
-        Titled: int = M.EField(
+        Titled: int = OrgSharedModel.EField(
             enum.auto(),
             doc="Single point or time range used in title. Single point can also be a simple time, such as `12:20`",
         )
-        Deadline: int = M.EField(
+        Deadline: int = OrgSharedModel.EField(
             enum.auto(), doc="Date of task completion. Must be a single time point"
         )
-        Created: int = M.EField(enum.auto(), doc="When the subtree was created")
-        Repeated: int = M.EField(
+        Created: int = OrgSharedModel.EField(
+            enum.auto(), doc="When the subtree was created"
+        )
+        Repeated: int = OrgSharedModel.EField(
             enum.auto(), doc="Last repeat time of the recurring tasks"
         )
 
-    kind: Kind = M.Field(
+    kind: Kind = OrgSharedModel.Field(
         doc="Time period kind -- not associated with point/range distinction"
     )
-    from_: Annotated[object, H._T["UserTime"]] = M.Field(
+    from_: Annotated[object, HstdModel._T["UserTime"]] = OrgSharedModel.Field(
         doc="Clock start time",
         config=FieldConfig(cpp=CppFieldConfig(name="from")),
     )
-    to: Optional[Annotated[object, H._T["UserTime"]]] = M.Field(
+    to: Optional[Annotated[object, HstdModel._T["UserTime"]]] = OrgSharedModel.Field(
         doc="Optional end of the clock", default=None
     )
 
 
-class NamedProperty(M.Class):
+class NamedProperty(OrgSharedModel.Class):
     """Single subtree property"""
 
     __config__(config=_CXX_SHARED)
 
-    class Nonblocking(M.Class):
+    class Nonblocking(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
         isBlocking: bool
 
-    class ArchiveTime(M.Class):
+    class ArchiveTime(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
-        time: Annotated[object, H._T["UserTime"]]
+        time: Annotated[object, HstdModel._T["UserTime"]]
 
-    class ArchiveFile(M.Class):
+    class ArchiveFile(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         file: str
 
-    class ArchiveOlpath(M.Class):
+    class ArchiveOlpath(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         path: SubtreePath
 
-    class ArchiveTarget(M.Class):
+    class ArchiveTarget(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         path: SubtreePath
         pattern: str
 
-    class ArchiveCategory(M.Class):
+    class ArchiveCategory(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         category: str
 
-    class ArchiveTodo(M.Class):
+    class ArchiveTodo(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         todo: str
 
-    class Trigger(M.Class):
+    class Trigger(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
         pass
 
-    class ExportLatexClass(M.Class):
+    class ExportLatexClass(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         latexClass: str
 
-    class CookieData(M.Class):
+    class CookieData(OrgSharedModel.Class):
         """`:COOKIE_DATA:` for the subtree completion calculation"""
 
         __config__(config=_CXX_SHARED_AGGREGATE)
@@ -1731,36 +1851,36 @@ class NamedProperty(M.Class):
         isRecursive: bool
         source: SubtreeTodoSource
 
-    class ExportLatexClassOptions(M.Class):
+    class ExportLatexClassOptions(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
         options: List[str]
 
-    class ExportLatexHeader(M.Class):
+    class ExportLatexHeader(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
         header: str
 
-    class ExportLatexCompiler(M.Class):
+    class ExportLatexCompiler(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
         compiler: str
 
-    class Ordered(M.Class):
+    class Ordered(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
         isOrdered: bool
 
-    class Effort(M.Class):
+    class Effort(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
         hours: Int32 = 0
         minutes: Int32 = 0
 
-    class Visibility(M.Class):
+    class Visibility(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
-        class Level(M.Enum):
+        class Level(OrgSharedModel.Enum):
             Folded: int = enum.auto()
             Children: int = enum.auto()
             Content: int = enum.auto()
@@ -1768,73 +1888,75 @@ class NamedProperty(M.Class):
 
         level: Level
 
-    class ExportOptions(M.Class):
+    class ExportOptions(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
         backend: str
         values: Dict[str, str]
 
-    class Blocker(M.Class):
+    class Blocker(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
         blockers: List[str]
 
-    class Unnumbered(M.Class):
+    class Unnumbered(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
         pass
 
-    class Created(M.Class):
+    class Created(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
         time: TimeValue
 
-    class RadioId(M.Class):
+    class RadioId(OrgSharedModel.Class):
         """Radio target ID"""
 
         __config__(config=_CXX_BACKEND)
 
         words: List[str]
 
-    class HashtagDef(M.Class):
+    class HashtagDef(OrgSharedModel.Class):
         """Definition of a hashtag entry"""
 
         __config__(config=_CXX_BACKEND)
 
         hashtag: HashTagText
 
-    class CustomArgs(M.Class):
+    class CustomArgs(OrgSharedModel.Class):
         """Custom property with unparsed arguments"""
 
         __config__(config=_CXX_BACKEND)
 
-        name: str = M.Field(doc="Original name of the property")
-        sub: Optional[str] = M.Field(doc="Property target specialization", default=None)
-        attrs: AttrGroup = M.Field(doc="Property parameters")
+        name: str = OrgSharedModel.Field(doc="Original name of the property")
+        sub: Optional[str] = OrgSharedModel.Field(
+            doc="Property target specialization", default=None
+        )
+        attrs: AttrGroup = OrgSharedModel.Field(doc="Property parameters")
 
-    class CustomRaw(M.Class):
+    class CustomRaw(OrgSharedModel.Class):
         """Custom property with unparsed arguments"""
 
         __config__(config=_CXX_BACKEND)
 
-        name: str = M.Field(doc="Original name of the property")
-        value: str = M.Field(doc="Property value")
+        name: str = OrgSharedModel.Field(doc="Original name of the property")
+        value: str = OrgSharedModel.Field(doc="Property value")
 
-    class CustomId(M.Class):
+    class CustomId(OrgSharedModel.Class):
         """Custom property with unparsed arguments"""
 
         __config__(config=_CXX_BACKEND)
 
-        value: str = M.Field(doc="Property value")
+        value: str = OrgSharedModel.Field(doc="Property value")
 
-    class CustomSubtreeJson(M.Class):
+    class CustomSubtreeJson(OrgSharedModel.Class):
         """Free-form JSON"""
 
         __config__(config=_CXX_BACKEND)
 
         name: str
-        value: Annotated[object, Native._T["OrgJson"]]
+        value: Annotated[object, OrgNativeModel._T["OrgJson"]]
 
-    class CustomSubtreeFlags(M.Class):
+    class CustomSubtreeFlags(OrgSharedModel.Class):
         """Free-form flags"""
 
         __config__(config=_CXX_BACKEND)
@@ -1842,7 +1964,7 @@ class NamedProperty(M.Class):
         name: str
         value: AttrGroup
 
-    class Kind(M.Enum): ...
+    class Kind(OrgSharedModel.Enum): ...
 
     data: Variant[
         Nonblocking,
@@ -1872,7 +1994,7 @@ class NamedProperty(M.Class):
         CustomId,
         CustomSubtreeJson,
         CustomSubtreeFlags,
-    ] = M.Field(isVariant=True, kind=Kind)
+    ] = OrgSharedModel.Field(isVariant=True, kind=Kind)
 
     def isMatching(self, kind: str, subKind: Optional[str] = None) -> bool:
         """Check if property matches specified kind and optional subkind. Built-in property checking is also done with this function -- 'created' etc."""
@@ -1887,12 +2009,12 @@ class NamedProperty(M.Class):
         ...
 
 
-class OrgDiagnostics(M.Class):
+class OrgDiagnostics(OrgSharedModel.Class):
     """Structure to store all diagnostics data collected by the parser, sem, eval etc."""
 
     __config__(config=_CXX_SHARED)
 
-    class ParseTokenError(M.Class):
+    class ParseTokenError(OrgSharedModel.Class):
         """Parser errors for situations when failure can be attributed to specific token"""
 
         __config__(config=_CXX_BACKEND)
@@ -1901,13 +2023,13 @@ class OrgDiagnostics(M.Class):
         detail: str
         parserFunction: str
         parserLine: Int32
-        tokenKind: Annotated[object, M._T["OrgTokenKind"]]
+        tokenKind: Annotated[object, OrgSharedModel._T["OrgTokenKind"]]
         tokenText: str
-        loc: Optional[Annotated[object, P._T["SourceLoc"]]] = None
+        loc: Optional[Annotated[object, OrgParseModel._T["SourceLoc"]]] = None
         errName: str
         errCode: str
 
-    class ParseError(M.Class):
+    class ParseError(OrgSharedModel.Class):
         """General parser errors"""
 
         __config__(config=_CXX_BACKEND)
@@ -1918,9 +2040,9 @@ class OrgDiagnostics(M.Class):
         parserLine: Int32
         errName: str
         errCode: str
-        loc: Optional[Annotated[object, P._T["SourceLoc"]]] = None
+        loc: Optional[Annotated[object, OrgParseModel._T["SourceLoc"]]] = None
 
-    class IncludeError(M.Class):
+    class IncludeError(OrgSharedModel.Class):
         """Cannot convert parsed tree into"""
 
         __config__(config=_CXX_BACKEND)
@@ -1929,7 +2051,7 @@ class OrgDiagnostics(M.Class):
         targetPath: str
         workingFile: str
 
-    class ConvertError(M.Class):
+    class ConvertError(OrgSharedModel.Class):
         """Cannot convert parsed tree into"""
 
         __config__(config=_CXX_BACKEND)
@@ -1941,9 +2063,9 @@ class OrgDiagnostics(M.Class):
         convertFile: str
         errName: str
         errCode: str
-        loc: Optional[Annotated[object, P._T["SourceLoc"]]] = None
+        loc: Optional[Annotated[object, OrgParseModel._T["SourceLoc"]]] = None
 
-    class InternalError(M.Class):
+    class InternalError(OrgSharedModel.Class):
         """Internal implementation error: should not be visible to the end-user."""
 
         __config__(config=_CXX_BACKEND)
@@ -1952,9 +2074,9 @@ class OrgDiagnostics(M.Class):
         function: str
         line: Int32
         file: str
-        loc: Optional[Annotated[object, P._T["SourceLoc"]]] = None
+        loc: Optional[Annotated[object, OrgParseModel._T["SourceLoc"]]] = None
 
-    class Kind(M.Enum): ...
+    class Kind(OrgSharedModel.Enum): ...
 
     data: Variant[
         ParseTokenError,
@@ -1962,8 +2084,4 @@ class OrgDiagnostics(M.Class):
         IncludeError,
         ConvertError,
         InternalError,
-    ] = M.Field(isVariant=True, kind=Kind)
-
-
-def get_model() -> ModelDef:
-    return M.finalize()
+    ] = OrgSharedModel.Field(isVariant=True, kind=Kind)

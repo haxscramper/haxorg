@@ -2,7 +2,7 @@ import sys
 
 from hstd_py_codegen.gen_cpp.codegen_type_order import rec_expand_type_entries
 from hstd_py_lib.os_utils import ensure_clean_dir
-from hstd_py_lib.script_logging import get_custom_traceback_handler
+from hstd_py_lib.script_logging import exception_note, get_custom_traceback_handler
 
 from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import (
     TypeTranslation,
@@ -187,6 +187,9 @@ def _map_model(builder: cpp.ASTBuilder, conf: _ModelMapConfig) -> GenFiles:
     return GenFiles(gen_files)
 
 
+@exception_note(
+    lambda args: f"Running full type mapping for model {args['conf'].model.package}"
+)
 def _run_for_model(conf: _ModelMapConfig):
     t = TextLayout()
     builder = cpp.ASTBuilder(t)
@@ -319,6 +322,9 @@ def main(root_dir: Path, log_dir: Path):
                 context_models=[
                     hstd_geometry_typed,
                     visual_typed,
+                    graph_visual_typed,
+                    kiwi_ir_typed,
+                    graph_base_typed,
                 ],
             )
         )
