@@ -106,6 +106,39 @@ class ProtoBuilderConfig(IndentLogger):
     ) -> str:
         return f"{parent.Name.Name}_{field.Name}_f"
 
+    def is_variant_type(self, typ: QualType) -> bool:
+        return typ.Name in ["Variant", "variant", "Var"]
+
+    def oneof_switch_field_name(self, it: codegen_ir.GenTuField) -> str:
+        """
+        Generate name for the `oneof <field> { }` branch in the grammar.
+        """
+        if it.Type and self.is_variant_type(it.Type):
+            return it.Name + "_kind"
+
+        else:
+            return "kind"
+
+    def oneof_conditional_field_for_type(self, it: QualType) -> str:
+        """
+        Get name of the field that is generated from the specific parameter of the
+        `Variant[T1, T2, ...]` type
+
+        ```
+        oneof <oneof_switch_field_name()> {
+            T1 <oneof_conditional_field_for_type(T1)> = ...
+            T2 <oneof_conditional_field_for_type(T2)> = ...
+        }
+
+        ```
+        """
+
+        return (
+            self.rewrite_for_proto_grammar(it.withoutAllScopeQualifiers())
+            .lower()
+            .replace(" ", "_")
+        )
+
     @beartype
     def get_native_cpp_type(self, it: QualType) -> QualType:
         """
@@ -238,16 +271,6 @@ class ProtoBuilder(IndentLogger):
         self.config = config
         self.types_list = wrapped
 
-    def is_variant_type(self, typ: QualType) -> bool:
-        return typ.Name in ["Variant", "variant", "Var"]
-
-    def oneof_field_name(self, it: codegen_ir.GenTuField) -> str:
-        if it.Type and self.is_variant_type(it.Type):
-            return it.Name + "_kind"
-
-        else:
-            return "kind"
-
     def rewrite_for_proto_grammar(self, t: QualType) -> str:
         result = self.config.rewrite_for_proto_grammar(t)
         # self.debug(f"{t.format()} -> {result}")
@@ -260,11 +283,11 @@ class ProtoBuilder(IndentLogger):
         self, it: codegen_ir.GenTuField, indexer: Generator[int], indent: int
     ) -> BlockId:
         assert it.Type, "Missing type for the field"
-        if self.is_variant_type(it.Type):
+        if self.config.is_variant_type(it.Type):
             return self.t.stack(
                 [
                     self.braced(
-                        f"oneof {self.oneof_field_name(it)}",
+                        f"oneof {self.config.oneof_switch_field_name(it)}",
                         self.gen_schema_type_fields(
                             self.build_protobuf_fields_for_variant(it.Type),
                             indexer=indexer,
@@ -340,7 +363,7 @@ class ProtoBuilder(IndentLogger):
                 return None
 
             case codegen_ir.GenTuTypedef():
-                if self.is_variant_type(it.Base):
+                if self.config.is_variant_type(it.Base):
                     return self.braced(
                         "message " + it.Name.Name,
                         [
@@ -691,7 +714,9 @@ class ProtoBuilder(IndentLogger):
                 [field_ptr],
             )
         flat = tuple(field.Type.flatQualName())
-        if flat in self.config.variant_type_list or self.is_variant_type(field.Type):
+        if flat in self.config.variant_type_list or self.config.is_variant_type(
+            field.Type
+        ):
             is_typedef = flat in self.config.variant_type_list
             variant = (
                 self.config.variant_type_list[flat].Base if is_typedef else field.Type
@@ -703,7 +728,7 @@ class ProtoBuilder(IndentLogger):
                         t.text(PROTO_VALUE_NAME),
                         self.sanitize_ident_for_protobuf(field.Name)
                         + "()."
-                        + self.oneof_field_name(field)
+                        + self.config.oneof_switch_field_name(field)
                         + "_case",
                     )
                 )
@@ -711,7 +736,8 @@ class ProtoBuilder(IndentLogger):
             else:
                 reader_switch = cpp.SwitchStmtParams(
                     Expr=self.ast.XCallRef(
-                        t.text(PROTO_VALUE_NAME), self.oneof_field_name(field) + "_case"
+                        t.text(PROTO_VALUE_NAME),
+                        self.config.oneof_switch_field_name(field) + "_case",
                     )
                 )
 
@@ -780,7 +806,7 @@ class ProtoBuilder(IndentLogger):
                     Expr=self.ast.Type(
                         kind_type.asSpaceFor(
                             cpp.QualType.ForName(
-                                f"{self.oneof_field_name(field).upper()}_NOT_SET"
+                                f"{self.config.oneof_switch_field_name(field).upper()}_NOT_SET"
                             )
                         )
                     ),
@@ -832,10 +858,7 @@ class ProtoBuilder(IndentLogger):
     ) -> Iterable[codegen_ir.GenTuField]:
         return (
             codegen_ir.GenTuField(
-                Name=self.rewrite_for_proto_grammar(sub.withoutAllScopeQualifiers())
-                .lower()
-                .replace(" ", "_"),
-                Type=sub,
+                Name=self.config.oneof_conditional_field_for_type(sub), Type=sub
             )
             for sub in typ.Params
         )

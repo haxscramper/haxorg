@@ -5,7 +5,6 @@ import inspect
 import sys
 import types
 from dataclasses import dataclass, field
-from pathlib import Path
 
 from beartype import beartype
 from beartype.typing import (
@@ -20,7 +19,7 @@ from beartype.typing import (
     cast,
     get_origin,
 )
-from hstd_py_lib.external_packages.rich_utils import render_rich
+from hstd_py_lib.indent_logging import IndentedConfigInit, IndentLogger
 from hstd_py_lib.script_logging import ExceptionContextNote
 
 from hstd_py_unidata.model_diagnostics import (
@@ -72,7 +71,6 @@ from hstd_py_unidata.model_ir import (
     Severity,
     SourceLoc,
     TypeRef,
-    model_tree_repr,
 )
 from hstd_py_unidata.model_ops import Operator, default_operators, operator_table
 from hstd_py_unidata.model_reduce import (
@@ -480,7 +478,7 @@ class TypeDiagResult:
 
 
 @beartype
-class DslModel:
+class DslModel(IndentLogger):
     """Declarations of one model package with type checking, validation, generation and reduction."""
 
     def __init__(
@@ -488,7 +486,9 @@ class DslModel:
         package: str,
         config: ModelConfig,
         operators: Optional[Sequence[Operator]] = None,
+        log_config: IndentedConfigInit = None,
     ) -> None:
+        super().__init__(log_config=log_config)
         self.package = package
         self.table: Dict[OpId, Operator] = operator_table(
             list(operators) if operators is not None else default_operators()
@@ -601,7 +601,7 @@ class DslModel:
 
         return wrap
 
-    def finalize(self) -> ModelDef:
+    def finalize(self, log_config: IndentedConfigInit = None) -> ModelDef:
         """
         Verify structural elements of the model and return untyped model
         definition. To get the typed definition use `type_check()` method.
@@ -612,6 +612,7 @@ class DslModel:
                 self._raws,
                 self.table,
                 config=self.config,
+                log_config=log_config or self,
             ).finalize()
 
             assert self.config == self._cached_model.config, (
@@ -622,51 +623,60 @@ class DslModel:
 
         return self._cached_model
 
-    @property
-    def index(self) -> ModelIndex:
-        self.finalize()
+    def get_index(self, log_config: IndentedConfigInit = None) -> ModelIndex:
+        self.finalize(log_config=log_config)
         assert self._cached_index is not None
         return self._cached_index
 
-    def type_check_diagnostics(self, capture_databases: bool = False) -> TypeDiagResult:
+    def type_check_diagnostics(
+        self,
+        capture_databases: bool = False,
+        log_config: IndentedConfigInit = None,
+    ) -> TypeDiagResult:
         output = run_type_check(
-            self.index,
+            self.get_index(log_config),
             self.table,
             capture_databases=capture_databases,
         )
 
         return TypeDiagResult(
-            diagnostics=build_diagnostics(self.index, self.table, output),
+            diagnostics=build_diagnostics(
+                self.get_index(log_config=log_config), self.table, output
+            ),
             type_check=output,
         )
 
     def type_check(
         self,
+        log_config: IndentedConfigInit = None,
         capture_databases: bool = False,
         raise_on_type_error: bool = True,
     ) -> TypeDiagResult:
         """Raises `DslTypeError` with one diagnostic per root cause when any check expression is ill-typed."""
         with ExceptionContextNote(f"Running check on the {self.package}"):
-            diagnostics = self.type_check_diagnostics(capture_databases=capture_databases)
+            diagnostics = self.type_check_diagnostics(
+                capture_databases=capture_databases,
+                log_config=log_config,
+            )
 
         # Path("/tmp/debug.dl").write_text(render_program(diagnostics.type_check.program))
 
         if diagnostics.diagnostics and raise_on_type_error:
             raise DslTypeError(self.package, diagnostics.diagnostics)
 
-        Path("/tmp/type_check.txt").write_text(
-            render_rich(model_tree_repr(diagnostics.type_check.model))
-        )
+        # Path("/tmp/type_check.txt").write_text(
+        #     render_rich(model_tree_repr(diagnostics.type_check.model))
+        # )
 
         return diagnostics
 
-    def get_typed(self) -> ModelDef:
+    def get_typed(self, log_config: IndentedConfigInit = None) -> ModelDef:
         """
         Run type check for the model and return a fully resolved type-checked model.
         This method is the main entry point to access the result of the model DSL
         definition.
         """
-        return self.type_check().type_check.model
+        return self.type_check(log_config=log_config).type_check.model
 
     def to_dict(self) -> Dict[str, Any]:
         return self.finalize().model_dump(mode="json")
@@ -681,7 +691,7 @@ class DslModel:
         base class, the binding will have `type_of()` for the base class, it will
         not evaluate to the actual runtime clas of the derived.
         """
-        index = self.index
+        index = self.get_index
         lookup = NameLookup()
         for rec in index.model.records:
             lookup.add(rec.qname.qname)
@@ -692,13 +702,13 @@ class DslModel:
         return AnnotationResolver(lookup, self.package).resolve(target)
 
     def decode(self, target: Any, data: Any) -> Value:
-        return decode_json(self.index, self.type_of(target), data)
+        return decode_json(self.get_index, self.type_of(target), data)
 
     def encode(self, target: Any, value: Value) -> Any:
-        return encode_json(self.index, self.type_of(target), value)
+        return encode_json(self.get_index, self.type_of(target), value)
 
     def validate(self, target: Any, value: Value) -> List[CheckFailure]:
-        return validate(self.index, self.table, self.type_of(target), value)
+        return validate(self.get_index, self.table, self.type_of(target), value)
 
     def generate(
         self,
@@ -715,12 +725,13 @@ class DslModel:
             t = self.type_of(owner)
             if (
                 not isinstance(t, ExternalT)
-                or t.package != self.index.model.package
-                or self.index.field(t.qname, fname) is None
+                or t.package != self.get_index.model.package
+                or self.get_index.field(t.qname, fname) is None
             ):
                 known = (
-                    ", ".join(f.name for f in self.index.effective_fields(t.qname))
-                    if isinstance(t, ExternalT) and t.package == self.index.model.package
+                    ", ".join(f.name for f in self.get_index.effective_fields(t.qname))
+                    if isinstance(t, ExternalT)
+                    and t.package == self.get_index.model.package
                     else "(not a record)"
                 )
                 raise KeyError(
@@ -728,7 +739,7 @@ class DslModel:
                 )
             overrides.fields[(t.qname, fname)] = func
         return generate_value(
-            self.index, self.table, self.type_of(target), config, overrides
+            self.get_index, self.table, self.type_of(target), config, overrides
         )
 
     def reduce(
@@ -740,7 +751,7 @@ class DslModel:
     ) -> ReductionResult:
         """Smallest value found that is still valid for the model and still accepted by the predicate."""
         return reduce_value(
-            self.index, self.table, self.type_of(target), value, predicate, config
+            self.get_index, self.table, self.type_of(target), value, predicate, config
         )
 
 

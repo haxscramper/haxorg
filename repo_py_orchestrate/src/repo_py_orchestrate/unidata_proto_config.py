@@ -122,6 +122,17 @@ class UnidataModelAdapterProtoConfig(pb.ProtoBuilderConfig):
         else:
             return None
 
+    def oneof_conditional_field_for_type(self, it: cpp.QualType) -> str:
+        if override := glom_check(
+            str | None,
+            it,
+            glom.T.Meta[DSL_CONFIG_ATTR].proto.oneof_field_name,
+        ):
+            return override
+
+        else:
+            return super().oneof_conditional_field_for_type(it)
+
     def get_proto_cpp_type(self, typ: cpp.QualType) -> cpp.QualType:
         if override := glom_check(
             str | None,

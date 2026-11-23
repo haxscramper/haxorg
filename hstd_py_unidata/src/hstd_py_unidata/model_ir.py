@@ -128,6 +128,9 @@ class ProtoTypeConfig(FrozenModel):
     proto_grammar_type: Optional[str] = None
     "Override the type used in the protobuf grammar for this type"
 
+    oneof_field_name: Optional[str] = None
+    "Override generated field in the `oneof` variant fields"
+
 
 @beartype
 class TypeConfig(FrozenModel):

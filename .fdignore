@@ -8,6 +8,7 @@ build
 
 # begin hstd types
 hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib/graph_diagram.proto
+hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib/graph_elk.proto
 hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib/graph_graphviz.proto
 hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib/graph_kiwi.proto
 hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib/graph_visual.proto

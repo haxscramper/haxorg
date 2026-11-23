@@ -25,25 +25,6 @@ VisualModel: DslModel = graph_visual_model.M
 M = get_dsl_model("hstd.ext.graph.elk")
 
 
-# syntax = "proto3";
-
-# package hstd.ext.graph.gv.proto;
-
-# import "hstd_cpp_lib/graph_base.proto";
-# import "hstd_cpp_diagram_lib/graph_visual.proto";
-
-# syntax = "proto3";
-
-# import "google/protobuf/any.proto";
-# import "google/protobuf/struct.proto";
-# import "hstd_cpp_lib/hstd_geometry.proto";
-# import "hstd_cpp_lib/hstd_visual.proto";
-# import "hstd_cpp_lib/graph_base.proto";
-# import "hstd_cpp_diagram_lib/graph_visual.proto";
-
-# package hstd.ext.graph.elk.proto;
-
-
 class PortProperties(M.Class):
     port: Annotated[str, PROTO_VALUE_FIELD]
     port_constraints: Optional[str]

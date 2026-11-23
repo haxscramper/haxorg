@@ -25,6 +25,7 @@ from beartype.typing import (
     get_args,
     get_origin,
 )
+from hstd_py_lib.indent_logging import IndentedConfigInit, IndentLogger
 from hstd_py_lib.pydantic_utils import model_update
 from hstd_py_lib.script_logging import ExceptionContextNote
 
@@ -213,14 +214,18 @@ def map_leaves(t: TypeRef, fn: Callable[[TypeRef], TypeRef]) -> TypeRef:
 
 
 @beartype
-class AnnotationResolver:
+class AnnotationResolver(IndentLogger):
     """Converts Python annotations to type references; without a lookup, names stay unresolved.
 
     External references into the package being resolved become references to its own declarations."""
 
     def __init__(
-        self, lookup: Optional[NameLookup], package: Optional[str] = None
+        self,
+        lookup: Optional[NameLookup],
+        package: Optional[str] = None,
+        log_config: IndentedConfigInit = None,
     ) -> None:
+        super().__init__(log_config=log_config)
         self.lookup = lookup
         self.package = package
 
@@ -472,18 +477,37 @@ class AnnotationResolver:
                             f"provided value was {annotation_value}"
                         )
 
-                # TODO: Remove different handling of the annotations, the enum
-                # and the external type annotations are mismatched, and only
-                # external type really requires the `Annotated[]` syntax,
-                # EnFieldAnnotation is a hack.
+                def apply_annotation(result, annotation: TypeAnnotation) -> TypeRef:
+                    if result in PRIMITIVE_TYPES:
+                        return PrimT(annotation=annotation, prim=PRIMITIVE_TYPES[result])
+
+                    else:
+                        return model_update(result, annotation=annotation)
+
                 if (
                     len(elts) == 2
                     and isinstance(elts[0], ast.Name)
                     and elts[0].id == "object"
                 ):
                     # Resolve `Annotated[object, Model._T["External"]]` tot the
-                    # second type.
+                    # second type if there are no additional qualifiers
                     return self.expr_to_type(elts[1], scope, module_globals, type_params)
+
+                elif (
+                    len(elts) == 3
+                    and isinstance(node.value, ast.Name)
+                    and node.value.id in ["Annotated"]
+                    and isinstance(elts[0], ast.Name)
+                    and elts[0].id == "object"
+                    and (annotation_value := try_eval_as_annotation(elts[2]))
+                ):
+                    self.debug(f"Found annotated type {ast.unparse(node)}")
+                    # Annotated[object, M.T_["Ext"], TypeAnnotation()] for external
+                    # types that also need annotation at the usage location.
+                    return apply_annotation(
+                        self.expr_to_type(elts[1], scope, module_globals, type_params),
+                        annotation_value,
+                    )
 
                 elif (
                     len(elts) == 2
@@ -491,19 +515,10 @@ class AnnotationResolver:
                     and node.value.id in ["Annotated"]
                     and (annotation_value := try_eval_as_annotation(elts[1]))
                 ):
-                    result = self.expr_to_type(
-                        elts[0], scope, module_globals, type_params
+                    return apply_annotation(
+                        self.expr_to_type(elts[0], scope, module_globals, type_params),
+                        annotation_value,
                     )
-
-                    if result in PRIMITIVE_TYPES:
-                        result = PrimT(
-                            annotation=annotation_value, prim=PRIMITIVE_TYPES[result]
-                        )
-
-                    else:
-                        result = model_update(result, annotation=annotation_value)
-
-                    return result
 
                 else:
                     args = [
@@ -673,7 +688,7 @@ def parse_key_method(func: Callable[..., Any], kind: str) -> Optional[Tuple[str,
 
 
 @beartype
-class ModelFinalizer:
+class ModelFinalizer(IndentLogger):
     """Resolves collected declarations into a `ModelDef`, reporting every issue at once."""
 
     def __init__(
@@ -682,13 +697,15 @@ class ModelFinalizer:
         raws: Sequence[RawRecord],
         table: Dict[OpId, Operator],
         config: ModelConfig,
+        log_config: IndentedConfigInit = None,
     ) -> None:
+        super().__init__(log_config=log_config)
         self.package = package
         self.raws = list(raws)
         self.table = table
         self.issues: List[ModelIssue] = []
         self.lookup = NameLookup()
-        self.resolver = AnnotationResolver(self.lookup, package)
+        self.resolver = AnnotationResolver(self.lookup, package, log_config=self)
         self.by_qname: Dict[QName, RawRecord] = {}
         self.config = config
 
