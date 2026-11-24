@@ -31,6 +31,7 @@ from hstd_py_unidata.model_ir import (
     CppArgConfig,
     EnumDef,
     ExternalT,
+    FieldConfig,
     FieldDef,
     MethodDef,
     ModelDef,
@@ -170,6 +171,7 @@ class ModelToGenTu(IndentLogger):
             Value=value,
             Getter=field_options.getter,
             Setter=field_options.setter,
+            Meta={DSL_CONFIG_ATTR: item.config},
         )
 
         return (field, check_functions)
@@ -456,6 +458,7 @@ class ModelToGenTu(IndentLogger):
                 IsConst=True,
                 IsConstexpr=True,
                 IsExposedForDescribe=False,
+                Meta={DSL_CONFIG_ATTR: FieldConfig()},
             )
         )
 

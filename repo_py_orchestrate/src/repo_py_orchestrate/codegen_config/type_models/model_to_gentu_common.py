@@ -265,11 +265,12 @@ class TypeTranslation(IndentLogger, icontract.DBC):
         #     if isinstance(args["typ"], ExternalT)
         #     else None
         # ),
-        lambda logger, args, result: (
-            logger.debug(f"{type_text_debug(args['typ'])} - > {result.Meta}")
-            if isinstance(args["typ"], ExternalT)
-            else None
-        ),
+        # lambda logger, args, result: (
+        #     logger.debug(f"{type_text_debug(args['typ'])} - > {result.Meta}")
+        #     if isinstance(args["typ"], ExternalT)
+        #     else None
+        # ),
+        None,
     )
     def get_type_name(self, typ: TypeRef, space: QualType = CPP_SPACE_T) -> QualType:
         """
@@ -277,10 +278,11 @@ class TypeTranslation(IndentLogger, icontract.DBC):
         resolve the configuration annotations from the config, and will map the
         namespaces as needed.
         """
-        if typ.annotation.config.cpp.gen_type:
-            result = parse_qual_type(typ.annotation.config.cpp.gen_type)
 
         match typ:
+            case _ if typ.annotation.config.cpp.gen_type:
+                result = parse_qual_type(typ.annotation.config.cpp.gen_type)
+
             case PrimT():
                 primitive_types = {
                     PrimKind.INT8: "int8_t",
@@ -393,6 +395,9 @@ class TypeTranslation(IndentLogger, icontract.DBC):
         head = self.get_type_name(typ, space=space)
 
         match typ:
+            case _ if typ.annotation.config.cpp.gen_type:
+                result = parse_qual_type(typ.annotation.config.cpp.gen_type)
+
             case PrimT():
                 result = head
 

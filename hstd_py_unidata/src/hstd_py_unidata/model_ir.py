@@ -502,8 +502,15 @@ class CppClassConfig(FrozenModel):
 
 
 @beartype
+class ProtoFieldConfig(FrozenModel):
+    oneof_switch_name: Optional[str] = None
+    "Control `oneof <target-name> {` generated for the field if the field stores `Variant[]`"
+
+
+@beartype
 class FieldConfig(FrozenModel):
     cpp: CppFieldConfig = Field(default_factory=CppFieldConfig)
+    proto: ProtoFieldConfig = Field(default_factory=ProtoFieldConfig)
 
 
 @beartype

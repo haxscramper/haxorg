@@ -451,24 +451,25 @@ void hstd::serde::
     proto_serde<proto::ConstraintSpec, hstd::SPtr<kiwi_ir::ConstraintBase>>::write(
         proto::ConstraintSpec*                     out,
         hstd::SPtr<kiwi_ir::ConstraintBase> const& in) {
+    auto data = out->mutable_data();
     if (auto value = std::dynamic_pointer_cast<kiwi_ir::AlignConstraint>(in)) {
-        hstd::serde::write_serde(out->mutable_align(), *value);
+        hstd::serde::write_serde(data->mutable_align(), *value);
     } else if (auto value = std::dynamic_pointer_cast<kiwi_ir::SeparateConstraint>(in)) {
-        hstd::serde::write_serde(out->mutable_separate(), *value);
+        hstd::serde::write_serde(data->mutable_separate(), *value);
     } else if (
         auto value = std::dynamic_pointer_cast<kiwi_ir::MultiSeparateConstraint>(in)) {
-        hstd::serde::write_serde(out->mutable_multi_separate(), *value);
+        hstd::serde::write_serde(data->mutable_multi_separate(), *value);
     } else if (
         auto value = std::dynamic_pointer_cast<kiwi_ir::ParentWrapConstraint>(in)) {
-        hstd::serde::write_serde(out->mutable_parent_wrap(), *value);
+        hstd::serde::write_serde(data->mutable_parent_wrap(), *value);
     } else if (auto value = std::dynamic_pointer_cast<kiwi_ir::RelativeConstraint>(in)) {
-        hstd::serde::write_serde(out->mutable_relative(), *value);
+        hstd::serde::write_serde(data->mutable_relative(), *value);
     } else if (auto value = std::dynamic_pointer_cast<kiwi_ir::EvenGapConstraint>(in)) {
-        hstd::serde::write_serde(out->mutable_even_gap(), *value);
+        hstd::serde::write_serde(data->mutable_even_gap(), *value);
     } else if (auto value = std::dynamic_pointer_cast<kiwi_ir::EqualSizeConstraint>(in)) {
-        hstd::serde::write_serde(out->mutable_equal_size(), *value);
+        hstd::serde::write_serde(data->mutable_equal_size(), *value);
     } else if (auto value = std::dynamic_pointer_cast<kiwi_ir::LinearConstraint>(in)) {
-        hstd::serde::write_serde(out->mutable_linear(), *value);
+        hstd::serde::write_serde(data->mutable_linear(), *value);
     } else {
         throw std::domain_error("Unsupported ConstraintBase subtype");
     }
@@ -478,75 +479,77 @@ void hstd::serde::
     proto_serde<proto::ConstraintSpec, hstd::SPtr<kiwi_ir::ConstraintBase>>::read(
         proto::ConstraintSpec const&         in,
         hstd::SPtr<kiwi_ir::ConstraintBase>* out) {
-    switch (in.kind_case()) {
-        case proto::ConstraintSpec::kAlign: {
+    auto data  = in.data();
+    using Data = proto::ConstraintSpec::Data;
+    switch (data.kind_case()) {
+        case Data::kAlign: {
             auto value = std::make_shared<kiwi_ir::AlignConstraint>(
                 hstd::Vec<kiwi_ir::AlignItem>{});
-            hstd::serde::read_serde(in.align(), value.get());
+            hstd::serde::read_serde(data.align(), value.get());
             *out = std::move(value);
             return;
         }
 
-        case proto::ConstraintSpec::kSeparate: {
+        case Data::kSeparate: {
             auto value = std::make_shared<kiwi_ir::SeparateConstraint>(
                 kiwi_ir::RectSpec1Side{}, kiwi_ir::RectSpec1Side{}, 0.0);
-            hstd::serde::read_serde(in.separate(), value.get());
+            hstd::serde::read_serde(data.separate(), value.get());
             *out = std::move(value);
             return;
         }
 
-        case proto::ConstraintSpec::kMultiSeparate: {
+        case Data::kMultiSeparate: {
             auto value = std::make_shared<kiwi_ir::MultiSeparateConstraint>(
                 hstd::Vec<hstd::Vec<kiwi_ir::RectSpec1Side>>{}, 0.0);
-            hstd::serde::read_serde(in.multi_separate(), value.get());
+            hstd::serde::read_serde(data.multi_separate(), value.get());
             *out = std::move(value);
             return;
         }
 
-        case proto::ConstraintSpec::kParentWrap: {
+        case Data::kParentWrap: {
             auto value = std::make_shared<kiwi_ir::ParentWrapConstraint>(
                 hstd::Str{}, hstd::Vec<hstd::Str>{});
-            hstd::serde::read_serde(in.parent_wrap(), value.get());
+            hstd::serde::read_serde(data.parent_wrap(), value.get());
             *out = std::move(value);
             return;
         }
 
-        case proto::ConstraintSpec::kRelative: {
+        case Data::kRelative: {
             auto value = std::make_shared<kiwi_ir::RelativeConstraint>(
                 hstd::Str{},
                 hstd::Str{},
                 kiwi_ir::RelDimensionSpec{},
                 kiwi_ir::RelDimensionSpec{});
-            hstd::serde::read_serde(in.relative(), value.get());
+            hstd::serde::read_serde(data.relative(), value.get());
             *out = std::move(value);
             return;
         }
 
-        case proto::ConstraintSpec::kEvenGap: {
+        case Data::kEvenGap: {
             auto value = std::make_shared<kiwi_ir::EvenGapConstraint>(
                 hstd::Vec<kiwi_ir::RectSpec2Side>{});
-            hstd::serde::read_serde(in.even_gap(), value.get());
+            hstd::serde::read_serde(data.even_gap(), value.get());
             *out = std::move(value);
             return;
         }
 
-        case proto::ConstraintSpec::kEqualSize: {
+        case Data::kEqualSize: {
             auto value = std::make_shared<kiwi_ir::EqualSizeConstraint>(
                 hstd::Str{}, hstd::Str{});
-            hstd::serde::read_serde(in.equal_size(), value.get());
+            hstd::serde::read_serde(data.equal_size(), value.get());
             *out = std::move(value);
             return;
         }
 
-        case proto::ConstraintSpec::kLinear: {
+        case Data::kLinear: {
             auto value = std::make_shared<kiwi_ir::LinearConstraint>(
                 kiwi_ir::Expr(0.0), kiwi_ir::Relation::EQ, kiwi_ir::Expr(0.0));
-            hstd::serde::read_serde(in.linear(), value.get());
+            hstd::serde::read_serde(data.linear(), value.get());
             *out = std::move(value);
             return;
         }
 
-        case proto::ConstraintSpec::KIND_NOT_SET:
+        case Data::KIND_NOT_SET:
             throw std::domain_error("ConstraintSpec kind is not set");
     }
 

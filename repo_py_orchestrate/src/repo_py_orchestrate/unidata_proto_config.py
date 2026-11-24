@@ -42,6 +42,12 @@ class UnidataModelAdapterProtoConfig(pb.ProtoBuilderConfig):
     type namespaces.
     """
 
+    # NOTE: While `.Meta` with unidata DSL attributes is visible from the
+    # base protobuf mapping implementation as well, only the derived
+    # subclasses should inspect the meta field for any additional config
+    # data; the base should perform a clean mapping from the qual type
+    # to the protobuf.
+
     def __init__(
         self,
         models: list[ModelDef],
@@ -69,7 +75,7 @@ class UnidataModelAdapterProtoConfig(pb.ProtoBuilderConfig):
     def get_enum_field_name(
         self, parent: codegen_ir.GenTuEnum, field: codegen_ir.GenTuEnumField
     ) -> str:
-        if override := glom_check(
+        if _override := glom_check(
             bool | None,
             parent,
             glom.T.Meta[DSL_CONFIG_ATTR].proto.passthrough_field_names,
@@ -80,6 +86,18 @@ class UnidataModelAdapterProtoConfig(pb.ProtoBuilderConfig):
 
         else:
             return super().get_enum_field_name(parent, field)
+
+    def oneof_switch_field_name(self, it: codegen_ir.GenTuField) -> str:
+        if override := glom_check(
+            str | None,
+            it,
+            glom.T.Meta[DSL_CONFIG_ATTR].proto.oneof_switch_name,
+            default=None,
+        ):
+            return override
+
+        else:
+            return super().oneof_switch_field_name(it)
 
     def get_split_for_model_type(
         self, typ: cpp.QualType, model: ModelDef
@@ -135,6 +153,7 @@ class UnidataModelAdapterProtoConfig(pb.ProtoBuilderConfig):
             return super().oneof_conditional_field_for_type(it)
 
     def get_proto_cpp_type(self, typ: cpp.QualType) -> cpp.QualType:
+        # self.debug(f"Get proto cpp type {typ}")
         if override := glom_check(
             str | None,
             typ,
@@ -142,6 +161,7 @@ class UnidataModelAdapterProtoConfig(pb.ProtoBuilderConfig):
             default=None,
             # dump_value_on_error=True,
         ):
+            # self.debug(f"got override {override} from {typ.format(with_meta=True)}")
             return super().get_proto_cpp_type(parse_qual_type(override))
 
         elif split := self.get_split_for_type(typ):
@@ -152,7 +172,18 @@ class UnidataModelAdapterProtoConfig(pb.ProtoBuilderConfig):
             return super().get_proto_cpp_type(typ)
 
     def get_native_cpp_type(self, it: codegen_ir.QualType) -> codegen_ir.QualType:
-        if split := self.get_split_for_type(it, lambda m: bool(m.config.cpp.namespace)):
+        if override := glom_check(
+            str | None,
+            it,
+            glom.T.Meta[DSL_CONFIG_ATTR].cpp.gen_type,
+            # default=None,
+            # dump_value_on_error=True,
+        ):
+            result = parse_qual_type(override)
+            self.debug(f"got override {override!r} -> {result!r}")
+            return result
+
+        elif split := self.get_split_for_type(it, lambda m: bool(m.config.cpp.namespace)):
             result = it.withSpaces(split.model.config.cpp.namespace + split.parent_class)
             # logger.debug(f"Mapping {it} -> {result} for C++ type")
             return result

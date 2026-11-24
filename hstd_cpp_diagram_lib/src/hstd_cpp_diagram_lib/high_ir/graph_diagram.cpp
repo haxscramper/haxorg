@@ -241,18 +241,21 @@ void appendClusterKind(
         appendConstraint(vertex->mutable_constraints(), c, cluster.id());
     }
 
-    switch (cluster.kind_case()) {
+    using Data = diagram::proto::DiaCluster::Data::KindCase;
+    auto data  = cluster.data();
+
+    switch (data.kind_case()) {
         // TODO: Support ELK cluster conversions.
-        case diagram::proto::DiaCluster::kGraphviz: {
-            kind                                     = LayoutKind::Graphviz;
-            gv::proto::GroupAttributePayload payload = cluster.graphviz();
+        case Data::kGraphviz: {
+            kind                                       = LayoutKind::Graphviz;
+            5 gv::proto::GroupAttributePayload payload = data.graphviz();
             payload.clear_parent_stable_id();
             store_outer_padding(payload, cluster);
             appendAttribute(vertex->mutable_attributes(), payload);
             break;
         }
 
-        case diagram::proto::DiaCluster::kKiwi: {
+        case Data::kKiwi: {
             kind                                               = LayoutKind::Kiwi;
             kw::proto::KiwiGroupVisualAttributePayload payload = cluster.kiwi();
             payload.clear_parent_stable_id();
@@ -261,11 +264,11 @@ void appendClusterKind(
             break;
         }
 
-        case diagram::proto::DiaCluster::kElk: {
+        case Data::kElk: {
             logic_todo_impl();
         }
 
-        case diagram::proto::DiaCluster::kNoAlgorithm: {
+        case Data::kNoAlgorithm: {
             if (!parentId.has_value() || !parentKind.has_value()) {
                 throw hstd::invalid_argument::init(
                     hstd::fmt(

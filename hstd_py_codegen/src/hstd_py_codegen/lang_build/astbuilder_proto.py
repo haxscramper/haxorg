@@ -280,9 +280,7 @@ class ProtoBuilder(IndentLogger):
         # self.debug(f"{t.format()} -> {result}")
         return result
 
-    @trace_indented(
-        lambda logger, args: logger.info(f"Converting field {args['it'].Name}")
-    )
+    @trace_indented(lambda logger, args: logger.info(f"schema for {args['it'].Name}"))
     def gen_schema_field1(
         self, it: codegen_ir.GenTuField, indexer: Generator[int], indent: int
     ) -> BlockId:
@@ -389,7 +387,7 @@ class ProtoBuilder(IndentLogger):
                 assert False, type(it)
 
     @trace_indented(
-        lambda logger, args: logger.info(f"Converting struct {args['it'].Name}")
+        lambda logger, args: logger.info(f"schema for struct {args['it'].Name}")
     )
     def gen_schema_struct(self, it: codegen_ir.GenTuStruct, indent: int) -> BlockId:
         return self.braced(
@@ -650,6 +648,9 @@ class ProtoBuilder(IndentLogger):
         return write_op
 
     @beartype
+    @trace_indented(
+        lambda logger, args: logger.info(f"serde for field {args['field'].Name}")
+    )
     def build_protobuf_writer_for_field(
         self,
         field: codegen_ir.GenTuField,
@@ -863,6 +864,9 @@ class ProtoBuilder(IndentLogger):
         ]
 
     @beartype
+    @trace_indented(
+        lambda logger, args: logger.info(f"serde body for struct {args['it'].Name}")
+    )
     def build_protobuf_serde_method_body(
         self,
         it: codegen_ir.GenTuStruct,

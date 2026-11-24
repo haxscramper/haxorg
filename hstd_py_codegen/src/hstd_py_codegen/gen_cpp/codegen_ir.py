@@ -23,6 +23,7 @@ from hstd_py_text_layout.base.wrap import BlockId
 from pydantic import AliasChoices, BaseModel, Field
 
 DEBUG_TYPE_ORIGIN = False
+DEBUG_TYPE_META = False
 
 
 class QualTypeKind(str, Enum):
@@ -569,7 +570,12 @@ class QualType(BaseModel, extra="forbid"):
 
         return aux(self, depth=0)
 
-    def format(self, dbgOrigin: bool = DEBUG_TYPE_ORIGIN, native: bool = True) -> str:
+    def format(
+        self,
+        dbgOrigin: bool = DEBUG_TYPE_ORIGIN,
+        native: bool = True,
+        with_meta: bool = DEBUG_TYPE_META,
+    ) -> str:
 
         def aux(Typ: QualType) -> str:
             cvref = "{const}{ptr}{ref}".format(
@@ -584,6 +590,30 @@ class QualType(BaseModel, extra="forbid"):
 
             origin = f" FROM:{Typ.DbgOrigin}" if (dbgOrigin and Typ.DbgOrigin) else ""
 
+            def is_empty(value: Any) -> bool:
+                from pydantic import BaseModel
+
+                match value:
+                    case BaseModel():
+                        return (
+                            self.model_dump(
+                                exclude_defaults=True,
+                                exclude_computed_fields=True,
+                            )
+                            == {}
+                        )
+
+                    case _:
+                        return not bool(value)
+
+            meta = (
+                f"{ ({k: v for k, v in Typ.Meta.items() if not is_empty(v)}) }"
+                if with_meta
+                and Typ.Meta
+                and any(not is_empty(v) for v in Typ.Meta.values())
+                else ""
+            )
+
             spaces = "".join([f"{aux(S)}::" for S in Typ.Spaces])
 
             match Typ.Kind:
@@ -591,34 +621,38 @@ class QualType(BaseModel, extra="forbid"):
                     assert Typ.Func
                     assert Typ.Func.ReturnType, "Missing return type for function pointer"
                     if native:
-                        result = "{origin}(*)({args})".format(
+                        result = "{origin}(*)({args}){meta}".format(
                             origin=aux(Typ.Func.ReturnType),
                             args=", ".join([aux(T) for T in Typ.Func.Args]),
+                            meta=meta,
                         )
                     else:
-                        result = "{spaces}FUNC:{origin}({args})".format(
+                        result = "{spaces}FUNC:{origin}({args}){meta}".format(
                             spaces=spaces,
                             origin=aux(Typ.Func.ReturnType),
                             args=", ".join([aux(T) for T in Typ.Func.Args]),
+                            meta=meta,
                         )
 
                 case QualTypeKind.Array:
-                    result = "{spaces}ARR:{first}[{expr}]{cvref}{origin}".format(
+                    result = "{spaces}ARR:{first}[{expr}]{cvref}{origin}{meta}".format(
                         first=aux(Typ.Params[0]),
                         expr=aux(Typ.Params[1]) if 1 < len(Typ.Params) else "",
                         cvref=cvref,
                         origin=origin,
                         spaces=spaces,
+                        meta=meta,
                     )
 
                 case QualTypeKind.RegularType:
-                    body = "{name}{args}{cvref}{origin}".format(
+                    body = "{name}{args}{cvref}{origin}{meta}".format(
                         name=Typ.Name or "?",
                         args="<{}>".format(", ".join([aux(T) for T in Typ.Params]))
                         if Typ.Params
                         else "",
                         cvref=cvref,
                         origin=origin,
+                        meta=meta,
                     )
 
                     if native:
@@ -631,7 +665,7 @@ class QualType(BaseModel, extra="forbid"):
                         )
 
                 case QualTypeKind.TypeExpr:
-                    result = f"[E:{Typ.Expr}]"
+                    result = f"[E:{Typ.Expr}]{meta}"
 
                 case _:
                     assert False, Typ.Kind
@@ -1269,6 +1303,7 @@ class GenTuField:
     OriginName: Optional[str] = None
     Getter: Optional[str] = None
     Setter: Optional[str] = None
+    Meta: dict[str, Any] = field(default_factory=dict)
 
 
 @beartype

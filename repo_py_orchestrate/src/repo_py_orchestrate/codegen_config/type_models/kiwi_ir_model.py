@@ -11,7 +11,9 @@ from hstd_py_unidata.model_frontend import Float64, Variant
 from hstd_py_unidata.model_ir import (
     CppTypeConfig,
     EnumConfig,
+    FieldConfig,
     ProtoEnumConfig,
+    ProtoFieldConfig,
     ProtoTypeConfig,
     TypeAnnotation,
     TypeConfig,
@@ -251,18 +253,82 @@ class LinearConstraint(M.Class):
 class ConstraintSpec(M.Class):
     class Kind(M.Enum): ...
 
-    kind: Variant[
-        AlignConstraint,
-        SeparateConstraint,
-        MultiSeparateConstraint,
-        ParentWrapConstraint,
-        RelativeConstraint,
-        EvenGapConstraint,
-        EqualSizeConstraint,
-        LinearConstraint,
+    data: Variant[
+        Annotated[
+            object,
+            AlignConstraint,
+            TypeAnnotation(
+                config=TypeConfig(proto=ProtoTypeConfig(oneof_field_name="align"))
+            ),
+        ],
+        Annotated[
+            object,
+            SeparateConstraint,
+            TypeAnnotation(
+                config=TypeConfig(proto=ProtoTypeConfig(oneof_field_name="separate"))
+            ),
+        ],
+        Annotated[
+            object,
+            MultiSeparateConstraint,
+            TypeAnnotation(
+                config=TypeConfig(
+                    proto=ProtoTypeConfig(oneof_field_name="multi_separate")
+                )
+            ),
+        ],
+        Annotated[
+            object,
+            ParentWrapConstraint,
+            TypeAnnotation(
+                config=TypeConfig(proto=ProtoTypeConfig(oneof_field_name="parent_wrap"))
+            ),
+        ],
+        Annotated[
+            object,
+            RelativeConstraint,
+            TypeAnnotation(
+                config=TypeConfig(proto=ProtoTypeConfig(oneof_field_name="relative"))
+            ),
+        ],
+        Annotated[
+            object,
+            EvenGapConstraint,
+            TypeAnnotation(
+                config=TypeConfig(proto=ProtoTypeConfig(oneof_field_name="even_gap"))
+            ),
+        ],
+        Annotated[
+            object,
+            EqualSizeConstraint,
+            TypeAnnotation(
+                config=TypeConfig(proto=ProtoTypeConfig(oneof_field_name="equal_size"))
+            ),
+        ],
+        Annotated[
+            object,
+            LinearConstraint,
+            TypeAnnotation(
+                config=TypeConfig(proto=ProtoTypeConfig(oneof_field_name="linear"))
+            ),
+        ],
     ] = M.Field(isVariant=True, kind=Kind)
 
 
 class ConstraintEntry(M.Class):
-    source: Variant[str, ConstraintSpec]
+    source: Variant[
+        Annotated[
+            str,
+            TypeAnnotation(
+                config=TypeConfig(proto=ProtoTypeConfig(oneof_field_name="source_text"))
+            ),
+        ],
+        Annotated[
+            object,
+            ConstraintSpec,
+            TypeAnnotation(
+                config=TypeConfig(proto=ProtoTypeConfig(oneof_field_name="constraint"))
+            ),
+        ],
+    ] = M.Field(config=FieldConfig(proto=ProtoFieldConfig(oneof_switch_name="source")))
     lowered: list[Constraint]
