@@ -151,7 +151,7 @@ class ModelToGenTu(IndentLogger):
                 item.name,
             )
             if item.is_variant
-            else self.type_map.type(item.type)
+            else self.type_map.get_type_usage(item.type)
         )
 
         # if "style" == item.name:
@@ -201,7 +201,7 @@ class ModelToGenTu(IndentLogger):
                 )
 
             arg_options = options.args.get(arg.name, CppArgConfig())
-            arg_type = self.type_map.type(arg.type)
+            arg_type = self.type_map.get_type_usage(arg.type)
 
             if arg_options.type:
                 # A container override preserves its model element parameters.
@@ -234,7 +234,7 @@ class ModelToGenTu(IndentLogger):
                 ),
             )
 
-        result_type = self.type_map.type(item.return_type)
+        result_type = self.type_map.get_type_usage(item.return_type)
         if options.return_const_ref:
             result_type = result_type.asConstRef()
 
@@ -259,14 +259,14 @@ class ModelToGenTu(IndentLogger):
             IsPureVirtual=options.is_pure_virtual,
             IsOverride=options.is_override,
             IsExposedForWrap=options.exposed,
-            ParentClass=self.type_map.type(owner.qname),
+            ParentClass=self.type_map.get_cpp_type(owner.qname),
         )
 
     @exception_note(lambda it: f"Converting enum {it['item'].qname.qname.to_id()}")
     def enum(self, item: EnumDef) -> GenTuEnum:
         names = cpp_config(item).extra.get("value_names", {})
         return GenTuEnum(
-            Name=self.type_map.type(item.qname),
+            Name=self.type_map.get_cpp_type(item.qname),
             Doc=GenTuDoc(item.doc),
             Meta={DSL_CONFIG_ATTR: item.config},
             Fields=[
@@ -297,8 +297,8 @@ class ModelToGenTu(IndentLogger):
             # All types are already generated for the model itself,
             # use only qualified type names to generate the underlying
             # variant
-            types=[self.type_map.type(case) for case in variant_type.cases],
-            enumName=self.type_map.type(item.kind_enum),
+            types=[self.type_map.get_cpp_type(case) for case in variant_type.cases],
+            enumName=self.type_map.get_cpp_type(item.kind_enum),
             genEnum=False,
             variantName=self.type_map.variant_type(owner.qname, item.name),
             variantField=item.name,
@@ -480,9 +480,6 @@ class ModelToGenTu(IndentLogger):
 
         return functions, fields
 
-    def get_record_decl_class(self, item: RecordDef) -> QualType:
-        return self.type_map.type(item.qname)
-
     @trace_indented(
         lambda logger, args: logger.info(
             f"Converting record {args['item'].qname.qname.to_id()} at {args['item'].loc.render()}"
@@ -491,7 +488,7 @@ class ModelToGenTu(IndentLogger):
     def record(self, item: RecordDef) -> GenTuStruct:
         index = self.indexes[item.qname.package]
         options = cpp_config(item)
-        DeclClass = self.get_record_decl_class(item)
+        DeclClass = self.type_map.get_cpp_type(item.qname)
 
         variant_fields = [field for field in item.fields if field.is_variant]
 
@@ -548,7 +545,9 @@ class ModelToGenTu(IndentLogger):
                 # type itself. True for now, but later on the list of base types will
                 # be rewritten to use package+qname and this and similar part of the
                 # code can be removed entirely.
-                self.type_map.type(ExternalT(package=item.qname.package, qname=base))
+                self.type_map.get_cpp_type(
+                    ExternalT(package=item.qname.package, qname=base)
+                )
                 for base in item.bases
             ],
             Nested=nested,

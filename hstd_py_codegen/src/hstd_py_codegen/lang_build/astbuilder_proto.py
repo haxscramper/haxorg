@@ -209,7 +209,7 @@ class ProtoBuilderConfig(IndentLogger):
             case _:
                 result = typ.copy_update(Params=aux_parameters(typ))
 
-        self.debug(f"Proto cpp type {typ} -> {result}")
+        # self.debug(f"Proto cpp type {typ} -> {result}")
         return result
 
     @beartype

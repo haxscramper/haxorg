@@ -196,7 +196,7 @@ def normalize_ident(text: str) -> str:
 
 
 @beartype
-class TypeTranslation(IndentLogger):
+class TypeTranslation(IndentLogger, icontract.DBC):
     def __init__(
         self,
         indexes: Dict[str, ModelIndex],
@@ -229,8 +229,19 @@ class TypeTranslation(IndentLogger):
     def is_enum(self, name: ExternalT) -> bool:
         return self.indexes[name.package].is_enum(name.qname)
 
-    def reference_type(self, name: ExternalT) -> QualType:
-        return self.type(name)
+    @icontract.ensure(
+        lambda result: bool(result.Meta) and DSL_CONFIG_ATTR in result.Meta,
+        error=lambda result, name: icontract.ViolationError(
+            f"Input name {type_text_debug(name)} -> {result} {result.Meta}"
+        ),
+    )
+    def get_type_usage(self, name: TypeRef) -> QualType:
+        """
+        Map the specific *usage* of the name to the qualfied type. This method
+        exists to implement additional intercepts/logic to wrap the type with
+        whatever the specific instance requires.
+        """
+        return self.get_cpp_type(name)
 
     def variant_config(self, name: ExternalT, field_name: str) -> CppVariantConfig:
         field = self.field(name, field_name)
@@ -241,7 +252,7 @@ class TypeTranslation(IndentLogger):
 
     def variant_type(self, name: ExternalT, field_name: str) -> QualType:
         options = self.variant_config(name, field_name)
-        result = self.type(name.nested(options.variant_name))
+        result = self.get_type_usage(name.nested(options.variant_name))
         result.Meta = result.Meta | {
             DSL_CONFIG_ATTR: self.field(name, field_name).variant_type_config
         }
@@ -345,10 +356,7 @@ class TypeTranslation(IndentLogger):
                 result = named_cpp_type("UniDynamic").withChangedSpace(space)
 
             case VariantT():
-                result = named_cpp_type(
-                    "std::variant",
-                    [self.type(case, space=space) for case in typ.cases],
-                )
+                result = named_cpp_type("std::variant")
 
             case _:
                 raise TypeError(f"TODO: {type(typ)}")
@@ -362,7 +370,26 @@ class TypeTranslation(IndentLogger):
             == cast(QualType, result).Meta[DSL_CONFIG_ATTR]
         )
     )
-    def type(self, typ: TypeRef, space: QualType = CPP_SPACE_T) -> QualType:
+    def get_cpp_type(self, typ: TypeRef, space: QualType = CPP_SPACE_T) -> QualType:
+        """
+        Map the model type to the C++ without additional wrapper logic that might
+        be triggered by the specific type usage instance.
+
+        ```
+        class Declared() -> get_cpp_type -> struct Declared;
+        ```
+
+        The get_type_usage deals with mapping specific type instances to the
+        particular usages, the get_cpp_type deals with name translation.
+
+        ```
+        field: Declared -> get_type_usage -> std::shared_ptr<Declared> # or any other usage-specific thing
+        ```
+
+        Note, template type parameters are usage of the type, even in the name
+        translation context
+
+        """
         head = self.get_type_name(typ, space=space)
 
         match typ:
@@ -373,12 +400,14 @@ class TypeTranslation(IndentLogger):
                 result = head
 
             case ListT():
-                result = head.withTemplateParams([self.type(typ.elem)])
+                # Recursively call into the get_type_usage because the element type
+                # is a *usage* if it is a parameter here
+                result = head.withTemplateParams([self.get_type_usage(typ.elem)])
 
             case ArrayT():
                 result = head.withTemplateParams(
                     [
-                        self.type(typ.elem),
+                        self.get_type_usage(typ.elem),
                         QualType(
                             Kind=QualTypeKind.TypeExpr,
                             Expr=str(typ.size),
@@ -389,22 +418,22 @@ class TypeTranslation(IndentLogger):
             case MapT():
                 result = head.withTemplateParams(
                     [
-                        self.type(typ.key),
-                        self.type(typ.value),
+                        self.get_type_usage(typ.key),
+                        self.get_type_usage(typ.value),
                     ],
                 )
 
             case OptT():
-                result = head.withTemplateParams([self.type(typ.elem)])
+                result = head.withTemplateParams([self.get_type_usage(typ.elem)])
 
             case TupleT():
                 result = head.withTemplateParams(
-                    [self.type(elem) for elem in typ.elems],
+                    [self.get_type_usage(elem) for elem in typ.elems],
                 )
 
             case VariantT():
                 result = head.withTemplateParams(
-                    [self.type(elem) for elem in typ.cases],
+                    [self.get_type_usage(elem) for elem in typ.cases],
                 )
 
             case TypeParamT():
@@ -440,7 +469,7 @@ class TypeTranslation(IndentLogger):
         # TODO: Refactor the `self.index[typ.package]` pattern into the
         # commonly used method.
         enum_def = self.indexes[typ.package].enums[typ.qname]
-        cpp_name = cpp_type_text(self.type(typ))
+        cpp_name = cpp_type_text(self.get_cpp_type(typ))
 
         if value is None:
             return f"{cpp_name}::{enum_member_name(enum_def.enum_values[0].name)}"
@@ -488,7 +517,7 @@ class TypeTranslation(IndentLogger):
                     typ.elem,
                     ExplicitDefault(value=value),
                 )
-                return f"{cpp_type_text(self.type(typ))}{{{inner}}}"
+                return f"{cpp_type_text(self.get_type_usage(typ))}{{{inner}}}"
 
             case ExternalT() if self.is_enum(typ):
                 return self.enum_default(typ, value)

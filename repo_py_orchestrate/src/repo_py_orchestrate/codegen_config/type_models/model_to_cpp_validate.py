@@ -218,7 +218,7 @@ class CheckGen:
         any extra wrappers or rewriting this result. This performs direct
         1:1 translation of the type as-is.
         """
-        return self.type_map.type(typ, space=space)
+        return self.type_map.get_cpp_type(typ, space=space)
 
     def _expression_result_type(
         self, expr: ExprNode, space: QualType = _CPP_SHORT_SPACE_T
@@ -285,7 +285,7 @@ class CheckGen:
             enum_member_name(name),
         )
 
-        return self.ast.Scoped(self.type_map.type(typ), self.ast.string(cpp_name))
+        return self.ast.Scoped(self.type_map.get_cpp_type(typ), self.ast.string(cpp_name))
 
     def _gen_expression_eval(
         self,
@@ -553,7 +553,7 @@ class CheckGen:
         object_ptr_expr = self.ast.XCall(
             "static_cast",
             args=[self.ast.string(_ARG_VALUE_NAME)],
-            Params=[self.type_map.type(owner.qname).asConstPtr()],
+            Params=[self.type_map.get_cpp_type(owner.qname).asConstPtr()],
         )
 
         if field is None:

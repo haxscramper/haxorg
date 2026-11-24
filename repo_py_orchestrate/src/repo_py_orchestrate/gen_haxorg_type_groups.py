@@ -33,6 +33,7 @@ from hstd_py_unidata.model_ir import (
     ModelDef,
     QName,
     RecordDef,
+    TypeConfig,
     TypeRef,
 )
 
@@ -88,35 +89,39 @@ class OrgTypeTranslation(TypeTranslation):
     def is_ast(self, package: str, qname: QName) -> bool:
         return (package, qname) in self.ast_records
 
-    def type(self, name: TypeRef) -> QualType:
-        result = super().type(name)
-        if isinstance(name, ExternalT):
-            outer = name.qname
+    def get_cpp_type(self, typ: TypeRef) -> QualType:
+        result = super().get_cpp_type(typ)
+        if isinstance(typ, ExternalT):
+            outer = typ.qname
 
             while outer.scope is not None:
                 outer = outer.scope
 
-            if self.is_ast(name.package, outer):
-                if name.qname.scope is None:
+            if self.is_ast(typ.package, outer):
+                if typ.qname.scope is None:
                     result.Meta["isOrgType"] = True
                 else:
-                    result.Spaces[len(self.get_cpp_namespace(name.package))].Meta[
+                    result.Spaces[len(self.get_cpp_namespace(typ.package))].Meta[
                         "isOrgType"
                     ] = True
 
         return result
 
-    def reference_type(self, name: ExternalT) -> QualType:
-        result = super().reference_type(name)
-        if self.is_ast(name.package, name.qname):
-            return named_cpp_type("org::sem::SemId", [result])
-        else:
-            return result
+    def get_type_usage(self, name: TypeRef) -> QualType:
+        result = super().get_type_usage(name)
+        if isinstance(name, ExternalT) and self.is_ast(name.package, name.qname):
+            result = named_cpp_type("org::sem::SemId", [result])
+            # all used types must have all the translated attributes. In this case
+            # inner type will have a correct parameters and the newly assigned outer
+            # layer will have a placeholder config.
+            result.Meta[DSL_CONFIG_ATTR] = TypeConfig()
+
+        return result
 
     def inferred_default(self, typ: TypeRef) -> str:
         match typ:
             case ExternalT() if self.is_ast(typ.package, typ.qname):
-                return f"{cpp_type_text(self.type(typ))}::Nil()"
+                return f"{cpp_type_text(self.get_type_usage(typ))}::Nil()"
 
             case _:
                 return super().inferred_default(typ)
