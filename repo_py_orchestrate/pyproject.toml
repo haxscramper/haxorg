@@ -12,6 +12,7 @@ dependencies = [
   "hstd_py_unidata",
   "deepdiff",
   "glom",
+  "icontract",
 ]
 
 [dependency-groups]

@@ -14,7 +14,11 @@ from hstd_py_unidata.model_dsl import (
     get_dsl_model,
 )
 from hstd_py_unidata.model_frontend import Variant
-from hstd_py_unidata.model_ir import ProtoTypeConfig, TypeAnnotation, TypeConfig
+from hstd_py_unidata.model_ir import (
+    ProtoTypeConfig,
+    TypeAnnotation,
+    TypeConfig,
+)
 from repo_py_orchestrate.codegen_config.type_models import (
     elk_model,
     graphviz_model,
@@ -195,16 +199,33 @@ class DiaCluster(M.Class):
         pass
 
     data: Variant[
-        NoAlgorithm,  # no_algorithm
+        Annotated[
+            NoAlgorithm,
+            TypeAnnotation(
+                config=TypeConfig(proto=ProtoTypeConfig(oneof_field_name="no_algorithm"))
+            ),
+        ],
         Annotated[
             object,
             GvModel._T["GroupAttributePayload"],
             TypeAnnotation(
                 config=TypeConfig(proto=ProtoTypeConfig(oneof_field_name="graphviz"))
             ),
-        ],  # graphviz
-        Annotated[object, KwModel._T["KiwiGroupVisualAttributePayload"]],  # kiwi
-        Annotated[object, ElkModel._T["ElkGroupVisualAttributePayload"]],  # elk
+        ],
+        Annotated[
+            object,
+            KwModel._T["KiwiGroupVisualAttributePayload"],
+            TypeAnnotation(
+                config=TypeConfig(proto=ProtoTypeConfig(oneof_field_name="kiwi"))
+            ),
+        ],
+        Annotated[
+            object,
+            ElkModel._T["ElkGroupVisualAttributePayload"],
+            TypeAnnotation(
+                config=TypeConfig(proto=ProtoTypeConfig(oneof_field_name="elk"))
+            ),
+        ],
     ] = M.Field(isVariant=True, kind=Kind)
 
     bbox: Optional[Annotated[object, GeometryModel._T["Rect"]]]

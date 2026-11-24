@@ -36,7 +36,6 @@ from hstd_py_unidata.model_ir import (
     ModelDef,
     PrimKind,
     PrimT,
-    QName,
     RecordDef,
     TypeParamT,
     TypeRef,
@@ -83,6 +82,10 @@ class ModelToGenTu(IndentLogger):
                 raise ValueError(f"Duplicate model package: {item.package}")
             self.models[item.package] = item
 
+        # print(log_config)
+        # self.info(f"using log config {log_config}")
+        # assert log_config.log_file is not None
+
         self.indexes = {
             package: ModelIndex(item) for package, item in self.models.items()
         }
@@ -102,6 +105,7 @@ class ModelToGenTu(IndentLogger):
                 indexes=self.type_map.indexes,
                 models=self.type_map.models,
                 is_internal_codegen=True,
+                log_config=self,
             ),
         )
 
@@ -255,17 +259,14 @@ class ModelToGenTu(IndentLogger):
             IsPureVirtual=options.is_pure_virtual,
             IsOverride=options.is_override,
             IsExposedForWrap=options.exposed,
-            ParentClass=self.type_map.declaration_type(
-                owner.qname,
-                class_config=owner.config,
-            ),
+            ParentClass=self.type_map.type(owner.qname),
         )
 
     @exception_note(lambda it: f"Converting enum {it['item'].qname.qname.to_id()}")
     def enum(self, item: EnumDef) -> GenTuEnum:
         names = cpp_config(item).extra.get("value_names", {})
         return GenTuEnum(
-            Name=self.type_map.declaration_type(item.qname, class_config=item.config),
+            Name=self.type_map.type(item.qname),
             Doc=GenTuDoc(item.doc),
             Meta={DSL_CONFIG_ATTR: item.config},
             Fields=[
@@ -296,16 +297,8 @@ class ModelToGenTu(IndentLogger):
             # All types are already generated for the model itself,
             # use only qualified type names to generate the underlying
             # variant
-            types=[
-                self.get_record_decl_class(self.get_record(case))
-                for case in variant_type.cases
-            ],
-            enumName=self.type_map.declaration_type(
-                ExternalT(
-                    package=self.model.package,
-                    qname=cast(QName, item.kind_enum),
-                ),
-            ),
+            types=[self.type_map.type(case) for case in variant_type.cases],
+            enumName=self.type_map.type(item.kind_enum),
             genEnum=False,
             variantName=self.type_map.variant_type(owner.qname, item.name),
             variantField=item.name,
@@ -488,7 +481,7 @@ class ModelToGenTu(IndentLogger):
         return functions, fields
 
     def get_record_decl_class(self, item: RecordDef) -> QualType:
-        return self.type_map.declaration_type(item.qname, class_config=item.config)
+        return self.type_map.type(item.qname)
 
     @trace_indented(
         lambda logger, args: logger.info(
@@ -555,9 +548,7 @@ class ModelToGenTu(IndentLogger):
                 # type itself. True for now, but later on the list of base types will
                 # be rewritten to use package+qname and this and similar part of the
                 # code can be removed entirely.
-                self.type_map.declaration_type(
-                    ExternalT(package=item.qname.package, qname=base)
-                )
+                self.type_map.type(ExternalT(package=item.qname.package, qname=base))
                 for base in item.bases
             ],
             Nested=nested,

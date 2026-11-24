@@ -20,6 +20,7 @@ from beartype.typing import (
     get_origin,
 )
 from hstd_py_lib.indent_logging import IndentedConfigInit, IndentLogger
+from hstd_py_lib.pydantic_utils import model_update
 from hstd_py_lib.script_logging import ExceptionContextNote
 
 from hstd_py_unidata.model_diagnostics import (
@@ -70,6 +71,7 @@ from hstd_py_unidata.model_ir import (
     RecordKind,
     Severity,
     SourceLoc,
+    TypeAnnotation,
     TypeRef,
 )
 from hstd_py_unidata.model_ops import Operator, default_operators, operator_table
@@ -392,7 +394,19 @@ class DslMeta(type):
 
         model = DslMeta.get_model(bases, where)
         qname = qname_from_qualname(str(ns.get(DslInjected.QUALNAME.value, name)))
-        ns[DslAttr.QNAME.value] = ExternalT(package=model.package, qname=qname)
+
+        if state.decl_config.decl_type_config:
+            annotation = TypeAnnotation(config=state.decl_config.decl_type_config)
+
+        else:
+            annotation = TypeAnnotation()
+
+        ns[DslAttr.QNAME.value] = ExternalT(
+            package=model.package,
+            qname=qname,
+            annotation=annotation,
+        )
+
         ns[DslAttr.KIND] = kind
         cls = super().__new__(mcls, name, bases, ns)
         module = sys.modules.get(str(ns.get(DslInjected.MODULE.value, "")))
@@ -401,7 +415,11 @@ class DslMeta(type):
 
         raw = RawRecord(
             kind=kind,
-            qname=ExternalT(package=model.package, qname=qname),
+            qname=ExternalT(
+                package=model.package,
+                qname=qname,
+                annotation=annotation,
+            ),
             bases=tuple(
                 getattr(b, DslAttr.QNAME.value).qname
                 for b in bases
@@ -411,7 +429,9 @@ class DslMeta(type):
             loc=loc,
             module_globals=module_globals,
             checks=state.checks,
-            config=state.decl_config,
+            # Resetting the decl type config field because it has been
+            # transferred to the RawRecord.qname type annotation.
+            config=model_update(state.decl_config, decl_type_config=None),
         )
 
         if kind == RecordKind.ENUM:
@@ -691,7 +711,7 @@ class DslModel(IndentLogger):
         base class, the binding will have `type_of()` for the base class, it will
         not evaluate to the actual runtime clas of the derived.
         """
-        index = self.get_index
+        index = self.get_index()
         lookup = NameLookup()
         for rec in index.model.records:
             lookup.add(rec.qname.qname)

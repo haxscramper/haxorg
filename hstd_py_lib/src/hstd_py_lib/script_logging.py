@@ -380,6 +380,33 @@ def collect_traceback_frames(
 
 
 @beartype
+def format_named_value(
+    name: str,
+    value: Any,
+    *,
+    width: int,
+    name_width: int,
+    type_info: str = "",
+    truncate: bool = False,
+) -> list[str]:
+    """Format a named value with continuation lines aligned under the value."""
+    prefix = f"  {name:<{name_width}}{type_info} = "
+    available_width = max(1, width - len(prefix))
+
+    if truncate:
+        value_repr = repr(value)
+        if available_width < len(value_repr):
+            ellipsis = "." * min(3, available_width)
+            value_repr = value_repr[: available_width - len(ellipsis)] + ellipsis
+
+        return [f"{prefix}{value_repr}"]
+    else:
+        first, *remaining = pformat(value, width=available_width).split("\n")
+        indentation = " " * len(prefix)
+        return [f"{prefix}{first}", *(f"{indentation}{line}" for line in remaining)]
+
+
+@beartype
 def format_traceback_frame(
     frame_info: FrameInfo,
     *,
@@ -414,25 +441,16 @@ def format_traceback_frame(
                 else:
                     type_info = f": {runtime_type}"
 
-            prefix = f"  {arg_name:<{max_arg_name_width}}{type_info} = "
-            available_width = max(1, width - len(prefix))
-
-            if config.truncate_value:
-                arg_repr = repr(arg_value)
-                if available_width < len(arg_repr):
-                    ellipsis = "." * min(3, available_width)
-                    arg_repr = arg_repr[: available_width - len(ellipsis)] + ellipsis
-
-                lines.append(f"{prefix}{arg_repr}")
-            else:
-                value_lines = pformat(
+            lines.extend(
+                format_named_value(
+                    arg_name,
                     arg_value,
-                    width=available_width,
-                ).split("\n")
-
-                lines.append(f"{prefix}{value_lines[0]}")
-                indentation = " " * len(prefix)
-                lines.extend(f"{indentation}{line}" for line in value_lines[1:])
+                    width=width,
+                    name_width=max_arg_name_width,
+                    type_info=type_info,
+                    truncate=config.truncate_value,
+                )
+            )
 
     return "\n".join(lines)
 

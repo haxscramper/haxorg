@@ -3,28 +3,30 @@ from dataclasses import dataclass
 from typing import Sequence, overload
 
 import glom
+import icontract
 from beartype import beartype
-from beartype.typing import Any, Dict, List, Optional
+from beartype.typing import Any, Dict, List, Optional, cast
 from hstd_py_codegen.gen_cpp.codegen_ir import (
     GenTuFunction,
     QualType,
     QualTypeKind,
     parse_qual_type,
 )
-from hstd_py_lib.indent_logging import IndentedConfigInit, IndentLogger
-from hstd_py_lib.script_logging import exception_note
+from hstd_py_lib.indent_logging import (
+    IndentedConfigInit,
+    IndentLogger,
+    trace_indented_callbacks,
+)
 from hstd_py_lib.type_utils import glom_check
 from hstd_py_text_layout.base.wrap import BlockId
 from hstd_py_unidata.model_index import ModelIndex
 from hstd_py_unidata.model_ir import (
     ArrayT,
-    ClassConfig,
     CppClassConfig,
     CppEnumConfig,
     CppMethodConfig,
     CppVariantConfig,
     DynT,
-    EnumConfig,
     EnumDef,
     ExplicitDefault,
     ExternalT,
@@ -42,7 +44,7 @@ from hstd_py_unidata.model_ir import (
     TypeRef,
     UnresolvedT,
     VariantT,
-    type_text,
+    type_text_debug,
 )
 
 CPP_SPACE_T = QualType(
@@ -224,36 +226,11 @@ class TypeTranslation(IndentLogger):
         else:
             return tuple(package.split("."))
 
-    @exception_note(
-        lambda args: f"Mapping declaration of {args['package']} + {args['qname'].to_id()}"
-    )
-    def declaration_type(
-        self,
-        name: ExternalT,
-        class_config: ClassConfig | EnumConfig | None = None,
-    ) -> QualType:
-        # self.indexes[package].record(qname)
-
-        namespaces = self.get_cpp_namespace(name.package)
-        result = qualified_type(
-            (*namespaces, *name.qname.parts()),
-            namespace_count=len(namespaces),
-        )
-
-        if class_config:
-            result.Meta[DSL_CONFIG_ATTR] = class_config.decl_type_config
-
-        self.debug(
-            f"decl type {name.package} + {name.qname.to_id()} -> {result} via namespace {namespaces}"
-        )
-
-        return result
-
     def is_enum(self, name: ExternalT) -> bool:
         return self.indexes[name.package].is_enum(name.qname)
 
     def reference_type(self, name: ExternalT) -> QualType:
-        return self.declaration_type(name)
+        return self.type(name)
 
     def variant_config(self, name: ExternalT, field_name: str) -> CppVariantConfig:
         field = self.field(name, field_name)
@@ -264,20 +241,33 @@ class TypeTranslation(IndentLogger):
 
     def variant_type(self, name: ExternalT, field_name: str) -> QualType:
         options = self.variant_config(name, field_name)
-        result = self.declaration_type(name.nested(options.variant_name))
+        result = self.type(name.nested(options.variant_name))
         result.Meta = result.Meta | {
             DSL_CONFIG_ATTR: self.field(name, field_name).variant_type_config
         }
         return result
 
+    @trace_indented_callbacks(
+        None,
+        # lambda logger, args: (
+        #     logger.debug(f"{type_text_debug(args['typ'])}")
+        #     if isinstance(args["typ"], ExternalT)
+        #     else None
+        # ),
+        lambda logger, args, result: (
+            logger.debug(f"{type_text_debug(args['typ'])} - > {result.Meta}")
+            if isinstance(args["typ"], ExternalT)
+            else None
+        ),
+    )
     def get_type_name(self, typ: TypeRef, space: QualType = CPP_SPACE_T) -> QualType:
-
-        def wrap_result(result: QualType):
-            result.Meta[DSL_CONFIG_ATTR] = typ.annotation.config
-            return result
-
+        """
+        Non-recursively map provided DSL type to the QualTyp. This method will
+        resolve the configuration annotations from the config, and will map the
+        namespaces as needed.
+        """
         if typ.annotation.config.cpp.gen_type:
-            return wrap_result(parse_qual_type(typ.annotation.config.cpp.gen_type))
+            result = parse_qual_type(typ.annotation.config.cpp.gen_type)
 
         match typ:
             case PrimT():
@@ -305,129 +295,126 @@ class TypeTranslation(IndentLogger):
                         "PrimKind.ANY requires an explicit C++ type mapping",
                     )
 
-                return wrap_result(named_cpp_type(primitive_types[typ.prim]))
+                result = named_cpp_type(primitive_types[typ.prim])
 
             case ExternalT():
-                return wrap_result(self.reference_type(typ))
+                namespaces = self.get_cpp_namespace(typ.package)
+                result = qualified_type(
+                    (*namespaces, *typ.qname.parts()),
+                    namespace_count=len(namespaces),
+                )
 
             case ListT():
+                # TODO: Unidata-specific code generation can be split into the separate
+                # type mapping mechanism, this way the core implementation will be more
+                # clean instead of splitting the if/else decisions all over the code.
+                # TODO: Also remove the `space` part here, internal codegen part is
+                # really ugly.
                 if self.is_internal_codegen:
-                    return wrap_result(named_cpp_type("UniVec").withChangedSpace(space))
+                    result = named_cpp_type("UniVec").withChangedSpace(space)
 
                 else:
-                    return wrap_result(named_cpp_type("hstd::Vec"))
+                    result = named_cpp_type("hstd::Vec")
 
             case ArrayT():
                 if self.is_internal_codegen:
-                    return wrap_result(named_cpp_type("UniArray").withChangedSpace(space))
+                    result = named_cpp_type("UniArray").withChangedSpace(space)
                 else:
-                    return wrap_result(named_cpp_type("hstd::Array"))
+                    result = named_cpp_type("hstd::Array")
 
             case MapT():
                 if self.is_internal_codegen:
-                    return wrap_result(named_cpp_type("UniMap").withChangedSpace(space))
+                    result = named_cpp_type("UniMap").withChangedSpace(space)
                 else:
-                    return wrap_result(named_cpp_type("hstd::UnorderedMap"))
+                    result = named_cpp_type("hstd::UnorderedMap")
 
             case OptT():
                 if self.is_internal_codegen:
-                    return wrap_result(named_cpp_type("UniOpt").withChangedSpace(space))
+                    result = named_cpp_type("UniOpt").withChangedSpace(space)
                 else:
-                    return wrap_result(named_cpp_type("hstd::Opt"))
+                    result = named_cpp_type("hstd::Opt")
 
             case TupleT():
                 if self.is_internal_codegen:
-                    return wrap_result(named_cpp_type("UniTuple").withChangedSpace(space))
+                    result = named_cpp_type("UniTuple").withChangedSpace(space)
 
                 else:
-                    return wrap_result(named_cpp_type("hstd::Tuple"))
+                    result = named_cpp_type("hstd::Tuple")
 
             case DynT():
-                return wrap_result(named_cpp_type("UniDynamic").withChangedSpace(space))
+                result = named_cpp_type("UniDynamic").withChangedSpace(space)
 
             case VariantT():
-                return wrap_result(
-                    named_cpp_type(
-                        "std::variant",
-                        [self.type(case, space=space) for case in typ.cases],
-                    )
+                result = named_cpp_type(
+                    "std::variant",
+                    [self.type(case, space=space) for case in typ.cases],
                 )
 
             case _:
                 raise TypeError(f"TODO: {type(typ)}")
 
+        result.Meta[DSL_CONFIG_ATTR] = typ.annotation.config
+        return result
+
+    @icontract.ensure(
+        lambda result, typ: (
+            cast(TypeRef, typ).annotation.config
+            == cast(QualType, result).Meta[DSL_CONFIG_ATTR]
+        )
+    )
     def type(self, typ: TypeRef, space: QualType = CPP_SPACE_T) -> QualType:
-        def wrap_result(result: QualType) -> QualType:
-            result.Meta[DSL_CONFIG_ATTR] = typ.annotation.config
-            result.Meta[DSL_TYPE_ATTR] = typ
-
-            if typ.annotation.config.cpp.is_ref:
-                return result.asConstRef()
-
-            else:
-                return result
-
         head = self.get_type_name(typ, space=space)
 
         match typ:
-            case PrimT() | ExternalT():
-                result = wrap_result(head)
+            case PrimT():
+                result = head
+
+            case ExternalT():
+                result = head
 
             case ListT():
-                result = wrap_result(
-                    head.withTemplateParams([self.type(typ.elem, space=space)])
-                )
+                result = head.withTemplateParams([self.type(typ.elem)])
 
             case ArrayT():
-                result = wrap_result(
-                    head.withTemplateParams(
-                        [
-                            self.type(typ.elem, space=space),
-                            QualType(
-                                Kind=QualTypeKind.TypeExpr,
-                                Expr=str(typ.size),
-                            ),
-                        ],
-                    )
+                result = head.withTemplateParams(
+                    [
+                        self.type(typ.elem),
+                        QualType(
+                            Kind=QualTypeKind.TypeExpr,
+                            Expr=str(typ.size),
+                        ),
+                    ],
                 )
 
             case MapT():
-                result = wrap_result(
-                    head.withTemplateParams(
-                        [
-                            self.type(typ.key, space=space),
-                            self.type(typ.value, space=space),
-                        ],
-                    )
+                result = head.withTemplateParams(
+                    [
+                        self.type(typ.key),
+                        self.type(typ.value),
+                    ],
                 )
 
             case OptT():
-                result = wrap_result(
-                    head.withTemplateParams(
-                        [self.type(typ.elem, space=space)],
-                    )
-                )
+                result = head.withTemplateParams([self.type(typ.elem)])
 
             case TupleT():
-                result = wrap_result(
-                    head.withTemplateParams(
-                        [self.type(elem, space=space) for elem in typ.elems],
-                    )
+                result = head.withTemplateParams(
+                    [self.type(elem) for elem in typ.elems],
                 )
 
             case VariantT():
-                result = wrap_result(head)
+                result = head.withTemplateParams(
+                    [self.type(elem) for elem in typ.cases],
+                )
 
             case TypeParamT():
-                result = wrap_result(
-                    QualType(
-                        Name=typ.name,
-                        IsTemplateTypeParam=True,
-                    ),
+                result = QualType(
+                    Name=typ.name,
+                    IsTemplateTypeParam=True,
                 )
 
             case DynT():
-                result = wrap_result(head)
+                result = head
 
             case UnresolvedT():
                 raise ValueError(
@@ -437,7 +424,11 @@ class TypeTranslation(IndentLogger):
             case _:
                 raise TypeError(f"Unsupported model type: {typ!r}")
 
-        self.debug(f"Mapped type {type(typ)} {type_text(typ)} -> {result}")
+        result.Meta[DSL_CONFIG_ATTR] = typ.annotation.config
+        result.Meta[DSL_TYPE_ATTR] = typ
+
+        if typ.annotation.config.cpp.is_ref:
+            result = result.asConstRef()
 
         return result
 
@@ -449,7 +440,7 @@ class TypeTranslation(IndentLogger):
         # TODO: Refactor the `self.index[typ.package]` pattern into the
         # commonly used method.
         enum_def = self.indexes[typ.package].enums[typ.qname]
-        cpp_name = cpp_type_text(self.declaration_type(typ))
+        cpp_name = cpp_type_text(self.type(typ))
 
         if value is None:
             return f"{cpp_name}::{enum_member_name(enum_def.enum_values[0].name)}"
@@ -531,12 +522,7 @@ class TypeTranslation(IndentLogger):
 
             case ListT() | ArrayT() if isinstance(value, list):
                 elements = [
-                    self.default_value(
-                        typ.elem,
-                        package,
-                        ExplicitDefault(value=item),
-                    )
-                    for item in value
+                    self.default_value(typ, ExplicitDefault(value=item)) for item in value
                 ]
                 return "{" + ", ".join(elements) + "}"
 

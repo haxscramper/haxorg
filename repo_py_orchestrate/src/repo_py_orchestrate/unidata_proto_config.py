@@ -128,6 +128,7 @@ class UnidataModelAdapterProtoConfig(pb.ProtoBuilderConfig):
             it,
             glom.T.Meta[DSL_CONFIG_ATTR].proto.oneof_field_name,
         ):
+            self.debug(f"conditiona field {it} ---> {override}")
             return override
 
         else:
@@ -166,13 +167,10 @@ class UnidataModelAdapterProtoConfig(pb.ProtoBuilderConfig):
             glom.T.Meta[DSL_CONFIG_ATTR].proto.proto_grammar_type,
             default=None,
         ):
-            self.trace(f"Mapped for override {it} -> {override}")
             return override
 
         if split := self.get_split_for_type(it):
             result = it.withSpaces(get_proto_package(split.model) + split.parent_class)
-            self.trace(f"Mapped for proto grammar {it} -> {result}")
             return super().rewrite_for_proto_grammar(result)
         else:
-            self.trace(f"Using native mapping for {it}")
             return super().rewrite_for_proto_grammar(it)

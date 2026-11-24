@@ -133,11 +133,15 @@ class ProtoBuilderConfig(IndentLogger):
         ```
         """
 
-        return (
+        result = (
             self.rewrite_for_proto_grammar(it.withoutAllScopeQualifiers())
             .lower()
             .replace(" ", "_")
         )
+
+        # self.debug(f"{it} {it.Meta} -> {result} for oneof field")
+
+        return result
 
     @beartype
     def get_native_cpp_type(self, it: QualType) -> QualType:
@@ -336,12 +340,12 @@ class ProtoBuilder(IndentLogger):
         fields: Iterable[codegen_ir.GenTuField],
         indexer: Generator[int],
         indent: int,
-    ) -> Iterable[BlockId]:
-        return (
+    ) -> list[BlockId]:
+        return [
             self.gen_schema_field1(field, indexer, indent=indent)
             for field in fields
             if not field.IsStatic
-        )
+        ]
 
     def gen_schema_entry(
         self, it: codegen_ir.GenTuEntry | codegen_ir.GenTuField, indent: int
@@ -370,12 +374,7 @@ class ProtoBuilder(IndentLogger):
                             self.braced(
                                 "oneof kind",
                                 self.gen_schema_type_fields(
-                                    (
-                                        codegen_ir.GenTuField(
-                                            Name=par.Name.lower(), Type=par
-                                        )
-                                        for par in it.Base.Params
-                                    ),
+                                    self.build_protobuf_fields_for_variant(it.Base),
                                     indexer=make_full_enumerator(),
                                     indent=indent + 1,
                                 ),
@@ -855,13 +854,13 @@ class ProtoBuilder(IndentLogger):
     def build_protobuf_fields_for_variant(
         self,
         typ: QualType,
-    ) -> Iterable[codegen_ir.GenTuField]:
-        return (
+    ) -> list[codegen_ir.GenTuField]:
+        return [
             codegen_ir.GenTuField(
                 Name=self.config.oneof_conditional_field_for_type(sub), Type=sub
             )
             for sub in typ.Params
-        )
+        ]
 
     @beartype
     def build_protobuf_serde_method_body(

@@ -28,7 +28,6 @@ from hstd_py_lib.indent_logging import (
 )
 from hstd_py_unidata.model_index import ModelIndex
 from hstd_py_unidata.model_ir import (
-    ClassConfig,
     EnumConfig,
     ExternalT,
     ModelDef,
@@ -89,24 +88,21 @@ class OrgTypeTranslation(TypeTranslation):
     def is_ast(self, package: str, qname: QName) -> bool:
         return (package, qname) in self.ast_records
 
-    def declaration_type(
-        self,
-        name: ExternalT,
-        class_config: ClassConfig | EnumConfig | None = None,
-    ) -> QualType:
-        result = super().declaration_type(name, class_config)
-        outer = name.qname
+    def type(self, name: TypeRef) -> QualType:
+        result = super().type(name)
+        if isinstance(name, ExternalT):
+            outer = name.qname
 
-        while outer.scope is not None:
-            outer = outer.scope
+            while outer.scope is not None:
+                outer = outer.scope
 
-        if self.is_ast(name.package, outer):
-            if name.qname.scope is None:
-                result.Meta["isOrgType"] = True
-            else:
-                result.Spaces[len(self.get_cpp_namespace(name.package))].Meta[
-                    "isOrgType"
-                ] = True
+            if self.is_ast(name.package, outer):
+                if name.qname.scope is None:
+                    result.Meta["isOrgType"] = True
+                else:
+                    result.Spaces[len(self.get_cpp_namespace(name.package))].Meta[
+                        "isOrgType"
+                    ] = True
 
         return result
 

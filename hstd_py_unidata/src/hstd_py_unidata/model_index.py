@@ -51,10 +51,6 @@ class ModelIndex:
     def has_record(self, qname: QName) -> bool:
         return qname in self.records
 
-    def ref(self, qname: QName) -> ExternalT:
-        """Package-qualified reference to a declaration of this model."""
-        return ExternalT(package=self.model.package, qname=qname)
-
     def is_model_ref(self, t: TypeRef) -> bool:
         """Whether the type reference points into the package of this model."""
         return isinstance(t, ExternalT) and t.package == self.model.package

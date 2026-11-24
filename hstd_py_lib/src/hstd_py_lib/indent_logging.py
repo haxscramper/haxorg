@@ -20,8 +20,10 @@ from beartype.typing import (
     Callable,
     Iterator,
     Optional,
+    Protocol,
     Union,
     cast,
+    runtime_checkable,
 )
 
 
@@ -498,6 +500,8 @@ def decorate_indented[**P, R](
     function: Callable[P, R],
     resolve_logger: Callable[[tuple[Any, ...]], IndentLogger],
     callback: Callable[[IndentLogger, dict[str, Any]], Any] | None = None,
+    *,
+    after: Callable[[IndentLogger, dict[str, Any], Any], Any] | None = None,
 ) -> Callable[P, R]:
     if inspect.isgeneratorfunction(function) or inspect.isasyncgenfunction(function):
         raise TypeError(
@@ -515,7 +519,16 @@ def decorate_indented[**P, R](
         logger = resolve_logger(args)
         if callback is not None:
             callback(logger, signature.bind(*args, **kwargs).arguments)
+
         return logger
+
+    def report_result[T](
+        logger: IndentLogger, args: tuple[Any, ...], kwargs: dict[str, Any], result: T
+    ) -> T:
+        if after is not None:
+            after(logger, signature.bind(*args, **kwargs).arguments, result)
+
+        return result
 
     if inspect.iscoroutinefunction(function):
 
@@ -523,7 +536,9 @@ def decorate_indented[**P, R](
         async def __wrapped_skip_asynchronous(*args: P.args, **kwargs: P.kwargs) -> Any:
             logger = prepare_logger(args, kwargs)
             with logger.trace_indent():
-                return await cast(Awaitable[Any], function(*args, **kwargs))
+                result = await cast(Awaitable[Any], function(*args, **kwargs))
+
+            return report_result(logger, args, kwargs, result)
 
         return cast(Callable[P, R], __wrapped_skip_asynchronous)
     else:
@@ -532,7 +547,9 @@ def decorate_indented[**P, R](
         def __wrapped_skip_synchronous(*args: P.args, **kwargs: P.kwargs) -> R:
             logger = prepare_logger(args, kwargs)
             with logger.trace_indent():
-                return function(*args, **kwargs)
+                result = function(*args, **kwargs)
+
+            return report_result(logger, args, kwargs, result)
 
         return __wrapped_skip_synchronous
 
@@ -577,6 +594,133 @@ def global_indented[**P, R](
             lambda args: hstd_py_global_logger,
             callback,
         )
+
+    return decorate
+
+
+@beartype
+def trace_indented_callbacks[**P, R](
+    before: Optional[Callable[[IndentLogger, dict[str, Any]], Any]] = None,
+    after: Optional[Callable[[IndentLogger, dict[str, Any], R], Any]] = None,
+) -> Callable[[Callable[P, R]], Callable[P, R]]:
+    """Report supplied arguments and successful results on the receiving logger."""
+
+    def decorate(function: Callable[P, R]) -> Callable[P, R]:
+        return decorate_indented(function, get_object_logger, before, after=after)
+
+    return decorate
+
+
+@beartype
+def global_indented_callbacks[**P, R](
+    before: Optional[Callable[[IndentLogger, dict[str, Any]], Any]] = None,
+    after: Optional[Callable[[IndentLogger, dict[str, Any], Any], Any]] = None,
+) -> Callable[[Callable[P, R]], Callable[P, R]]:
+    """Report supplied arguments and successful results on the global logger."""
+
+    def decorate(function: Callable[P, R]) -> Callable[P, R]:
+        return decorate_indented(
+            function,
+            lambda args: hstd_py_global_logger,
+            before,
+            after=after,
+        )
+
+    return decorate
+
+
+@runtime_checkable
+class IndentLogMethod(Protocol):
+    def __call__(
+        self,
+        logger: IndentLogger,
+        message: str,
+        /,
+        *,
+        category: str = "default",
+    ) -> None: ...
+
+
+def _call_messages[**P, R](
+    function: Callable[P, R],
+    log: IndentLogMethod,
+    exclude_args: list[str],
+    filter_call: Optional[Callable[[dict[str, Any]], bool]],
+) -> tuple[
+    Callable[[IndentLogger, dict[str, Any]], None],
+    Callable[[IndentLogger, Any], None],
+]:
+    from .script_logging import format_named_value
+
+    name = function.__qualname__
+    width = 90
+
+    def before(logger: IndentLogger, arguments: dict[str, Any]) -> None:
+        if filter_call and not filter_call(arguments):
+            return
+
+        lines = [f"{name}()"]
+        name_width = max(map(len, arguments), default=0)
+        for argument, value in arguments.items():
+            if argument in exclude_args:
+                continue
+
+            lines.extend(
+                format_named_value(
+                    argument,
+                    value,
+                    width=width,
+                    name_width=name_width,
+                )
+            )
+        log(logger, "\n".join(lines))
+
+    def after(logger: IndentLogger, result: Any) -> None:
+        lines = [f"{name} returned"]
+        lines.extend(
+            format_named_value("result", result, width=width, name_width=len("result"))
+        )
+        log(logger, "\n".join(lines))
+
+    return before, after
+
+
+@beartype
+def trace_indented_call[**P, R](
+    log: IndentLogMethod = IndentLogger.debug,
+    exclude_args: list[str] = list(),
+    filter_call: Optional[Callable[[dict[str, Any]], bool]] = None,
+) -> Callable[[Callable[P, R]], Callable[P, R]]:
+    """Log a method's supplied arguments and successful result."""
+
+    def decorate(function: Callable[P, R]) -> Callable[P, R]:
+        before, after = _call_messages(
+            function,
+            log,
+            exclude_args=exclude_args,
+            filter_call=filter_call,
+        )
+        return trace_indented_callbacks(before, after)(function)
+
+    return decorate
+
+
+@beartype
+def global_indented_call[**P, R](
+    log: IndentLogMethod = IndentLogger.debug,
+    exclude_args: list[str] = list(),
+    filter_call: Optional[Callable[[dict[str, Any]], bool]] = None,
+) -> Callable[[Callable[P, R]], Callable[P, R]]:
+    """Log a function's supplied arguments and successful result globally."""
+
+    def decorate(function: Callable[P, R]) -> Callable[P, R]:
+        before, after = _call_messages(
+            function,
+            log,
+            exclude_args=exclude_args,
+            filter_call=filter_call,
+        )
+        return global_indented_callbacks(before, after)(function)
 
     return decorate
 

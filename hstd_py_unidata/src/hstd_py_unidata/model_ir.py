@@ -146,13 +146,13 @@ class TypeAnnotation(FrozenModel):
 
 
 class BaseType(FrozenModel):
-    annotation: TypeAnnotation = Field(default_factory=lambda: TypeAnnotation())
+    annotation: TypeAnnotation = Field(default_factory=TypeAnnotation)
 
-    def __repr_args__(self):
-        for name, value in super().__repr_args__():
-            if name == "annotation" and value == TypeAnnotation():
-                continue
-            yield name, value
+    # def __repr_args__(self):
+    #     for name, value in super().__repr_args__():
+    #         if name == "annotation" and value == TypeAnnotation():
+    #             continue
+    #         yield name, value
 
 
 @beartype
@@ -200,6 +200,22 @@ class ExternalT(BaseType):
     kind: Literal["external"] = "external"  # noqa
     package: str
     qname: QName
+
+    # def model_post_init(self, context):
+    #     if "NoAlgorithm" in type_text(self):
+    #         assert self.annotation.config.proto.oneof_field_name, (
+    #             f"{type_text(self, True)} {self.annotation}"
+    #         )
+    #         print(f"annotation [[{self.annotation}]]")
+
+    # def model_copy(
+    #     self, *, update: Mapping[str, Any] | None = None, deep: bool = False
+    # ) -> Self:
+    #     if update:
+    #         print(f"Updating {type_text(self, annotation=True)} with {update}")
+
+    #     copied = super().model_copy(update=update, deep=deep)
+    #     return copied
 
     def to_id(self) -> str:
         return f"{self.package}.{self.qname.to_id()}"
@@ -257,33 +273,65 @@ type TypeRef = Annotated[
 
 
 @beartype
-def type_text(t: TypeRef) -> str:
+def type_text(t: TypeRef, annotation: bool = False) -> str:
     """Human-readable type rendering, identical to the `type_text` relation in Souffle."""
     match t:
         case PrimT():
-            return t.prim.value
+            res = t.prim.value
         case ListT():
-            return f"list<{type_text(t.elem)}>"
+            res = f"list<{type_text(t.elem, annotation=annotation)}>"
         case ArrayT():
-            return f"array<{type_text(t.elem)}, {t.size}>"
+            res = f"array<{type_text(t.elem, annotation=annotation)}, {t.size}>"
         case MapT():
-            return f"map<{type_text(t.key)}, {type_text(t.value)}>"
+            res = f"map<{type_text(t.key, annotation=annotation)}, {type_text(t.value, annotation=annotation)}>"
         case OptT():
-            return f"optional<{type_text(t.elem)}>"
+            res = f"optional<{type_text(t.elem)}>"
         case TupleT():
-            return f"tuple<{', '.join(type_text(e) for e in t.elems)}>"
+            res = f"tuple<{', '.join(type_text(e, annotation=annotation) for e in t.elems)}>"
         case ExternalT():
-            return f"@{t.package}:{t.qname.to_id()}"
+            res = f"@{t.package}:{t.qname.to_id()}"
         case VariantT():
-            return f"variant<{', '.join(type_text(c) for c in t.cases)}>"
+            res = f"variant<{', '.join(type_text(c, annotation=annotation) for c in t.cases)}>"
         case DynT():
-            return f"dyn<{type_text(t.root)}>"
+            res = f"dyn<{type_text(t.root, annotation=annotation)}>"
         case TypeParamT():
-            return t.name
+            res = t.name
         case UnresolvedT():
-            return f"unresolved<{t.text}>"
+            res = f"unresolved<{t.text}>"
         case _:
             raise TypeError(f"Unhandled type reference {t!r}")
+
+    if annotation and not t.annotation.is_default_value():
+        res = f"{res} + {t.annotation}"
+
+    return res
+
+
+@beartype
+def type_text_debug(t: TypeRef | Any) -> str:
+    from hstd_py_unidata.model_dsl import DslModel
+
+    match t:
+        case (
+            PrimT()
+            | ListT()
+            | ArrayT()
+            | MapT()
+            | OptT()
+            | TupleT()
+            | ExternalT()
+            | VariantT()
+            | DynT()
+            | TypeParamT()
+            | UnresolvedT()
+        ):
+            return type_text(t, True)
+
+        case DslModel():
+            return f"model {t.package}"
+
+        case _:
+            return str(t)
 
 
 class OpId(enum.StrEnum):
@@ -472,8 +520,17 @@ class EnumFieldConfig(FrozenModel):
 class ClassConfig(FrozenModel):
     dynamic_subtyping: bool = False
     cpp: CppClassConfig = Field(default_factory=CppClassConfig)
-    decl_type_config: TypeConfig = Field(default_factory=TypeConfig)
-    "Configuration for the declared qualified name for the type"
+    decl_type_config: Optional[TypeConfig] = None
+    """
+    Configuration for the declared qualified name for the type. This
+    configuration field only applies to the `.qname` field in the
+    (Class|Enum)Def instances. *Each individual type usage will have
+    its own type config instance*.
+
+    This field exists only because there is no proper syntax to tack
+    annotation directly on the `class Annotated[ThingWeDeclare, TypeAnnotation()](M.Class)`
+    in a manner that I like.
+    """
 
 
 @beartype
@@ -492,7 +549,7 @@ class CppEnumConfig(FrozenModel):
 class EnumConfig(FrozenModel):
     cpp: CppEnumConfig = Field(default_factory=CppEnumConfig)
     proto: ProtoEnumConfig = Field(default_factory=ProtoEnumConfig)
-    decl_type_config: TypeConfig = Field(default_factory=TypeConfig)
+    decl_type_config: Optional[TypeConfig] = None
 
 
 @beartype
@@ -542,7 +599,7 @@ class FieldDef(FrozenModel):
     """
     is_variant: bool = False
     "Whether the field is a sum type that the backend must handle as a variant"
-    kind_enum: Optional[QName] = None
+    kind_enum: Optional[ExternalT] = None
     "Enum declared by the user, its members are populated from the variant case types"
 
 

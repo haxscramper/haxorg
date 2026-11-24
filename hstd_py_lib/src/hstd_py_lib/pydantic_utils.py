@@ -14,7 +14,7 @@ from typing import Annotated, Any, Callable, Iterable, Literal, Optional, TypeVa
 
 import plumbum
 from beartype import beartype
-from beartype.typing import Union, get_args, get_origin
+from beartype.typing import Iterator, Union, get_args, get_origin
 from pydantic import AfterValidator, BaseModel, ConfigDict, TypeAdapter
 from pydantic_core import PydanticSerializationError
 
@@ -36,6 +36,21 @@ class FrozenModel(BaseModel):
         frozen=True,
         extra="forbid",
     )
+
+    def __repr_args__(self) -> Iterator[tuple[str | None, object]]:
+        visible = self.model_dump(exclude_defaults=True, by_alias=False)
+        for name, value in super().__repr_args__():
+            if name is None or name in visible:
+                yield name, value
+
+    def is_default_value(self) -> bool:
+        return (
+            self.model_dump(
+                exclude_defaults=True,
+                exclude_computed_fields=True,
+            )
+            == {}
+        )
 
 
 @dataclass(frozen=True)

@@ -777,7 +777,9 @@ def run_type_check(
     for record in index.model.records:
         for f in record.fields:
             if f"{record.qname.qname.name}::{f.name}" == "ColStyle::style":
-                assert "IntSet" in str(f.type.annotation), f"{f.type.annotation}"
+                assert "IntSet" in str(f.type.annotation), (
+                    f"ColStyle must generate an int set annotation; got {f.type.annotation!r}"
+                )
 
         records.append(
             record.model_copy(

@@ -25,7 +25,11 @@ from beartype.typing import (
     get_args,
     get_origin,
 )
-from hstd_py_lib.indent_logging import IndentedConfigInit, IndentLogger
+from hstd_py_lib.indent_logging import (
+    IndentedConfigInit,
+    IndentLogger,
+    trace_indented_callbacks,
+)
 from hstd_py_lib.pydantic_utils import model_update
 from hstd_py_lib.script_logging import ExceptionContextNote
 
@@ -87,6 +91,7 @@ from hstd_py_unidata.model_ir import (
     UnresolvedT,
     VariantT,
     type_text,
+    type_text_debug,
 )
 from hstd_py_unidata.model_ops import Operator
 from hstd_py_unidata.model_value import (
@@ -394,6 +399,10 @@ class AnnotationResolver(IndentLogger):
         value = self.expr_to_type(tree.body, scope, module_globals, type_params)
         return self.resolve(value, scope, module_globals, type_params)
 
+    @trace_indented_callbacks(
+        lambda logger, args: logger.debug(f"mapped {ast.unparse(args['node'])}"),
+        lambda logger, args, result: logger.debug(f"-> {type_text_debug(result)}"),
+    )
     def expr_to_type(
         self,
         node: ast.expr,
@@ -501,13 +510,16 @@ class AnnotationResolver(IndentLogger):
                     and elts[0].id == "object"
                     and (annotation_value := try_eval_as_annotation(elts[2]))
                 ):
-                    self.debug(f"Found annotated type {ast.unparse(node)}")
+                    # self.debug(f"Found annotated type {ast.unparse(node)}")
                     # Annotated[object, M.T_["Ext"], TypeAnnotation()] for external
                     # types that also need annotation at the usage location.
-                    return apply_annotation(
+                    result = apply_annotation(
                         self.expr_to_type(elts[1], scope, module_globals, type_params),
                         annotation_value,
                     )
+                    # self.debug(f"Mapping  {type_text(result, annotation=True)}")
+
+                    return result
 
                 elif (
                     len(elts) == 2
@@ -953,13 +965,14 @@ class ModelFinalizer(IndentLogger):
             ftype = self.resolver.resolve(
                 rf.annotation, raw.qname.qname, raw.module_globals
             )
+
         except AnnotationError as err:
             self.issue(
                 rf.loc,
                 f"type of field '{rf.name}' in '{raw.qname.to_id()}' cannot be resolved: {err}",
             )
             return None
-        kind_enum: Optional[QName] = None
+
         if rf.kind is not None:
             try:
                 kind = self.resolver.resolve(rf.kind, raw.qname.qname, raw.module_globals)
@@ -975,7 +988,10 @@ class ModelFinalizer(IndentLogger):
                     f"kind of field '{rf.name}' in '{raw.qname.to_id()}' must be an enum declared in this model, got '{type_text(kind)}'",
                 )
                 return None
-            kind_enum = kind.qname
+
+        else:
+            kind = None
+
         default = None if rf.default is NO_DEFAULT else ExplicitDefault(value=rf.default)
         return FieldDef(
             name=rf.name,
@@ -985,7 +1001,7 @@ class ModelFinalizer(IndentLogger):
             loc=rf.loc,
             config=rf.config,
             is_variant=rf.is_variant,
-            kind_enum=kind_enum,
+            kind_enum=kind,
         )
 
     def resolve_method(self, raw: RawRecord, rm: RawMethod) -> Optional[MethodDef]:
