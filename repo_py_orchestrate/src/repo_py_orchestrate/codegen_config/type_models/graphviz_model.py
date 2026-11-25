@@ -19,6 +19,10 @@ from hstd_py_unidata.model_ir import (
 M = get_dsl_model("hstd.ext.graph.gv")
 
 
+def _oo_field(name: str) -> TypeAnnotation:
+    return TypeAnnotation(config=TypeConfig(proto=ProtoTypeConfig(oneof_field_name=name)))
+
+
 # syntax = "proto3";
 
 # package hstd.ext.graph.gv.proto;
@@ -290,12 +294,12 @@ class GroupAttributePayload(M.Class):
     class Kind(M.Enum): ...
 
     layout: Variant[
-        Dot,
-        Neato,
-        Fdp,
-        Sfdp,
-        Circo,
-        Twopi,
-        Osage,
-        Patchwork,
+        Annotated[object, Dot, _oo_field("dot")],
+        Annotated[object, Neato, _oo_field("neato")],
+        Annotated[object, Fdp, _oo_field("fdp")],
+        Annotated[object, Sfdp, _oo_field("sfdp")],
+        Annotated[object, Circo, _oo_field("circo")],
+        Annotated[object, Twopi, _oo_field("twopi")],
+        Annotated[object, Osage, _oo_field("osage")],
+        Annotated[object, Patchwork, _oo_field("patchwork")],
     ] = M.Field(isVariant=True, kind=Kind)

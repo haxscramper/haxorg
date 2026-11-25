@@ -32,33 +32,36 @@ void appendConstraint(
     std::string const&                                      clusterId) {
     proto::IConstraint* result = constraints->Add();
 
-    switch (source.kind_case()) {
-        case diagram::proto::DiaConstraint::kKwAlign:
-            *result->mutable_payload() = hstd::serde::packMessage(source.kw_align());
+    auto data  = source.data();
+    using Data = diagram::proto::DiaConstraint::Data;
+
+    switch (data.kind_case()) {
+        case Data::kKwAlign:
+            *result->mutable_payload() = hstd::serde::packMessage(data.kw_align());
             break;
 
-        case diagram::proto::DiaConstraint::kKwEvenGap:
-            *result->mutable_payload() = hstd::serde::packMessage(source.kw_even_gap());
+        case Data::kKwEvenGap:
+            *result->mutable_payload() = hstd::serde::packMessage(data.kw_even_gap());
             break;
 
-        case diagram::proto::DiaConstraint::kKwSeparate:
-            *result->mutable_payload() = hstd::serde::packMessage(source.kw_separate());
+        case Data::kKwSeparate:
+            *result->mutable_payload() = hstd::serde::packMessage(data.kw_separate());
             break;
 
-        case diagram::proto::DiaConstraint::kKwMultiSeparate:
+        case Data::kKwMultiSeparate:
             *result->mutable_payload() = hstd::serde::packMessage(
-                source.kw_multi_separate());
+                data.kw_multi_separate());
             break;
 
-        case diagram::proto::DiaConstraint::kKwRelative:
-            *result->mutable_payload() = hstd::serde::packMessage(source.kw_relative());
+        case Data::kKwRelative:
+            *result->mutable_payload() = hstd::serde::packMessage(data.kw_relative());
             break;
 
-        case diagram::proto::DiaConstraint::kKwLinear:
-            *result->mutable_payload() = hstd::serde::packMessage(source.kw_linear());
+        case Data::kKwLinear:
+            *result->mutable_payload() = hstd::serde::packMessage(data.kw_linear());
             break;
 
-        case diagram::proto::DiaConstraint::KIND_NOT_SET:
+        case Data::KIND_NOT_SET:
             throw hstd::invalid_argument::init(
                 hstd::fmt("Constraint in cluster '{}' has no payload", clusterId));
     }
@@ -72,25 +75,27 @@ void appendDiaConstraint(
     diagram::proto::DiaConstraint* result  = constraints->Add();
     google::protobuf::Any const&   payload = source.payload();
 
+    auto res = result->mutable_data();
+
     std::visit(
         hstd::overloaded{
             [&](kw::proto::KiwiAlignConstraintPayload const& pl) {
-                *result->mutable_kw_align() = pl;
+                *res->mutable_kw_align() = pl;
             },
             [&](kw::proto::KiwiSeparateConstraintPayload const& pl) {
-                *result->mutable_kw_separate() = pl;
+                *res->mutable_kw_separate() = pl;
             },
             [&](kw::proto::KiwiMultiSeparateConstraintPayload const& pl) {
-                *result->mutable_kw_multi_separate() = pl;
+                *res->mutable_kw_multi_separate() = pl;
             },
             [&](kw::proto::KiwiRelativeConstraintPayload const& pl) {
-                *result->mutable_kw_relative() = pl;
+                *res->mutable_kw_relative() = pl;
             },
             [&](kw::proto::KiwiLinearConstraintPayload const& pl) {
-                *result->mutable_kw_linear() = pl;
+                *res->mutable_kw_linear() = pl;
             },
             [&](kw::proto::KiwiEvenGapConstraintPayload const& pl) {
-                *result->mutable_kw_even_gap() = pl;
+                *res->mutable_kw_even_gap() = pl;
             },
         },
         hstd::serde::unpackVariant<ConstraintPayloadTypes>(payload, clusterId));
@@ -247,8 +252,8 @@ void appendClusterKind(
     switch (data.kind_case()) {
         // TODO: Support ELK cluster conversions.
         case Data::kGraphviz: {
-            kind                                       = LayoutKind::Graphviz;
-            5 gv::proto::GroupAttributePayload payload = data.graphviz();
+            kind                                     = LayoutKind::Graphviz;
+            gv::proto::GroupAttributePayload payload = data.graphviz();
             payload.clear_parent_stable_id();
             store_outer_padding(payload, cluster);
             appendAttribute(vertex->mutable_attributes(), payload);
@@ -257,7 +262,7 @@ void appendClusterKind(
 
         case Data::kKiwi: {
             kind                                               = LayoutKind::Kiwi;
-            kw::proto::KiwiGroupVisualAttributePayload payload = cluster.kiwi();
+            kw::proto::KiwiGroupVisualAttributePayload payload = data.kiwi();
             payload.clear_parent_stable_id();
             store_outer_padding(payload, cluster);
             appendAttribute(vertex->mutable_attributes(), payload);
@@ -283,8 +288,7 @@ void appendClusterKind(
             break;
         }
 
-        case diagram::proto::DiaCluster::KIND_NOT_SET:
-            break; // guaranteed by protovalidate
+        case Data::KIND_NOT_SET: break; // guaranteed by protovalidate
     }
 }
 
@@ -309,14 +313,14 @@ void appendClusterNode(
 
     switch (kind) {
         case LayoutKind::Graphviz: {
-            gv::proto::NodeAttributePayload payload = node.graphviz();
+            gv::proto::NodeAttributePayload payload = node.data().graphviz();
             payload.set_parent_stable_id(cluster.id());
             appendAttribute(nodeVertex->mutable_attributes(), payload);
             break;
         }
 
         case LayoutKind::Kiwi: {
-            kw::proto::KiwiVertexVisualAttributePayload payload = node.kiwi();
+            kw::proto::KiwiVertexVisualAttributePayload payload = node.data().kiwi();
             payload.set_parent_stable_id(cluster.id());
             appendAttribute(nodeVertex->mutable_attributes(), payload);
             break;
@@ -368,14 +372,14 @@ void appendClusterEdge(
 
     switch (kind) {
         case LayoutKind::Graphviz: {
-            gv::proto::EdgeAttributePayload payload = edge.graphviz();
+            gv::proto::EdgeAttributePayload payload = edge.data().graphviz();
             payload.set_parent_stable_id(cluster.id());
             appendAttribute(graphEdge->mutable_attributes(), payload);
             break;
         }
 
         case LayoutKind::Kiwi: {
-            kw::proto::KiwiEdgeVisualAttributePayload payload = edge.kiwi();
+            kw::proto::KiwiEdgeVisualAttributePayload payload = edge.data().kiwi();
             payload.set_parent_stable_id(cluster.id());
             appendAttribute(graphEdge->mutable_attributes(), payload);
             break;
@@ -477,7 +481,7 @@ void appendNestedVertex(
     std::visit(
         hstd::overloaded{
             [&](gv::proto::NodeAttributePayload const& pl) {
-                if (preserveOrigin) { *node->mutable_graphviz() = pl; }
+                if (preserveOrigin) { *node->mutable_data()->mutable_graphviz() = pl; }
                 *node->mutable_bbox() = //
                     hstd::serde::findOneRequired<
                         hstd::ext::graph::layout::proto::IVertexLayoutAttributePayload>(
@@ -485,7 +489,7 @@ void appendNestedVertex(
                         .bbox();
             },
             [&](kw::proto::KiwiVertexVisualAttributePayload const& pl) {
-                if (preserveOrigin) { *node->mutable_kiwi() = pl; }
+                if (preserveOrigin) { *node->mutable_data()->mutable_kiwi() = pl; }
                 *node->mutable_bbox() = //
                     hstd::serde::findOneRequired<
                         hstd::ext::graph::kw::proto::KiwiVertexLayoutAttributePayload>(
@@ -532,8 +536,8 @@ diagram::proto::DiaCluster buildCluster(
     if (!noAlgorithm && visual.has_value()) {
         if (auto const* graphviz = std::get_if<gv::proto::GroupAttributePayload>(
                 &*visual)) {
-            if (graphviz->layout_case()
-                    == gv::proto::GroupAttributePayload::LAYOUT_NOT_SET
+            if (graphviz->layout().kind_case()
+                    == gv::proto::GroupAttributePayload::Data::KIND_NOT_SET
                 && !graphviz->parent_stable_id().empty()) {
                 noAlgorithm = true;
             }
@@ -541,11 +545,11 @@ diagram::proto::DiaCluster buildCluster(
     }
 
     if (noAlgorithm || !visual.has_value()) {
-        result.set_no_algorithm(google::protobuf::NULL_VALUE);
+        result.mutable_data()->mutable_no_algorithm();
     } else {
         auto overload = hstd::overloaded{
             [&](gv::proto::GroupAttributePayload const& pl) {
-                if (preserveOrigin) { *result.mutable_graphviz() = pl; }
+                if (preserveOrigin) { *result.mutable_data()->mutable_graphviz() = pl; }
                 *result.mutable_bbox() = //
                     hstd::serde::findOneRequired<
                         hstd::ext::graph::layout::proto::IGroupLayoutAttributePayload>(
@@ -553,7 +557,7 @@ diagram::proto::DiaCluster buildCluster(
                         .bbox();
             },
             [&](kw::proto::KiwiGroupVisualAttributePayload const& pl) {
-                if (preserveOrigin) { *result.mutable_kiwi() = pl; }
+                if (preserveOrigin) { *result.mutable_data()->mutable_kiwi() = pl; }
                 *result.mutable_bbox() = //
                     hstd::serde::findOneRequired<
                         hstd::ext::graph::kw::proto::KiwiGroupLayoutAttributePayload>(
@@ -638,10 +642,10 @@ void appendDiaEdge(
             std::visit(
                 hstd::overloaded{
                     [&](gv::proto::EdgeAttributePayload const& pl) {
-                        *edge->mutable_graphviz() = pl;
+                        *edge->mutable_data()->mutable_graphviz() = pl;
                     },
                     [&](kw::proto::KiwiEdgeVisualAttributePayload const& pl) {
-                        *edge->mutable_kiwi() = pl;
+                        *edge->mutable_data()->mutable_kiwi() = pl;
                     },
                 },
                 *visual);
@@ -670,7 +674,8 @@ hstd::ext::graph::proto::IGraph hstd::ext::graph::diagram::diaClusterToGraph(
     hstd::serde::protovalidate_message(root);
 
     LOGIC_ASSERTION_CHECK_FMT(
-        !root.has_no_algorithm() && root.kind_case() != proto::DiaCluster::KIND_NOT_SET,
+        !root.data().has_no_algorithm()
+            && root.data().kind_case() != proto::DiaCluster::Data::KIND_NOT_SET,
         "Root cluster must specify the layout algorith, {} has no algorithm",
         root.id());
 

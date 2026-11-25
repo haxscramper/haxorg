@@ -35,6 +35,10 @@ GeometryModel: DslModel = hstd_geometry_model.M
 M = get_dsl_model("hstd.ext.graph.diagram")
 
 
+def _oo_field(name: str) -> TypeAnnotation:
+    return TypeAnnotation(config=TypeConfig(proto=ProtoTypeConfig(oneof_field_name=name)))
+
+
 class DiaNode(M.Class):
     id: str = M.Field(
         check=0 < M.This._Str.size(), message="each node must have non-empty ID"
@@ -43,9 +47,11 @@ class DiaNode(M.Class):
     class Kind(M.Enum): ...
 
     data: Variant[
-        Annotated[object, GvModel._T["NodeAttributePayload"]],
-        Annotated[object, KwModel._T["KiwiVertexVisualAttributePayload"]],
-        Annotated[object, ElkModel._T["ElkNodeVisualAttributePayload"]],
+        Annotated[object, GvModel._T["NodeAttributePayload"], _oo_field("graphviz")],
+        Annotated[
+            object, KwModel._T["KiwiVertexVisualAttributePayload"], _oo_field("kiwi")
+        ],
+        Annotated[object, ElkModel._T["ElkNodeVisualAttributePayload"], _oo_field("elk")],
     ] = M.Field(isVariant=True, kind=Kind)
 
     bbox: Optional[Annotated[object, GeometryModel._T["Rect"]]]
@@ -65,9 +71,11 @@ class DiaEdge(M.Class):
     class Kind(M.Enum): ...
 
     data: Variant[
-        Annotated[object, GvModel._T["EdgeAttributePayload"]],
-        Annotated[object, KwModel._T["KiwiEdgeVisualAttributePayload"]],
-        Annotated[object, ElkModel._T["ElkEdgeVisualAttributePayload"]],
+        Annotated[object, GvModel._T["EdgeAttributePayload"], _oo_field("graphviz")],
+        Annotated[
+            object, KwModel._T["KiwiEdgeVisualAttributePayload"], _oo_field("kiwi")
+        ],
+        Annotated[object, ElkModel._T["ElkEdgeVisualAttributePayload"], _oo_field("elk")],
     ] = M.Field(isVariant=True, kind=Kind)
 
     path: Optional[Annotated[object, GeometryModel._T["Path"]]]
@@ -77,12 +85,32 @@ class DiaConstraint(M.Class):
     class Kind(M.Enum): ...
 
     data: Variant[
-        Annotated[object, KwModel._T["KiwiAlignConstraintPayload"]],
-        Annotated[object, KwModel._T["KiwiSeparateConstraintPayload"]],
-        Annotated[object, KwModel._T["KiwiMultiSeparateConstraintPayload"]],
-        Annotated[object, KwModel._T["KiwiRelativeConstraintPayload"]],
-        Annotated[object, KwModel._T["KiwiLinearConstraintPayload"]],
-        Annotated[object, KwModel._T["KiwiEvenGapConstraintPayload"]],
+        Annotated[
+            object, KwModel._T["KiwiAlignConstraintPayload"], _oo_field("kw_align")
+        ],
+        Annotated[
+            object,
+            KwModel._T["KiwiSeparateConstraintPayload"],
+            _oo_field("kw_separate"),
+        ],
+        Annotated[
+            object,
+            KwModel._T["KiwiMultiSeparateConstraintPayload"],
+            _oo_field("kw_multi_separate"),
+        ],
+        Annotated[
+            object,
+            KwModel._T["KiwiRelativeConstraintPayload"],
+            _oo_field("kw_relative"),
+        ],
+        Annotated[
+            object, KwModel._T["KiwiLinearConstraintPayload"], _oo_field("kw_linear")
+        ],
+        Annotated[
+            object,
+            KwModel._T["KiwiEvenGapConstraintPayload"],
+            _oo_field("kw_even_gap"),
+        ],
     ] = M.Field(
         isVariant=True,
         kind=Kind,
@@ -199,32 +227,13 @@ class DiaCluster(M.Class):
         pass
 
     data: Variant[
+        Annotated[NoAlgorithm, _oo_field("no_algorithm")],
+        Annotated[object, GvModel._T["GroupAttributePayload"], _oo_field("graphviz")],
         Annotated[
-            NoAlgorithm,
-            TypeAnnotation(
-                config=TypeConfig(proto=ProtoTypeConfig(oneof_field_name="no_algorithm"))
-            ),
+            object, KwModel._T["KiwiGroupVisualAttributePayload"], _oo_field("kiwi")
         ],
         Annotated[
-            object,
-            GvModel._T["GroupAttributePayload"],
-            TypeAnnotation(
-                config=TypeConfig(proto=ProtoTypeConfig(oneof_field_name="graphviz"))
-            ),
-        ],
-        Annotated[
-            object,
-            KwModel._T["KiwiGroupVisualAttributePayload"],
-            TypeAnnotation(
-                config=TypeConfig(proto=ProtoTypeConfig(oneof_field_name="kiwi"))
-            ),
-        ],
-        Annotated[
-            object,
-            ElkModel._T["ElkGroupVisualAttributePayload"],
-            TypeAnnotation(
-                config=TypeConfig(proto=ProtoTypeConfig(oneof_field_name="elk"))
-            ),
+            object, ElkModel._T["ElkGroupVisualAttributePayload"], _oo_field("elk")
         ],
     ] = M.Field(isVariant=True, kind=Kind)
 

@@ -7,12 +7,6 @@ from hstd_py_unidata.model_dsl import (
     get_dsl_model,
 )
 from hstd_py_unidata.model_frontend import Float64
-from hstd_py_unidata.model_ir import (
-    CppTypeConfig,
-    ProtoTypeConfig,
-    TypeAnnotation,
-    TypeConfig,
-)
 from repo_py_orchestrate.codegen_config.type_models import (
     graph_visual_model,
     hstd_geometry_model,
@@ -38,18 +32,7 @@ class NodeProperties(M.Class):
 
 
 class Options(M.Class):
-    data: Annotated[
-        str,
-        TypeAnnotation(
-            config=TypeConfig(
-                cpp=CppTypeConfig(gen_type="json"),
-                proto=ProtoTypeConfig(
-                    proto_cpp_type="google::protobuf::Struct",
-                    proto_grammar_type="google.protobuf.Struct",
-                ),
-            )
-        ),
-    ]
+    data: Annotated[str, PROTO_VALUE_FIELD]
 
 
 class Label(M.Class):

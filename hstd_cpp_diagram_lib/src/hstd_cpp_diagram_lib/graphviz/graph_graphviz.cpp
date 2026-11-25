@@ -1938,24 +1938,25 @@ void hstd::ext::graph::gv::GraphGroup::writeSerial(
     graph::proto::IAttribute* out,
     IGraph const*             graph) const {
     layout::IGroupVisualAttribute::writeSerial(out, graph);
-    proto::GroupAttributePayload data;
+    proto::GroupAttributePayload res;
+    auto                         data = res.mutable_layout();
 
     auto const layout = getLayout().value_or(LayoutType::dot);
 
     switch (layout) {
-        case LayoutType::dot: writeAttrs(this, data.mutable_dot(), layout); break;
-        case LayoutType::neato: writeAttrs(this, data.mutable_neato(), layout); break;
-        case LayoutType::fdp: writeAttrs(this, data.mutable_fdp(), layout); break;
-        case LayoutType::sfdp: writeAttrs(this, data.mutable_sfdp(), layout); break;
-        case LayoutType::twopi: writeAttrs(this, data.mutable_twopi(), layout); break;
-        case LayoutType::circo: writeAttrs(this, data.mutable_circo(), layout); break;
-        case LayoutType::osage: writeAttrs(this, data.mutable_osage(), layout); break;
+        case LayoutType::dot: writeAttrs(this, data->mutable_dot(), layout); break;
+        case LayoutType::neato: writeAttrs(this, data->mutable_neato(), layout); break;
+        case LayoutType::fdp: writeAttrs(this, data->mutable_fdp(), layout); break;
+        case LayoutType::sfdp: writeAttrs(this, data->mutable_sfdp(), layout); break;
+        case LayoutType::twopi: writeAttrs(this, data->mutable_twopi(), layout); break;
+        case LayoutType::circo: writeAttrs(this, data->mutable_circo(), layout); break;
+        case LayoutType::osage: writeAttrs(this, data->mutable_osage(), layout); break;
         case LayoutType::patchwork:
-            writeAttrs(this, data.mutable_patchwork(), layout);
+            writeAttrs(this, data->mutable_patchwork(), layout);
             break;
     }
 
-    *out->mutable_payload() = hstd::serde::packMessage(data);
+    *out->mutable_payload() = hstd::serde::packMessage(res);
 }
 
 void hstd::ext::graph::gv::GraphGroup::readSerial(
@@ -1980,45 +1981,49 @@ void hstd::ext::graph::gv::GraphGroup::readSerial(
             hstd::serde::read_serde<geometry::Padding>(payload.base().outer_padding()));
     }
 
-    if (payload.layout_case() != Payload::LAYOUT_NOT_SET) {
+    auto data  = payload.layout();
+    using Data = proto::GroupAttributePayload::Data;
+
+
+    if (data.kind_case() != Data::KIND_NOT_SET) {
         LOGIC_ASSERTION_CHECK_FMT(
             !payload.has_parent_stable_id(),
             "Graphviz graph payload has both algorithm and parent stable ID. "
             "Graph group must either set the algorithm or the parent ID. "
             "Vertex {} has algorithm {}",
             ivertex->getStableId(),
-            payload.layout_case());
+            data.kind_case());
     }
 
-    switch (payload.layout_case()) {
-        case Payload::kDot:
+    switch (data.kind_case()) {
+        case Data::kDot:
             setLayout(LayoutType::dot);
-            readAttrs(this, payload.dot(), LayoutType::dot);
+            readAttrs(this, data.dot(), LayoutType::dot);
             break;
 
-        case Payload::kNeato:
+        case Data::kNeato:
             setLayout(LayoutType::neato);
-            readAttrs(this, payload.neato(), LayoutType::neato);
+            readAttrs(this, data.neato(), LayoutType::neato);
             break;
 
-        case Payload::kFdp:
+        case Data::kFdp:
             setLayout(LayoutType::fdp);
-            readAttrs(this, payload.fdp(), LayoutType::fdp);
+            readAttrs(this, data.fdp(), LayoutType::fdp);
             break;
 
-        case Payload::kSfdp:
+        case Data::kSfdp:
             setLayout(LayoutType::sfdp);
-            readAttrs(this, payload.sfdp(), LayoutType::sfdp);
+            readAttrs(this, data.sfdp(), LayoutType::sfdp);
             break;
 
-        case Payload::kOsage:
+        case Data::kOsage:
             setLayout(LayoutType::osage);
-            readAttrs(this, payload.osage(), LayoutType::osage);
+            readAttrs(this, data.osage(), LayoutType::osage);
             break;
 
-        case Payload::kTwopi: {
+        case Data::kTwopi: {
             setLayout(LayoutType::twopi);
-            auto twopi = payload.twopi();
+            auto twopi = data.twopi();
 
             if (twopi.has_root()) {
                 std::ignore = graph->getVertexIDByStableId(twopi.root());
@@ -2028,10 +2033,10 @@ void hstd::ext::graph::gv::GraphGroup::readSerial(
             break;
         }
 
-        case Payload::kCirco: {
+        case Data::kCirco: {
             setLayout(LayoutType::circo);
 
-            auto circo = payload.circo();
+            auto circo = data.circo();
             if (circo.has_root()) {
                 // verify ID exists -- the attribute is a string that will be pasted
                 // directly into the graphviz properties, so it must be validated
@@ -2044,12 +2049,12 @@ void hstd::ext::graph::gv::GraphGroup::readSerial(
             break;
         }
 
-        case Payload::kPatchwork:
+        case Data::kPatchwork:
             setLayout(LayoutType::patchwork);
-            readAttrs(this, payload.patchwork(), LayoutType::patchwork);
+            readAttrs(this, data.patchwork(), LayoutType::patchwork);
             break;
 
-        case Payload::LAYOUT_NOT_SET:
+        case Data::KIND_NOT_SET:
             LOGIC_ASSERTION_CHECK_FMT(
                 payload.has_parent_stable_id(),
                 "Graphviz graph payload is missing parent ID. "
