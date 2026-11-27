@@ -184,8 +184,8 @@ class Expr {
         std::optional<kiwi::Expression> kiwi_expr;
         std::shared_ptr<Node>           lhs;
         std::shared_ptr<Node>           rhs;
-        int                             origin_line     = -1;
-        char const*                     origin_function = nullptr;
+        int                             origin_line = -1;
+        std::string                     origin_function;
 
         void writeSerial(::hstd::ext::kiwi_ir::proto::Expr::Node* n) const;
     };

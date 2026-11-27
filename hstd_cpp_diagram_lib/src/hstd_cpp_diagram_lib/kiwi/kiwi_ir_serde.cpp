@@ -80,9 +80,9 @@ void hstd::serde::proto_serde<proto::Expr, kiwi_ir::Expr>::write(
 }
 
 void hstd::serde::proto_serde<proto::Expr, kiwi_ir::Expr>::read(
-    proto::Expr const& in,
-    kiwi_ir::Expr*     out) {
-    out->node = Expr::readNode(in.node());
+    proto::Expr const&                  in,
+    proto_write_accessor<kiwi_ir::Expr> out) {
+    out.modify([&](kiwi_ir::Expr& o) { o.node = Expr::readNode(in.node()); });
 }
 
 void hstd::serde::proto_serde<proto::Constraint, kiwi_ir::Constraint>::write(

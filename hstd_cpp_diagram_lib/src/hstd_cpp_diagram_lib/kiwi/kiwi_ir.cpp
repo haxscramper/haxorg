@@ -52,91 +52,183 @@ Str axis_color(hstd::Opt<Axis> axis) {
 
 Expr::Expr(std::shared_ptr<Node> node) : node(std::move(node)) {}
 
-std::shared_ptr<Expr::Node> kiwi_ir::Expr::readNode(
+
+std::shared_ptr<kiwi_ir::Expr::Node> kiwi_ir::Expr::readNode(
     ::hstd::ext::kiwi_ir::proto::Expr::Node const& n,
-    VariableResolver const&                        resolve) {
+    VariableResolver const&) {
     using P = ::hstd::ext::kiwi_ir::proto::Expr::Node;
-    switch (n.kind_case()) {
-        case P::kConstant: return make_constant(n.constant().constant());
-        case P::kVariable: {
-            auto const& v = n.variable();
-            if (v.has_variable_name()) {
-                return make_variable(kiwi::Variable(v.variable_name()));
-            } else {
-                LOGIC_ASSERTION_CHECK_FMT(resolve.has_value(), "");
-                auto const& va = v.vertex_rect_attr();
-                return (*resolve)(va.vertex_stable_id(), static_cast<RectAttr>(va.attr()))
-                    .node;
-            }
+
+    auto readLhs = [&]() -> std::shared_ptr<Node> {
+        if (!n.has_lhs()) {
+            throw std::runtime_error(
+                fmt::format(
+                    "Cannot read Expr::Node kind {}: missing lhs",
+                    static_cast<int>(n.kind())));
         }
-        case P::kExpression: {
+        return readNode(n.lhs());
+    };
+
+    auto readBinary = [&](Node::Kind kind) -> std::shared_ptr<Node> {
+        auto lhs = readLhs();
+        if (!n.has_rhs()) {
+            throw std::runtime_error(
+                fmt::format(
+                    "Cannot read Expr::Node kind {}: missing rhs",
+                    static_cast<int>(n.kind())));
+        }
+        auto rhs = readNode(n.rhs());
+        return make_binary(kind, std::move(lhs), std::move(rhs));
+    };
+
+    std::shared_ptr<Node> result;
+    switch (n.kind()) {
+        case P::Constant:
+            if (!n.has_constant()) {
+                throw std::runtime_error(
+                    "Cannot read Expr::Node kind Constant: missing constant");
+            }
+            result = make_constant(n.constant());
+            break;
+
+        case P::Variable:
+            if (!n.has_variable()) {
+                throw std::runtime_error(
+                    "Cannot read Expr::Node kind Variable: missing variable");
+            }
+            result = make_variable(kiwi::Variable{n.variable()});
+            break;
+
+        case P::KiwiExpression: {
+            if (!n.has_kiwi_expr()) {
+                throw std::runtime_error(
+                    "Cannot read Expr::Node kind KiwiExpression: missing kiwi_expr");
+            }
+
+            std::istringstream input{n.kiwi_expr()};
+            input.imbue(std::locale::classic());
+
+            auto readDouble = [&](std::string const& field) -> double {
+                std::string token;
+                if (!(input >> token)) {
+                    throw std::runtime_error(
+                        fmt::format(
+                            "Cannot read Expr::Node kiwi_expr: missing {}", field));
+                }
+
+                double     value{};
+                auto const end          = token.data() + token.size();
+                auto const [ptr, error] = std::from_chars(token.data(), end, value);
+                if (error != std::errc{} || ptr != end) {
+                    throw std::runtime_error(
+                        fmt::format(
+                            "Cannot read Expr::Node kiwi_expr: invalid {}: {:?}",
+                            field,
+                            token));
+                }
+                return value;
+            };
+
+            double const            constant = readDouble("constant");
             std::vector<kiwi::Term> terms;
-            for (auto const& t : n.expression().expression().terms()) {
-                terms.emplace_back(kiwi::Variable(t.variable()), t.coefficient());
+            while (!input.eof()) {
+                input >> std::ws;
+                if (input.eof()) { break; }
+
+                std::string name;
+                if (input.peek() != '"' || !(input >> std::quoted(name))) {
+                    throw std::runtime_error(
+                        fmt::format(
+                            "Cannot read Expr::Node kiwi_expr: expected a quoted "
+                            "variable name for term {}",
+                            static_cast<int>(terms.size())));
+                }
+
+                double const coefficient = readDouble(
+                    fmt::format("coefficient for variable {:?}", name));
+                terms.push_back(kiwi::Term{kiwi::Variable{name}, coefficient});
             }
-            return make_kiwi_expr(
-                kiwi::Expression(
-                    std::move(terms), n.expression().expression().constant()));
+
+            result = make_kiwi_expr(kiwi::Expression{std::move(terms), constant});
+            break;
         }
 
-        case P::kAdd:
-            return make_binary(
-                Node::Kind::Add,
-                readNode(n.add().lhs(), resolve),
-                readNode(n.add().rhs(), resolve));
+        case P::Add: result = readBinary(Node::Kind::Add); break;
+        case P::Sub: result = readBinary(Node::Kind::Sub); break;
+        case P::Mul: result = readBinary(Node::Kind::Mul); break;
+        case P::Neg: result = make_unary(Node::Kind::Neg, readLhs()); break;
 
-        case P::kSub:
-            return make_binary(
-                Node::Kind::Sub,
-                readNode(n.sub().lhs(), resolve),
-                readNode(n.sub().rhs(), resolve));
-
-        case P::kMul:
-            return make_binary(
-                Node::Kind::Mul,
-                readNode(n.mul().lhs(), resolve),
-                readNode(n.mul().rhs(), resolve));
-
-        case P::kNeg:
-            return make_unary(Node::Kind::Neg, readNode(n.neg().value(), resolve));
+        default:
+            throw std::runtime_error(
+                fmt::format(
+                    "Cannot read Expr::Node: unknown kind {}",
+                    static_cast<int>(n.kind())));
     }
-    throw std::runtime_error("Invalid Expr::Node kind");
+
+    if (!std::in_range<int>(n.origin_line())) {
+        throw std::runtime_error(
+            fmt::format(
+                "Cannot read Expr::Node: origin_line {} is outside the int range",
+                n.origin_line()));
+    }
+
+    result->origin_line     = static_cast<int>(n.origin_line());
+    result->origin_function = n.origin_function();
+    return result;
 }
 
+void kiwi_ir::Expr::Node::writeSerial(::hstd::ext::kiwi_ir::proto::Expr::Node* n) const {
+    using P = ::hstd::ext::kiwi_ir::proto::Expr::Node;
 
-void Expr::Node::writeSerial(::hstd::ext::kiwi_ir::proto::Expr::Node* n) const {
+    n->Clear();
+    n->set_origin_line(origin_line);
+    n->set_origin_function(origin_function);
+
+    auto writeBinary = [&](P::Kind wireKind) {
+        n->set_kind(wireKind);
+        lhs->writeSerial(n->mutable_lhs());
+        rhs->writeSerial(n->mutable_rhs());
+    };
+
     switch (kind) {
-        case Kind::Constant: n->mutable_constant()->set_constant(constant); break;
+        case Kind::Constant:
+            n->set_kind(P::Constant);
+            n->set_constant(constant);
+            break;
+
         case Kind::Variable:
-            n->mutable_variable()->set_variable_name(variable.value().name());
+            n->set_kind(P::Variable);
+            n->set_variable(variable.value().name());
             break;
 
         case Kind::KiwiExpression: {
-            auto* ke = n->mutable_expression()->mutable_expression();
-            ke->set_constant(kiwi_expr->constant());
-            for (auto const& term : kiwi_expr->terms()) {
-                auto* t = ke->add_terms();
-                t->set_variable(term.variable().name());
-                t->set_coefficient(term.coefficient());
+            auto const&        expression = kiwi_expr.value();
+            std::ostringstream output;
+            output.imbue(std::locale::classic());
+            output << fmt::format("{}", expression.constant());
+            for (auto const& term : expression.terms()) {
+                output << ' ' << std::quoted(term.variable().name()) << ' '
+                       << fmt::format("{}", term.coefficient());
             }
+            n->set_kind(P::KiwiExpression);
+            n->set_kiwi_expr(std::move(output).str());
             break;
         }
-        case Kind::Add:
-            lhs->writeSerial(n->mutable_add()->mutable_lhs());
-            rhs->writeSerial(n->mutable_add()->mutable_rhs());
+
+        case Kind::Add: writeBinary(P::Add); break;
+        case Kind::Sub: writeBinary(P::Sub); break;
+        case Kind::Mul: writeBinary(P::Mul); break;
+
+        case Kind::Neg:
+            n->set_kind(P::Neg);
+            lhs->writeSerial(n->mutable_lhs());
             break;
-        case Kind::Mul:
-            lhs->writeSerial(n->mutable_mul()->mutable_lhs());
-            rhs->writeSerial(n->mutable_mul()->mutable_rhs());
-            break;
-        case Kind::Sub:
-            lhs->writeSerial(n->mutable_sub()->mutable_lhs());
-            rhs->writeSerial(n->mutable_sub()->mutable_rhs());
-            break;
-        case Kind::Neg: lhs->writeSerial(n->mutable_neg()->mutable_value()); break;
+
+        default:
+            throw std::runtime_error(
+                fmt::format(
+                    "Cannot write Expr::Node: unknown kind {}", static_cast<int>(kind)));
     }
 }
-
 
 std::shared_ptr<Expr::Node> Expr::make_constant(double value) {
     Node n;

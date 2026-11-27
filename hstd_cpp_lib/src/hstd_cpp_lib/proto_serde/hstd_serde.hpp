@@ -76,34 +76,6 @@ void json_to_struct(json const& in, ::google::protobuf::Struct* out);
 json value_to_json(::google::protobuf::Value const& in);
 json struct_to_json(::google::protobuf::Struct const& in);
 
-template <typename Proto, typename T>
-void write_serde(Proto* out, T const& in) {
-    hstd::serde::proto_serde<Proto, T>::write(out, in);
-}
-
-template <typename Proto, typename T>
-void read_serde(Proto const& in, T* out) {
-    hstd::serde::proto_serde<Proto, T>::read(in, out);
-}
-
-template <typename Proto, typename T>
-void read_serde(Proto const& in, T& out) {
-    hstd::serde::proto_serde<Proto, T>::read(in, &out);
-}
-
-template <typename T, typename Proto>
-T read_serde(Proto const& value) {
-    T result;
-    hstd::serde::proto_serde<Proto, T>::read(value, &result);
-    return result;
-}
-
-template <typename Proto, typename T>
-Proto write_serde(T const& value) {
-    Proto result;
-    hstd::serde::proto_serde<Proto, T>::write(&result, value);
-    return result;
-}
 
 template <typename T>
 struct is_std_optional : std::false_type {};
@@ -536,6 +508,40 @@ T read_message_from_file(std::string const& file_path, ProtobufFileFormat format
 }
 
 void protovalidate_message(google::protobuf::Message const& message);
+
+template <typename T>
+hstd::serde::proto_write_accessor<T> accessor_for_ref(T& value) {
+    return hstd::serde::proto_write_accessor<T>{}.for_ref(value);
+}
+
+template <typename Proto, typename T>
+void write_serde(Proto* out, T const& in) {
+    hstd::serde::proto_serde<Proto, T>::write(out, in);
+}
+
+template <typename Proto, typename T>
+void read_serde(Proto const& in, T* out) {
+    hstd::serde::proto_serde<Proto, T>::read(in, accessor_for_ref(*out));
+}
+
+template <typename Proto, typename T>
+void read_serde(Proto const& in, T& out) {
+    hstd::serde::proto_serde<Proto, T>::read(in, accessor_for_ref(out));
+}
+
+template <typename T, typename Proto>
+T read_serde(Proto const& value) {
+    T result;
+    hstd::serde::proto_serde<Proto, T>::read(value, accessor_for_ref(result));
+    return result;
+}
+
+template <typename Proto, typename T>
+Proto write_serde(T const& value) {
+    Proto result;
+    hstd::serde::proto_serde<Proto, T>::write(&result, value);
+    return result;
+}
 
 
 } // namespace hstd::serde
