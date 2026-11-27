@@ -1,5 +1,6 @@
 #pragma once
 
+#include <boost/variant/recursive_wrapper.hpp>
 #include <hstd_cpp_lib/stdlib/Str.hpp>
 #include <hstd_cpp_lib/stdlib/containers/OptSerde.hpp>
 #include <hstd_cpp_lib/stdlib/containers/Slice.hpp>
@@ -278,6 +279,18 @@ struct JsonSerde<std::shared_ptr<T>> {
         }
     }
 };
+
+template <typename T>
+struct JsonSerde<boost::recursive_wrapper<T>> {
+    static json to_json(boost::recursive_wrapper<T> const& value) {
+        return JsonSerde<T>::to_json(value.get());
+    }
+
+    static boost::recursive_wrapper<T> from_json(json const& value) {
+        return boost::recursive_wrapper<T>{JsonSerde<T>::from_json(value)};
+    }
+};
+
 
 template <DescribedRecord T, bool WithNullFields = false, bool WithEmptyFields = false>
 struct JsonSerdeDescribedRecordBaseEx {

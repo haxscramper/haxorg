@@ -11,6 +11,7 @@
 #include <hstd_cpp_diagram_lib/graph_avoid.pb.h>
 #include <hstd_cpp_diagram_lib/graph_graphviz.pb.h>
 #include <hstd_cpp_diagram_lib/graph_kiwi.pb.h>
+#include <hstd_cpp_lib/geometry/geometry_test_serde.hpp>
 #include <hstd_cpp_lib/proto_serde/hstd_serde_dispatch.hpp>
 
 namespace hstd::serde {

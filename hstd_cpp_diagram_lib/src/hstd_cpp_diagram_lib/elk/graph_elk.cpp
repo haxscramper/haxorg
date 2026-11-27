@@ -438,10 +438,19 @@ struct proto_serde<
         json_to_value(in.data, out->mutable_data());
     }
 
+    static void read_fields(
+        hstd::ext::graph::elk::proto::Options const&         out,
+        proto_write_accessor<hstd::ext::graph::elk::Options> in) {
+        in.for_field(&hstd::ext::graph::elk::Options::data)
+            .set(value_to_json(out.data()));
+    }
+
     static void read(
-        hstd::ext::graph::elk::proto::Options const& in,
-        hstd::ext::graph::elk::Options*              out) {
-        out->data = value_to_json(in.data());
+        hstd::ext::graph::elk::proto::Options const&         out,
+        proto_write_accessor<hstd::ext::graph::elk::Options> in) {
+        proto_record_reader<
+            hstd::ext::graph::elk::proto::Options,
+            hstd::ext::graph::elk::Options>::read(out, in, &read_fields);
     }
 };
 
@@ -463,29 +472,38 @@ struct proto_serde<
         }
     }
 
+    static void read_fields(
+        hstd::ext::graph::elk::proto::PortProperties const&         out,
+        proto_write_accessor<hstd::ext::graph::elk::PortProperties> in) {
+        in.for_field(&hstd::ext::graph::elk::PortProperties::port)
+            .modify([&out](hstd::Opt<json>& value) {
+                if (out.has_port()) {
+                    value = value_to_json(out.port());
+                } else {
+                    value.reset();
+                }
+            });
+        proto_field_reader<std::string, hstd::Opt<hstd::Str>, false, false>::read(
+            out.port_constraints(),
+            in.for_field(&hstd::ext::graph::elk::PortProperties::portConstraints),
+            out.has_port_constraints());
+        proto_field_reader<std::string, hstd::Opt<hstd::Str>, false, false>::read(
+            out.port_alignment(),
+            in.for_field(&hstd::ext::graph::elk::PortProperties::portAlignment),
+            out.has_port_alignment());
+        proto_field_reader<bool, hstd::Opt<bool>, false, false>::read(
+            out.allow_non_flow_ports_to_switch_sides(),
+            in.for_field(
+                &hstd::ext::graph::elk::PortProperties::allowNonFlowPortsToSwitchSides),
+            out.has_allow_non_flow_ports_to_switch_sides());
+    }
+
     static void read(
-        hstd::ext::graph::elk::proto::PortProperties const& in,
-        hstd::ext::graph::elk::PortProperties*              out) {
-        if (in.has_port()) {
-            out->port = value_to_json(in.port());
-        } else {
-            out->port.reset();
-        }
-        if (in.has_port_constraints()) {
-            out->portConstraints = in.port_constraints();
-        } else {
-            out->portConstraints.reset();
-        }
-        if (in.has_port_alignment()) {
-            out->portAlignment = in.port_alignment();
-        } else {
-            out->portAlignment.reset();
-        }
-        if (in.has_allow_non_flow_ports_to_switch_sides()) {
-            out->allowNonFlowPortsToSwitchSides = in.allow_non_flow_ports_to_switch_sides();
-        } else {
-            out->allowNonFlowPortsToSwitchSides.reset();
-        }
+        hstd::ext::graph::elk::proto::PortProperties const&         out,
+        proto_write_accessor<hstd::ext::graph::elk::PortProperties> in) {
+        proto_record_reader<
+            hstd::ext::graph::elk::proto::PortProperties,
+            hstd::ext::graph::elk::PortProperties>::read(out, in, &read_fields);
     }
 };
 
@@ -502,19 +520,25 @@ struct proto_serde<
         if (in.portAlignment.has_value()) { out->set_port_alignment(*in.portAlignment); }
     }
 
+    static void read_fields(
+        hstd::ext::graph::elk::proto::NodeProperties const&         out,
+        proto_write_accessor<hstd::ext::graph::elk::NodeProperties> in) {
+        proto_field_reader<std::string, hstd::Opt<hstd::Str>, false, false>::read(
+            out.port_constraints(),
+            in.for_field(&hstd::ext::graph::elk::NodeProperties::portConstraints),
+            out.has_port_constraints());
+        proto_field_reader<std::string, hstd::Opt<hstd::Str>, false, false>::read(
+            out.port_alignment(),
+            in.for_field(&hstd::ext::graph::elk::NodeProperties::portAlignment),
+            out.has_port_alignment());
+    }
+
     static void read(
-        hstd::ext::graph::elk::proto::NodeProperties const& in,
-        hstd::ext::graph::elk::NodeProperties*              out) {
-        if (in.has_port_constraints()) {
-            out->portConstraints = in.port_constraints();
-        } else {
-            out->portConstraints.reset();
-        }
-        if (in.has_port_alignment()) {
-            out->portAlignment = in.port_alignment();
-        } else {
-            out->portAlignment.reset();
-        }
+        hstd::ext::graph::elk::proto::NodeProperties const&         out,
+        proto_write_accessor<hstd::ext::graph::elk::NodeProperties> in) {
+        proto_record_reader<
+            hstd::ext::graph::elk::proto::NodeProperties,
+            hstd::ext::graph::elk::NodeProperties>::read(out, in, &read_fields);
     }
 };
 
@@ -535,48 +559,50 @@ struct proto_serde<hstd::ext::graph::elk::proto::Label, hstd::ext::graph::elk::L
         write_serde(out->mutable_layout_options(), in.layoutOptions);
     }
 
+    static void read_fields(
+        hstd::ext::graph::elk::proto::Label const&         out,
+        proto_write_accessor<hstd::ext::graph::elk::Label> in) {
+        proto_field_reader<std::string, hstd::Opt<hstd::Str>, false, false>::read(
+            out.id(), in.for_field(&hstd::ext::graph::elk::Label::id), out.has_id());
+        proto_field_reader<double, hstd::Opt<double>, false, false>::read(
+            out.x(), in.for_field(&hstd::ext::graph::elk::Label::x), out.has_x());
+        proto_field_reader<double, hstd::Opt<double>, false, false>::read(
+            out.y(), in.for_field(&hstd::ext::graph::elk::Label::y), out.has_y());
+        proto_field_reader<double, hstd::Opt<double>, false, false>::read(
+            out.width(),
+            in.for_field(&hstd::ext::graph::elk::Label::width),
+            out.has_width());
+        proto_field_reader<double, hstd::Opt<double>, false, false>::read(
+            out.height(),
+            in.for_field(&hstd::ext::graph::elk::Label::height),
+            out.has_height());
+        proto_field_reader<std::string, hstd::Opt<hstd::Str>, false, false>::read(
+            out.text(),
+            in.for_field(&hstd::ext::graph::elk::Label::text),
+            out.has_text());
+        proto_field_reader<
+            ::google::protobuf::RepeatedPtrField<hstd::ext::graph::elk::proto::Label>,
+            hstd::Vec<hstd::ext::graph::elk::Label>,
+            false,
+            false>::
+            read(out.labels(), in.for_field(&hstd::ext::graph::elk::Label::labels), true);
+        proto_field_reader<
+            hstd::ext::graph::elk::proto::Options,
+            hstd::ext::graph::elk::Options,
+            false,
+            false>::
+            read(
+                out.layout_options(),
+                in.for_field(&hstd::ext::graph::elk::Label::layoutOptions),
+                true);
+    }
+
     static void read(
-        hstd::ext::graph::elk::proto::Label const& in,
-        hstd::ext::graph::elk::Label*              out) {
-        if (in.has_id()) {
-            out->id = in.id();
-        } else {
-            out->id.reset();
-        }
-        if (in.has_x()) {
-            out->x = in.x();
-        } else {
-            out->x.reset();
-        }
-        if (in.has_y()) {
-            out->y = in.y();
-        } else {
-            out->y.reset();
-        }
-        if (in.has_width()) {
-            out->width = in.width();
-        } else {
-            out->width.reset();
-        }
-        if (in.has_height()) {
-            out->height = in.height();
-        } else {
-            out->height.reset();
-        }
-        if (in.has_text()) {
-            out->text = in.text();
-        } else {
-            out->text.reset();
-        }
-
-        out->labels.clear();
-        for (auto const& it : in.labels()) {
-            hstd::ext::graph::elk::Label value;
-            read_serde(it, &value);
-            out->labels.push_back(value);
-        }
-
-        read_serde(in.layout_options(), &out->layoutOptions);
+        hstd::ext::graph::elk::proto::Label const&         out,
+        proto_write_accessor<hstd::ext::graph::elk::Label> in) {
+        proto_record_reader<
+            hstd::ext::graph::elk::proto::Label,
+            hstd::ext::graph::elk::Label>::read(out, in, &read_fields);
     }
 };
 
@@ -601,47 +627,58 @@ struct proto_serde<
         write_serde(out->mutable_layout_options(), in.layoutOptions);
     }
 
+    static void read_fields(
+        hstd::ext::graph::elk::proto::ElkPortData const&         out,
+        proto_write_accessor<hstd::ext::graph::elk::ElkPortData> in) {
+        proto_field_reader<std::string, hstd::Str, false, false>::read(
+            out.id(), in.for_field(&hstd::ext::graph::elk::ElkPortData::id), true);
+        proto_field_reader<double, hstd::Opt<double>, false, false>::read(
+            out.x(), in.for_field(&hstd::ext::graph::elk::ElkPortData::x), out.has_x());
+        proto_field_reader<double, hstd::Opt<double>, false, false>::read(
+            out.y(), in.for_field(&hstd::ext::graph::elk::ElkPortData::y), out.has_y());
+        proto_field_reader<double, hstd::Opt<double>, false, false>::read(
+            out.width(),
+            in.for_field(&hstd::ext::graph::elk::ElkPortData::width),
+            out.has_width());
+        proto_field_reader<double, hstd::Opt<double>, false, false>::read(
+            out.height(),
+            in.for_field(&hstd::ext::graph::elk::ElkPortData::height),
+            out.has_height());
+        proto_field_reader<
+            ::google::protobuf::RepeatedPtrField<hstd::ext::graph::elk::proto::Label>,
+            hstd::Vec<hstd::ext::graph::elk::Label>,
+            false,
+            false>::
+            read(
+                out.labels(),
+                in.for_field(&hstd::ext::graph::elk::ElkPortData::labels),
+                true);
+        proto_field_reader<
+            hstd::ext::graph::elk::proto::PortProperties,
+            hstd::Opt<hstd::ext::graph::elk::PortProperties>,
+            false,
+            false>::
+            read(
+                out.properties(),
+                in.for_field(&hstd::ext::graph::elk::ElkPortData::properties),
+                out.has_properties());
+        proto_field_reader<
+            hstd::ext::graph::elk::proto::Options,
+            hstd::ext::graph::elk::Options,
+            false,
+            false>::
+            read(
+                out.layout_options(),
+                in.for_field(&hstd::ext::graph::elk::ElkPortData::layoutOptions),
+                true);
+    }
+
     static void read(
-        hstd::ext::graph::elk::proto::ElkPortData const& in,
-        hstd::ext::graph::elk::ElkPortData*              out) {
-        out->id = in.id();
-        if (in.has_x()) {
-            out->x = in.x();
-        } else {
-            out->x.reset();
-        }
-        if (in.has_y()) {
-            out->y = in.y();
-        } else {
-            out->y.reset();
-        }
-        if (in.has_width()) {
-            out->width = in.width();
-        } else {
-            out->width.reset();
-        }
-        if (in.has_height()) {
-            out->height = in.height();
-        } else {
-            out->height.reset();
-        }
-
-        out->labels.clear();
-        for (auto const& it : in.labels()) {
-            hstd::ext::graph::elk::Label value;
-            read_serde(it, &value);
-            out->labels.push_back(value);
-        }
-
-        if (in.has_properties()) {
-            hstd::ext::graph::elk::PortProperties value;
-            read_serde(in.properties(), &value);
-            out->properties = value;
-        } else {
-            out->properties.reset();
-        }
-
-        read_serde(in.layout_options(), &out->layoutOptions);
+        hstd::ext::graph::elk::proto::ElkPortData const&         out,
+        proto_write_accessor<hstd::ext::graph::elk::ElkPortData> in) {
+        proto_record_reader<
+            hstd::ext::graph::elk::proto::ElkPortData,
+            hstd::ext::graph::elk::ElkPortData>::read(out, in, &read_fields);
     }
 };
 
@@ -663,45 +700,74 @@ struct proto_serde<
         for (auto const& it : in.outgoingSections) { out->add_outgoing_sections(it); }
     }
 
+    static void read_fields(
+        hstd::ext::graph::elk::proto::EdgeSection const&         out,
+        proto_write_accessor<hstd::ext::graph::elk::EdgeSection> in) {
+        proto_field_reader<std::string, hstd::Opt<hstd::Str>, false, false>::read(
+            out.id(),
+            in.for_field(&hstd::ext::graph::elk::EdgeSection::id),
+            out.has_id());
+        proto_field_reader<
+            hstd::ext::geometry::proto::Point,
+            hstd::ext::geometry::Point,
+            false,
+            false>::
+            read(
+                out.start_point(),
+                in.for_field(&hstd::ext::graph::elk::EdgeSection::startPoint),
+                true);
+        proto_field_reader<
+            hstd::ext::geometry::proto::Point,
+            hstd::ext::geometry::Point,
+            false,
+            false>::
+            read(
+                out.end_point(),
+                in.for_field(&hstd::ext::graph::elk::EdgeSection::endPoint),
+                true);
+        proto_field_reader<
+            ::google::protobuf::RepeatedPtrField<hstd::ext::geometry::proto::Point>,
+            hstd::Vec<hstd::ext::geometry::Point>,
+            false,
+            false>::
+            read(
+                out.bend_points(),
+                in.for_field(&hstd::ext::graph::elk::EdgeSection::bendPoints),
+                true);
+        proto_field_reader<std::string, hstd::Opt<hstd::Str>, false, false>::read(
+            out.incoming_shape(),
+            in.for_field(&hstd::ext::graph::elk::EdgeSection::incomingShape),
+            out.has_incoming_shape());
+        proto_field_reader<std::string, hstd::Opt<hstd::Str>, false, false>::read(
+            out.outgoing_shape(),
+            in.for_field(&hstd::ext::graph::elk::EdgeSection::outgoingShape),
+            out.has_outgoing_shape());
+        proto_field_reader<
+            ::google::protobuf::RepeatedPtrField<std::string>,
+            hstd::Vec<hstd::Str>,
+            false,
+            false>::
+            read(
+                out.incoming_sections(),
+                in.for_field(&hstd::ext::graph::elk::EdgeSection::incomingSections),
+                true);
+        proto_field_reader<
+            ::google::protobuf::RepeatedPtrField<std::string>,
+            hstd::Vec<hstd::Str>,
+            false,
+            false>::
+            read(
+                out.outgoing_sections(),
+                in.for_field(&hstd::ext::graph::elk::EdgeSection::outgoingSections),
+                true);
+    }
+
     static void read(
-        hstd::ext::graph::elk::proto::EdgeSection const& in,
-        hstd::ext::graph::elk::EdgeSection*              out) {
-        if (in.has_id()) {
-            out->id = in.id();
-        } else {
-            out->id.reset();
-        }
-
-        read_serde(in.start_point(), &out->startPoint);
-        read_serde(in.end_point(), &out->endPoint);
-
-        out->bendPoints.clear();
-        for (auto const& it : in.bend_points()) {
-            geometry::Point value;
-            read_serde(it, &value);
-            out->bendPoints.push_back(value);
-        }
-
-        if (in.has_incoming_shape()) {
-            out->incomingShape = in.incoming_shape();
-        } else {
-            out->incomingShape.reset();
-        }
-        if (in.has_outgoing_shape()) {
-            out->outgoingShape = in.outgoing_shape();
-        } else {
-            out->outgoingShape.reset();
-        }
-
-        out->incomingSections.clear();
-        for (auto const& it : in.incoming_sections()) {
-            out->incomingSections.push_back(it);
-        }
-
-        out->outgoingSections.clear();
-        for (auto const& it : in.outgoing_sections()) {
-            out->outgoingSections.push_back(it);
-        }
+        hstd::ext::graph::elk::proto::EdgeSection const&         out,
+        proto_write_accessor<hstd::ext::graph::elk::EdgeSection> in) {
+        proto_record_reader<
+            hstd::ext::graph::elk::proto::EdgeSection,
+            hstd::ext::graph::elk::EdgeSection>::read(out, in, &read_fields);
     }
 };
 
@@ -729,59 +795,90 @@ struct proto_serde<
         write_serde(out->mutable_layout_options(), in.layoutOptions);
     }
 
+    static void read_fields(
+        hstd::ext::graph::elk::proto::ElkEdgeData const&         out,
+        proto_write_accessor<hstd::ext::graph::elk::ElkEdgeData> in) {
+        proto_field_reader<std::string, hstd::Str, false, false>::read(
+            out.id(), in.for_field(&hstd::ext::graph::elk::ElkEdgeData::id), true);
+        proto_field_reader<std::string, hstd::Opt<hstd::Str>, false, false>::read(
+            out.source(),
+            in.for_field(&hstd::ext::graph::elk::ElkEdgeData::source),
+            out.has_source());
+        proto_field_reader<std::string, hstd::Opt<hstd::Str>, false, false>::read(
+            out.source_port(),
+            in.for_field(&hstd::ext::graph::elk::ElkEdgeData::sourcePort),
+            out.has_source_port());
+        proto_field_reader<std::string, hstd::Opt<hstd::Str>, false, false>::read(
+            out.target(),
+            in.for_field(&hstd::ext::graph::elk::ElkEdgeData::target),
+            out.has_target());
+        proto_field_reader<std::string, hstd::Opt<hstd::Str>, false, false>::read(
+            out.target_port(),
+            in.for_field(&hstd::ext::graph::elk::ElkEdgeData::targetPort),
+            out.has_target_port());
+        proto_field_reader<
+            ::google::protobuf::RepeatedPtrField<std::string>,
+            hstd::Vec<hstd::Str>,
+            false,
+            false>::
+            read(
+                out.sources(),
+                in.for_field(&hstd::ext::graph::elk::ElkEdgeData::sources),
+                true);
+        proto_field_reader<
+            ::google::protobuf::RepeatedPtrField<std::string>,
+            hstd::Vec<hstd::Str>,
+            false,
+            false>::
+            read(
+                out.targets(),
+                in.for_field(&hstd::ext::graph::elk::ElkEdgeData::targets),
+                true);
+        proto_field_reader<
+            ::google::protobuf::RepeatedPtrField<
+                hstd::ext::graph::elk::proto::EdgeSection>,
+            hstd::Vec<hstd::ext::graph::elk::EdgeSection>,
+            false,
+            false>::
+            read(
+                out.sections(),
+                in.for_field(&hstd::ext::graph::elk::ElkEdgeData::sections),
+                true);
+        proto_field_reader<
+            ::google::protobuf::RepeatedPtrField<hstd::ext::graph::elk::proto::Label>,
+            hstd::Vec<hstd::ext::graph::elk::Label>,
+            false,
+            false>::
+            read(
+                out.labels(),
+                in.for_field(&hstd::ext::graph::elk::ElkEdgeData::labels),
+                true);
+        proto_field_reader<
+            ::google::protobuf::RepeatedPtrField<hstd::ext::geometry::proto::Point>,
+            hstd::Vec<hstd::ext::geometry::Point>,
+            false,
+            false>::
+            read(
+                out.junction_points(),
+                in.for_field(&hstd::ext::graph::elk::ElkEdgeData::junctionPoints),
+                true);
+        proto_field_reader<
+            hstd::ext::graph::elk::proto::Options,
+            hstd::ext::graph::elk::Options,
+            false,
+            false>::
+            read(
+                out.layout_options(),
+                in.for_field(&hstd::ext::graph::elk::ElkEdgeData::layoutOptions),
+                true);
+    }
+
     static void read(
-        hstd::ext::graph::elk::proto::ElkEdgeData const& in,
-        hstd::ext::graph::elk::ElkEdgeData*              out) {
-        out->id = in.id();
-        if (in.has_source()) {
-            out->source = in.source();
-        } else {
-            out->source.reset();
-        }
-        if (in.has_source_port()) {
-            out->sourcePort = in.source_port();
-        } else {
-            out->sourcePort.reset();
-        }
-        if (in.has_target()) {
-            out->target = in.target();
-        } else {
-            out->target.reset();
-        }
-        if (in.has_target_port()) {
-            out->targetPort = in.target_port();
-        } else {
-            out->targetPort.reset();
-        }
-
-        out->sources.clear();
-        for (auto const& it : in.sources()) { out->sources.push_back(it); }
-
-        out->targets.clear();
-        for (auto const& it : in.targets()) { out->targets.push_back(it); }
-
-        out->sections.clear();
-        for (auto const& it : in.sections()) {
-            hstd::ext::graph::elk::EdgeSection value;
-            read_serde(it, &value);
-            out->sections.push_back(value);
-        }
-
-        out->labels.clear();
-        for (auto const& it : in.labels()) {
-            hstd::ext::graph::elk::Label value;
-            read_serde(it, &value);
-            out->labels.push_back(value);
-        }
-
-        out->junctionPoints.clear();
-        for (auto const& it : in.junction_points()) {
-            geometry::Point value;
-            read_serde(it, &value);
-            out->junctionPoints.push_back(value);
-        }
-
-        read_serde(in.layout_options(), &out->layoutOptions);
+        hstd::ext::graph::elk::proto::ElkEdgeData const&         out,
+        proto_write_accessor<hstd::ext::graph::elk::ElkEdgeData> in) {
+        proto_record_reader<
+            hstd::ext::graph::elk::proto::ElkEdgeData,
+            hstd::ext::graph::elk::ElkEdgeData>::read(out, in, &read_fields);
     }
 };
 
@@ -810,73 +907,96 @@ struct proto_serde<
         write_serde(out->mutable_layout_options(), in.layoutOptions);
     }
 
+    static void read_fields(
+        hstd::ext::graph::elk::proto::NodeElkLayoutData const&         out,
+        proto_write_accessor<hstd::ext::graph::elk::NodeElkLayoutData> in) {
+        proto_field_reader<std::string, hstd::Str, false, false>::read(
+            out.id(), in.for_field(&hstd::ext::graph::elk::NodeElkLayoutData::id), true);
+        proto_field_reader<double, hstd::Opt<double>, false, false>::read(
+            out.x(),
+            in.for_field(&hstd::ext::graph::elk::NodeElkLayoutData::x),
+            out.has_x());
+        proto_field_reader<double, hstd::Opt<double>, false, false>::read(
+            out.y(),
+            in.for_field(&hstd::ext::graph::elk::NodeElkLayoutData::y),
+            out.has_y());
+        proto_field_reader<double, hstd::Opt<double>, false, false>::read(
+            out.width(),
+            in.for_field(&hstd::ext::graph::elk::NodeElkLayoutData::width),
+            out.has_width());
+        proto_field_reader<double, hstd::Opt<double>, false, false>::read(
+            out.height(),
+            in.for_field(&hstd::ext::graph::elk::NodeElkLayoutData::height),
+            out.has_height());
+        proto_field_reader<std::string, hstd::Opt<hstd::Str>, false, false>::read(
+            out.type(),
+            in.for_field(&hstd::ext::graph::elk::NodeElkLayoutData::type),
+            out.has_type());
+        proto_field_reader<
+            ::google::protobuf::RepeatedPtrField<
+                hstd::ext::graph::elk::proto::ElkPortData>,
+            hstd::Vec<hstd::ext::graph::elk::ElkPortData>,
+            false,
+            false>::
+            read(
+                out.ports(),
+                in.for_field(&hstd::ext::graph::elk::NodeElkLayoutData::ports),
+                true);
+        proto_field_reader<
+            ::google::protobuf::RepeatedPtrField<hstd::ext::graph::elk::proto::Label>,
+            hstd::Vec<hstd::ext::graph::elk::Label>,
+            false,
+            false>::
+            read(
+                out.labels(),
+                in.for_field(&hstd::ext::graph::elk::NodeElkLayoutData::labels),
+                true);
+        proto_field_reader<
+            ::google::protobuf::RepeatedPtrField<
+                hstd::ext::graph::elk::proto::NodeElkLayoutData>,
+            hstd::Vec<hstd::ext::graph::elk::NodeElkLayoutData>,
+            false,
+            false>::
+            read(
+                out.children(),
+                in.for_field(&hstd::ext::graph::elk::NodeElkLayoutData::children),
+                true);
+        proto_field_reader<
+            ::google::protobuf::RepeatedPtrField<
+                hstd::ext::graph::elk::proto::ElkEdgeData>,
+            hstd::Vec<hstd::ext::graph::elk::ElkEdgeData>,
+            false,
+            false>::
+            read(
+                out.edges(),
+                in.for_field(&hstd::ext::graph::elk::NodeElkLayoutData::edges),
+                true);
+        proto_field_reader<
+            hstd::ext::graph::elk::proto::NodeProperties,
+            hstd::Opt<hstd::ext::graph::elk::NodeProperties>,
+            false,
+            false>::
+            read(
+                out.properties(),
+                in.for_field(&hstd::ext::graph::elk::NodeElkLayoutData::properties),
+                out.has_properties());
+        proto_field_reader<
+            hstd::ext::graph::elk::proto::Options,
+            hstd::ext::graph::elk::Options,
+            false,
+            false>::
+            read(
+                out.layout_options(),
+                in.for_field(&hstd::ext::graph::elk::NodeElkLayoutData::layoutOptions),
+                true);
+    }
+
     static void read(
-        hstd::ext::graph::elk::proto::NodeElkLayoutData const& in,
-        hstd::ext::graph::elk::NodeElkLayoutData*              out) {
-        out->id = in.id();
-        if (in.has_x()) {
-            out->x = in.x();
-        } else {
-            out->x.reset();
-        }
-        if (in.has_y()) {
-            out->y = in.y();
-        } else {
-            out->y.reset();
-        }
-        if (in.has_width()) {
-            out->width = in.width();
-        } else {
-            out->width.reset();
-        }
-        if (in.has_height()) {
-            out->height = in.height();
-        } else {
-            out->height.reset();
-        }
-        if (in.has_type()) {
-            out->type = in.type();
-        } else {
-            out->type.reset();
-        }
-
-        out->ports.clear();
-        for (auto const& it : in.ports()) {
-            hstd::ext::graph::elk::ElkPortData value;
-            read_serde(it, &value);
-            out->ports.push_back(value);
-        }
-
-        out->labels.clear();
-        for (auto const& it : in.labels()) {
-            hstd::ext::graph::elk::Label value;
-            read_serde(it, &value);
-            out->labels.push_back(value);
-        }
-
-        out->children.clear();
-        for (auto const& it : in.children()) {
-            hstd::ext::graph::elk::NodeElkLayoutData value;
-            read_serde(it, &value);
-            out->children.push_back(value);
-        }
-
-        out->edges.clear();
-        for (auto const& it : in.edges()) {
-            hstd::ext::graph::elk::ElkEdgeData value;
-            read_serde(it, &value);
-            out->edges.push_back(value);
-        }
-
-        if (in.has_properties()) {
-            hstd::ext::graph::elk::NodeProperties value;
-            read_serde(in.properties(), &value);
-            out->properties = value;
-        } else {
-            out->properties.reset();
-        }
-
-        read_serde(in.layout_options(), &out->layoutOptions);
+        hstd::ext::graph::elk::proto::NodeElkLayoutData const&         out,
+        proto_write_accessor<hstd::ext::graph::elk::NodeElkLayoutData> in) {
+        proto_record_reader<
+            hstd::ext::graph::elk::proto::NodeElkLayoutData,
+            hstd::ext::graph::elk::NodeElkLayoutData>::read(out, in, &read_fields);
     }
 };
 
@@ -900,60 +1020,83 @@ struct proto_serde<
         for (auto const& it : in.labels) { write_serde(out->add_labels(), it); }
     }
 
+    static void read_fields(
+        hstd::ext::graph::elk::proto::GraphElkLayoutData const&         out,
+        proto_write_accessor<hstd::ext::graph::elk::GraphElkLayoutData> in) {
+        proto_field_reader<std::string, hstd::Str, false, false>::read(
+            out.id(), in.for_field(&hstd::ext::graph::elk::GraphElkLayoutData::id), true);
+        proto_field_reader<double, hstd::Opt<double>, false, false>::read(
+            out.x(),
+            in.for_field(&hstd::ext::graph::elk::GraphElkLayoutData::x),
+            out.has_x());
+        proto_field_reader<double, hstd::Opt<double>, false, false>::read(
+            out.y(),
+            in.for_field(&hstd::ext::graph::elk::GraphElkLayoutData::y),
+            out.has_y());
+        proto_field_reader<double, hstd::Opt<double>, false, false>::read(
+            out.width(),
+            in.for_field(&hstd::ext::graph::elk::GraphElkLayoutData::width),
+            out.has_width());
+        proto_field_reader<double, hstd::Opt<double>, false, false>::read(
+            out.height(),
+            in.for_field(&hstd::ext::graph::elk::GraphElkLayoutData::height),
+            out.has_height());
+        proto_field_reader<
+            hstd::ext::graph::elk::proto::Options,
+            hstd::ext::graph::elk::Options,
+            false,
+            false>::
+            read(
+                out.layout_options(),
+                in.for_field(&hstd::ext::graph::elk::GraphElkLayoutData::layoutOptions),
+                true);
+        proto_field_reader<
+            ::google::protobuf::RepeatedPtrField<
+                hstd::ext::graph::elk::proto::NodeElkLayoutData>,
+            hstd::Vec<hstd::ext::graph::elk::NodeElkLayoutData>,
+            false,
+            false>::
+            read(
+                out.children(),
+                in.for_field(&hstd::ext::graph::elk::GraphElkLayoutData::children),
+                true);
+        proto_field_reader<
+            ::google::protobuf::RepeatedPtrField<
+                hstd::ext::graph::elk::proto::ElkEdgeData>,
+            hstd::Vec<hstd::ext::graph::elk::ElkEdgeData>,
+            false,
+            false>::
+            read(
+                out.edges(),
+                in.for_field(&hstd::ext::graph::elk::GraphElkLayoutData::edges),
+                true);
+        proto_field_reader<
+            ::google::protobuf::RepeatedPtrField<
+                hstd::ext::graph::elk::proto::ElkPortData>,
+            hstd::Vec<hstd::ext::graph::elk::ElkPortData>,
+            false,
+            false>::
+            read(
+                out.ports(),
+                in.for_field(&hstd::ext::graph::elk::GraphElkLayoutData::ports),
+                true);
+        proto_field_reader<
+            ::google::protobuf::RepeatedPtrField<hstd::ext::graph::elk::proto::Label>,
+            hstd::Vec<hstd::ext::graph::elk::Label>,
+            false,
+            false>::
+            read(
+                out.labels(),
+                in.for_field(&hstd::ext::graph::elk::GraphElkLayoutData::labels),
+                true);
+    }
+
     static void read(
-        hstd::ext::graph::elk::proto::GraphElkLayoutData const& in,
-        hstd::ext::graph::elk::GraphElkLayoutData*              out) {
-        out->id = in.id();
-        if (in.has_x()) {
-            out->x = in.x();
-        } else {
-            out->x.reset();
-        }
-        if (in.has_y()) {
-            out->y = in.y();
-        } else {
-            out->y.reset();
-        }
-        if (in.has_width()) {
-            out->width = in.width();
-        } else {
-            out->width.reset();
-        }
-        if (in.has_height()) {
-            out->height = in.height();
-        } else {
-            out->height.reset();
-        }
-
-        read_serde(in.layout_options(), &out->layoutOptions);
-
-        out->children.clear();
-        for (auto const& it : in.children()) {
-            hstd::ext::graph::elk::NodeElkLayoutData value;
-            read_serde(it, &value);
-            out->children.push_back(value);
-        }
-
-        out->edges.clear();
-        for (auto const& it : in.edges()) {
-            hstd::ext::graph::elk::ElkEdgeData value;
-            read_serde(it, &value);
-            out->edges.push_back(value);
-        }
-
-        out->ports.clear();
-        for (auto const& it : in.ports()) {
-            hstd::ext::graph::elk::ElkPortData value;
-            read_serde(it, &value);
-            out->ports.push_back(value);
-        }
-
-        out->labels.clear();
-        for (auto const& it : in.labels()) {
-            hstd::ext::graph::elk::Label value;
-            read_serde(it, &value);
-            out->labels.push_back(value);
-        }
+        hstd::ext::graph::elk::proto::GraphElkLayoutData const&         out,
+        proto_write_accessor<hstd::ext::graph::elk::GraphElkLayoutData> in) {
+        proto_record_reader<
+            hstd::ext::graph::elk::proto::GraphElkLayoutData,
+            hstd::ext::graph::elk::GraphElkLayoutData>::read(out, in, &read_fields);
     }
 };
 

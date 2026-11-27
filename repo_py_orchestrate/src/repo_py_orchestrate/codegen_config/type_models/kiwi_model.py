@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Optional
 
 from hstd_py_unidata.model_dsl import (
     DslModel,
@@ -70,7 +70,7 @@ class KiwiVertexVisualAttributePayload(M.Class):
 
 class KiwiGroupVisualAttributePayload(M.Class):
     base: Annotated[object, VisualModel._T["IGroupVisualAttributePayload"]]
-    parent_stable_id: str
+    parent_stable_id: Optional[str]
     outer_padding: Annotated[object, GeometryModel._T["Padding"]]
 
 

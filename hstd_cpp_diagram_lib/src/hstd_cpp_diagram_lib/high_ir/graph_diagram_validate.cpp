@@ -251,7 +251,10 @@ hstd::ext::geometry::GeometryValidationErrors hstd::ext::graph::diagram::runSpec
             hstd::to_json_eval(elements).dump(2));
     }
 
-    auto validated = validateGeometry(elements, test.checks());
+    auto validated = validateGeometry(
+        elements,
+        hstd::serde::read_serde<hstd::Vec<hstd::ext::geometry_test::GeometryCheck>>(
+            test.checks()));
 
     if (debug_dir) {
         hstd::writeFile(
