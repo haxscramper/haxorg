@@ -11,6 +11,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+set(BUILD_TESTING ON)
 set(HAXORG_SINGLE_PROJECT ON CACHE BOOL "")
 # the repository is now designed as a conan-package-first,
 # instead of the single-cmake-first. When adding all packages

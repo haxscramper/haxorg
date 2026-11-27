@@ -25,6 +25,11 @@ M = get_dsl_model("hstd.ext.geometry_test")
 
 _EC = EnumConfig(proto=ProtoEnumConfig(passthrough_field_names=True))
 
+
+def _oo_field(name: str) -> TypeAnnotation:
+    return TypeAnnotation(config=TypeConfig(proto=ProtoTypeConfig(oneof_field_name=name)))
+
+
 _range_0_1: Any = dict(
     check=(0 <= M.This) & (M.This <= 1),
     message="Expected in range 0..1 inclusive",
@@ -183,15 +188,15 @@ class GeometryElementRef(M.Class):
         class Kind(M.Enum): ...
 
         data: Variant[
-            Shape,
-            Anchor,
-            BBox,
-            Interpolate,
-            PathExpression,
-            Measure,
-            Math,
-            ScalarLiteral,
-            PointLiteral,
+            Annotated[object, Shape, _oo_field("shape")],
+            Annotated[object, Anchor, _oo_field("anchor")],
+            Annotated[object, BBox, _oo_field("bbox")],
+            Annotated[object, Interpolate, _oo_field("interpolate")],
+            Annotated[object, PathExpression, _oo_field("path")],
+            Annotated[object, Measure, _oo_field("measure")],
+            Annotated[object, Math, _oo_field("math")],
+            Annotated[object, ScalarLiteral, _oo_field("scalar")],
+            Annotated[object, PointLiteral, _oo_field("point")],
         ] = M.Field(
             isVariant=True,
             kind=Kind,
@@ -386,27 +391,27 @@ class GeometryCheck(M.Class):
     class Kind(M.Enum): ...
 
     data: Variant[
-        IntersectsCheck,
-        LeftOfCheck,
-        RightOfCheck,
-        AboveCheck,
-        BelowCheck,
-        PartiallyAboveCheck,
-        PartiallyBelowCheck,
-        PartiallyLeftCheck,
-        PartiallyRightCheck,
-        FullyCoversCheck,
-        PartiallyCoversCheck,
-        AlignedHorizontallyCheck,
-        AlignedVerticallyCheck,
-        MinDistanceCheck,
-        MaxDistanceCheck,
-        DistanceCheck,
-        SameSizeCheck,
-        SameWidthCheck,
-        SameHeightCheck,
-        EquidistantCheck,
-        RelScalar,
+        Annotated[object, IntersectsCheck, _oo_field("intersects")],
+        Annotated[object, LeftOfCheck, _oo_field("left_of")],
+        Annotated[object, RightOfCheck, _oo_field("right_of")],
+        Annotated[object, AboveCheck, _oo_field("above")],
+        Annotated[object, BelowCheck, _oo_field("below")],
+        Annotated[object, PartiallyAboveCheck, _oo_field("partially_above")],
+        Annotated[object, PartiallyBelowCheck, _oo_field("partially_below")],
+        Annotated[object, PartiallyLeftCheck, _oo_field("partially_left")],
+        Annotated[object, PartiallyRightCheck, _oo_field("partially_right")],
+        Annotated[object, FullyCoversCheck, _oo_field("fully_covers")],
+        Annotated[object, PartiallyCoversCheck, _oo_field("partially_covers")],
+        Annotated[object, AlignedHorizontallyCheck, _oo_field("aligned_horizontally")],
+        Annotated[object, AlignedVerticallyCheck, _oo_field("aligned_vertically")],
+        Annotated[object, MinDistanceCheck, _oo_field("min_distance")],
+        Annotated[object, MaxDistanceCheck, _oo_field("max_distance")],
+        Annotated[object, DistanceCheck, _oo_field("distance")],
+        Annotated[object, SameSizeCheck, _oo_field("same_size")],
+        Annotated[object, SameWidthCheck, _oo_field("same_width")],
+        Annotated[object, SameHeightCheck, _oo_field("same_height")],
+        Annotated[object, EquidistantCheck, _oo_field("equidistant")],
+        Annotated[object, RelScalar, _oo_field("rel_scalar")],
     ] = M.Field(
         isVariant=True,
         kind=Kind,

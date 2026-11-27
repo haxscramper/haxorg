@@ -780,8 +780,11 @@ class ProtoBuilder(IndentLogger):
                     )
                 )
 
+                field_case_name = "".join(
+                    part[:1].upper() + part[1:] for part in var_field.Name.split("_")
+                )
                 field_enum_value = kind_type.asSpaceFor(
-                    cpp.QualType.ForName(f"k{var_field.Name.capitalize()}")
+                    cpp.QualType.ForName(f"k{field_case_name}")
                 )
 
                 reader_switch.Cases.append(

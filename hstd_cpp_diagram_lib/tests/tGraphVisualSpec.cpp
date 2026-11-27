@@ -58,7 +58,6 @@ TEST_P(GraphDiagramSpecTest, HasValidGeometry) {
         ADD_FAILURE() << path << '\n'
                       << "Geometry check #" << error.checkIndex << " (" << error.checkId
                       << ") failed:\n"
-                      << error.check.DebugString() << '\n'
                       << error.result.error().message();
     }
 }
