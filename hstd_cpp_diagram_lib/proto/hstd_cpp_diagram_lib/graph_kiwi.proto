@@ -30,7 +30,7 @@ message KiwiVertexVisualAttributePayload {
 
 message KiwiGroupVisualAttributePayload {
   hstd.ext.graph.layout.proto.IGroupVisualAttributePayload base = 1;
-  string parent_stable_id = 2;
+  optional string parent_stable_id = 2;
   hstd.ext.geometry.proto.Padding outer_padding = 3;
 }
 

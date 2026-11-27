@@ -412,59 +412,59 @@ void hstd::serde::proto_serde<hstd::ext::kiwi_ir::proto::LinearConstraint, hstd:
 }
 
 void hstd::serde::proto_serde<hstd::ext::kiwi_ir::proto::ConstraintSpec, hstd::ext::kiwi_ir::ConstraintSpec>::write(hstd::ext::kiwi_ir::proto::ConstraintSpec* out, hstd::ext::kiwi_ir::ConstraintSpec const& in) {
-  switch (in.kind.index()) {
+  switch (in.data.index()) {
     case 0:
-      proto_serde<hstd::ext::kiwi_ir::proto::AlignConstraint, hstd::ext::kiwi_ir::AlignConstraint>::write(out->mutable_kind()->mutable_alignconstraint(), std::get<0>(in.kind));
+      proto_serde<hstd::ext::kiwi_ir::proto::AlignConstraint, hstd::ext::kiwi_ir::AlignConstraint>::write(out->mutable_data()->mutable_align(), std::get<0>(in.data));
       break;
     case 1:
-      proto_serde<hstd::ext::kiwi_ir::proto::SeparateConstraint, hstd::ext::kiwi_ir::SeparateConstraint>::write(out->mutable_kind()->mutable_separateconstraint(), std::get<1>(in.kind));
+      proto_serde<hstd::ext::kiwi_ir::proto::SeparateConstraint, hstd::ext::kiwi_ir::SeparateConstraint>::write(out->mutable_data()->mutable_separate(), std::get<1>(in.data));
       break;
     case 2:
-      proto_serde<hstd::ext::kiwi_ir::proto::MultiSeparateConstraint, hstd::ext::kiwi_ir::MultiSeparateConstraint>::write(out->mutable_kind()->mutable_multiseparateconstraint(), std::get<2>(in.kind));
+      proto_serde<hstd::ext::kiwi_ir::proto::MultiSeparateConstraint, hstd::ext::kiwi_ir::MultiSeparateConstraint>::write(out->mutable_data()->mutable_multi_separate(), std::get<2>(in.data));
       break;
     case 3:
-      proto_serde<hstd::ext::kiwi_ir::proto::ParentWrapConstraint, hstd::ext::kiwi_ir::ParentWrapConstraint>::write(out->mutable_kind()->mutable_parentwrapconstraint(), std::get<3>(in.kind));
+      proto_serde<hstd::ext::kiwi_ir::proto::ParentWrapConstraint, hstd::ext::kiwi_ir::ParentWrapConstraint>::write(out->mutable_data()->mutable_parent_wrap(), std::get<3>(in.data));
       break;
     case 4:
-      proto_serde<hstd::ext::kiwi_ir::proto::RelativeConstraint, hstd::ext::kiwi_ir::RelativeConstraint>::write(out->mutable_kind()->mutable_relativeconstraint(), std::get<4>(in.kind));
+      proto_serde<hstd::ext::kiwi_ir::proto::RelativeConstraint, hstd::ext::kiwi_ir::RelativeConstraint>::write(out->mutable_data()->mutable_relative(), std::get<4>(in.data));
       break;
     case 5:
-      proto_serde<hstd::ext::kiwi_ir::proto::EvenGapConstraint, hstd::ext::kiwi_ir::EvenGapConstraint>::write(out->mutable_kind()->mutable_evengapconstraint(), std::get<5>(in.kind));
+      proto_serde<hstd::ext::kiwi_ir::proto::EvenGapConstraint, hstd::ext::kiwi_ir::EvenGapConstraint>::write(out->mutable_data()->mutable_even_gap(), std::get<5>(in.data));
       break;
     case 6:
-      proto_serde<hstd::ext::kiwi_ir::proto::EqualSizeConstraint, hstd::ext::kiwi_ir::EqualSizeConstraint>::write(out->mutable_kind()->mutable_equalsizeconstraint(), std::get<6>(in.kind));
+      proto_serde<hstd::ext::kiwi_ir::proto::EqualSizeConstraint, hstd::ext::kiwi_ir::EqualSizeConstraint>::write(out->mutable_data()->mutable_equal_size(), std::get<6>(in.data));
       break;
     case 7:
-      proto_serde<hstd::ext::kiwi_ir::proto::LinearConstraint, hstd::ext::kiwi_ir::LinearConstraint>::write(out->mutable_kind()->mutable_linearconstraint(), std::get<7>(in.kind));
+      proto_serde<hstd::ext::kiwi_ir::proto::LinearConstraint, hstd::ext::kiwi_ir::LinearConstraint>::write(out->mutable_data()->mutable_linear(), std::get<7>(in.data));
       break;
   }
 }
 
 void hstd::serde::proto_serde<hstd::ext::kiwi_ir::proto::ConstraintSpec, hstd::ext::kiwi_ir::ConstraintSpec>::read_fields(hstd::ext::kiwi_ir::proto::ConstraintSpec const& out, proto_write_accessor<hstd::ext::kiwi_ir::ConstraintSpec> in) {
-  switch (out.kind().kind_case()) {
-    case hstd::ext::kiwi_ir::proto::ConstraintSpec::Data::kAlignconstraint:
-      proto_field_reader<hstd::ext::kiwi_ir::proto::AlignConstraint, hstd::ext::kiwi_ir::AlignConstraint, false, true>::read(out.kind().alignconstraint(), in.for_field(&hstd::ext::kiwi_ir::ConstraintSpec::kind).template for_alternative<0>(), true);
+  switch (out.data().kind_case()) {
+    case hstd::ext::kiwi_ir::proto::ConstraintSpec::Data::kAlign:
+      proto_field_reader<hstd::ext::kiwi_ir::proto::AlignConstraint, hstd::ext::kiwi_ir::AlignConstraint, false, true>::read(out.data().align(), in.for_field(&hstd::ext::kiwi_ir::ConstraintSpec::data).template for_alternative<0>(), true);
       break;
-    case hstd::ext::kiwi_ir::proto::ConstraintSpec::Data::kSeparateconstraint:
-      proto_field_reader<hstd::ext::kiwi_ir::proto::SeparateConstraint, hstd::ext::kiwi_ir::SeparateConstraint, false, true>::read(out.kind().separateconstraint(), in.for_field(&hstd::ext::kiwi_ir::ConstraintSpec::kind).template for_alternative<1>(), true);
+    case hstd::ext::kiwi_ir::proto::ConstraintSpec::Data::kSeparate:
+      proto_field_reader<hstd::ext::kiwi_ir::proto::SeparateConstraint, hstd::ext::kiwi_ir::SeparateConstraint, false, true>::read(out.data().separate(), in.for_field(&hstd::ext::kiwi_ir::ConstraintSpec::data).template for_alternative<1>(), true);
       break;
-    case hstd::ext::kiwi_ir::proto::ConstraintSpec::Data::kMultiseparateconstraint:
-      proto_field_reader<hstd::ext::kiwi_ir::proto::MultiSeparateConstraint, hstd::ext::kiwi_ir::MultiSeparateConstraint, false, true>::read(out.kind().multiseparateconstraint(), in.for_field(&hstd::ext::kiwi_ir::ConstraintSpec::kind).template for_alternative<2>(), true);
+    case hstd::ext::kiwi_ir::proto::ConstraintSpec::Data::kMulti_separate:
+      proto_field_reader<hstd::ext::kiwi_ir::proto::MultiSeparateConstraint, hstd::ext::kiwi_ir::MultiSeparateConstraint, false, true>::read(out.data().multi_separate(), in.for_field(&hstd::ext::kiwi_ir::ConstraintSpec::data).template for_alternative<2>(), true);
       break;
-    case hstd::ext::kiwi_ir::proto::ConstraintSpec::Data::kParentwrapconstraint:
-      proto_field_reader<hstd::ext::kiwi_ir::proto::ParentWrapConstraint, hstd::ext::kiwi_ir::ParentWrapConstraint, false, true>::read(out.kind().parentwrapconstraint(), in.for_field(&hstd::ext::kiwi_ir::ConstraintSpec::kind).template for_alternative<3>(), true);
+    case hstd::ext::kiwi_ir::proto::ConstraintSpec::Data::kParent_wrap:
+      proto_field_reader<hstd::ext::kiwi_ir::proto::ParentWrapConstraint, hstd::ext::kiwi_ir::ParentWrapConstraint, false, true>::read(out.data().parent_wrap(), in.for_field(&hstd::ext::kiwi_ir::ConstraintSpec::data).template for_alternative<3>(), true);
       break;
-    case hstd::ext::kiwi_ir::proto::ConstraintSpec::Data::kRelativeconstraint:
-      proto_field_reader<hstd::ext::kiwi_ir::proto::RelativeConstraint, hstd::ext::kiwi_ir::RelativeConstraint, false, true>::read(out.kind().relativeconstraint(), in.for_field(&hstd::ext::kiwi_ir::ConstraintSpec::kind).template for_alternative<4>(), true);
+    case hstd::ext::kiwi_ir::proto::ConstraintSpec::Data::kRelative:
+      proto_field_reader<hstd::ext::kiwi_ir::proto::RelativeConstraint, hstd::ext::kiwi_ir::RelativeConstraint, false, true>::read(out.data().relative(), in.for_field(&hstd::ext::kiwi_ir::ConstraintSpec::data).template for_alternative<4>(), true);
       break;
-    case hstd::ext::kiwi_ir::proto::ConstraintSpec::Data::kEvengapconstraint:
-      proto_field_reader<hstd::ext::kiwi_ir::proto::EvenGapConstraint, hstd::ext::kiwi_ir::EvenGapConstraint, false, true>::read(out.kind().evengapconstraint(), in.for_field(&hstd::ext::kiwi_ir::ConstraintSpec::kind).template for_alternative<5>(), true);
+    case hstd::ext::kiwi_ir::proto::ConstraintSpec::Data::kEven_gap:
+      proto_field_reader<hstd::ext::kiwi_ir::proto::EvenGapConstraint, hstd::ext::kiwi_ir::EvenGapConstraint, false, true>::read(out.data().even_gap(), in.for_field(&hstd::ext::kiwi_ir::ConstraintSpec::data).template for_alternative<5>(), true);
       break;
-    case hstd::ext::kiwi_ir::proto::ConstraintSpec::Data::kEqualsizeconstraint:
-      proto_field_reader<hstd::ext::kiwi_ir::proto::EqualSizeConstraint, hstd::ext::kiwi_ir::EqualSizeConstraint, false, true>::read(out.kind().equalsizeconstraint(), in.for_field(&hstd::ext::kiwi_ir::ConstraintSpec::kind).template for_alternative<6>(), true);
+    case hstd::ext::kiwi_ir::proto::ConstraintSpec::Data::kEqual_size:
+      proto_field_reader<hstd::ext::kiwi_ir::proto::EqualSizeConstraint, hstd::ext::kiwi_ir::EqualSizeConstraint, false, true>::read(out.data().equal_size(), in.for_field(&hstd::ext::kiwi_ir::ConstraintSpec::data).template for_alternative<6>(), true);
       break;
-    case hstd::ext::kiwi_ir::proto::ConstraintSpec::Data::kLinearconstraint:
-      proto_field_reader<hstd::ext::kiwi_ir::proto::LinearConstraint, hstd::ext::kiwi_ir::LinearConstraint, false, true>::read(out.kind().linearconstraint(), in.for_field(&hstd::ext::kiwi_ir::ConstraintSpec::kind).template for_alternative<7>(), true);
+    case hstd::ext::kiwi_ir::proto::ConstraintSpec::Data::kLinear:
+      proto_field_reader<hstd::ext::kiwi_ir::proto::LinearConstraint, hstd::ext::kiwi_ir::LinearConstraint, false, true>::read(out.data().linear(), in.for_field(&hstd::ext::kiwi_ir::ConstraintSpec::data).template for_alternative<7>(), true);
       break;
     case hstd::ext::kiwi_ir::proto::ConstraintSpec::Data::KIND_NOT_SET: {
       throw ::hstd::logic_assertion_error::init("Invalid incoming data -- KIND_NOT_SET for parsing variant field");
@@ -480,24 +480,24 @@ void hstd::serde::proto_serde<hstd::ext::kiwi_ir::proto::ConstraintSpec, hstd::e
 void hstd::serde::proto_serde<hstd::ext::kiwi_ir::proto::ConstraintEntry, hstd::ext::kiwi_ir::ConstraintEntry>::write(hstd::ext::kiwi_ir::proto::ConstraintEntry* out, hstd::ext::kiwi_ir::ConstraintEntry const& in) {
   switch (in.source.index()) {
     case 0:
-      proto_serde<std::string, hstd::Str>::write(out->mutable_string(), std::get<0>(in.source));
+      proto_serde<std::string, hstd::Str>::write(out->mutable_source_text(), std::get<0>(in.source));
       break;
     case 1:
-      proto_serde<hstd::ext::kiwi_ir::proto::ConstraintSpec, hstd::ext::kiwi_ir::ConstraintSpec>::write(out->mutable_constraintspec(), std::get<1>(in.source));
+      proto_serde<hstd::ext::kiwi_ir::proto::ConstraintSpec, hstd::ext::kiwi_ir::ConstraintSpec>::write(out->mutable_constraint(), std::get<1>(in.source));
       break;
   }
   proto_serde<::google::protobuf::RepeatedPtrField<hstd::ext::kiwi_ir::proto::Constraint>, hstd::Vec<hstd::ext::kiwi_ir::Constraint>>::write(out->mutable_lowered(), in.lowered);
 }
 
 void hstd::serde::proto_serde<hstd::ext::kiwi_ir::proto::ConstraintEntry, hstd::ext::kiwi_ir::ConstraintEntry>::read_fields(hstd::ext::kiwi_ir::proto::ConstraintEntry const& out, proto_write_accessor<hstd::ext::kiwi_ir::ConstraintEntry> in) {
-  switch (out.source_kind_case()) {
-    case hstd::ext::kiwi_ir::proto::ConstraintEntry::kString:
-      proto_field_reader<std::string, hstd::Str, false, true>::read(out.string(), in.for_field(&hstd::ext::kiwi_ir::ConstraintEntry::source).template for_alternative<0>(), true);
+  switch (out.source_case()) {
+    case hstd::ext::kiwi_ir::proto::ConstraintEntry::kSource_text:
+      proto_field_reader<std::string, hstd::Str, false, true>::read(out.source_text(), in.for_field(&hstd::ext::kiwi_ir::ConstraintEntry::source).template for_alternative<0>(), true);
       break;
-    case hstd::ext::kiwi_ir::proto::ConstraintEntry::kConstraintspec:
-      proto_field_reader<hstd::ext::kiwi_ir::proto::ConstraintSpec, hstd::ext::kiwi_ir::ConstraintSpec, false, true>::read(out.constraintspec(), in.for_field(&hstd::ext::kiwi_ir::ConstraintEntry::source).template for_alternative<1>(), true);
+    case hstd::ext::kiwi_ir::proto::ConstraintEntry::kConstraint:
+      proto_field_reader<hstd::ext::kiwi_ir::proto::ConstraintSpec, hstd::ext::kiwi_ir::ConstraintSpec, false, true>::read(out.constraint(), in.for_field(&hstd::ext::kiwi_ir::ConstraintEntry::source).template for_alternative<1>(), true);
       break;
-    case hstd::ext::kiwi_ir::proto::ConstraintEntry::SOURCE_KIND_NOT_SET: {
+    case hstd::ext::kiwi_ir::proto::ConstraintEntry::SOURCE_NOT_SET: {
       throw ::hstd::logic_assertion_error::init("Invalid incoming data -- KIND_NOT_SET for parsing variant field");
       break;
     }

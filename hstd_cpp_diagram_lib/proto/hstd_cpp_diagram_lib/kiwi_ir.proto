@@ -215,23 +215,23 @@ message ConstraintSpec {
   }
   message Data {
     oneof kind {
-      hstd.ext.kiwi_ir.proto.AlignConstraint alignconstraint = 1;
-      hstd.ext.kiwi_ir.proto.SeparateConstraint separateconstraint = 2;
-      hstd.ext.kiwi_ir.proto.MultiSeparateConstraint multiseparateconstraint = 3;
-      hstd.ext.kiwi_ir.proto.ParentWrapConstraint parentwrapconstraint = 4;
-      hstd.ext.kiwi_ir.proto.RelativeConstraint relativeconstraint = 5;
-      hstd.ext.kiwi_ir.proto.EvenGapConstraint evengapconstraint = 6;
-      hstd.ext.kiwi_ir.proto.EqualSizeConstraint equalsizeconstraint = 7;
-      hstd.ext.kiwi_ir.proto.LinearConstraint linearconstraint = 8;
+      hstd.ext.kiwi_ir.proto.AlignConstraint align = 1;
+      hstd.ext.kiwi_ir.proto.SeparateConstraint separate = 2;
+      hstd.ext.kiwi_ir.proto.MultiSeparateConstraint multi_separate = 3;
+      hstd.ext.kiwi_ir.proto.ParentWrapConstraint parent_wrap = 4;
+      hstd.ext.kiwi_ir.proto.RelativeConstraint relative = 5;
+      hstd.ext.kiwi_ir.proto.EvenGapConstraint even_gap = 6;
+      hstd.ext.kiwi_ir.proto.EqualSizeConstraint equal_size = 7;
+      hstd.ext.kiwi_ir.proto.LinearConstraint linear = 8;
     }
   }
-  hstd.ext.kiwi_ir.proto.ConstraintSpec.Data kind = 1;
+  hstd.ext.kiwi_ir.proto.ConstraintSpec.Data data = 1;
 }
 
 message ConstraintEntry {
-  oneof source_kind {
-    string string = 1;
-    hstd.ext.kiwi_ir.proto.ConstraintSpec constraintspec = 2;
+  oneof source {
+    string source_text = 1;
+    hstd.ext.kiwi_ir.proto.ConstraintSpec constraint = 2;
   }
   repeated hstd.ext.kiwi_ir.proto.Constraint lowered = 3;
 }

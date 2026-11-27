@@ -16,9 +16,9 @@ message DiaNode {
   }
   message Data {
     oneof kind {
-      hstd.ext.graph.diagram.proto.NodeAttributePayload nodeattributepayload = 1;
-      hstd.ext.graph.diagram.proto.KiwiVertexVisualAttributePayload kiwivertexvisualattributepayload = 2;
-      hstd.ext.graph.diagram.proto.ElkNodeVisualAttributePayload elknodevisualattributepayload = 3;
+      hstd.ext.graph.gv.proto.NodeAttributePayload graphviz = 1;
+      hstd.ext.graph.kw.proto.KiwiVertexVisualAttributePayload kiwi = 2;
+      hstd.ext.graph.elk.proto.ElkNodeVisualAttributePayload elk = 3;
     }
   }
   string id = 1;
@@ -34,9 +34,9 @@ message DiaEdge {
   }
   message Data {
     oneof kind {
-      hstd.ext.graph.diagram.proto.EdgeAttributePayload edgeattributepayload = 1;
-      hstd.ext.graph.diagram.proto.KiwiEdgeVisualAttributePayload kiwiedgevisualattributepayload = 2;
-      hstd.ext.graph.diagram.proto.ElkEdgeVisualAttributePayload elkedgevisualattributepayload = 3;
+      hstd.ext.graph.gv.proto.EdgeAttributePayload graphviz = 1;
+      hstd.ext.graph.kw.proto.KiwiEdgeVisualAttributePayload kiwi = 2;
+      hstd.ext.graph.elk.proto.ElkEdgeVisualAttributePayload elk = 3;
     }
   }
   string source = 1;
@@ -57,12 +57,12 @@ message DiaConstraint {
   }
   message Data {
     oneof kind {
-      hstd.ext.graph.diagram.proto.KiwiAlignConstraintPayload kiwialignconstraintpayload = 1;
-      hstd.ext.graph.diagram.proto.KiwiSeparateConstraintPayload kiwiseparateconstraintpayload = 2;
-      hstd.ext.graph.diagram.proto.KiwiMultiSeparateConstraintPayload kiwimultiseparateconstraintpayload = 3;
-      hstd.ext.graph.diagram.proto.KiwiRelativeConstraintPayload kiwirelativeconstraintpayload = 4;
-      hstd.ext.graph.diagram.proto.KiwiLinearConstraintPayload kiwilinearconstraintpayload = 5;
-      hstd.ext.graph.diagram.proto.KiwiEvenGapConstraintPayload kiwievengapconstraintpayload = 6;
+      hstd.ext.graph.kw.proto.KiwiAlignConstraintPayload kw_align = 1;
+      hstd.ext.graph.kw.proto.KiwiSeparateConstraintPayload kw_separate = 2;
+      hstd.ext.graph.kw.proto.KiwiMultiSeparateConstraintPayload kw_multi_separate = 3;
+      hstd.ext.graph.kw.proto.KiwiRelativeConstraintPayload kw_relative = 4;
+      hstd.ext.graph.kw.proto.KiwiLinearConstraintPayload kw_linear = 5;
+      hstd.ext.graph.kw.proto.KiwiEvenGapConstraintPayload kw_even_gap = 6;
     }
   }
   hstd.ext.graph.diagram.proto.DiaConstraint.Data data = 1;
@@ -80,10 +80,10 @@ message DiaCluster {
   }
   message Data {
     oneof kind {
-      hstd.ext.graph.diagram.proto.DiaCluster.NoAlgorithm noalgorithm = 1;
-      hstd.ext.graph.diagram.proto.GroupAttributePayload groupattributepayload = 2;
-      hstd.ext.graph.diagram.proto.KiwiGroupVisualAttributePayload kiwigroupvisualattributepayload = 3;
-      hstd.ext.graph.diagram.proto.ElkGroupVisualAttributePayload elkgroupvisualattributepayload = 4;
+      hstd.ext.graph.diagram.proto.DiaCluster.NoAlgorithm no_algorithm = 1;
+      hstd.ext.graph.gv.proto.GroupAttributePayload graphviz = 2;
+      hstd.ext.graph.kw.proto.KiwiGroupVisualAttributePayload kiwi = 3;
+      hstd.ext.graph.elk.proto.ElkGroupVisualAttributePayload elk = 4;
     }
   }
   string id = 1;
