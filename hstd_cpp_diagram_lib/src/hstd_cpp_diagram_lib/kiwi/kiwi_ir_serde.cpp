@@ -35,11 +35,20 @@ void hstd::serde::proto_serde<proto::AnchorSpec, kiwi_ir::AnchorSpec>::write(
     out->set_y(static_cast<proto::Anchor>(in.y));
 }
 
+void hstd::serde::proto_serde<proto::AnchorSpec, kiwi_ir::AnchorSpec>::read_fields(
+    proto::AnchorSpec const&                  out,
+    proto_write_accessor<kiwi_ir::AnchorSpec> in) {
+    proto_field_reader<proto::Anchor, kiwi_ir::Anchor, true, false>::read(
+        out.x(), in.for_field(&kiwi_ir::AnchorSpec::x), true);
+    proto_field_reader<proto::Anchor, kiwi_ir::Anchor, true, false>::read(
+        out.y(), in.for_field(&kiwi_ir::AnchorSpec::y), true);
+}
+
 void hstd::serde::proto_serde<proto::AnchorSpec, kiwi_ir::AnchorSpec>::read(
-    proto::AnchorSpec const& in,
-    kiwi_ir::AnchorSpec*     out) {
-    *out = kiwi_ir::AnchorSpec(
-        static_cast<kiwi_ir::Anchor>(in.x()), static_cast<kiwi_ir::Anchor>(in.y()));
+    proto::AnchorSpec const&                  out,
+    proto_write_accessor<kiwi_ir::AnchorSpec> in) {
+    proto_record_reader<proto::AnchorSpec, kiwi_ir::AnchorSpec>::read(
+        out, in, &read_fields);
 }
 
 void hstd::serde::proto_serde<proto::RectSpec2Side, kiwi_ir::RectSpec2Side>::write(
@@ -50,13 +59,22 @@ void hstd::serde::proto_serde<proto::RectSpec2Side, kiwi_ir::RectSpec2Side>::wri
     out->set_max_anchor(static_cast<proto::Anchor>(in.max_anchor));
 }
 
+void hstd::serde::proto_serde<proto::RectSpec2Side, kiwi_ir::RectSpec2Side>::read_fields(
+    proto::RectSpec2Side const&                  out,
+    proto_write_accessor<kiwi_ir::RectSpec2Side> in) {
+    proto_field_reader<std::string, hstd::Str, false, false>::read(
+        out.rect_id(), in.for_field(&kiwi_ir::RectSpec2Side::rect_id), true);
+    proto_field_reader<proto::Anchor, kiwi_ir::Anchor, true, false>::read(
+        out.min_anchor(), in.for_field(&kiwi_ir::RectSpec2Side::min_anchor), true);
+    proto_field_reader<proto::Anchor, kiwi_ir::Anchor, true, false>::read(
+        out.max_anchor(), in.for_field(&kiwi_ir::RectSpec2Side::max_anchor), true);
+}
+
 void hstd::serde::proto_serde<proto::RectSpec2Side, kiwi_ir::RectSpec2Side>::read(
-    proto::RectSpec2Side const& in,
-    kiwi_ir::RectSpec2Side*     out) {
-    *out = kiwi_ir::RectSpec2Side(
-        in.rect_id(),
-        static_cast<kiwi_ir::Anchor>(in.min_anchor()),
-        static_cast<kiwi_ir::Anchor>(in.max_anchor()));
+    proto::RectSpec2Side const&                  out,
+    proto_write_accessor<kiwi_ir::RectSpec2Side> in) {
+    proto_record_reader<proto::RectSpec2Side, kiwi_ir::RectSpec2Side>::read(
+        out, in, &read_fields);
 }
 
 void hstd::serde::proto_serde<proto::RectSpec1Side, kiwi_ir::RectSpec1Side>::write(
@@ -66,11 +84,20 @@ void hstd::serde::proto_serde<proto::RectSpec1Side, kiwi_ir::RectSpec1Side>::wri
     out->set_anchor(static_cast<proto::Anchor>(in.anchor));
 }
 
+void hstd::serde::proto_serde<proto::RectSpec1Side, kiwi_ir::RectSpec1Side>::read_fields(
+    proto::RectSpec1Side const&                  out,
+    proto_write_accessor<kiwi_ir::RectSpec1Side> in) {
+    proto_field_reader<std::string, hstd::Str, false, false>::read(
+        out.rect_id(), in.for_field(&kiwi_ir::RectSpec1Side::rect_id), true);
+    proto_field_reader<proto::Anchor, kiwi_ir::Anchor, true, false>::read(
+        out.anchor(), in.for_field(&kiwi_ir::RectSpec1Side::anchor), true);
+}
+
 void hstd::serde::proto_serde<proto::RectSpec1Side, kiwi_ir::RectSpec1Side>::read(
-    proto::RectSpec1Side const& in,
-    kiwi_ir::RectSpec1Side*     out) {
-    *out = kiwi_ir::RectSpec1Side(
-        in.rect_id(), static_cast<kiwi_ir::Anchor>(in.anchor()));
+    proto::RectSpec1Side const&                  out,
+    proto_write_accessor<kiwi_ir::RectSpec1Side> in) {
+    proto_record_reader<proto::RectSpec1Side, kiwi_ir::RectSpec1Side>::read(
+        out, in, &read_fields);
 }
 
 void hstd::serde::proto_serde<proto::Expr, kiwi_ir::Expr>::write(
@@ -80,9 +107,9 @@ void hstd::serde::proto_serde<proto::Expr, kiwi_ir::Expr>::write(
 }
 
 void hstd::serde::proto_serde<proto::Expr, kiwi_ir::Expr>::read(
-    proto::Expr const&                  in,
-    proto_write_accessor<kiwi_ir::Expr> out) {
-    out.modify([&](kiwi_ir::Expr& o) { o.node = Expr::readNode(in.node()); });
+    proto::Expr const&                  out,
+    proto_write_accessor<kiwi_ir::Expr> in) {
+    in.modify([&](kiwi_ir::Expr& value) { value.node = Expr::readNode(out.node()); });
 }
 
 void hstd::serde::proto_serde<proto::Constraint, kiwi_ir::Constraint>::write(
@@ -95,18 +122,23 @@ void hstd::serde::proto_serde<proto::Constraint, kiwi_ir::Constraint>::write(
     if (in.strength) { out->set_strength(*in.strength); }
 }
 
+void hstd::serde::proto_serde<proto::Constraint, kiwi_ir::Constraint>::read_fields(
+    proto::Constraint const&                  out,
+    proto_write_accessor<kiwi_ir::Constraint> in) {
+    proto_field_reader<proto::Expr, kiwi_ir::Expr, false, false>::read(
+        out.lhs(), in.for_field(&kiwi_ir::Constraint::lhs), true);
+    proto_field_reader<proto::Expr, kiwi_ir::Expr, false, false>::read(
+        out.rhs(), in.for_field(&kiwi_ir::Constraint::rhs), true);
+    in.for_field(&kiwi_ir::Constraint::op).set(read_relation(out.op()));
+    proto_field_reader<double, hstd::Opt<double>, false, false>::read(
+        out.strength(), in.for_field(&kiwi_ir::Constraint::strength), out.has_strength());
+}
+
 void hstd::serde::proto_serde<proto::Constraint, kiwi_ir::Constraint>::read(
-    proto::Constraint const& in,
-    kiwi_ir::Constraint*     out) {
-    kiwi_ir::Expr lhs(0.0);
-    kiwi_ir::Expr rhs(0.0);
-
-    hstd::serde::read_serde(in.lhs(), &lhs);
-    hstd::serde::read_serde(in.rhs(), &rhs);
-
-    *out = kiwi_ir::Constraint(lhs, rhs, read_relation(in.op()));
-
-    if (in.has_strength()) { out->strength = in.strength(); }
+    proto::Constraint const&                  out,
+    proto_write_accessor<kiwi_ir::Constraint> in) {
+    proto_record_reader<proto::Constraint, kiwi_ir::Constraint>::read(
+        out, in, &read_fields);
 }
 
 void hstd::serde::proto_serde<proto::Rect, kiwi_ir::Rect>::write(
@@ -123,24 +155,25 @@ void hstd::serde::proto_serde<proto::Rect, kiwi_ir::Rect>::write(
     if (in.height0) { out->set_height0(*in.height0); }
 }
 
+void hstd::serde::proto_serde<proto::Rect, kiwi_ir::Rect>::read_fields(
+    proto::Rect const&                  out,
+    proto_write_accessor<kiwi_ir::Rect> in) {
+    proto_field_reader<std::string, hstd::Str, false, false>::read(
+        out.rect_id(), in.for_field(&kiwi_ir::Rect::rect_id), true);
+    proto_field_reader<double, hstd::Opt<double>, false, false>::read(
+        out.x0(), in.for_field(&kiwi_ir::Rect::x0), out.has_x0());
+    proto_field_reader<double, hstd::Opt<double>, false, false>::read(
+        out.y0(), in.for_field(&kiwi_ir::Rect::y0), out.has_y0());
+    proto_field_reader<double, hstd::Opt<double>, false, false>::read(
+        out.width0(), in.for_field(&kiwi_ir::Rect::width0), out.has_width0());
+    proto_field_reader<double, hstd::Opt<double>, false, false>::read(
+        out.height0(), in.for_field(&kiwi_ir::Rect::height0), out.has_height0());
+}
+
 void hstd::serde::proto_serde<proto::Rect, kiwi_ir::Rect>::read(
-    proto::Rect const& in,
-    kiwi_ir::Rect*     out) {
-    hstd::Opt<double> x0;
-    hstd::Opt<double> y0;
-    hstd::Opt<double> width0;
-    hstd::Opt<double> height0;
-
-    if (in.has_x0()) { x0 = in.x0(); }
-
-    if (in.has_y0()) { y0 = in.y0(); }
-
-    if (in.has_width0()) { width0 = in.width0(); }
-
-    if (in.has_height0()) { height0 = in.height0(); }
-
-    logic_todo_impl();
-    // *out = kiwi_ir::Rect(in.rect_id(), x0, y0, width0, height0);
+    proto::Rect const&                  out,
+    proto_write_accessor<kiwi_ir::Rect> in) {
+    proto_record_reader<proto::Rect, kiwi_ir::Rect>::read(out, in, &read_fields);
 }
 
 void hstd::serde::proto_serde<proto::EdgeDesc, kiwi_ir::EdgeDesc>::write(
@@ -153,15 +186,23 @@ void hstd::serde::proto_serde<proto::EdgeDesc, kiwi_ir::EdgeDesc>::write(
     if (in.color) { out->set_color(*in.color); }
 }
 
-void hstd::serde::proto_serde<proto::EdgeDesc, kiwi_ir::EdgeDesc>::read(
-    proto::EdgeDesc const& in,
-    kiwi_ir::EdgeDesc*     out) {
-    out->rect_id = in.rect_id();
-    out->label   = in.label();
-    out->axis    = static_cast<kiwi_ir::Axis>(in.axis());
-    out->color.reset();
+void hstd::serde::proto_serde<proto::EdgeDesc, kiwi_ir::EdgeDesc>::read_fields(
+    proto::EdgeDesc const&                  out,
+    proto_write_accessor<kiwi_ir::EdgeDesc> in) {
+    proto_field_reader<std::string, hstd::Str, false, false>::read(
+        out.rect_id(), in.for_field(&kiwi_ir::EdgeDesc::rect_id), true);
+    proto_field_reader<std::string, hstd::Str, false, false>::read(
+        out.label(), in.for_field(&kiwi_ir::EdgeDesc::label), true);
+    proto_field_reader<proto::Axis, hstd::Opt<kiwi_ir::Axis>, false, false>::read(
+        out.axis(), in.for_field(&kiwi_ir::EdgeDesc::axis), true);
+    proto_field_reader<std::string, hstd::Opt<hstd::Str>, false, false>::read(
+        out.color(), in.for_field(&kiwi_ir::EdgeDesc::color), out.has_color());
+}
 
-    if (in.has_color()) { out->color = in.color(); }
+void hstd::serde::proto_serde<proto::EdgeDesc, kiwi_ir::EdgeDesc>::read(
+    proto::EdgeDesc const&                  out,
+    proto_write_accessor<kiwi_ir::EdgeDesc> in) {
+    proto_record_reader<proto::EdgeDesc, kiwi_ir::EdgeDesc>::read(out, in, &read_fields);
 }
 
 void hstd::serde::proto_serde<proto::AlignSpec, kiwi_ir::AlignSpec>::write(
@@ -171,11 +212,20 @@ void hstd::serde::proto_serde<proto::AlignSpec, kiwi_ir::AlignSpec>::write(
     out->set_offset(in.offset);
 }
 
+void hstd::serde::proto_serde<proto::AlignSpec, kiwi_ir::AlignSpec>::read_fields(
+    proto::AlignSpec const&                  out,
+    proto_write_accessor<kiwi_ir::AlignSpec> in) {
+    proto_field_reader<proto::Anchor, kiwi_ir::Anchor, true, false>::read(
+        out.anchor(), in.for_field(&kiwi_ir::AlignSpec::anchor), true);
+    proto_field_reader<double, double, true, false>::read(
+        out.offset(), in.for_field(&kiwi_ir::AlignSpec::offset), true);
+}
+
 void hstd::serde::proto_serde<proto::AlignSpec, kiwi_ir::AlignSpec>::read(
-    proto::AlignSpec const& in,
-    kiwi_ir::AlignSpec*     out) {
-    out->anchor = static_cast<kiwi_ir::Anchor>(in.anchor());
-    out->offset = in.offset();
+    proto::AlignSpec const&                  out,
+    proto_write_accessor<kiwi_ir::AlignSpec> in) {
+    proto_record_reader<proto::AlignSpec, kiwi_ir::AlignSpec>::read(
+        out, in, &read_fields);
 }
 
 void hstd::serde::proto_serde<proto::AlignItem, kiwi_ir::AlignItem>::write(
@@ -185,11 +235,20 @@ void hstd::serde::proto_serde<proto::AlignItem, kiwi_ir::AlignItem>::write(
     hstd::serde::write_serde(out->mutable_spec(), in.spec);
 }
 
+void hstd::serde::proto_serde<proto::AlignItem, kiwi_ir::AlignItem>::read_fields(
+    proto::AlignItem const&                  out,
+    proto_write_accessor<kiwi_ir::AlignItem> in) {
+    proto_field_reader<std::string, hstd::Str, false, false>::read(
+        out.rect_id(), in.for_field(&kiwi_ir::AlignItem::rect_id), true);
+    proto_field_reader<proto::AlignSpec, kiwi_ir::AlignSpec, false, false>::read(
+        out.spec(), in.for_field(&kiwi_ir::AlignItem::spec), true);
+}
+
 void hstd::serde::proto_serde<proto::AlignItem, kiwi_ir::AlignItem>::read(
-    proto::AlignItem const& in,
-    kiwi_ir::AlignItem*     out) {
-    out->rect_id = in.rect_id();
-    hstd::serde::read_serde(in.spec(), &out->spec);
+    proto::AlignItem const&                  out,
+    proto_write_accessor<kiwi_ir::AlignItem> in) {
+    proto_record_reader<proto::AlignItem, kiwi_ir::AlignItem>::read(
+        out, in, &read_fields);
 }
 
 void hstd::serde::proto_serde<proto::AlignConstraint, kiwi_ir::AlignConstraint>::write(
@@ -204,20 +263,24 @@ void hstd::serde::proto_serde<proto::AlignConstraint, kiwi_ir::AlignConstraint>:
     out->set_strength(static_cast<proto::Strength>(in.strength));
 }
 
+void hstd::serde::proto_serde<proto::AlignConstraint, kiwi_ir::AlignConstraint>::
+    read_fields(
+        proto::AlignConstraint const&                  out,
+        proto_write_accessor<kiwi_ir::AlignConstraint> in) {
+    proto_field_reader<
+        ::google::protobuf::RepeatedPtrField<proto::AlignItem>,
+        hstd::Vec<kiwi_ir::AlignItem>,
+        false,
+        false>::read(out.items(), in.for_field(&kiwi_ir::AlignConstraint::items), true);
+    proto_field_reader<proto::Strength, kiwi_ir::Strength, true, false>::read(
+        out.strength(), in.for_field(&kiwi_ir::ConstraintBase::strength), true);
+}
+
 void hstd::serde::proto_serde<proto::AlignConstraint, kiwi_ir::AlignConstraint>::read(
-    proto::AlignConstraint const& in,
-    kiwi_ir::AlignConstraint*     out) {
-    hstd::Vec<kiwi_ir::AlignItem> items;
-    items.reserve(in.items_size());
-
-    for (proto::AlignItem const& item : in.items()) {
-        kiwi_ir::AlignItem value;
-        hstd::serde::read_serde(item, &value);
-        items.push_back(std::move(value));
-    }
-
-    *out = kiwi_ir::AlignConstraint(
-        std::move(items), static_cast<kiwi_ir::Strength>(in.strength()));
+    proto::AlignConstraint const&                  out,
+    proto_write_accessor<kiwi_ir::AlignConstraint> in) {
+    proto_record_reader<proto::AlignConstraint, kiwi_ir::AlignConstraint>::read(
+        out, in, &read_fields);
 }
 
 void hstd::serde::proto_serde<proto::SeparateConstraint, kiwi_ir::SeparateConstraint>::
@@ -229,15 +292,25 @@ void hstd::serde::proto_serde<proto::SeparateConstraint, kiwi_ir::SeparateConstr
 }
 
 void hstd::serde::proto_serde<proto::SeparateConstraint, kiwi_ir::SeparateConstraint>::
-    read(proto::SeparateConstraint const& in, kiwi_ir::SeparateConstraint* out) {
-    kiwi_ir::RectSpec1Side rect_a;
-    kiwi_ir::RectSpec1Side rect_b;
+    read_fields(
+        proto::SeparateConstraint const&                  out,
+        proto_write_accessor<kiwi_ir::SeparateConstraint> in) {
+    proto_field_reader<proto::RectSpec1Side, kiwi_ir::RectSpec1Side, false, false>::read(
+        out.rect_a(), in.for_field(&kiwi_ir::SeparateConstraint::rect_a), true);
+    proto_field_reader<proto::RectSpec1Side, kiwi_ir::RectSpec1Side, false, false>::read(
+        out.rect_b(), in.for_field(&kiwi_ir::SeparateConstraint::rect_b), true);
+    proto_field_reader<double, double, true, false>::read(
+        out.offset(), in.for_field(&kiwi_ir::SeparateConstraint::offset), true);
+    proto_field_reader<proto::Strength, kiwi_ir::Strength, true, false>::read(
+        out.strength(), in.for_field(&kiwi_ir::ConstraintBase::strength), true);
+}
 
-    hstd::serde::read_serde(in.rect_a(), &rect_a);
-    hstd::serde::read_serde(in.rect_b(), &rect_b);
-
-    *out = kiwi_ir::SeparateConstraint(
-        rect_a, rect_b, in.offset(), static_cast<kiwi_ir::Strength>(in.strength()));
+void hstd::serde::proto_serde<proto::SeparateConstraint, kiwi_ir::SeparateConstraint>::
+    read(
+        proto::SeparateConstraint const&                  out,
+        proto_write_accessor<kiwi_ir::SeparateConstraint> in) {
+    proto_record_reader<proto::SeparateConstraint, kiwi_ir::SeparateConstraint>::read(
+        out, in, &read_fields);
 }
 
 void hstd::serde::
@@ -259,27 +332,43 @@ void hstd::serde::
 }
 
 void hstd::serde::
+    proto_serde<proto::MultiSeparateConstraint, kiwi_ir::MultiSeparateConstraint>::
+        read_fields(
+            proto::MultiSeparateConstraint const&                  out,
+            proto_write_accessor<kiwi_ir::MultiSeparateConstraint> in) {
+    in.for_field(&kiwi_ir::MultiSeparateConstraint::groups)
+        .modify([&out](hstd::Vec<hstd::Vec<kiwi_ir::RectSpec1Side>>& groups) {
+            groups.clear();
+            groups.reserve(out.groups_size());
+
+            for (proto::RectSpec1SideGroup const& serialized_group : out.groups()) {
+                hstd::Vec<kiwi_ir::RectSpec1Side> group;
+                group.reserve(serialized_group.items_size());
+
+                for (proto::RectSpec1Side const& item : serialized_group.items()) {
+                    kiwi_ir::RectSpec1Side value;
+                    proto_serde<proto::RectSpec1Side, kiwi_ir::RectSpec1Side>::read(
+                        item,
+                        proto_write_accessor<kiwi_ir::RectSpec1Side>::for_ref(value));
+                    group.push_back(std::move(value));
+                }
+
+                groups.push_back(std::move(group));
+            }
+        });
+    proto_field_reader<double, double, true, false>::read(
+        out.step(), in.for_field(&kiwi_ir::MultiSeparateConstraint::step), true);
+    proto_field_reader<proto::Strength, kiwi_ir::Strength, true, false>::read(
+        out.strength(), in.for_field(&kiwi_ir::ConstraintBase::strength), true);
+}
+
+void hstd::serde::
     proto_serde<proto::MultiSeparateConstraint, kiwi_ir::MultiSeparateConstraint>::read(
-        proto::MultiSeparateConstraint const& in,
-        kiwi_ir::MultiSeparateConstraint*     out) {
-    hstd::Vec<hstd::Vec<kiwi_ir::RectSpec1Side>> groups;
-    groups.reserve(in.groups_size());
-
-    for (proto::RectSpec1SideGroup const& serialized_group : in.groups()) {
-        hstd::Vec<kiwi_ir::RectSpec1Side> group;
-        group.reserve(serialized_group.items_size());
-
-        for (proto::RectSpec1Side const& item : serialized_group.items()) {
-            kiwi_ir::RectSpec1Side value;
-            hstd::serde::read_serde(item, &value);
-            group.push_back(std::move(value));
-        }
-
-        groups.push_back(std::move(group));
-    }
-
-    *out = kiwi_ir::MultiSeparateConstraint(
-        std::move(groups), in.step(), static_cast<kiwi_ir::Strength>(in.strength()));
+        proto::MultiSeparateConstraint const&                  out,
+        proto_write_accessor<kiwi_ir::MultiSeparateConstraint> in) {
+    proto_record_reader<
+        proto::MultiSeparateConstraint,
+        kiwi_ir::MultiSeparateConstraint>::read(out, in, &read_fields);
 }
 
 void hstd::serde::
@@ -299,25 +388,39 @@ void hstd::serde::
 }
 
 void hstd::serde::
+    proto_serde<proto::ParentWrapConstraint, kiwi_ir::ParentWrapConstraint>::read_fields(
+        proto::ParentWrapConstraint const&                  out,
+        proto_write_accessor<kiwi_ir::ParentWrapConstraint> in) {
+    proto_field_reader<std::string, hstd::Str, false, false>::read(
+        out.parent_rect_id(),
+        in.for_field(&kiwi_ir::ParentWrapConstraint::parent_rect_id),
+        true);
+    proto_field_reader<
+        ::google::protobuf::RepeatedPtrField<std::string>,
+        hstd::Vec<hstd::Str>,
+        false,
+        false>::
+        read(
+            out.nested_rect_ids(),
+            in.for_field(&kiwi_ir::ParentWrapConstraint::nested_rect_ids),
+            true);
+    in.for_field(&kiwi_ir::ParentWrapConstraint::pad)
+        .modify([&out](geometry::Padding& pad) {
+            pad.left   = out.pad().left();
+            pad.top    = out.pad().top();
+            pad.right  = out.pad().right();
+            pad.bottom = out.pad().bottom();
+        });
+    proto_field_reader<proto::Strength, kiwi_ir::Strength, true, false>::read(
+        out.strength(), in.for_field(&kiwi_ir::ConstraintBase::strength), true);
+}
+
+void hstd::serde::
     proto_serde<proto::ParentWrapConstraint, kiwi_ir::ParentWrapConstraint>::read(
-        proto::ParentWrapConstraint const& in,
-        kiwi_ir::ParentWrapConstraint*     out) {
-    hstd::Vec<hstd::Str> nested_rect_ids;
-    nested_rect_ids.reserve(in.nested_rect_ids_size());
-
-    for (auto const& id : in.nested_rect_ids()) { nested_rect_ids.push_back(id); }
-
-    hstd::ext::geometry::Padding pad;
-    pad.left   = in.pad().left();
-    pad.top    = in.pad().top();
-    pad.right  = in.pad().right();
-    pad.bottom = in.pad().bottom();
-
-    *out = kiwi_ir::ParentWrapConstraint(
-        in.parent_rect_id(),
-        std::move(nested_rect_ids),
-        pad,
-        static_cast<kiwi_ir::Strength>(in.strength()));
+        proto::ParentWrapConstraint const&                  out,
+        proto_write_accessor<kiwi_ir::ParentWrapConstraint> in) {
+    proto_record_reader<proto::ParentWrapConstraint, kiwi_ir::ParentWrapConstraint>::read(
+        out, in, &read_fields);
 }
 
 void hstd::serde::proto_serde<proto::RelDimensionSpec, kiwi_ir::RelDimensionSpec>::write(
@@ -330,17 +433,29 @@ void hstd::serde::proto_serde<proto::RelDimensionSpec, kiwi_ir::RelDimensionSpec
     out->set_absolute_offset(in.absolute_offset);
 }
 
+void hstd::serde::proto_serde<proto::RelDimensionSpec, kiwi_ir::RelDimensionSpec>::
+    read_fields(
+        proto::RelDimensionSpec const&                  out,
+        proto_write_accessor<kiwi_ir::RelDimensionSpec> in) {
+    proto_field_reader<double, hstd::Opt<double>, false, false>::read(
+        out.size_factor(),
+        in.for_field(&kiwi_ir::RelDimensionSpec::size_factor),
+        out.has_size_factor());
+    proto_field_reader<double, hstd::Opt<double>, false, false>::read(
+        out.relative_offset(),
+        in.for_field(&kiwi_ir::RelDimensionSpec::relative_offset),
+        out.has_relative_offset());
+    proto_field_reader<double, double, true, false>::read(
+        out.absolute_offset(),
+        in.for_field(&kiwi_ir::RelDimensionSpec::absolute_offset),
+        true);
+}
+
 void hstd::serde::proto_serde<proto::RelDimensionSpec, kiwi_ir::RelDimensionSpec>::read(
-    proto::RelDimensionSpec const& in,
-    kiwi_ir::RelDimensionSpec*     out) {
-    out->size_factor.reset();
-    out->relative_offset.reset();
-
-    if (in.has_size_factor()) { out->size_factor = in.size_factor(); }
-
-    if (in.has_relative_offset()) { out->relative_offset = in.relative_offset(); }
-
-    out->absolute_offset = in.absolute_offset();
+    proto::RelDimensionSpec const&                  out,
+    proto_write_accessor<kiwi_ir::RelDimensionSpec> in) {
+    proto_record_reader<proto::RelDimensionSpec, kiwi_ir::RelDimensionSpec>::read(
+        out, in, &read_fields);
 }
 
 void hstd::serde::proto_serde<proto::RelativeConstraint, kiwi_ir::RelativeConstraint>::
@@ -355,25 +470,39 @@ void hstd::serde::proto_serde<proto::RelativeConstraint, kiwi_ir::RelativeConstr
 }
 
 void hstd::serde::proto_serde<proto::RelativeConstraint, kiwi_ir::RelativeConstraint>::
-    read(proto::RelativeConstraint const& in, kiwi_ir::RelativeConstraint* out) {
-    kiwi_ir::RelDimensionSpec x_dim;
-    kiwi_ir::RelDimensionSpec y_dim;
-    kiwi_ir::AnchorSpec       anchor_fixed;
-    kiwi_ir::AnchorSpec       anchor_relative;
+    read_fields(
+        proto::RelativeConstraint const&                  out,
+        proto_write_accessor<kiwi_ir::RelativeConstraint> in) {
+    proto_field_reader<std::string, hstd::Str, false, false>::read(
+        out.relative_rect_id(),
+        in.for_field(&kiwi_ir::RelativeConstraint::relative_rect_id),
+        true);
+    proto_field_reader<std::string, hstd::Str, false, false>::read(
+        out.fixed_rect_id(),
+        in.for_field(&kiwi_ir::RelativeConstraint::fixed_rect_id),
+        true);
+    proto_field_reader<proto::RelDimensionSpec, kiwi_ir::RelDimensionSpec, false, false>::
+        read(out.x_dim(), in.for_field(&kiwi_ir::RelativeConstraint::x_dim), true);
+    proto_field_reader<proto::RelDimensionSpec, kiwi_ir::RelDimensionSpec, false, false>::
+        read(out.y_dim(), in.for_field(&kiwi_ir::RelativeConstraint::y_dim), true);
+    proto_field_reader<proto::AnchorSpec, kiwi_ir::AnchorSpec, false, false>::read(
+        out.anchor_fixed(),
+        in.for_field(&kiwi_ir::RelativeConstraint::anchor_fixed),
+        true);
+    proto_field_reader<proto::AnchorSpec, kiwi_ir::AnchorSpec, false, false>::read(
+        out.anchor_relative(),
+        in.for_field(&kiwi_ir::RelativeConstraint::anchor_relative),
+        true);
+    proto_field_reader<proto::Strength, kiwi_ir::Strength, true, false>::read(
+        out.strength(), in.for_field(&kiwi_ir::ConstraintBase::strength), true);
+}
 
-    hstd::serde::read_serde(in.x_dim(), &x_dim);
-    hstd::serde::read_serde(in.y_dim(), &y_dim);
-    hstd::serde::read_serde(in.anchor_fixed(), &anchor_fixed);
-    hstd::serde::read_serde(in.anchor_relative(), &anchor_relative);
-
-    *out = kiwi_ir::RelativeConstraint(
-        in.fixed_rect_id(),
-        in.relative_rect_id(),
-        x_dim,
-        y_dim,
-        anchor_fixed,
-        anchor_relative,
-        static_cast<kiwi_ir::Strength>(in.strength()));
+void hstd::serde::proto_serde<proto::RelativeConstraint, kiwi_ir::RelativeConstraint>::
+    read(
+        proto::RelativeConstraint const&                  out,
+        proto_write_accessor<kiwi_ir::RelativeConstraint> in) {
+    proto_record_reader<proto::RelativeConstraint, kiwi_ir::RelativeConstraint>::read(
+        out, in, &read_fields);
 }
 
 void hstd::serde::proto_serde<proto::EvenGapConstraint, kiwi_ir::EvenGapConstraint>::
@@ -387,20 +516,28 @@ void hstd::serde::proto_serde<proto::EvenGapConstraint, kiwi_ir::EvenGapConstrai
     out->set_strength(static_cast<proto::Strength>(in.strength));
 }
 
+void hstd::serde::proto_serde<proto::EvenGapConstraint, kiwi_ir::EvenGapConstraint>::
+    read_fields(
+        proto::EvenGapConstraint const&                  out,
+        proto_write_accessor<kiwi_ir::EvenGapConstraint> in) {
+    proto_field_reader<
+        ::google::protobuf::RepeatedPtrField<proto::RectSpec2Side>,
+        hstd::Vec<kiwi_ir::RectSpec2Side>,
+        false,
+        false>::
+        read(
+            out.rects_spec(),
+            in.for_field(&kiwi_ir::EvenGapConstraint::rects_spec),
+            true);
+    proto_field_reader<proto::Strength, kiwi_ir::Strength, true, false>::read(
+        out.strength(), in.for_field(&kiwi_ir::ConstraintBase::strength), true);
+}
+
 void hstd::serde::proto_serde<proto::EvenGapConstraint, kiwi_ir::EvenGapConstraint>::read(
-    proto::EvenGapConstraint const& in,
-    kiwi_ir::EvenGapConstraint*     out) {
-    hstd::Vec<kiwi_ir::RectSpec2Side> specs;
-    specs.reserve(in.rects_spec_size());
-
-    for (proto::RectSpec2Side const& spec : in.rects_spec()) {
-        kiwi_ir::RectSpec2Side value;
-        hstd::serde::read_serde(spec, &value);
-        specs.push_back(std::move(value));
-    }
-
-    *out = kiwi_ir::EvenGapConstraint(
-        std::move(specs), static_cast<kiwi_ir::Strength>(in.strength()));
+    proto::EvenGapConstraint const&                  out,
+    proto_write_accessor<kiwi_ir::EvenGapConstraint> in) {
+    proto_record_reader<proto::EvenGapConstraint, kiwi_ir::EvenGapConstraint>::read(
+        out, in, &read_fields);
 }
 
 void hstd::serde::proto_serde<proto::EqualSizeConstraint, kiwi_ir::EqualSizeConstraint>::
@@ -413,13 +550,31 @@ void hstd::serde::proto_serde<proto::EqualSizeConstraint, kiwi_ir::EqualSizeCons
 }
 
 void hstd::serde::proto_serde<proto::EqualSizeConstraint, kiwi_ir::EqualSizeConstraint>::
-    read(proto::EqualSizeConstraint const& in, kiwi_ir::EqualSizeConstraint* out) {
-    *out = kiwi_ir::EqualSizeConstraint(
-        in.rect_a_id(),
-        in.rect_b_id(),
-        in.match_width(),
-        in.match_height(),
-        static_cast<kiwi_ir::Strength>(in.strength()));
+    read_fields(
+        proto::EqualSizeConstraint const&                  out,
+        proto_write_accessor<kiwi_ir::EqualSizeConstraint> in) {
+    proto_field_reader<std::string, hstd::Str, false, false>::read(
+        out.rect_a_id(), in.for_field(&kiwi_ir::EqualSizeConstraint::rect_a_id), true);
+    proto_field_reader<std::string, hstd::Str, false, false>::read(
+        out.rect_b_id(), in.for_field(&kiwi_ir::EqualSizeConstraint::rect_b_id), true);
+    proto_field_reader<bool, bool, true, false>::read(
+        out.match_width(),
+        in.for_field(&kiwi_ir::EqualSizeConstraint::match_width),
+        true);
+    proto_field_reader<bool, bool, true, false>::read(
+        out.match_height(),
+        in.for_field(&kiwi_ir::EqualSizeConstraint::match_height),
+        true);
+    proto_field_reader<proto::Strength, kiwi_ir::Strength, true, false>::read(
+        out.strength(), in.for_field(&kiwi_ir::ConstraintBase::strength), true);
+}
+
+void hstd::serde::proto_serde<proto::EqualSizeConstraint, kiwi_ir::EqualSizeConstraint>::
+    read(
+        proto::EqualSizeConstraint const&                  out,
+        proto_write_accessor<kiwi_ir::EqualSizeConstraint> in) {
+    proto_record_reader<proto::EqualSizeConstraint, kiwi_ir::EqualSizeConstraint>::read(
+        out, in, &read_fields);
 }
 
 void hstd::serde::proto_serde<proto::LinearConstraint, kiwi_ir::LinearConstraint>::write(
@@ -431,20 +586,25 @@ void hstd::serde::proto_serde<proto::LinearConstraint, kiwi_ir::LinearConstraint
     out->set_strength(static_cast<proto::Strength>(in.strength));
 }
 
+void hstd::serde::proto_serde<proto::LinearConstraint, kiwi_ir::LinearConstraint>::
+    read_fields(
+        proto::LinearConstraint const&                  out,
+        proto_write_accessor<kiwi_ir::LinearConstraint> in) {
+    proto_field_reader<proto::Expr, kiwi_ir::Expr, false, false>::read(
+        out.left(), in.for_field(&kiwi_ir::LinearConstraint::left), true);
+    proto_field_reader<proto::Relation, kiwi_ir::Relation, true, false>::read(
+        out.relation(), in.for_field(&kiwi_ir::LinearConstraint::relation), true);
+    proto_field_reader<proto::Expr, kiwi_ir::Expr, false, false>::read(
+        out.right(), in.for_field(&kiwi_ir::LinearConstraint::right), true);
+    proto_field_reader<proto::Strength, kiwi_ir::Strength, true, false>::read(
+        out.strength(), in.for_field(&kiwi_ir::ConstraintBase::strength), true);
+}
+
 void hstd::serde::proto_serde<proto::LinearConstraint, kiwi_ir::LinearConstraint>::read(
-    proto::LinearConstraint const& in,
-    kiwi_ir::LinearConstraint*     out) {
-    kiwi_ir::Expr left(0.0);
-    kiwi_ir::Expr right(0.0);
-
-    hstd::serde::read_serde(in.left(), &left);
-    hstd::serde::read_serde(in.right(), &right);
-
-    *out = kiwi_ir::LinearConstraint(
-        left,
-        static_cast<kiwi_ir::Relation>(in.relation()),
-        right,
-        static_cast<kiwi_ir::Strength>(in.strength()));
+    proto::LinearConstraint const&                  out,
+    proto_write_accessor<kiwi_ir::LinearConstraint> in) {
+    proto_record_reader<proto::LinearConstraint, kiwi_ir::LinearConstraint>::read(
+        out, in, &read_fields);
 }
 
 void hstd::serde::
@@ -476,42 +636,53 @@ void hstd::serde::
 }
 
 void hstd::serde::
-    proto_serde<proto::ConstraintSpec, hstd::SPtr<kiwi_ir::ConstraintBase>>::read(
-        proto::ConstraintSpec const&         in,
-        hstd::SPtr<kiwi_ir::ConstraintBase>* out) {
-    auto data  = in.data();
+    proto_serde<proto::ConstraintSpec, hstd::SPtr<kiwi_ir::ConstraintBase>>::read_fields(
+        proto::ConstraintSpec const&                              out,
+        proto_write_accessor<hstd::SPtr<kiwi_ir::ConstraintBase>> in) {
     using Data = proto::ConstraintSpec::Data;
-    switch (data.kind_case()) {
+    switch (out.data().kind_case()) {
         case Data::kAlign: {
             auto value = std::make_shared<kiwi_ir::AlignConstraint>(
                 hstd::Vec<kiwi_ir::AlignItem>{});
-            hstd::serde::read_serde(data.align(), value.get());
-            *out = std::move(value);
-            return;
+            proto_serde<proto::AlignConstraint, kiwi_ir::AlignConstraint>::read(
+                out.data().align(),
+                proto_write_accessor<kiwi_ir::AlignConstraint>::for_ref(*value));
+            in.set(std::move(value));
+            break;
         }
 
         case Data::kSeparate: {
             auto value = std::make_shared<kiwi_ir::SeparateConstraint>(
                 kiwi_ir::RectSpec1Side{}, kiwi_ir::RectSpec1Side{}, 0.0);
-            hstd::serde::read_serde(data.separate(), value.get());
-            *out = std::move(value);
-            return;
+            proto_serde<proto::SeparateConstraint, kiwi_ir::SeparateConstraint>::read(
+                out.data().separate(),
+                proto_write_accessor<kiwi_ir::SeparateConstraint>::for_ref(*value));
+            in.set(std::move(value));
+            break;
         }
 
         case Data::kMultiSeparate: {
             auto value = std::make_shared<kiwi_ir::MultiSeparateConstraint>(
                 hstd::Vec<hstd::Vec<kiwi_ir::RectSpec1Side>>{}, 0.0);
-            hstd::serde::read_serde(data.multi_separate(), value.get());
-            *out = std::move(value);
-            return;
+            proto_serde<
+                proto::MultiSeparateConstraint,
+                kiwi_ir::MultiSeparateConstraint>::
+                read(
+                    out.data().multi_separate(),
+                    proto_write_accessor<kiwi_ir::MultiSeparateConstraint>::for_ref(
+                        *value));
+            in.set(std::move(value));
+            break;
         }
 
         case Data::kParentWrap: {
             auto value = std::make_shared<kiwi_ir::ParentWrapConstraint>(
                 hstd::Str{}, hstd::Vec<hstd::Str>{});
-            hstd::serde::read_serde(data.parent_wrap(), value.get());
-            *out = std::move(value);
-            return;
+            proto_serde<proto::ParentWrapConstraint, kiwi_ir::ParentWrapConstraint>::read(
+                out.data().parent_wrap(),
+                proto_write_accessor<kiwi_ir::ParentWrapConstraint>::for_ref(*value));
+            in.set(std::move(value));
+            break;
         }
 
         case Data::kRelative: {
@@ -520,40 +691,54 @@ void hstd::serde::
                 hstd::Str{},
                 kiwi_ir::RelDimensionSpec{},
                 kiwi_ir::RelDimensionSpec{});
-            hstd::serde::read_serde(data.relative(), value.get());
-            *out = std::move(value);
-            return;
+            proto_serde<proto::RelativeConstraint, kiwi_ir::RelativeConstraint>::read(
+                out.data().relative(),
+                proto_write_accessor<kiwi_ir::RelativeConstraint>::for_ref(*value));
+            in.set(std::move(value));
+            break;
         }
 
         case Data::kEvenGap: {
             auto value = std::make_shared<kiwi_ir::EvenGapConstraint>(
                 hstd::Vec<kiwi_ir::RectSpec2Side>{});
-            hstd::serde::read_serde(data.even_gap(), value.get());
-            *out = std::move(value);
-            return;
+            proto_serde<proto::EvenGapConstraint, kiwi_ir::EvenGapConstraint>::read(
+                out.data().even_gap(),
+                proto_write_accessor<kiwi_ir::EvenGapConstraint>::for_ref(*value));
+            in.set(std::move(value));
+            break;
         }
 
         case Data::kEqualSize: {
             auto value = std::make_shared<kiwi_ir::EqualSizeConstraint>(
                 hstd::Str{}, hstd::Str{});
-            hstd::serde::read_serde(data.equal_size(), value.get());
-            *out = std::move(value);
-            return;
+            proto_serde<proto::EqualSizeConstraint, kiwi_ir::EqualSizeConstraint>::read(
+                out.data().equal_size(),
+                proto_write_accessor<kiwi_ir::EqualSizeConstraint>::for_ref(*value));
+            in.set(std::move(value));
+            break;
         }
 
         case Data::kLinear: {
             auto value = std::make_shared<kiwi_ir::LinearConstraint>(
                 kiwi_ir::Expr(0.0), kiwi_ir::Relation::EQ, kiwi_ir::Expr(0.0));
-            hstd::serde::read_serde(data.linear(), value.get());
-            *out = std::move(value);
-            return;
+            proto_serde<proto::LinearConstraint, kiwi_ir::LinearConstraint>::read(
+                out.data().linear(),
+                proto_write_accessor<kiwi_ir::LinearConstraint>::for_ref(*value));
+            in.set(std::move(value));
+            break;
         }
 
         case Data::KIND_NOT_SET:
             throw std::domain_error("ConstraintSpec kind is not set");
     }
+}
 
-    throw std::domain_error("Unsupported ConstraintSpec kind");
+void hstd::serde::
+    proto_serde<proto::ConstraintSpec, hstd::SPtr<kiwi_ir::ConstraintBase>>::read(
+        proto::ConstraintSpec const&                              out,
+        proto_write_accessor<hstd::SPtr<kiwi_ir::ConstraintBase>> in) {
+    proto_record_reader<proto::ConstraintSpec, hstd::SPtr<kiwi_ir::ConstraintBase>>::read(
+        out, in, &read_fields);
 }
 
 void hstd::serde::proto_serde<proto::ConstraintEntry, kiwi_ir::ConstraintEntry>::write(
@@ -574,16 +759,26 @@ void hstd::serde::proto_serde<proto::ConstraintEntry, kiwi_ir::ConstraintEntry>:
     }
 }
 
-void hstd::serde::proto_serde<proto::ConstraintEntry, kiwi_ir::ConstraintEntry>::read(
-    proto::ConstraintEntry const& in,
-    kiwi_ir::ConstraintEntry*     out) {
-    switch (in.source_case()) {
-        case proto::ConstraintEntry::kSourceText: out->source = in.source_text(); break;
+void hstd::serde::proto_serde<proto::ConstraintEntry, kiwi_ir::ConstraintEntry>::
+    read_fields(
+        proto::ConstraintEntry const&                  out,
+        proto_write_accessor<kiwi_ir::ConstraintEntry> in) {
+    switch (out.source_case()) {
+        case proto::ConstraintEntry::kSourceText:
+            in.for_field(&kiwi_ir::ConstraintEntry::source)
+                .template for_alternative<0>()
+                .set(out.source_text());
+            break;
 
         case proto::ConstraintEntry::kConstraint: {
             hstd::SPtr<kiwi_ir::ConstraintBase> value;
-            hstd::serde::read_serde(in.constraint(), &value);
-            out->source = std::move(value);
+            proto_serde<proto::ConstraintSpec, hstd::SPtr<kiwi_ir::ConstraintBase>>::read(
+                out.constraint(),
+                proto_write_accessor<hstd::SPtr<kiwi_ir::ConstraintBase>>::for_ref(
+                    value));
+            in.for_field(&kiwi_ir::ConstraintEntry::source)
+                .template for_alternative<1>()
+                .set(std::move(value));
             break;
         }
 
@@ -591,14 +786,25 @@ void hstd::serde::proto_serde<proto::ConstraintEntry, kiwi_ir::ConstraintEntry>:
             throw std::domain_error("ConstraintEntry source is not set");
     }
 
-    out->lowered.clear();
-    out->lowered.reserve(in.lowered_size());
+    in.for_field(&kiwi_ir::ConstraintEntry::lowered)
+        .modify([&out](hstd::Vec<kiwi_ir::Constraint>& lowered) {
+            lowered.clear();
+            lowered.reserve(out.lowered_size());
 
-    for (proto::Constraint const& constraint : in.lowered()) {
-        kiwi_ir::Expr       lhs(0.0);
-        kiwi_ir::Expr       rhs(0.0);
-        kiwi_ir::Constraint value(lhs, rhs, kiwi::OP_EQ);
-        hstd::serde::read_serde(constraint, &value);
-        out->lowered.push_back(std::move(value));
-    }
+            for (proto::Constraint const& constraint : out.lowered()) {
+                kiwi_ir::Constraint value(
+                    kiwi_ir::Expr(0.0), kiwi_ir::Expr(0.0), kiwi::OP_EQ);
+                proto_serde<proto::Constraint, kiwi_ir::Constraint>::read(
+                    constraint,
+                    proto_write_accessor<kiwi_ir::Constraint>::for_ref(value));
+                lowered.push_back(std::move(value));
+            }
+        });
+}
+
+void hstd::serde::proto_serde<proto::ConstraintEntry, kiwi_ir::ConstraintEntry>::read(
+    proto::ConstraintEntry const&                  out,
+    proto_write_accessor<kiwi_ir::ConstraintEntry> in) {
+    proto_record_reader<proto::ConstraintEntry, kiwi_ir::ConstraintEntry>::read(
+        out, in, &read_fields);
 }

@@ -357,6 +357,16 @@ def main(root_dir: Path, log_dir: Path):
                 proto_codegen=pb.BuildProtobufAllConfig(
                     protobuf_file_path=root_dir / _dia_proto / "graph_elk.proto",
                     protobuf_package_name=_as_proto(elk_typed),
+                    # header_path=root_dir / _dia_cpp / "elk/graph_elk_serde.hpp",
+                    # source_path=root_dir / _dia_cpp / "elk/graph_elk_serde.cpp",
+                    # header_includes=[
+                    #     "hstd_cpp_diagram_lib/elk/graph_elk.hpp",
+                    #     "hstd_cpp_lib/proto_serde/hstd_serde.hpp",
+                    #     "hstd_cpp_diagram_lib/graph_elk.pb.h",
+                    # ],
+                    # source_includes=[
+                    #     "hstd_cpp_diagram_lib/elk/graph_elk_serde.hpp",
+                    # ],
                     imports=[
                         "google/protobuf/any.proto",
                         "google/protobuf/struct.proto",
