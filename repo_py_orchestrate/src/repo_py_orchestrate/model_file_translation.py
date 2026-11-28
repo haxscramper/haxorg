@@ -1,0 +1,587 @@
+from copy import deepcopy
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import hstd_py_codegen.lang_build.astbuilder_proto as pb
+from beartype import beartype
+from beartype.typing import Iterator, Optional, Sequence
+from hstd_py_unidata.model_ir import (
+    ArrayT,
+    BaseType,
+    DynT,
+    ExternalT,
+    ListT,
+    MapT,
+    ModelDef,
+    OptT,
+    PrimT,
+    TupleT,
+    TypeParamT,
+    TypeRef,
+    UnresolvedT,
+    VariantT,
+)
+from pydantic import BaseModel
+
+from repo_py_orchestrate.unidata_proto_config import get_proto_package
+
+
+@beartype
+@dataclass
+class CppFileSpec:
+    path: Path
+    includes: list[str] = field(default_factory=list)
+    namespace: Optional[tuple[str, ...]] = None
+    post_include: list[str] = field(default_factory=list)
+
+
+@beartype
+@dataclass
+class ProtoFileSpec:
+    path: Path
+    package: tuple[str, ...] = ()
+    imports: list[str] = field(default_factory=list)
+
+
+@beartype
+@dataclass
+class CppCodegenForModel:
+    header: Optional[CppFileSpec] = None
+    source: Optional[CppFileSpec] = None
+    validate_header: Optional[CppFileSpec] = None
+    validate_source: Optional[CppFileSpec] = None
+
+
+@beartype
+@dataclass
+class TranslateMapping:
+    model: ModelDef
+    proto: Optional[ProtoFileSpec] = None
+    cpp_codegen: Optional[CppCodegenForModel] = None
+    serde_header: Optional[CppFileSpec] = None
+    serde_source: Optional[CppFileSpec] = None
+    serde_header_guard: Optional[str] = None
+    code_write_config: pb.ProtobufCodeWriteConfig = field(
+        default_factory=pb.ProtobufCodeWriteConfig
+    )
+
+
+@beartype
+@dataclass
+class ModelMapConfig:
+    model: ModelDef
+    proto_codegen: Optional[pb.BuildProtobufAllConfig] = None
+    context_models: list[ModelDef] = field(default_factory=list)
+    log_dir: Optional[Path] = None
+    code_write_config: pb.ProtobufCodeWriteConfig = field(
+        default_factory=pb.ProtobufCodeWriteConfig
+    )
+    cpp_codegen: Optional[CppCodegenForModel] = None
+
+
+@beartype
+def _unique(values: Sequence[str]) -> list[str]:
+    return list(dict.fromkeys(values))
+
+
+@beartype
+def _walk_types(value: object, protobuf: bool = False) -> Iterator[TypeRef]:
+    """Inspect DSL objects without depending on generated C++ types."""
+    match value:
+        case BaseType():
+            yield value
+
+            if protobuf and value.annotation.config.proto.proto_grammar_type is not None:
+                return
+
+            match value:
+                case ListT() | ArrayT() | OptT():
+                    yield from _walk_types(value.elem, protobuf)
+                case MapT():
+                    yield from _walk_types(value.key, protobuf)
+                    yield from _walk_types(value.value, protobuf)
+                case TupleT():
+                    for elem in value.elems:
+                        yield from _walk_types(elem, protobuf)
+                case VariantT():
+                    for case in value.cases:
+                        yield from _walk_types(case, protobuf)
+                case DynT():
+                    yield from _walk_types(value.root, protobuf)
+                case ExternalT() | PrimT() | TypeParamT():
+                    pass
+                case UnresolvedT():
+                    raise ValueError(
+                        f"Cannot infer file dependencies for unresolved DSL type "
+                        f"{value.text!r}: file translation requires finalized models."
+                    )
+
+        case BaseModel():
+            for name in type(value).model_fields:
+                yield from _walk_types(getattr(value, name), protobuf)
+
+        case tuple() | list():
+            for item in value:
+                yield from _walk_types(item, protobuf)
+
+        case dict():
+            for item in value.values():
+                yield from _walk_types(item, protobuf)
+
+
+@beartype
+def _field_types(model: ModelDef, protobuf: bool = False) -> Iterator[TypeRef]:
+    """Protobuf and serde dependencies come from fields, not methods or checks."""
+    for record in model.records:
+        for model_field in record.fields:
+            yield from _walk_types(model_field.type, protobuf)
+
+
+@beartype
+class Translator:
+    """Resolve requested model outputs into complete code-generation configurations."""
+
+    def __init__(
+        self,
+        mappings: Sequence[TranslateMapping],
+        *,
+        cpp_include_roots: Sequence[Path],
+        proto_import_roots: Sequence[Path],
+        log_dir: Path,
+        type_includes: Optional[dict[type[BaseType], list[str]]] = None,
+        external_includes: Optional[dict[str, list[str]]] = None,
+        external_proto_imports: Optional[dict[str, list[str]]] = None,
+        data_header_includes: Sequence[str] = (),
+        validation_header_includes: Sequence[str] = (),
+        validation_source_includes: Sequence[str] = (),
+        serde_header_includes: Sequence[str] = (),
+    ) -> None:
+        self.mappings = deepcopy(list(mappings))
+        self.cpp_include_roots = self._prepare_roots(cpp_include_roots, "C++ include")
+        self.proto_import_roots = self._prepare_roots(
+            proto_import_roots, "protobuf import"
+        )
+        self.log_dir = log_dir
+        self.type_includes = deepcopy(type_includes or {})
+        self.external_includes = deepcopy(external_includes or {})
+        self.external_proto_imports = deepcopy(external_proto_imports or {})
+        self.data_header_includes = list(data_header_includes)
+        self.validation_header_includes = list(validation_header_includes)
+        self.validation_source_includes = list(validation_source_includes)
+        self.serde_header_includes = list(serde_header_includes)
+
+        self.by_package: dict[str, TranslateMapping] = {}
+        outputs: dict[Path, str] = {}
+
+        for mapping in self.mappings:
+            package = mapping.model.package
+            if package in self.by_package:
+                raise ValueError(
+                    f"Cannot register model {package!r} twice: file translation "
+                    "requires one output configuration per model package."
+                )
+
+            self.by_package[package] = mapping
+            self._validate_mapping(mapping)
+
+            for role, path in self._output_paths(mapping):
+                if not path.is_absolute():
+                    raise ValueError(
+                        f"Cannot register {role} for model {package!r}: "
+                        f"output path {path} is relative; provide an absolute path."
+                    )
+
+                resolved = path.resolve()
+                owner = f"{package} ({role})"
+                if resolved in outputs:
+                    raise ValueError(
+                        f"Cannot register output {resolved} for {owner}: "
+                        f"the same file is already generated by {outputs[resolved]}."
+                    )
+
+                outputs[resolved] = owner
+
+            if mapping.proto is not None:
+                self.proto_import(mapping.proto.path)
+
+        self.dependencies: dict[str, list[str]] = {}
+        for mapping in self.mappings:
+            package = mapping.model.package
+            self.dependencies[package] = list(
+                dict.fromkeys(
+                    ref.package
+                    for ref in _walk_types(mapping.model)
+                    if isinstance(ref, ExternalT)
+                    and ref.package != package
+                    and ref.package in self.by_package
+                )
+            )
+
+    @staticmethod
+    def _prepare_roots(roots: Sequence[Path], description: str) -> tuple[Path, ...]:
+        result: list[Path] = []
+        for root in roots:
+            if not root.is_absolute():
+                raise ValueError(
+                    f"Cannot configure {description} directory {root}: "
+                    "include/import roots must be absolute paths."
+                )
+            resolved = root.resolve()
+            if resolved not in result:
+                result.append(resolved)
+
+        if not result:
+            raise ValueError(
+                f"Cannot configure file translation: no {description} "
+                "directories were provided."
+            )
+
+        return tuple(result)
+
+    @staticmethod
+    def _output_paths(mapping: TranslateMapping) -> Iterator[tuple[str, Path]]:
+        if mapping.proto is not None:
+            yield "protobuf grammar", mapping.proto.path
+
+        if mapping.serde_header is not None:
+            yield "serde header", mapping.serde_header.path
+
+        if mapping.serde_source is not None:
+            yield "serde source", mapping.serde_source.path
+
+        if mapping.cpp_codegen is not None:
+            for role in (
+                "header",
+                "source",
+                "validate_header",
+                "validate_source",
+            ):
+                spec = getattr(mapping.cpp_codegen, role)
+                if spec is not None:
+                    yield role, spec.path
+
+    @staticmethod
+    def _validate_mapping(mapping: TranslateMapping) -> None:
+        package = mapping.model.package
+
+        if (mapping.serde_header is None) != (mapping.serde_source is None):
+            raise ValueError(
+                f"Cannot configure serde generation for model {package!r}: "
+                "provide both serde_header and serde_source, or neither."
+            )
+
+        if mapping.serde_header is not None and mapping.proto is None:
+            raise ValueError(
+                f"Cannot configure serde generation for model {package!r}: "
+                "serde requires a protobuf grammar output."
+            )
+
+        for role, spec in (
+            ("serde header", mapping.serde_header),
+            ("serde source", mapping.serde_source),
+        ):
+            if spec is not None and (spec.namespace is not None or spec.post_include):
+                raise ValueError(
+                    f"Cannot configure {role} {spec.path} for model {package!r}: "
+                    "BuildProtobufAllConfig supports includes but does not expose "
+                    "namespace or raw post-include statements for serde files."
+                )
+
+        cpp_config = mapping.cpp_codegen
+        if cpp_config is not None:
+            if (cpp_config.validate_header is None) != (
+                cpp_config.validate_source is None
+            ):
+                raise ValueError(
+                    f"Cannot configure validation generation for model {package!r}: "
+                    "provide both validate_header and validate_source, or neither."
+                )
+
+    @staticmethod
+    def _relative_path(path: Path, roots: Sequence[Path]) -> Optional[Path]:
+        resolved = path.resolve()
+
+        # Prefer the most specific configured root when roots overlap.
+        for root in sorted(roots, key=lambda item: len(item.parts), reverse=True):
+            if resolved.is_relative_to(root):
+                return resolved.relative_to(root)
+
+        return None
+
+    def _required_relative_path(
+        self,
+        path: Path,
+        roots: Sequence[Path],
+        description: str,
+    ) -> str:
+        relative = self._relative_path(path, roots)
+        if relative is None:
+            searched = ", ".join(str(root) for root in roots)
+            raise ValueError(
+                f"Cannot derive {description} for {path}: the file is outside "
+                f"the configured directories: {searched}."
+            )
+        else:
+            return relative.as_posix()
+
+    def cpp_include(self, path: Path) -> str:
+        return self._required_relative_path(path, self.cpp_include_roots, "C++ include")
+
+    def proto_import(self, path: Path) -> str:
+        return self._required_relative_path(
+            path, self.proto_import_roots, "protobuf import"
+        )
+
+    def _protobuf_header(self, spec: ProtoFileSpec) -> str:
+        return Path(self.proto_import(spec.path)).with_suffix(".pb.h").as_posix()
+
+    def _external_values(
+        self,
+        ref: ExternalT,
+        mappings: dict[str, list[str]],
+    ) -> list[str]:
+        return [
+            *mappings.get(ref.package, ()),
+            *mappings.get(ref.to_id(), ()),
+        ]
+
+    def getIncludesForType(self, ref: TypeRef) -> list[str]:
+        """Combine DSL support headers, generated declarations and irregular bindings."""
+        includes: list[str] = []
+
+        for current in _walk_types(ref):
+            includes.extend(self.type_includes.get(type(current), ()))
+
+            if isinstance(current, ExternalT):
+                includes.extend(self._external_values(current, self.external_includes))
+                mapping = self.by_package.get(current.package)
+
+                if (
+                    mapping is not None
+                    and mapping.cpp_codegen is not None
+                    and mapping.cpp_codegen.header is not None
+                ):
+                    includes.append(self.cpp_include(mapping.cpp_codegen.header.path))
+
+        return _unique(includes)
+
+    def _context_models(self, package: str) -> list[ModelDef]:
+        seen = {package}
+        pending = list(self.dependencies[package])
+        result: list[ModelDef] = []
+
+        while pending:
+            dependency = pending.pop(0)
+
+            if dependency not in seen:
+                seen.add(dependency)
+                result.append(self.by_package[dependency].model)
+                pending.extend(self.dependencies[dependency])
+
+        return result
+
+    def _add_includes(self, spec: Optional[CppFileSpec], includes: Sequence[str]) -> None:
+        if spec is not None:
+            relative = self._relative_path(spec.path, self.cpp_include_roots)
+            own_include = relative.as_posix() if relative is not None else None
+            spec.includes = [
+                include
+                for include in _unique([*spec.includes, *includes])
+                if include != own_include
+            ]
+
+    def _declaration_includes(self, model: ModelDef) -> list[str]:
+        return _unique(
+            [
+                include
+                for ref in _walk_types(model)
+                for include in self.getIncludesForType(ref)
+            ]
+        )
+
+    def _field_declaration_includes(self, model: ModelDef) -> list[str]:
+        return _unique(
+            [
+                include
+                for ref in _field_types(model)
+                for include in self.getIncludesForType(ref)
+            ]
+        )
+
+    def _related_headers(
+        self,
+        model: ModelDef,
+        role: str,
+        fields_only: bool,
+    ) -> list[str]:
+        refs = _field_types(model) if fields_only else _walk_types(model)
+        includes: list[str] = []
+
+        for ref in refs:
+            if (
+                isinstance(ref, ExternalT)
+                and ref.package != model.package
+                and ref.package in self.by_package
+            ):
+                mapping = self.by_package[ref.package]
+
+                match role:
+                    case "serde":
+                        spec = mapping.serde_header
+                    case "validation":
+                        spec = (
+                            mapping.cpp_codegen.validate_header
+                            if mapping.cpp_codegen is not None
+                            else None
+                        )
+                    case _:
+                        raise ValueError(
+                            f"Cannot infer related headers for model "
+                            f"{model.package!r}: unknown header role {role!r}; "
+                            "expected 'serde' or 'validation'."
+                        )
+
+                if spec is not None:
+                    includes.append(self.cpp_include(spec.path))
+
+        return _unique(includes)
+
+    def _infer_cpp(self, mapping: TranslateMapping) -> None:
+        config = mapping.cpp_codegen
+        if config is not None:
+            declarations = self._declaration_includes(mapping.model)
+
+            self._add_includes(
+                config.header,
+                [*self.data_header_includes, *declarations],
+            )
+
+            if config.header is not None:
+                self._add_includes(
+                    config.source,
+                    [self.cpp_include(config.header.path)],
+                )
+
+            self._add_includes(
+                config.validate_header,
+                [*self.validation_header_includes, *declarations],
+            )
+
+            if config.header is not None:
+                self._add_includes(
+                    config.validate_header,
+                    [self.cpp_include(config.header.path)],
+                )
+
+            validation_source_includes = [
+                *self.validation_source_includes,
+                *self._related_headers(mapping.model, "validation", fields_only=False),
+            ]
+            if config.validate_header is not None:
+                validation_source_includes.append(
+                    self.cpp_include(config.validate_header.path)
+                )
+
+            self._add_includes(config.validate_source, validation_source_includes)
+
+    def _infer_proto(self, mapping: TranslateMapping) -> None:
+        spec = mapping.proto
+        if spec is not None:
+            imports = list(spec.imports)
+
+            for ref in _field_types(mapping.model, protobuf=True):
+                if isinstance(ref, ExternalT):
+                    imports.extend(
+                        self._external_values(ref, self.external_proto_imports)
+                    )
+
+                    # A grammar override replaces this DSL reference in protobuf.
+                    if ref.annotation.config.proto.proto_grammar_type is None:
+                        dependency = self.by_package.get(ref.package)
+                        if (
+                            dependency is not None
+                            and dependency.proto is not None
+                            and ref.package != mapping.model.package
+                        ):
+                            imports.append(self.proto_import(dependency.proto.path))
+
+            own_import = self.proto_import(spec.path)
+            spec.imports = [item for item in _unique(imports) if item != own_import]
+
+            if not spec.package:
+                spec.package = tuple(get_proto_package(mapping.model))
+
+    def _infer_serde(self, mapping: TranslateMapping) -> None:
+        if mapping.serde_header is not None:
+            declarations = self._field_declaration_includes(mapping.model)
+            declarations.extend(self.external_includes.get(mapping.model.package, ()))
+
+            if mapping.cpp_codegen is not None and mapping.cpp_codegen.header is not None:
+                declarations.append(self.cpp_include(mapping.cpp_codegen.header.path))
+
+            if mapping.proto is not None:
+                declarations.append(self._protobuf_header(mapping.proto))
+
+            self._add_includes(
+                mapping.serde_header,
+                [*self.serde_header_includes, *declarations],
+            )
+
+            self._add_includes(
+                mapping.serde_source,
+                [
+                    self.cpp_include(mapping.serde_header.path),
+                    *self._related_headers(mapping.model, "serde", fields_only=True),
+                ],
+            )
+
+    def translate(self) -> list[ModelMapConfig]:
+        result: list[ModelMapConfig] = []
+
+        for original in self.mappings:
+            mapping = deepcopy(original)
+            self._infer_cpp(mapping)
+            self._infer_proto(mapping)
+            self._infer_serde(mapping)
+
+            proto_codegen = None
+            if mapping.proto is not None:
+                proto_codegen = pb.BuildProtobufAllConfig(
+                    protobuf_file_path=mapping.proto.path,
+                    protobuf_package_name=".".join(mapping.proto.package),
+                    header_path=(
+                        mapping.serde_header.path
+                        if mapping.serde_header is not None
+                        else None
+                    ),
+                    source_path=(
+                        mapping.serde_source.path
+                        if mapping.serde_source is not None
+                        else None
+                    ),
+                    header_includes=(
+                        mapping.serde_header.includes
+                        if mapping.serde_header is not None
+                        else []
+                    ),
+                    source_includes=(
+                        mapping.serde_source.includes
+                        if mapping.serde_source is not None
+                        else []
+                    ),
+                    header_guard=mapping.serde_header_guard,
+                    imports=mapping.proto.imports,
+                )
+
+            result.append(
+                ModelMapConfig(
+                    model=mapping.model,
+                    proto_codegen=proto_codegen,
+                    context_models=self._context_models(mapping.model.package),
+                    log_dir=self.log_dir,
+                    code_write_config=mapping.code_write_config,
+                    cpp_codegen=mapping.cpp_codegen,
+                )
+            )
+
+        return result
