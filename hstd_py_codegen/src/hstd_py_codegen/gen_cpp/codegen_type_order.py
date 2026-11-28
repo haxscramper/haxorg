@@ -274,7 +274,11 @@ def rec_expand_group(
             )
 
         for idx, T in enumerate(typeNames):
-            kindName = T.Name[0].upper() + T.Name[1:]
+            kindName = (
+                record.enumNames[idx]
+                if record.enumNames
+                else T.Name[0].upper() + T.Name[1:]
+            )
             result.append(
                 codegen_ir.GenTuFunction(
                     Doc=codegen_ir.GenTuDoc(""),

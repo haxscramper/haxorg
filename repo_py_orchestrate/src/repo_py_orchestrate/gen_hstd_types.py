@@ -84,7 +84,7 @@ def _map_gen_types(
         entries: Sequence[codegen_ir.GenTuEntry],
         header: bool,
     ) -> Optional[codegen_ir.GenTu]:
-        if spec is None:
+        if spec is None or not spec.generate:
             return None
 
         items: list[codegen_ir.GenTuEntry] = []
@@ -143,7 +143,7 @@ def _map_model(builder: cpp.ASTBuilder, conf: _ModelMapConfig) -> GenFiles:
         dependencies=context_no_cpp_namespace,
         log_config=LoggingConfig(
             log_file=(
-                conf.log_dir.joinpath(f"{conf.model.package.replace('.', '_')}.log")
+                conf.log_dir.joinpath(f"{conf.model.get_safe_ident()}.log")
                 if conf.log_dir is not None
                 else None
             )
@@ -194,7 +194,7 @@ def _map_model(builder: cpp.ASTBuilder, conf: _ModelMapConfig) -> GenFiles:
                 log_config=LoggingConfig(
                     log_file=(
                         conf.log_dir.joinpath(
-                            f"{conf.model.package.replace('.', '_')}_validation.log"
+                            f"{conf.model.get_safe_ident()}_validation.log"
                         )
                         if conf.log_dir is not None
                         else None
@@ -241,55 +241,83 @@ def _model_files(
     proto_directory: Path,
     cpp_directory: Path,
     subdirectory: str,
+    *,
     serde: bool = True,
+    gen_cpp: bool = False,
+    namespace: Optional[tuple[str, ...]] = None,
+    proto_imports: Sequence[str] = (),
+    header_includes: Sequence[str] = (),
+    source_includes: Sequence[str] = (),
+    validate_header_includes: Sequence[str] = (),
+    validate_source_includes: Sequence[str] = (),
+    source_post_include: Sequence[str] = (),
+    validate_source_post_include: Sequence[str] = (),
+    serde_header_includes: Sequence[str] = (),
+    serde_source_includes: Sequence[str] = (),
+    serde_header_guard: Optional[str] = None,
+    code_write_config: Optional[pb.ProtobufCodeWriteConfig] = None,
+    codegen_override: Optional[_CppCodegenForModel] = None,
 ) -> TranslateMapping:
-    """Describe conventional output paths without resolving dependencies."""
+    """Describe conventional output paths and explicit dependency overrides."""
+    directory = cpp_directory / subdirectory
+
     return TranslateMapping(
         model=model,
         proto=ProtoFileSpec(
             path=proto_directory / f"{name}.proto",
+            imports=list(proto_imports),
+        ),
+        cpp_codegen=(
+            _CppCodegenForModel(
+                header=CppFileSpec(
+                    path=directory / f"{name}_types.hpp",
+                    includes=list(header_includes),
+                    namespace=namespace,
+                ),
+                source=CppFileSpec(
+                    path=directory / f"{name}_types.cpp",
+                    includes=list(source_includes),
+                    post_include=list(source_post_include),
+                ),
+                validate_header=CppFileSpec(
+                    path=directory / f"{name}_validate.hpp",
+                    includes=list(validate_header_includes),
+                ),
+                validate_source=CppFileSpec(
+                    path=directory / f"{name}_validate.cpp",
+                    includes=list(validate_source_includes),
+                    post_include=["namespace ud = hstd::ext::unidata;"]
+                    + list(validate_source_post_include),
+                ),
+            )
+            if gen_cpp
+            else codegen_override
         ),
         serde_header=(
             CppFileSpec(
-                path=cpp_directory / subdirectory / f"{name}_serde.hpp",
+                path=directory / f"{name}_serde.hpp",
+                includes=list(serde_header_includes),
             )
             if serde
             else None
         ),
         serde_source=(
             CppFileSpec(
-                path=cpp_directory / subdirectory / f"{name}_serde.cpp",
+                path=directory / f"{name}_serde.cpp",
+                includes=list(serde_source_includes),
             )
             if serde
             else None
         ),
-        code_write_config=pb.ProtobufCodeWriteConfig(
-            gen_debug_fields=False,
-            field_name_width=None,
-            field_type_width=None,
-        ),
-    )
-
-
-@beartype
-def _cpp_files(
-    name: str,
-    directory: Path,
-    namespace: tuple[str, ...],
-) -> _CppCodegenForModel:
-    return _CppCodegenForModel(
-        header=CppFileSpec(
-            path=directory / f"{name}_types.hpp",
-            namespace=namespace,
-        ),
-        source=CppFileSpec(
-            path=directory / f"{name}_types.cpp",
-        ),
-        validate_header=CppFileSpec(
-            path=directory / f"{name}_validate.hpp",
-        ),
-        validate_source=CppFileSpec(
-            path=directory / f"{name}_validate.cpp",
+        serde_header_guard=serde_header_guard,
+        code_write_config=(
+            code_write_config
+            if code_write_config is not None
+            else pb.ProtobufCodeWriteConfig(
+                gen_debug_fields=False,
+                field_name_width=None,
+                field_type_width=None,
+            )
         ),
     )
 
@@ -401,11 +429,17 @@ def main(root_dir: Path, log_dir: Path) -> None:
 
     @beartype
     def _type_check(model: DslModel) -> ModelDef:
-        return model.get_typed(
+        result = model.get_typed(
             log_config=LoggingConfig(
-                log_file=log_dir / (f"{model.package.replace('.', '_')}_type_check.log")
+                log_file=log_dir / (f"{model.get_safe_ident()}_type_check.log")
             )
         )
+
+        log_dir.joinpath(f"{model.get_safe_ident()}_model.json").write_text(
+            result.model_dump_json(indent=2)
+        )
+
+        return result
 
     hstd_geometry_typed = _type_check(hstd_geometry_model.M)
     error_write_typed = _type_check(error_write_model.M)
@@ -422,150 +456,187 @@ def main(root_dir: Path, log_dir: Path) -> None:
     elk_typed = _type_check(elk_model.M)
     kiwi_typed = _type_check(kiwi_model.M)
 
-    kiwi_ir = _model_files(kiwi_ir_typed, "kiwi_ir", dia_proto, dia_cpp, "stdlib")
-    graph_gv = _model_files(
-        graph_gv_typed, "graph_graphviz", dia_proto, dia_cpp, "stdlib"
-    )
-    graph_gv.proto.imports.append("hstd_cpp_diagram_lib/graph_visual.proto")
-    kiwi = _model_files(kiwi_typed, "graph_kiwi", dia_proto, dia_cpp, "kiwi", serde=False)
-    elk = _model_files(elk_typed, "graph_elk", dia_proto, dia_cpp, "elk", serde=False)
-    graph_visual = _model_files(
-        graph_visual_typed,
-        "graph_visual",
-        dia_proto,
-        dia_cpp,
-        "stdlib",
-        serde=False,
-    )
-    graph_diagram = _model_files(
-        graph_diagram_typed,
-        "graph_diagram",
-        dia_proto,
-        dia_cpp,
-        "stdlib",
-    )
-    graph_diagram_test = _model_files(
-        graph_diagram_test_typed,
-        "graph_diagram_test",
-        dia_proto,
-        dia_cpp,
-        "stdlib",
-    )
-    graph_base = _model_files(
-        graph_base_typed,
-        "graph_base",
-        hstd_proto,
-        hstd_cpp,
-        "stdlib",
-        serde=False,
-    )
-    geometry_test = _model_files(
-        geometry_test_typed,
-        "geometry_test",
-        hstd_proto,
-        hstd_cpp,
-        "geometry",
-    )
-    visual = _model_files(visual_typed, "hstd_visual", hstd_proto, hstd_cpp, "geometry")
-    hstd = _model_files(hstd_typed, "hstd_common", hstd_proto, hstd_cpp, "stdlib")
-    hstd_geometry = _model_files(
-        hstd_geometry_typed,
-        "hstd_geometry",
-        hstd_proto,
-        hstd_cpp,
-        "geometry",
-    )
-    error_write = _model_files(
-        error_write_typed,
-        "error_write",
-        hstd_proto,
-        hstd_cpp,
-        "extra_error_format",
-    )
-
-    graph_diagram.cpp_codegen = _cpp_files(
-        "graph_diagram",
-        dia_cpp / "stdlib",
-        ("hstd", "ext", "graph", "diagram"),
-    )
-    geometry_test.cpp_codegen = _cpp_files(
-        "geometry_test",
-        hstd_cpp / "geometry",
-        ("hstd", "ext", "geometry_test"),
-    )
-
-    graph_diagram.cpp_codegen.source.includes.extend(
-        [
-            "hstd_cpp_lib/proto_serde/hstd_unidata_ops.hpp",
-            "hstd_cpp_lib/geometry/geometry_test_types.hpp",
-        ]
-    )
-
-    geometry_test.cpp_codegen.source.includes.append(
-        "hstd_cpp_lib/stdlib/containers/Variant.hpp"
-    )
-    geometry_test.cpp_codegen.validate_source.post_include.append(
-        "namespace ud = hstd::ext::unidata;"
-    )
-
-    # These Google imports describe backend-specific protobuf representations.
-    elk.proto.imports.append("google/protobuf/struct.proto")
-    graph_visual.proto.imports.append("google/protobuf/any.proto")
-    graph_base.proto.imports.append("google/protobuf/any.proto")
-    visual.proto.imports.append("google/protobuf/struct.proto")
-
-    for mapping in (
-        geometry_test,
-        visual,
-        hstd,
-        hstd_geometry,
-        error_write,
-    ):
-        mapping.serde_header_guard = "HSTD_CPP_BUILD_WITH_PROTOBUF"
-
-    kiwi_ir.serde_source.includes.append("hstd_cpp_diagram_lib/kiwi/kiwi_ir_serde.hpp")
-
-    geometry_test.serde_header.includes.append("hstd_cpp_lib/geometry/hstd_visual.hpp")
-    geometry_test.serde_source.includes.extend(
-        [
-            "google/protobuf/struct.pb.h",
-            "google/protobuf/wrappers.pb.h",
-            "hstd_cpp_lib/stdlib/serde/Json.hpp",
-        ]
-    )
-
-    visual.serde_source.includes.extend(
-        [
-            "google/protobuf/struct.pb.h",
-            "google/protobuf/wrappers.pb.h",
-            "hstd_cpp_lib/stdlib/serde/Json.hpp",
-        ]
-    )
-
-    error_write.serde_source.includes.extend(
-        [
-            "hstd_cpp_lib/extra/error_format/error_write_proto.hpp",
-            "hstd_cpp_lib/stdlib/common_serde.hpp",
-        ]
-    )
-
     proto_roots = (hstd_proto.parent, dia_proto.parent)
+
+    _dia_args = dict(proto_directory=dia_proto, cpp_directory=dia_cpp)
+    _std_args = dict(proto_directory=hstd_proto, cpp_directory=hstd_cpp)
+
+    _dia_args = dict(proto_directory=dia_proto, cpp_directory=dia_cpp)
+    _std_args = dict(proto_directory=hstd_proto, cpp_directory=hstd_cpp)
+
+    def _use_existing_cpp_code(
+        header_path: Path,
+        validate_path: Optional[Path] = None,
+    ) -> _CppCodegenForModel:
+        return _CppCodegenForModel(
+            header=CppFileSpec(path=header_path, generate=False),
+            validate_header=CppFileSpec(
+                path=validate_path or header_path, generate=False
+            ),
+        )
 
     translator = Translator(
         [
-            kiwi_ir,
-            graph_gv,
-            kiwi,
-            elk,
-            graph_visual,
-            graph_diagram,
-            graph_diagram_test,
-            graph_base,
-            geometry_test,
-            visual,
-            hstd,
-            hstd_geometry,
-            error_write,
+            _model_files(
+                model=kiwi_ir_typed,
+                name="kiwi_ir",
+                **_dia_args,  # type: ignore
+                subdirectory="stdlib",
+                serde_source_includes=[
+                    "hstd_cpp_diagram_lib/kiwi/kiwi_ir_serde.hpp",
+                ],
+                codegen_override=_use_existing_cpp_code(
+                    dia_cpp / "kiwi/kiwi_ir.hpp",
+                ),
+            ),
+            _model_files(
+                model=graph_gv_typed,
+                name="graph_graphviz",
+                **_dia_args,  # type: ignore
+                subdirectory="graphviz",
+                gen_cpp=True,
+                namespace=("hstd", "ext", "graph", "gv"),
+                proto_imports=[
+                    "hstd_cpp_diagram_lib/graph_visual.proto",
+                ],
+                source_includes=[
+                    "hstd_cpp_lib/proto_serde/hstd_unidata_ops.hpp",
+                ],
+            ),
+            _model_files(
+                model=kiwi_typed,
+                name="graph_kiwi",
+                **_dia_args,  # type: ignore
+                subdirectory="kiwi",
+                codegen_override=_use_existing_cpp_code(
+                    dia_cpp / "kiwi/graph_kiwi.hpp",
+                ),
+            ),
+            _model_files(
+                model=elk_typed,
+                name="graph_elk",
+                **_dia_args,  # type: ignore
+                subdirectory="elk",
+                serde=False,
+                proto_imports=[
+                    "google/protobuf/struct.proto",
+                ],
+                codegen_override=_use_existing_cpp_code(
+                    dia_cpp / "elk/graph_elk.hpp",
+                ),
+            ),
+            _model_files(
+                model=graph_visual_typed,
+                name="graph_visual",
+                **_dia_args,  # type: ignore
+                subdirectory="stdlib",
+                gen_cpp=True,
+                serde=False,
+                namespace=("hstd", "ext", "graph", "layout"),
+                proto_imports=[
+                    "google/protobuf/any.proto",
+                ],
+                validate_header_includes=[
+                    "hstd_cpp_lib/graph/graph_base.hpp",
+                ],
+            ),
+            _model_files(
+                model=graph_diagram_typed,
+                name="graph_diagram",
+                **_dia_args,  # type: ignore
+                subdirectory="stdlib",
+                gen_cpp=True,
+                namespace=("hstd", "ext", "graph", "diagram"),
+                source_includes=[
+                    "hstd_cpp_lib/proto_serde/hstd_unidata_ops.hpp",
+                    "hstd_cpp_lib/geometry/geometry_test_types.hpp",
+                ],
+            ),
+            _model_files(
+                model=graph_diagram_test_typed,
+                name="graph_diagram_test",
+                **_dia_args,  # type: ignore
+                subdirectory="stdlib",
+            ),
+            _model_files(
+                model=graph_base_typed,
+                name="graph_base",
+                **_std_args,  # type: ignore
+                subdirectory="stdlib",
+                serde=False,
+                proto_imports=[
+                    "google/protobuf/any.proto",
+                ],
+                codegen_override=_use_existing_cpp_code(
+                    hstd_cpp / "graph/graph_base.hpp",
+                ),
+            ),
+            _model_files(
+                model=geometry_test_typed,
+                name="geometry_test",
+                **_std_args,  # type: ignore
+                subdirectory="geometry",
+                gen_cpp=True,
+                namespace=("hstd", "ext", "geometry_test"),
+                source_includes=[
+                    "hstd_cpp_lib/stdlib/containers/Variant.hpp",
+                ],
+                serde_header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
+                serde_header_includes=[
+                    "hstd_cpp_lib/geometry/hstd_visual.hpp",
+                ],
+                serde_source_includes=[
+                    "google/protobuf/struct.pb.h",
+                    "google/protobuf/wrappers.pb.h",
+                    "hstd_cpp_lib/stdlib/serde/Json.hpp",
+                ],
+            ),
+            _model_files(
+                model=visual_typed,
+                name="hstd_visual",
+                **_std_args,  # type: ignore
+                subdirectory="geometry",
+                proto_imports=[
+                    "google/protobuf/struct.proto",
+                ],
+                serde_header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
+                serde_source_includes=[
+                    "google/protobuf/struct.pb.h",
+                    "google/protobuf/wrappers.pb.h",
+                    "hstd_cpp_lib/stdlib/serde/Json.hpp",
+                ],
+                codegen_override=_use_existing_cpp_code(
+                    hstd_cpp / "geometry/hstd_visual.hpp",
+                ),
+            ),
+            _model_files(
+                model=hstd_typed,
+                name="hstd_common",
+                **_std_args,  # type: ignore
+                subdirectory="stdlib",
+                serde_header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
+            ),
+            _model_files(
+                model=hstd_geometry_typed,
+                name="hstd_geometry",
+                **_std_args,  # type: ignore
+                subdirectory="geometry",
+                serde_header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
+                codegen_override=_use_existing_cpp_code(
+                    hstd_cpp / "geometry/hstd_geometry.hpp",
+                ),
+            ),
+            _model_files(
+                model=error_write_typed,
+                name="error_write",
+                **_std_args,  # type: ignore
+                subdirectory="extra_error_format",
+                serde_header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
+                serde_source_includes=[
+                    "hstd_cpp_lib/extra/error_format/error_write_proto.hpp",
+                    "hstd_cpp_lib/stdlib/common_serde.hpp",
+                ],
+            ),
             TranslateMapping(model=hstd_ext_typed),
         ],
         cpp_include_roots=[

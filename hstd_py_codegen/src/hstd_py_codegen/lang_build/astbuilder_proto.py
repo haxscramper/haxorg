@@ -1167,6 +1167,8 @@ def build_protobuf_all(
         assert config.header_path
         assert config.source_path
 
+        assert config.header_guard != "None"
+
         return codegen_ir.GenUnit(
             header=codegen_ir.GenTu(
                 config.header_path,

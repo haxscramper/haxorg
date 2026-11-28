@@ -521,6 +521,9 @@ class DslModel(IndentLogger):
         self.config = config
         self._T = ExternalTypeLookup(package)
 
+    def get_safe_ident(self) -> str:
+        return self.package.replace(".", "_")
+
     def make_root(self, name: str, kind: RecordKind) -> type:
         return DslMeta(
             name,

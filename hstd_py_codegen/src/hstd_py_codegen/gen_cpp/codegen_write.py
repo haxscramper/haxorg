@@ -161,13 +161,14 @@ def gen_file(tu: GenUnit, builder: cpp.ASTBuilder, t: TextLayout) -> None:
             isSplitHeaderSource=bool(tu.source and tu.header),
         )
 
-    gen_tu(
-        tu.header,
-        builder,
-        t,
-        isHeader=True,
-        isSplitHeaderSource=bool(tu.source and tu.header),
-    )
+    if tu.header:
+        gen_tu(
+            tu.header,
+            builder,
+            t,
+            isHeader=True,
+            isSplitHeaderSource=bool(tu.source and tu.header),
+        )
 
 
 @beartype

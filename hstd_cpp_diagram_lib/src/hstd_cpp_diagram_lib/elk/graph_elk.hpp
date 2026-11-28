@@ -230,13 +230,14 @@ class ElkPortVisualAttribute
   public:
     std::string getRepr() const override { return "ElkPortVisualAttribute"; }
 
-    void writeSerial(proto::IAttribute* out, IGraph const* graph) const override;
+    void writeSerial(hstd::ext::graph::proto::IAttribute* out, IGraph const* graph)
+        const override;
 
     void readSerial(
-        proto::IAttribute const*   in,
-        IGraph const*              graph,
-        IGraphSerialReaderFactory* factory,
-        IAttributeObject const*    vertex) override;
+        hstd::ext::graph::proto::IAttribute const* in,
+        IGraph const*                              graph,
+        IGraphSerialReaderFactory*                 factory,
+        IAttributeObject const*                    vertex) override;
 };
 
 class ElkPortLayoutAttribute
@@ -245,13 +246,14 @@ class ElkPortLayoutAttribute
   public:
     std::string getRepr() const override { return "ElkPortLayoutAttribute"; }
 
-    void writeSerial(proto::IAttribute* out, IGraph const* graph) const override;
+    void writeSerial(hstd::ext::graph::proto::IAttribute* out, IGraph const* graph)
+        const override;
 
     void readSerial(
-        proto::IAttribute const*   in,
-        IGraph const*              graph,
-        IGraphSerialReaderFactory* factory,
-        IAttributeObject const*    vertex) override;
+        hstd::ext::graph::proto::IAttribute const* in,
+        IGraph const*                              graph,
+        IGraphSerialReaderFactory*                 factory,
+        IAttributeObject const*                    vertex) override;
 
     geometry::Rect getBBox() const override {
         // port placement may omit some values if they are zeroed out, and
@@ -331,13 +333,14 @@ class ElkEdgeVisualAttribute
   public:
     std::string getRepr() const override { return "ElkPortVisualAttribute"; }
 
-    void writeSerial(proto::IAttribute* out, IGraph const* graph) const override;
+    void writeSerial(hstd::ext::graph::proto::IAttribute* out, IGraph const* graph)
+        const override;
 
     void readSerial(
-        proto::IAttribute const*   in,
-        IGraph const*              graph,
-        IGraphSerialReaderFactory* factory,
-        IAttributeObject const*    vertex) override;
+        hstd::ext::graph::proto::IAttribute const* in,
+        IGraph const*                              graph,
+        IGraphSerialReaderFactory*                 factory,
+        IAttributeObject const*                    vertex) override;
 };
 
 class ElkEdgeLayoutAttribute
@@ -356,13 +359,14 @@ class ElkEdgeLayoutAttribute
         return res;
     }
 
-    void writeSerial(proto::IAttribute* out, IGraph const* graph) const override;
+    void writeSerial(hstd::ext::graph::proto::IAttribute* out, IGraph const* graph)
+        const override;
 
     void readSerial(
-        proto::IAttribute const*   in,
-        IGraph const*              graph,
-        IGraphSerialReaderFactory* factory,
-        IAttributeObject const*    vertex) override;
+        hstd::ext::graph::proto::IAttribute const* in,
+        IGraph const*                              graph,
+        IGraphSerialReaderFactory*                 factory,
+        IAttributeObject const*                    vertex) override;
 };
 
 class NodeElkLayoutData {
@@ -433,13 +437,14 @@ class ElkNodeVisualAttribute
   public:
     std::string getRepr() const override { return "ElkNodeVisualAttribute"; }
 
-    void writeSerial(proto::IAttribute* out, IGraph const* graph) const override;
+    void writeSerial(hstd::ext::graph::proto::IAttribute* out, IGraph const* graph)
+        const override;
 
     void readSerial(
-        proto::IAttribute const*   in,
-        IGraph const*              graph,
-        IGraphSerialReaderFactory* factory,
-        IAttributeObject const*    vertex) override;
+        hstd::ext::graph::proto::IAttribute const* in,
+        IGraph const*                              graph,
+        IGraphSerialReaderFactory*                 factory,
+        IAttributeObject const*                    vertex) override;
 };
 
 class ElkGroupVisualAttribute
@@ -448,13 +453,14 @@ class ElkGroupVisualAttribute
   public:
     std::string getRepr() const override { return "ElkGroupVisualAttribute"; }
 
-    void writeSerial(proto::IAttribute* out, IGraph const* graph) const override;
+    void writeSerial(hstd::ext::graph::proto::IAttribute* out, IGraph const* graph)
+        const override;
 
     void readSerial(
-        proto::IAttribute const*   in,
-        IGraph const*              graph,
-        IGraphSerialReaderFactory* factory,
-        IAttributeObject const*    vertex) override;
+        hstd::ext::graph::proto::IAttribute const* in,
+        IGraph const*                              graph,
+        IGraphSerialReaderFactory*                 factory,
+        IAttributeObject const*                    vertex) override;
 
     void setOuterPadding(geometry::Padding const& pad) override { logic_todo_impl(); }
 
@@ -519,13 +525,14 @@ class ElkNodeLayoutAttribute
   public:
     std::string getRepr() const override { return "ElkNodeLayoutAttribute"; }
 
-    void writeSerial(proto::IAttribute* out, IGraph const* graph) const override;
+    void writeSerial(hstd::ext::graph::proto::IAttribute* out, IGraph const* graph)
+        const override;
 
     void readSerial(
-        proto::IAttribute const*   in,
-        IGraph const*              graph,
-        IGraphSerialReaderFactory* factory,
-        IAttributeObject const*    vertex) override;
+        hstd::ext::graph::proto::IAttribute const* in,
+        IGraph const*                              graph,
+        IGraphSerialReaderFactory*                 factory,
+        IAttributeObject const*                    vertex) override;
 
     hstd::SPtr<layout::LayoutRun> run;
 
@@ -565,13 +572,14 @@ class ElkGroupLayoutAttribute
   public:
     std::string getRepr() const override { return "ElkGroupLayoutAttribute"; }
 
-    void writeSerial(proto::IAttribute* out, IGraph const* graph) const override;
+    void writeSerial(hstd::ext::graph::proto::IAttribute* out, IGraph const* graph)
+        const override;
 
     void readSerial(
-        proto::IAttribute const*   in,
-        IGraph const*              graph,
-        IGraphSerialReaderFactory* factory,
-        IAttributeObject const*    vertex) override;
+        hstd::ext::graph::proto::IAttribute const* in,
+        IGraph const*                              graph,
+        IGraphSerialReaderFactory*                 factory,
+        IAttributeObject const*                    vertex) override;
 
     geometry::Rect bbox;
 

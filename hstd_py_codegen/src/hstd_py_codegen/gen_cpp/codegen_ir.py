@@ -1480,9 +1480,14 @@ class GenTuTypeGroup:
     variantField: str = "data"
     variantValue: Optional[str] = None
     kindGetter: str = "getKind"
+    enumNames: Optional[list[str]] = None
     genEnum: bool = True
     "Whether to generate enum type for the provided list of types"
     meta: Dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self):
+        if self.enumNames:
+            assert len(self.enumNames) == len(self.types)
 
 
 @beartype
@@ -1701,6 +1706,8 @@ class GenTu:
 @beartype
 @dataclass(kw_only=True)
 class GenUnit:
+    # Both header and source can be optional if the logic
+    # uses generate=False files
     header: Optional[GenTu] = None
     source: Optional[GenTu] = None
 

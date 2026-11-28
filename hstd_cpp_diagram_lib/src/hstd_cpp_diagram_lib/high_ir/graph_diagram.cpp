@@ -1,10 +1,19 @@
-#include "graph_diagram.hpp"
+#include <hstd_cpp_diagram_lib/graphviz/graph_graphviz_serde.hpp>
+#include <hstd_cpp_diagram_lib/graphviz/graph_graphviz_types.hpp>
+#include <hstd_cpp_diagram_lib/graphviz/graph_graphviz_validate.hpp>
+
+#include <hstd_cpp_diagram_lib/high_ir/graph_diagram.hpp>
+
+#include <hstd_cpp_diagram_lib/stdlib/graph_diagram_serde.hpp>
+#include <hstd_cpp_diagram_lib/stdlib/graph_diagram_types.hpp>
+#include <hstd_cpp_diagram_lib/stdlib/graph_diagram_validate.hpp>
+
+#include <hstd_cpp_diagram_lib/visual_factory.hpp>
 #include <hstd_cpp_lib/geometry/hstd_geometry_serde.hpp>
 #include <hstd_cpp_lib/proto_serde/hstd_serde.hpp>
 #include <hstd_cpp_lib/proto_serde/hstd_serde_dispatch.hpp>
+#include <hstd_cpp_lib/proto_serde/hstd_unidata_validate.hpp>
 #include <hstd_cpp_lib/stdlib/formatting/specializations/VecFormatter.hpp>
-
-#include <hstd_cpp_diagram_lib/visual_factory.hpp>
 
 #pragma clang diagnostic error "-Wswitch"
 
@@ -61,6 +70,7 @@ void appendConstraint(
             *result->mutable_payload() = hstd::serde::packMessage(data.kw_linear());
             break;
 
+        case Data::kNoConstraint:
         case Data::KIND_NOT_SET:
             throw hstd::invalid_argument::init(
                 hstd::fmt("Constraint in cluster '{}' has no payload", clusterId));

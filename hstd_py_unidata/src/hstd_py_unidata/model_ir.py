@@ -712,6 +712,9 @@ class ModelDef(FrozenModel):
     config: ModelConfig
     enums: Tuple[EnumDef, ...] = ()
 
+    def get_safe_ident(self) -> str:
+        return self.package.replace(".", "_")
+
 
 @beartype
 class FieldSeg(FrozenModel):

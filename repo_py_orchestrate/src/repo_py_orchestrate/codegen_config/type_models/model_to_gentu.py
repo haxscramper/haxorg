@@ -257,6 +257,9 @@ class ModelToGenTu(IndentLogger):
 
         return self.indexes[name.package].record(name.qname)
 
+    def get_enum(self, name: ExternalT) -> EnumDef:
+        return self.indexes[name.package].enum_by_id(name.qname.to_id())
+
     def variant(self, owner: RecordDef, item: FieldDef) -> GenTuTypeGroup:
         variant_type = cast(VariantT, item.type)
         options = item.config.cpp.variant
@@ -267,6 +270,7 @@ class ModelToGenTu(IndentLogger):
             # variant
             types=[self.type_map.get_cpp_type(case) for case in variant_type.cases],
             enumName=self.type_map.get_cpp_type(item.kind_enum),
+            enumNames=[f.name for f in self.get_enum(item.kind_enum).enum_values],
             genEnum=False,
             variantName=self.type_map.variant_type(owner.qname, item.name),
             variantField=item.name,

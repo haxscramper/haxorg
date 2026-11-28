@@ -66,6 +66,9 @@ class GenConverter:
 
     def convertTu(self, tu: codegen_ir.GenTu) -> BlockId:
         decls: List[BlockId] = []
+        decls.append(
+            self.ast.Comment(["AUTOGEN FILE DO NOT EDIT MANUALLY"], Inline=False)
+        )
         if tu.clangFormatGuard:
             decls.append(self.ast.Comment(["clang-format off"]))
         for item in tu.entries:

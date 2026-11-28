@@ -1127,7 +1127,7 @@ void ElkPortVisualAttribute::writeSerial(
 }
 
 void ElkPortVisualAttribute::readSerial(
-    ::hstd::ext::graph::proto::IAttribute const* in,
+    hstd::ext::graph::proto::IAttribute const* in,
     IGraph const*,
     IGraphSerialReaderFactory*,
     IAttributeObject const*) {
