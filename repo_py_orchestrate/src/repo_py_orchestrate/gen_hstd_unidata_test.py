@@ -6,6 +6,7 @@ import hstd_py_codegen.lang_build.astbuilder_cpp as cpp
 from hstd_py_codegen.gen_cpp.codegen_ir import (
     GenFiles,
     GenTu,
+    GenTuInclude,
     GenTuNamespace,
     GenTuPass,
     GenUnit,
@@ -21,6 +22,9 @@ from hstd_py_lib.script_logging import get_custom_traceback_handler
 from hstd_py_text_layout.base.wrap import TextLayout
 
 from repo_py_orchestrate.codegen_config.type_models.hstd_test_model import M as HstdModel
+from repo_py_orchestrate.codegen_config.type_models.model_to_cpp_validate import (
+    UnidataValidationGenerator,
+)
 from repo_py_orchestrate.codegen_config.type_models.model_to_gentu import ModelToGenTu
 
 
@@ -33,6 +37,8 @@ def main(root_dir: Path):
     converter = ModelToGenTu(model, ast=builder)
     types = converter.convert()
     types = rec_expand_type_entries(builder, types)
+    validator = UnidataValidationGenerator(model, ast=builder)
+    validation_types = validator.convert()
 
     sources = GenFiles(
         [
@@ -41,14 +47,13 @@ def main(root_dir: Path):
                     root_dir / "hstd_cpp_lib/tests/tUnidataDSLModel.hpp",
                     [
                         GenTuPass("#pragma once"),
-                        GenTuPass("#include <hstd_cpp_lib/system/basic_templates.hpp>"),
-                        GenTuPass("#include <hstd_cpp_lib/system/reflection.hpp>"),
-                        GenTuPass("#include <hstd_cpp_lib/stdlib/containers/Opt.hpp>"),
-                        GenTuPass("#include <hstd_cpp_lib/stdlib/containers/Vec.hpp>"),
-                        GenTuPass("#include <hstd_cpp_lib/stdlib/containers/Map.hpp>"),
-                        GenTuPass(
-                            "#include <hstd_cpp_lib/proto_serde/hstd_unidata_validate.hpp>"
-                        ),
+                        GenTuInclude("hstd_cpp_lib/system/basic_templates.hpp"),
+                        GenTuInclude("hstd_cpp_lib/system/reflection.hpp"),
+                        GenTuInclude("hstd_cpp_lib/stdlib/containers/Opt.hpp"),
+                        GenTuInclude("hstd_cpp_lib/stdlib/containers/Vec.hpp"),
+                        GenTuInclude("hstd_cpp_lib/stdlib/containers/Map.hpp"),
+                        GenTuInclude("hstd_cpp_lib/stdlib/Str.hpp"),
+                        GenTuInclude("hstd_cpp_lib/stdlib/containers/Variant.hpp"),
                         GenTuNamespace(
                             QualType(Name="hstd::unidata_dsl::test"),
                             types,
@@ -58,15 +63,35 @@ def main(root_dir: Path):
                 source=GenTu(
                     root_dir / "hstd_cpp_lib/tests/tUnidataDSLModel.cpp",
                     [
-                        GenTuPass('#include "tUnidataDSLModel.hpp"'),
-                        GenTuPass(
-                            "#include <hstd_cpp_lib/proto_serde/hstd_unidata_ops.hpp>"
-                        ),
-                        GenTuPass("namespace ud = hstd::ext::unidata;"),
+                        GenTuInclude("tUnidataDSLModel.hpp", isSystem=False),
+                        GenTuInclude("hstd_cpp_lib/proto_serde/hstd_unidata_ops.hpp"),
                         *types,
                     ],
                 ),
-            )
+            ),
+            GenUnit(
+                header=GenTu(
+                    root_dir / "hstd_cpp_lib/tests/tUnidataDSLModelValidate.hpp",
+                    [
+                        GenTuPass("#pragma once"),
+                        GenTuInclude("tUnidataDSLModel.hpp", isSystem=False),
+                        GenTuInclude(
+                            "hstd_cpp_lib/proto_serde/hstd_unidata_validate.hpp"
+                        ),
+                        *validation_types,
+                    ],
+                ),
+                source=GenTu(
+                    root_dir / "hstd_cpp_lib/tests/tUnidataDSLModelValidate.cpp",
+                    [
+                        GenTuInclude("tUnidataDSLModel.hpp", isSystem=False),
+                        GenTuInclude("tUnidataDSLModelValidate.hpp", isSystem=False),
+                        GenTuInclude("hstd_cpp_lib/proto_serde/hstd_unidata_ops.hpp"),
+                        GenTuPass("namespace ud = hstd::ext::unidata;"),
+                        *validation_types,
+                    ],
+                ),
+            ),
         ]
     )
 

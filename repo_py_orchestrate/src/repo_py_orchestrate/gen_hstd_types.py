@@ -70,7 +70,7 @@ class _CppCodegenForModel:
     validate_source_file: Optional[Path] = None
     validate_header_includes: list[str] = field(default_factory=list)
     validate_source_includes: list[str] = field(default_factory=list)
-    validate_namespace: Tuple[str, ...] = ("hstd", "ext", "unidata")
+    validate_source_extra: list[str] = field(default_factory=list)
 
     def __post_init__(self):
         assert not bool(self.validate_header_file) ^ bool(self.validate_source_file), (
@@ -120,9 +120,6 @@ def _map_gen_types(
 
         if source_file is not None:
             source_items: list[codegen_ir.GenTuEntry] = []
-
-            logger.info(f"{source_includes}")
-
             source_items.extend(
                 codegen_ir.GenTuInclude(what=item, isSystem=True)
                 for item in source_includes
@@ -149,7 +146,7 @@ def _map_gen_types(
             header_includes=config.validate_header_includes,
             source_includes=config.validate_source_includes,
             entries=validate_types,
-            namespace=config.validate_namespace,
+            source_extra=config.validate_source_extra,
         )
         if config.validate_header_file and config.validate_source_file
         else None,
@@ -284,6 +281,7 @@ from repo_py_orchestrate.codegen_config.type_models import (
     geometry_test_model,
     graph_base_model,
     graph_diagram_model,
+    graph_diagram_test_model,
     graph_visual_model,
     graphviz_model,
     hstd_geometry_model,
@@ -325,10 +323,10 @@ def main(root_dir: Path, log_dir: Path):
     graph_gv_typed = _type_check(graphviz_model.M)
     kiwi_ir_typed = _type_check(kiwi_ir_model.M)
     graph_diagram_typed = _type_check(graph_diagram_model.M)
+    graph_diagram_test_typed = _type_check(graph_diagram_test_model.M)
     graph_base_typed = _type_check(graph_base_model.M)
     graph_visual_typed = _type_check(graph_visual_model.M)
     elk_typed = _type_check(elk_model.M)
-    graphviz_typed = _type_check(graphviz_model.M)
     kiwi_typed = _type_check(kiwi_model.M)
 
     proto_roots = (
@@ -488,7 +486,7 @@ def main(root_dir: Path, log_dir: Path):
             _ModelMapConfig(
                 model=graph_gv_typed,
                 proto_codegen=pb.BuildProtobufAllConfig(
-                    **_get_dia_proto_files("graph_graphviz", "stdlib", False),  # type: ignore
+                    **_get_dia_proto_files("graph_graphviz", "stdlib"),  # type: ignore
                     protobuf_package_name=_as_proto(graph_gv_typed),
                     imports=[
                         # "hstd_cpp_lib/graph_base.proto",
@@ -593,16 +591,35 @@ def main(root_dir: Path, log_dir: Path):
             _ModelMapConfig(
                 graph_diagram_typed,
                 pb.BuildProtobufAllConfig(
-                    **_get_dia_proto_files("graph_diagram", "stdlib", False),  # type: ignore
+                    **_get_dia_proto_files("graph_diagram", "stdlib"),  # type: ignore
                     protobuf_package_name=_as_proto(graph_diagram_typed),
                     imports=[
-                        # "google/protobuf/struct.proto",
                         "hstd_cpp_lib/hstd_geometry.proto",
-                        # "hstd_cpp_lib/graph_base.proto",
                         "hstd_cpp_diagram_lib/graph_elk.proto",
                         "hstd_cpp_diagram_lib/graph_graphviz.proto",
                         "hstd_cpp_diagram_lib/graph_kiwi.proto",
                     ],
+                ),
+                cpp_codegen=_CppCodegenForModel(
+                    **_get_dia_cpp_files("graph_diagram", "stdlib"),  # type: ignore
+                    validate_header_includes=[
+                        "hstd_cpp_diagram_lib/stdlib/graph_diagram_types.hpp",
+                        "hstd_cpp_lib/proto_serde/hstd_unidata_validate.hpp",
+                    ],
+                    validate_source_includes=[
+                        "hstd_cpp_lib/proto_serde/hstd_unidata_ops.hpp",
+                        "hstd_cpp_diagram_lib/stdlib/graph_diagram_validate.hpp",
+                    ],
+                    header_includes=[
+                        "hstd_cpp_lib/system/basic_templates.hpp",
+                        "hstd_cpp_lib/system/reflection.hpp",
+                        "boost/variant/recursive_wrapper.hpp",
+                    ],
+                    source_includes=[
+                        "hstd_cpp_lib/proto_serde/hstd_unidata_ops.hpp",
+                        "hstd_cpp_lib/geometry/geometry_test_types.hpp",
+                    ],
+                    data_namespace=("hstd", "ext", "graph", "diagram"),
                 ),
                 context_models=[
                     hstd_geometry_typed,
@@ -610,9 +627,30 @@ def main(root_dir: Path, log_dir: Path):
                     graph_base_typed,
                     graph_visual_typed,
                     elk_typed,
-                    graphviz_typed,
+                    graph_gv_typed,
                     kiwi_ir_typed,
                     kiwi_typed,
+                ],
+            )
+        )
+    )
+
+    _run_for_model(
+        _upd(
+            _ModelMapConfig(
+                graph_diagram_test_typed,
+                pb.BuildProtobufAllConfig(
+                    **_get_dia_proto_files("graph_diagram_test", "stdlib"),  # type: ignore
+                    protobuf_package_name=_as_proto(graph_diagram_test_typed),
+                    imports=[
+                        "hstd_cpp_diagram_lib/graph_diagram.proto",
+                        "hstd_cpp_lib/geometry_test.proto",
+                    ],
+                ),
+                context_models=[
+                    hstd_geometry_typed,
+                    graph_diagram_typed,
+                    geometry_test_typed,
                 ],
             )
         )
@@ -650,7 +688,7 @@ def main(root_dir: Path, log_dir: Path):
                         "hstd_cpp_lib/proto_serde/hstd_serde.hpp",
                         "hstd_cpp_lib/geometry/hstd_visual.hpp",
                         "hstd_cpp_lib/geometry/geometry_test_types.hpp",
-                        "hstd_cpp_lib/hstd_geometry_test.pb.h",
+                        "hstd_cpp_lib/geometry_test.pb.h",
                     ],
                     source_includes=[
                         "hstd_cpp_lib/geometry/geometry_test_serde.hpp",
@@ -671,14 +709,23 @@ def main(root_dir: Path, log_dir: Path):
                         "hstd_cpp_lib/system/basic_templates.hpp",
                         "hstd_cpp_lib/system/reflection.hpp",
                         "hstd_cpp_lib/geometry/hstd_geometry.hpp",
-                        "hstd_cpp_lib/proto_serde/hstd_unidata_ops.hpp",
                         "boost/variant/recursive_wrapper.hpp",
+                        "hstd_cpp_lib/stdlib/Str.hpp",
+                        "hstd_cpp_lib/stdlib/containers/Opt.hpp",
                     ],
                     source_includes=[
-                        "hstd_cpp_lib/proto_serde/hstd_unidata_ops.hpp",
                         "hstd_cpp_lib/geometry/geometry_test_types.hpp",
+                        "hstd_cpp_lib/stdlib/containers/Variant.hpp",
                     ],
-                    source_extra=[
+                    validate_header_includes=[
+                        "hstd_cpp_lib/geometry/geometry_test_types.hpp",
+                        "hstd_cpp_lib/proto_serde/hstd_unidata_validate.hpp",
+                    ],
+                    validate_source_includes=[
+                        "hstd_cpp_lib/proto_serde/hstd_unidata_ops.hpp",
+                        "hstd_cpp_lib/geometry/geometry_test_validate.hpp",
+                    ],
+                    validate_source_extra=[
                         "namespace ud = hstd::ext::unidata;",
                     ],
                     data_namespace=(
@@ -739,7 +786,7 @@ def main(root_dir: Path, log_dir: Path):
                         "hstd_cpp_lib/hstd_common.pb.h",
                     ],
                     source_includes=[
-                        "hstd_cpp_lib/stdlib/common_serde.hpp",
+                        "hstd_cpp_lib/stdlib/hstd_common_serde.hpp",
                     ],
                 ),
             )

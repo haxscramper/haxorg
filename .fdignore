@@ -8,11 +8,22 @@ build
 
 # begin hstd types
 hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib/graph_diagram.proto
+hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib/graph_diagram_test.proto
 hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib/graph_elk.proto
 hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib/graph_graphviz.proto
 hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib/graph_kiwi.proto
 hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib/graph_visual.proto
 hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib/kiwi_ir.proto
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/stdlib/graph_diagram_serde.cpp
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/stdlib/graph_diagram_serde.hpp
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/stdlib/graph_diagram_test_serde.cpp
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/stdlib/graph_diagram_test_serde.hpp
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/stdlib/graph_diagram_types.cpp
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/stdlib/graph_diagram_types.hpp
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/stdlib/graph_diagram_validate.cpp
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/stdlib/graph_diagram_validate.hpp
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/stdlib/graph_graphviz_serde.cpp
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/stdlib/graph_graphviz_serde.hpp
 hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/stdlib/kiwi_ir_serde.cpp
 hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/stdlib/kiwi_ir_serde.hpp
 hstd_cpp_lib/proto/hstd_cpp_lib/error_write.proto
@@ -39,6 +50,8 @@ hstd_cpp_lib/src/hstd_cpp_lib/stdlib/hstd_common_serde.hpp
 # begin unidata tests
 hstd_cpp_lib/tests/tUnidataDSLModel.cpp
 hstd_cpp_lib/tests/tUnidataDSLModel.hpp
+hstd_cpp_lib/tests/tUnidataDSLModelValidate.cpp
+hstd_cpp_lib/tests/tUnidataDSLModelValidate.hpp
 # end unidata tests
 # begin haxorg lib
 haxorg_cpp_org_lib/src/haxorg_cpp_org_lib/exporters/Exporter.tcc

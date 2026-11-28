@@ -1,4 +1,4 @@
-#include "graph_diagram_validate.hpp"
+#include "graph_diagram_validate_extra.hpp"
 #include <hstd_cpp_diagram_lib/high_ir/graph_diagram.hpp>
 #include <hstd_cpp_diagram_lib/visual_factory.hpp>
 #include <hstd_cpp_lib/graph/graph_base.hpp>

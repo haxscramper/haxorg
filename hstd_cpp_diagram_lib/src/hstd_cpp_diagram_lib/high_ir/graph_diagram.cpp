@@ -672,10 +672,10 @@ void appendDiaEdge(
 hstd::ext::graph::proto::IGraph hstd::ext::graph::diagram::diaClusterToGraph(
     hstd::ext::graph::diagram::proto::DiaCluster const& root) {
     // TODO: re-enable
-#warning TODO re-enable
-#if false
-hstd::serde::protovalidate_message(root);
-#endif
+
+
+    hstd::ext::unidata::verify_throw_all(
+        hstd::serde::read_serde<hstd::ext::graph::diagram::DiaCluster>(root));
 
 
     LOGIC_ASSERTION_CHECK_FMT(

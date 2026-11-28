@@ -1270,7 +1270,7 @@ class GenTuFunction:
 @dataclass
 class GenTuInclude:
     what: str
-    isSystem: bool = False
+    isSystem: bool = True
     absolutePath: Optional[str] = None
 
 
@@ -1357,6 +1357,22 @@ class GenTuStruct:
     Template parameters explicitly specified in the structure declaration.
     Note that IsExplicitInstantiation must also be set to codegen type
     specializations.
+
+    Note 2: To create explicit specialization of the template struct like the one
+    provided below it is necessary to fill the fields:
+
+    - `ExplicitTemplateParams` -- for the list of template specialization parameters
+    - `IsTemplateRecord` as True, `IsExplicitInstantiation` as True
+    - `TemplateParams` -- for the list of parameters of the partial/final specialization.
+      For `template <>` use `TemplateParams=GenTuTemplateParams.FinalSpecialization()`
+
+
+    ```cpp
+    template <>
+    struct Something<P1> {};
+    ```
+    ```
+
     """
     OriginName: Optional[str] = None
     IsDescribedRecord: bool = False

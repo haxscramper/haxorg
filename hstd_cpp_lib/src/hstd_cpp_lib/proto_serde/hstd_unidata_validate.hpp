@@ -224,12 +224,20 @@ concept IsDynamicUnidataClass = requires(T& value) {
 };
 
 template <typename T>
+struct unidata_check {};
+
+template <typename T>
 concept IsCheckUnidataClass = (IsUnidataClass<T> || IsDynamicUnidataClass<T>)
-                           && requires(T& value) {
+                           && requires(unidata_check<T>& value) {
                                   {
                                       value.get_unidata_checks()
                                   } -> std::same_as<VerifyCheckCollection const*>;
                               };
+
+template <typename T>
+VerifyCheckCollection const* get_checks_for_value(T const& value) {
+    return unidata_check<T>::get_unidata_checks();
+}
 
 template <typename T>
 hstd::Vec<VerifyResult> verify_one_with_bases(
@@ -254,7 +262,7 @@ hstd::Vec<VerifyResult> verify_one_with_bases(
 
         OP_TRACER_MESSAGE_SCOPE(context, "Verify class at {}", class_id);
 
-        auto const& checks = data.get_unidata_checks()->checks;
+        auto const& checks = get_checks_for_value(data)->checks;
         QName       name{.name = class_id, .scope = {}};
         VerifyKey   class_key{name, std::nullopt};
 
@@ -274,6 +282,12 @@ hstd::Vec<VerifyResult> verify_one_with_bases(
                 }
             }
         });
+    } else {
+        static_assert(
+            !IsUnidataClass<std::remove_cvref_t<T>>,
+            "Incomplete specialization of the unidata class accessor: got unidata class, "
+            "but not check specialization is provided. Likely caused by the missing "
+            "validation header in translation unit.");
     }
 
     return result;

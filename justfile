@@ -265,20 +265,9 @@ gen_hstd_type_perf target_output:
     python repo_py_orchestrate/src/repo_py_orchestrate/gen_hstd_types.py {{target_output}}
 
 # go install github.com/chrusty/protoc-gen-jsonschema/cmd/protoc-gen-jsonschema@latest
-# Generate temporary schema files
-generate_diagram_schema:
-  rm -rf build/jsonschema
-  mkdir -p build/jsonschema
-  protoc \
-    --proto_path=hstd_cpp_lib/proto \
-    --proto_path=hstd_cpp_diagram_lib/proto \
-    --jsonschema_out=prefix_schema_files_with_package,disallow_additional_properties:build/jsonschema \
-    hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib/graph_diagram.proto \
-    hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib/graph_diagram_validate.proto
 
 gen_no_reflection_code target_output:
   uv run repo_py_orchestrate/src/repo_py_orchestrate/gen_hstd_types.py {{target_output}}
-  just generate_diagram_schema
   uv run repo_py_orchestrate/src/repo_py_orchestrate/gen_haxorg_lib.py {{target_output}} --log_dir=/tmp/haxorg_tests/codegen_org
   uv run repo_py_orchestrate/src/repo_py_orchestrate/gen_hstd_unidata_test.py {{HAXORG_ROOT}}
 

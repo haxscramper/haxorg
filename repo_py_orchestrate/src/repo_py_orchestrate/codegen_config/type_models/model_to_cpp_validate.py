@@ -5,7 +5,9 @@ from hstd_py_codegen.gen_cpp.codegen_ir import (
     GenTuEntry,
     GenTuFunction,
     GenTuStruct,
+    GenTuTemplateParams,
     QualType,
+    parse_qual_type,
 )
 from hstd_py_lib.indent_logging import (
     IndentLogger,
@@ -83,10 +85,7 @@ class UnidataValidationGenerator(IndentLogger):
             enclosing_record = index.record(scope)
             spaces = [self.validation_type(enclosing_record)]
 
-        return QualType(
-            Name=f"Validate{data_type.Name}",
-            Spaces=spaces,
-        )
+        return QualType(Name=data_type.Name, Spaces=spaces)
 
     def _gen_record_check_functions(
         self,
@@ -222,8 +221,7 @@ class UnidataValidationGenerator(IndentLogger):
         )
     )
     def _gen_validation_record_spec(self, item: RecordDef) -> GenTuStruct:
-        DeclClass = self.validation_type(item)
-
+        DeclClass = parse_qual_type("hstd::ext::unidata::unidata_check")
         check_functions = self._gen_record_check_functions(
             item=item,
             DeclClass=DeclClass,
@@ -237,20 +235,23 @@ class UnidataValidationGenerator(IndentLogger):
         for method in methods:
             method.IsExposedForWrap = False
 
-        nested = [
-            self._gen_validation_record_spec(record)
-            for record in self.model.records
-            if record.qname.qname.scope == item.qname.qname
-        ]
+        # nested = [
+        #     self._gen_validation_record_spec(record)
+        #     for record in self.model.records
+        #     if record.qname.qname.scope == item.qname.qname
+        # ]
 
         return GenTuStruct(
             Name=DeclClass,
             Methods=methods,
-            Nested=nested,
             IsExposedForWrap=False,
             IsDescribedRecord=False,
             GenDescribeMethods=False,
             GenDescribeFields=False,
+            IsExplicitInstantiation=True,
+            ExplicitTemplateParams=[self.validation_type(item)],
+            TemplateParams=GenTuTemplateParams.FinalSpecialization(),
+            IsTemplateRecord=True,
         )
 
     @trace_indented(
@@ -268,7 +269,7 @@ class UnidataValidationGenerator(IndentLogger):
         result: list[GenTuEntry] = []
 
         for item in self.model.records:
-            if item.qname.qname.scope is None:
-                result.append(self._gen_validation_record_spec(item))
+            # if item.qname.qname.scope is None:
+            result.append(self._gen_validation_record_spec(item))
 
         return result

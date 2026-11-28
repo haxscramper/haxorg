@@ -96,11 +96,11 @@ class DiaElement(M.Class):
     algo: Variant[NoAlgo, Graphviz, Kiwi] = M.Field(isVariant=True, kind=AlgoKind)
 
 
-class DiaNode(DiaElement, M.Class):
+class TestNode(DiaElement, M.Class):
     label: str
 
 
-class DiaEdge(DiaElement, M.Class):
+class TestEdge(DiaElement, M.Class):
     source: str
     target: str
     weight: Optional[Float64] = None
@@ -114,16 +114,16 @@ class DiaEdge(DiaElement, M.Class):
     )
 
 
-class DiaCluster(DiaElement, M.Class):
-    nodes: List[DiaNode]
-    edges: List[DiaEdge]
-    clusters: List["DiaCluster"]
+class TestCluster(DiaElement, M.Class):
+    nodes: List[TestNode]
+    edges: List[TestEdge]
+    clusters: List["TestCluster"]
 
     __check__(
         id="edge-enclosed",
         cond=op_let(
             "local_ids",
-            ids_of(M.This, "DiaNode", "local"),
+            ids_of(M.This, "TestNode", "local"),
             op_all(
                 M.This["edges"],
                 "edge",
@@ -180,27 +180,27 @@ class DiaCluster(DiaElement, M.Class):
 
 
 class Diagram(M.Class):
-    root: DiaCluster
+    root: TestCluster
 
     __check__(
         id="no-dangling-edges",
         cond=op_let(
             "node_ids",
-            ids_of(M.This["root"], "DiaNode", "node"),
+            ids_of(M.This["root"], "TestNode", "node"),
             op_all(
-                elements_of(M.This["root"], "DiaEdge", "edge"),
+                elements_of(M.This["root"], "TestEdge", "edge"),
                 "edge_ok",
                 endpoints_in(M.Iter("node_ids"), M.Iter("edge_ok")),
             ),
         ),
         message=op_let(
             "node_ids",
-            ids_of(M.This["root"], "DiaNode", "node"),
+            ids_of(M.This["root"], "TestNode", "node"),
             op_format(
                 "edges with unknown endpoints at {}",
                 op_map(
                     op_filter(
-                        elements_of(M.This["root"], "DiaEdge", "edge"),
+                        elements_of(M.This["root"], "TestEdge", "edge"),
                         "bad",
                         ~endpoints_in(M.Iter("node_ids"), M.Iter("bad")),
                     ),
@@ -258,7 +258,7 @@ def generate_cluster(ctx: GenContext) -> Value:
     node_fixed: Dict[str, Value] = {}
     if isinstance(algo, VariantValue) and algo.index == 2:
         node_fixed["algo"] = ctx.decode(algo_type, {"index": 0, "item": {}})
-    node_qname = cast(ExternalT, M.type_of(DiaNode)).qname
+    node_qname = cast(ExternalT, M.type_of(TestNode)).qname
     nodes = [
         ctx.generate_record(node_qname, dict(node_fixed))
         for _ in range(ctx.rng.randint(0, 4) if ctx.depth < 4 else 0)
@@ -269,17 +269,17 @@ def generate_cluster(ctx: GenContext) -> Value:
         source, target = ctx.rng.sample(ids, 2)
         edges.append(
             ctx.generate_record(
-                cast(ExternalT, M.type_of(DiaEdge)).qname,
+                cast(ExternalT, M.type_of(TestEdge)).qname,
                 dict(node_fixed, source=source, target=target),
             )
         )
     clusters = (
-        ctx.generate(M.type_of(List[DiaCluster]))
+        ctx.generate(M.type_of(List[TestCluster]))
         if ctx.depth < 3
         else ListValue(items=())
     )
     return ctx.generate_record(
-        cast(ExternalT, M.type_of(DiaCluster)).qname,
+        cast(ExternalT, M.type_of(TestCluster)).qname,
         {
             "algo": algo,
             "nodes": ListValue(items=tuple(nodes)),
@@ -293,7 +293,7 @@ def generate_diagram(seed: int) -> Value:
     return M.generate(
         Diagram,
         GenConfig(seed=seed, max_collection=3),
-        type_overrides={DiaCluster: generate_cluster},
+        type_overrides={TestCluster: generate_cluster},
         field_overrides={(DiaElement, "id"): fresh_id},
     )
 
@@ -301,7 +301,7 @@ def generate_diagram(seed: int) -> Value:
 def has_weighted_edge(value: Value) -> bool:
     """Sample property of an external consumer: the diagram exercises weighted edges."""
     for v in walk_values(value):
-        if isinstance(v, RecordValue) and v.qname.name == "DiaEdge":
+        if isinstance(v, RecordValue) and v.qname.name == "TestEdge":
             weight = v.fields["weight"]
             if isinstance(weight, OptValue) and weight.value is not None:
                 return True
