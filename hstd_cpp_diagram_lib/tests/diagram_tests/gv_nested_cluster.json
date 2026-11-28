@@ -28,13 +28,15 @@
         "rel_scalar": {
           "lhs": {
             "expr": {
-              "measure": {
-                "ref" : { "data": { "shape": {"id": "node"} } },
-                "kind": "MEASURE_HEIGHT"
+              "data": {
+                "measure": {
+                  "ref" : { "data": { "shape": {"id": "node"} } },
+                  "kind": "MEASURE_HEIGHT"
+                }
               }
             }
           },
-          "rhs": { "expr": { "scalar": {"value": 100} } }
+          "rhs": { "expr": { "data": { "scalar": {"value": 100} } } }
         }
       }
     },
@@ -45,13 +47,15 @@
         "rel_scalar": {
           "lhs": {
             "expr": {
-              "measure": {
-                "ref" : { "data": { "shape": {"id": "root"} } },
-                "kind": "MEASURE_HEIGHT"
+              "data": {
+                "measure": {
+                  "ref" : { "data": { "shape": {"id": "root"} } },
+                  "kind": "MEASURE_HEIGHT"
+                }
               }
             }
           },
-          "rhs": { "expr": { "scalar": {"value": 120} } },
+          "rhs": { "expr": { "data": { "scalar": {"value": 120} } } },
           "rel": "MATH_GREATER_OR_EQUAL"
         }
       }

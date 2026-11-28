@@ -18,6 +18,7 @@ from hstd_py_unidata.model_ir import (
     TypeAnnotation,
     TypeConfig,
 )
+from repo_py_orchestrate.codegen_config.type_models.common_model import non_empty_string
 
 M = get_dsl_model("hstd.ext.kiwi_ir")
 
@@ -103,6 +104,10 @@ class KiwiExpression(M.Class):
 
 
 class Expr(M.Class):
+    class VertexRectAttr(M.Class):
+        vertex_stable_id: str = M.Field(**non_empty_string(M))
+        attr: RectAttr
+
     class Node(M.Class):
         class Kind(M.Enum):
             __config__(config=_EC)

@@ -149,7 +149,10 @@ class GeometryElementRef(M.Class):
             )
 
         class Anchor(M.Class):
-            point: Variant[GeometryPointAnchor, GeometrySideAnchor]
+            point: Variant[
+                Annotated[object, GeometryPointAnchor, _oo_field("point")],
+                Annotated[object, GeometrySideAnchor, _oo_field("anchor")],
+            ]
             ref: Annotated[GeometryElementRef.Ref, _EL_REF]
 
         class BBox(M.Class):

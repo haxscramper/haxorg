@@ -1,115 +1,148 @@
 {
   "diagram": {
-    "id"      : "root",
-    "nodes"   : [
-      { "id": "center", "graphviz": {"width": 10, "height": 10} },
-      { "id": "a",      "graphviz": {"width": 10, "height": 10} },
-      { "id": "b",      "graphviz": {"width": 10, "height": 10} },
-      { "id": "c",      "graphviz": {"width": 10, "height": 10} },
-      { "id": "d",      "graphviz": {"width": 10, "height": 10} }
+    "id": "root",
+    "nodes": [
+      { "id": "center", "data": { "graphviz": {"width": 10, "height": 10} } },
+      { "id": "a", "data": { "graphviz": {"width": 10, "height": 10} } },
+      { "id": "b", "data": { "graphviz": {"width": 10, "height": 10} } },
+      { "id": "c", "data": { "graphviz": {"width": 10, "height": 10} } },
+      { "id": "d", "data": { "graphviz": {"width": 10, "height": 10} } }
     ],
-    "edges"   : [
-      {"id": "center-a", "source": "center", "target": "a", "graphviz": {}},
-      {"id": "a-b",      "source": "a",      "target": "b", "graphviz": {}},
-      {"id": "center-c", "source": "center", "target": "c", "graphviz": {}},
-      {"id": "center-d", "source": "center", "target": "d", "graphviz": {}}
+    "edges": [
+      { "id": "center-a", "source": "center", "target": "a", "data": {"graphviz": {}} },
+      { "id": "a-b",      "source": "a",      "target": "b", "data": {"graphviz": {}} },
+      { "id": "center-c", "source": "center", "target": "c", "data": {"graphviz": {}} },
+      { "id": "center-d", "source": "center", "target": "d", "data": {"graphviz": {}} }
     ],
-    "graphviz": { "twopi": {"root": "center", "ranksep": 100} }
+    "data" : { "graphviz": { "layout": { "twopi": {"root": "center", "ranksep": 100} } } }
   },
   "checks" : [
     {
-      "distance": {
-        "first" : {
-          "expr": {
-            "anchor": {
-              "point": "POINT_ANCHOR_CENTER",
-              "ref"  : { "shape": {"id": "center"} }
+      "data": {
+        "distance": {
+          "first"   : {
+            "expr": {
+              "data": {
+                "anchor": {
+                  "point": "POINT_ANCHOR_CENTER",
+                  "ref"  : { "data": { "shape": {"id": "center"} } }
+                }
+              }
             }
-          }
-        },
-        "second": {
-          "expr": {
-            "anchor": {
-              "point": "POINT_ANCHOR_CENTER",
-              "ref"  : { "shape": {"id": "a"} }
+          },
+          "second"  : {
+            "expr": {
+              "data": {
+                "anchor": {
+                  "point": "POINT_ANCHOR_CENTER",
+                  "ref"  : { "data": { "shape": {"id": "a"} } }
+                }
+              }
             }
-          }
-        },
-        "distance": 100
+          },
+          "distance": 100
+        }
       }
     },
     {
-      "rel_scalar": {
-        "rel": "MATH_EQ",
-        "lhs": {
-          "expr": {
-            "measure": {
-              "kind": "MEASURE_LENGTH",
-              "ref" : { "shape": {"id": "center-a"} }
+      "data": {
+        "rel_scalar": {
+          "rel": "MATH_EQ",
+          "lhs": {
+            "expr": {
+              "data": {
+                "measure": {
+                  "kind": "MEASURE_LENGTH",
+                  "ref" : { "data": { "shape": {"id": "center-a"} } }
+                }
+              }
             }
-          }
-        },
-        "rhs": {
-          "expr": {
-            "measure": {
-              "kind": "MEASURE_LENGTH",
-              "ref" : { "shape": {"id": "center-c"} }
+          },
+          "rhs": {
+            "expr": {
+              "data": {
+                "measure": {
+                  "kind": "MEASURE_LENGTH",
+                  "ref" : { "data": { "shape": {"id": "center-c"} } }
+                }
+              }
             }
           }
         }
       }
     },
     {
-      "rel_scalar": {
-        "rel": "MATH_EQ",
-        "lhs": {
-          "expr": {
-            "measure": {
-              "kind": "MEASURE_LENGTH",
-              "ref" : { "shape": {"id": "center-a"} }
+      "data": {
+        "rel_scalar": {
+          "rel": "MATH_EQ",
+          "lhs": {
+            "expr": {
+              "data": {
+                "measure": {
+                  "kind": "MEASURE_LENGTH",
+                  "ref" : { "data": { "shape": {"id": "center-a"} } }
+                }
+              }
             }
-          }
-        },
-        "rhs": {
-          "expr": {
-            "measure": {
-              "kind": "MEASURE_LENGTH",
-              "ref" : { "shape": {"id": "center-d"} }
+          },
+          "rhs": {
+            "expr": {
+              "data": {
+                "measure": {
+                  "kind": "MEASURE_LENGTH",
+                  "ref" : { "data": { "shape": {"id": "center-d"} } }
+                }
+              }
             }
           }
         }
       }
     },
     {
-      "rel_scalar": {
-        "rel": "MATH_EQ",
-        "lhs": {
-          "expr": {
-            "math": {
-              "op" : "MATH_MUL",
-              "lhs": {
-                "measure": {
-                  "kind": "MEASURE_LENGTH",
-                  "ref" : { "shape": {"id": "center-a"} }
+      "data": {
+        "rel_scalar": {
+          "rel": "MATH_EQ",
+          "lhs": {
+            "expr": {
+              "data": {
+                "math": {
+                  "op": "MATH_MUL",
+                  "lhs": {
+                    "data": {
+                      "measure": {
+                        "kind": "MEASURE_LENGTH",
+                        "ref" : { "data": { "shape": {"id": "center-a"} } }
+                      }
+                    }
+                  },
+                  "rhs": { "data": { "scalar": {"value": 2} } }
                 }
-              },
-              "rhs": { "scalar": {"value": 2} }
+              }
             }
-          }
-        },
-        "rhs": {
-          "expr": {
-            "math": {
-              "lhs": {
-                "measure": {
-                  "kind": "MEASURE_LENGTH",
-                  "ref" : { "shape": {"id": "center-a"} }
+          },
+          "rhs": {
+            "expr": {
+              "data": {
+                "math": {
+                  "lhs": {
+                    "data": {
+                      "measure": {
+                        "kind": "MEASURE_LENGTH",
+                        "ref" : { "data": { "shape": {"id": "center-a"} } }
+                      }
+                    }
+                  },
+                  "rhs": {
+                    "data": {
+                      "measure": {
+                        "kind": "MEASURE_LENGTH",
+                        "ref" : { "data": { "shape": {"id": "a-b"} } }
+                      }
+                    }
+                  },
+                  "op": "MATH_ADD"
                 }
-              },
-              "rhs": {
-                "measure": { "kind": "MEASURE_LENGTH", "ref": { "shape": {"id": "a-b"} } }
-              },
-              "op" : "MATH_ADD"
+              }
             }
           }
         }

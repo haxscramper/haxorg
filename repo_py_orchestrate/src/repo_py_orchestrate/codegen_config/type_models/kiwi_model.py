@@ -26,23 +26,7 @@ KiwiIrModel: DslModel = kiwi_ir_model.M
 GeometryModel: DslModel = hstd_geometry_model.M
 GraphModel: DslModel = graph_base_model.M
 
-# syntax = "proto3";
-
-# package hstd.ext.graph.gv.proto;
-
-# import "hstd_cpp_lib/graph_base.proto";
-# import "hstd_cpp_diagram_lib/graph_visual.proto";
-
 _EC = EnumConfig(proto=ProtoEnumConfig(passthrough_field_names=True))
-
-# import "buf/validate/validate.proto";
-# import "google/protobuf/any.proto";
-# import "google/protobuf/struct.proto";
-# import "hstd_cpp_lib/hstd_geometry.proto";
-# import "hstd_cpp_lib/hstd_visual.proto";
-# import "hstd_cpp_lib/graph_base.proto";
-# import "hstd_cpp_diagram_lib/kiwi_ir.proto";
-# import "hstd_cpp_diagram_lib/graph_visual.proto";
 
 
 class KiwiPortVisualAttributePayload(M.Class):

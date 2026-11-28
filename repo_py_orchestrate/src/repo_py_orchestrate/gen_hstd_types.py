@@ -418,7 +418,6 @@ def main(root_dir: Path, log_dir: Path):
                     protobuf_file_path=root_dir / _dia_proto / "graph_diagram.proto",
                     protobuf_package_name=_as_proto(graph_diagram_typed),
                     imports=[
-                        "buf/validate/validate.proto",
                         "google/protobuf/struct.proto",
                         "hstd_cpp_lib/hstd_geometry.proto",
                         "hstd_cpp_lib/graph_base.proto",

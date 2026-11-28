@@ -1,18 +1,22 @@
 {
   "diagram": {
-    "nodes"   : [
-      { "id": "one", "graphviz": {"width": 10, "height": 10} },
-      { "id": "two", "graphviz": {"width": 10, "height": 10} }
+    "nodes": [
+      { "id": "one", "data": { "graphviz": {"width": 10, "height": 10} } },
+      { "id": "two", "data": { "graphviz": {"width": 10, "height": 10} } }
     ],
-    "edges"   : [ {"id": "edge", "source": "one", "target": "two", "graphviz": {}} ],
-    "graphviz": { "dot": {"rankdir": "RANKDIRECTION_LR"} },
-    "id"      : "root"
+    "edges": [
+      { "id": "edge", "source": "one", "target": "two", "data": {"graphviz": {}} }
+    ],
+    "data" : { "graphviz": { "layout": { "dot": {"rankdir": "RANKDIRECTION_LR"} } } },
+    "id": "root"
   },
   "checks" : [
     {
-      "left_of": {
-        "relative"  : { "expr": { "shape": {"id": "one"} } },
-        "stationary": { "expr": { "shape": {"id": "two"} } }
+      "data": {
+        "left_of": {
+          "relative"  : { "expr": { "data": { "shape": {"id": "one"} } } },
+          "stationary": { "expr": { "data": { "shape": {"id": "two"} } } }
+        }
       }
     }
   ]
