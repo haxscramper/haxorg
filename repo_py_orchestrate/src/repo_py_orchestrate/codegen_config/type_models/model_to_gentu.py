@@ -1,9 +1,6 @@
-from collections.abc import Sequence
-
-import glom
 import hstd_py_codegen.lang_build.astbuilder_cpp as cpp
 from beartype import beartype
-from beartype.typing import List, Optional, Tuple, cast
+from beartype.typing import Sequence, cast
 from hstd_py_codegen.gen_cpp.codegen_ir import (
     GenTuBackendParams,
     GenTuDoc,
@@ -42,16 +39,8 @@ from hstd_py_unidata.model_ir import (
     TypeRef,
     VariantT,
 )
-from repo_py_orchestrate.codegen_config.type_models.model_to_cpp_validate import (
-    CheckGen,
-)
 from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import (
-    CPP_CB_LIST_T,
-    CPP_CB_T,
-    CPP_KEY_T,
-    CPP_VERIFY_COLLECTION_T,
     DSL_CONFIG_ATTR,
-    CheckFunction,
     TypeTranslation,
     cpp_config,
     enum_member_name,
@@ -59,6 +48,26 @@ from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import
 )
 
 AST_KIND_NAME = "org::sem::OrgSemKind"
+
+
+@beartype
+def _build_model_indexes(
+    model: ModelDef,
+    dependencies: Sequence[ModelDef],
+) -> dict[str, ModelIndex]:
+    indexes: dict[str, ModelIndex] = {}
+
+    for item in [*dependencies, model]:
+        if item.package in indexes:
+            raise ValueError(
+                f"Cannot generate package {model.package!r}: "
+                f"package {item.package!r} was supplied more than once "
+                "among the model and its dependencies."
+            )
+
+        indexes[item.package] = ModelIndex(item)
+
+    return indexes
 
 
 @beartype
@@ -76,38 +85,18 @@ class ModelToGenTu(IndentLogger):
         self.info(f"Mapping package {model.package}")
         self.model = model
         self.ast = ast
-        models = [*dependencies, model]
-        self.models: dict[str, ModelDef] = {}
-        for item in models:
-            if item.package in self.models:
-                raise ValueError(f"Duplicate model package: {item.package}")
-            self.models[item.package] = item
+        self.indexes = _build_model_indexes(model, dependencies)
+        self.models = {package: index.model for package, index in self.indexes.items()}
 
         # print(log_config)
         # self.info(f"using log config {log_config}")
         # assert log_config.log_file is not None
-
-        self.indexes = {
-            package: ModelIndex(item) for package, item in self.models.items()
-        }
 
         self.type_map = type_translation_class(
             indexes=self.indexes,
             models=self.models,
             is_internal_codegen=False,
             log_config=self,
-        )
-
-        self.check_gen = CheckGen(
-            ast=self.ast,
-            model=self.model,
-            indexes=self.indexes,
-            type_map=type_translation_class(
-                indexes=self.type_map.indexes,
-                models=self.type_map.models,
-                is_internal_codegen=True,
-                log_config=self,
-            ),
         )
 
     @trace_indented(
@@ -119,29 +108,8 @@ class ModelToGenTu(IndentLogger):
         self,
         owner: RecordDef,
         item: FieldDef,
-        parentClass: QualType,
-    ) -> Tuple[GenTuField, Optional[CheckFunction]]:
+    ) -> GenTuField:
         field_options = item.config.cpp
-        check_functions: Optional[CheckFunction] = None
-
-        if item.checks:
-            # logger.info(f"Have checks for the field {item.name}")
-            impl_cb = list()
-            for ch in item.checks:
-                impl_cb.append(
-                    self.check_gen.gen_field_check(
-                        owner,
-                        item,
-                        ch,
-                        parentClass=parentClass,
-                    )
-                )
-
-            check_functions = CheckFunction(
-                class_type_name=owner.qname.qname.to_id(),
-                impl=impl_cb,
-                class_field=item.name,
-            )
 
         field_type = (
             self.type_map.variant_type(
@@ -164,7 +132,7 @@ class ModelToGenTu(IndentLogger):
             else self.type_map.default_value(item.type, item.default)
         )
 
-        field = GenTuField(
+        return GenTuField(
             Type=field_type,
             Name=field_options.name or item.name,
             Doc=GenTuDoc(item.doc),
@@ -173,8 +141,6 @@ class ModelToGenTu(IndentLogger):
             Setter=field_options.setter,
             Meta={DSL_CONFIG_ATTR: item.config},
         )
-
-        return (field, check_functions)
 
     def argument_const_ref(self, typ: TypeRef) -> bool:
         match typ:
@@ -308,146 +274,14 @@ class ModelToGenTu(IndentLogger):
             kindGetter=options.kind_getter,
         )
 
-    def _gen_record_check_registration(
-        self,
-        check_functions: list[CheckFunction],
-        DeclClass: QualType,
-    ) -> list[GenTuFunction]:
-        if len(check_functions) == 0:
-            return list()
-
-        impl_functions = list()
-        assign_stack = list()
-
-        for check in check_functions:
-            for impl in check.impl:
-                impl_functions.append(impl)
-
-            assign_stack.append(
-                self.ast.init_list(
-                    [
-                        self.ast.XConstructObj(
-                            CPP_KEY_T(),
-                            [
-                                self.ast.StringLiteral(check.class_type_name),
-                                self.ast.StringLiteral(check.class_field)
-                                if check.class_field
-                                else self.ast.string("std::nullopt"),
-                            ],
-                        ),
-                        self.ast.XConstructObj(
-                            CPP_CB_LIST_T(),
-                            Args=[
-                                self.ast.XConstructObj(
-                                    CPP_CB_T(),
-                                    Args=[self.ast.Addr(self.ast.string(impl.Name))],
-                                )
-                                for impl in check.impl
-                            ],
-                            Line=False,
-                        ),
-                    ],
-                    isLine=False,
-                    isTrailing=True,
-                )
-            )
-
-        impl_functions.append(
-            GenTuFunction(
-                Name="get_unidata_checks",
-                ParentClass=DeclClass,
-                IsStatic=True,
-                ReturnType=CPP_VERIFY_COLLECTION_T().asConstPtr(),
-                Body=self.ast.stack(
-                    [
-                        self.ast.VarDecl(
-                            cpp.ParmVarParams(
-                                type=CPP_VERIFY_COLLECTION_T(),
-                                name="checks",
-                                storage=cpp.StorageClass.Static,
-                                defArg=self.ast.init_list(
-                                    [
-                                        self.ast.init_list(assign_stack, isLine=False),
-                                    ]
-                                ),
-                                IsLine=False,
-                            )
-                        ),
-                        self.ast.Return(self.ast.Addr(self.ast.string("checks"))),
-                    ]
-                ),
-            )
-        )
-
-        return impl_functions
-
-    def _gen_record_check_functions(
-        self,
-        item: RecordDef,
-        DeclClass: QualType,
-    ) -> tuple[list[GenTuFunction], list[GenTuField]]:
-        variant_fields = {field.name for field in item.fields if field.is_variant}
-
-        fields: List[GenTuField] = list()
-        impl_functions = list()
-        model_fields, check_functions = cast(
-            tuple[list[GenTuField], list[CheckFunction]],
-            glom.glom(
-                cast(
-                    List[Tuple[GenTuField, List[Optional[CheckFunction]]]],
-                    [
-                        self.field(item, member, parentClass=DeclClass)
-                        for member in item.fields
-                        if member.name not in variant_fields
-                    ],
-                ),
-                glom.Fold(
-                    glom.T,
-                    init=lambda: ([], []),
-                    op=lambda acc, item: (
-                        acc[0].append(item[0]),
-                        acc[1].append(item[1]) if item[1] else None,
-                        acc,
-                    )[-1],
-                ),
-            ),
-        )
-
-        fields.extend(model_fields)
-
-        if item.checks:
-            check_functions.append(
-                CheckFunction(
-                    class_type_name=item.qname.qname.to_id(),
-                    class_field=None,
-                    impl=[
-                        self.check_gen.gen_record_check(
-                            owner=item,
-                            check=check,
-                            parentClass=DeclClass,
-                        )
-                        for check in item.checks
-                    ],
-                )
-            )
-
-        impl_functions.extend(
-            self._gen_record_check_registration(
-                check_functions=check_functions,
-                DeclClass=DeclClass,
-            )
-        )
-
-        return impl_functions, fields
-
     def _gen_record_utility_items(
         self,
         item: RecordDef,
         index: ModelIndex,
         DeclClass: QualType,
     ) -> tuple[list[GenTuFunction], list[GenTuField]]:
-        fields: list[GenTuField] = list()
-        functions: list[GenTuFunction] = list()
+        fields: list[GenTuField] = []
+        functions: list[GenTuFunction] = []
 
         fields.append(
             GenTuField(
@@ -488,7 +322,7 @@ class ModelToGenTu(IndentLogger):
             f"Converting record {args['item'].qname.qname.to_id()} at {args['item'].loc.render()}"
         )
     )
-    def record(self, item: RecordDef) -> GenTuStruct:
+    def _gen_unidata_record(self, item: RecordDef) -> GenTuStruct:
         index = self.indexes[item.qname.package]
         options = cpp_config(item)
         DeclClass = self.type_map.get_cpp_type(item.qname)
@@ -500,14 +334,11 @@ class ModelToGenTu(IndentLogger):
         nested: list[GenTuEntry] = []
         for record in self.model.records:
             if record.qname.qname.scope == item.qname.qname:
-                nested.append(self.record(record))
+                nested.append(self._gen_unidata_record(record))
 
         for enum in self.model.enums:
             if enum.qname.qname.scope == item.qname.qname:
                 nested.append(self.enum(enum))
-
-        fields: List[GenTuField] = list()
-        functions: List[GenTuFunction] = list()
 
         util_functions, util_fields = self._gen_record_utility_items(
             item=item,
@@ -515,8 +346,14 @@ class ModelToGenTu(IndentLogger):
             DeclClass=DeclClass,
         )
 
-        fields.extend(util_fields)
-        functions.extend(util_functions)
+        fields = [
+            *util_fields,
+            *[
+                self.field(item, member)
+                for member in item.fields
+                if not member.is_variant
+            ],
+        ]
 
         for field in variant_fields:
             nested.append(self.variant(item, field))
@@ -530,19 +367,14 @@ class ModelToGenTu(IndentLogger):
                 )
             nested.append(GenTuPass(section.text))
 
-        aux_functions, aux_fields = self._gen_record_check_functions(
-            item=item,
-            DeclClass=DeclClass,
-        )
-
-        functions.extend(aux_functions)
-        fields.extend(aux_fields)
-
         result = GenTuStruct(
             Name=DeclClass,
             Doc=GenTuDoc(item.doc),
             Fields=fields,
-            Methods=[self.method(item, method) for method in item.methods] + functions,
+            Methods=[
+                *[self.method(item, method) for method in item.methods],
+                *util_functions,
+            ],
             Bases=[
                 # FIXME: Assuming the type base comes from the same package as the type
                 # type itself. True for now, but later on the list of base types will
@@ -612,7 +444,7 @@ class ModelToGenTu(IndentLogger):
             # allows for the nested types to evaluate the type check
             # `is_default_constructible` trait even if the parent
             # class has not been finished yet.
-            fields = [self.field(item, f, parentClass=DeclClass)[0] for f in item.fields]
+            constructor_fields = [self.field(item, field) for field in item.fields]
             result.Methods.append(
                 GenTuFunction(
                     Name=item.qname.qname.name,
@@ -624,23 +456,28 @@ class ModelToGenTu(IndentLogger):
                     ),
                     Args=[
                         GenTuIdent(
-                            Type=f.Type.asConstRef(),
-                            Name=f.Name,
-                            Value=self.type_map.default_value(
-                                f_orig.type,
-                                f_orig.default,
-                                infer_default=True,
-                            )
-                            if 0 < idx
-                            else None,
+                            Type=field.Type.asConstRef(),
+                            Name=field.Name,
+                            Value=(
+                                self.type_map.default_value(
+                                    original.type,
+                                    original.default,
+                                    infer_default=True,
+                                )
+                                if 0 < position
+                                else None
+                            ),
                         )
-                        for idx, (f, f_orig) in enumerate(zip(fields, item.fields))
+                        for position, (field, original) in enumerate(
+                            zip(constructor_fields, item.fields)
+                        )
                     ],
                     InitList=[
                         self.ast.XConstructObj(
-                            self.ast.string(f.Name), [self.ast.string(f.Name)]
+                            self.ast.string(field.Name),
+                            [self.ast.string(field.Name)],
                         )
-                        for f in fields
+                        for field in constructor_fields
                     ],
                 )
             )
@@ -689,7 +526,9 @@ class ModelToGenTu(IndentLogger):
         return result
 
     @trace_indented(
-        lambda l, args: l.info(f"Converting package {args['self'].model.package}")
+        lambda logger, args: logger.info(
+            f"Converting package {args['self'].model.package}"
+        )
     )
     @exception_note(
         lambda args: f"Converting package {args['self'].model.package} to the C++ model"
@@ -703,6 +542,6 @@ class ModelToGenTu(IndentLogger):
 
         for item in self.model.records:
             if item.qname.qname.scope is None:
-                result.append(self.record(item))
+                result.append(self._gen_unidata_record(item))
 
         return result

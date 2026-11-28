@@ -9,6 +9,9 @@ from hstd_py_lib.script_logging import (
 )
 from hstd_py_unidata.model_dsl import DslModel
 
+from repo_py_orchestrate.codegen_config.type_models.model_to_cpp_validate import (
+    UnidataValidationGenerator,
+)
 from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import (
     TypeTranslation,
 )
@@ -60,53 +63,96 @@ class _CppCodegenForModel:
     header_includes: list[str] = field(default_factory=list)
     source_includes: list[str] = field(default_factory=list)
     source_extra: list[str] = field(default_factory=list)
-    namespace: Optional[Tuple[str, ...]] = None
+    data_namespace: Optional[Tuple[str, ...]] = None
+
+    validate_header_file: Optional[Path] = None
+    validate_source_file: Optional[Path] = None
+    validate_header_includes: list[str] = field(default_factory=list)
+    validate_source_includes: list[str] = field(default_factory=list)
+    validate_namespace: Tuple[str, ...] = ("hstd", "ext", "unidata")
+
+    def __post_init__(self):
+        assert not bool(self.validate_header_file) ^ bool(self.validate_source_file), (
+            "Partially provided validation info: either provide both, or don't provide any validation"
+        )
 
 
+@beartype
 def _map_gen_types(
     config: _CppCodegenForModel,
     types: Sequence[codegen_ir.GenTuEntry],
-) -> codegen_ir.GenUnit:
-    result = codegen_ir.GenUnit()
+    validate_types: list[codegen_ir.GenTuEntry],
+) -> tuple[codegen_ir.GenUnit, Optional[codegen_ir.GenUnit]]:
 
-    if config.header_file:
-        header_items: list[codegen_ir.GenTuEntry] = [
-            codegen_ir.GenTuPass("#pragma once"),
-        ]
+    @beartype
+    def _build_unit(
+        header_file: Optional[Path],
+        source_file: Optional[Path],
+        header_includes: Sequence[str],
+        source_includes: Sequence[str],
+        entries: Sequence[codegen_ir.GenTuEntry],
+        source_extra: Sequence[str] = (),
+        namespace: Optional[Sequence[str]] = None,
+    ) -> codegen_ir.GenUnit:
+        result = codegen_ir.GenUnit()
 
-        for item in config.header_includes:
-            header_items.append(codegen_ir.GenTuInclude(what=item, isSystem=True))
-
-        if config.namespace:
-            header_items.append(
-                codegen_ir.GenTuNamespace(
-                    codegen_ir.QualType(Name="::".join(config.namespace)),
-                    types,
-                )
+        if header_file is not None:
+            header_items: list[codegen_ir.GenTuEntry] = [
+                codegen_ir.GenTuPass("#pragma once"),
+            ]
+            header_items.extend(
+                codegen_ir.GenTuInclude(what=item, isSystem=True)
+                for item in header_includes
             )
-        else:
-            header_items.extend(types)
 
-        result.header = codegen_ir.GenTu(
-            config.header_file,
-            header_items,
+            if namespace:
+                header_items.append(
+                    codegen_ir.GenTuNamespace(
+                        codegen_ir.QualType(Name="::".join(namespace)),
+                        entries,
+                    )
+                )
+            else:
+                header_items.extend(entries)
+
+            result.header = codegen_ir.GenTu(header_file, header_items)
+
+        if source_file is not None:
+            source_items: list[codegen_ir.GenTuEntry] = []
+
+            logger.info(f"{source_includes}")
+
+            source_items.extend(
+                codegen_ir.GenTuInclude(what=item, isSystem=True)
+                for item in source_includes
+            )
+            source_items.extend(codegen_ir.GenTuPass(item) for item in source_extra)
+            source_items.extend(entries)
+            result.source = codegen_ir.GenTu(source_file, source_items)
+
+        return result
+
+    return (
+        _build_unit(
+            header_file=config.header_file,
+            source_file=config.source_file,
+            header_includes=config.header_includes,
+            source_includes=config.source_includes,
+            entries=types,
+            source_extra=config.source_extra,
+            namespace=config.data_namespace,
+        ),
+        _build_unit(
+            header_file=config.validate_header_file,
+            source_file=config.validate_source_file,
+            header_includes=config.validate_header_includes,
+            source_includes=config.validate_source_includes,
+            entries=validate_types,
+            namespace=config.validate_namespace,
         )
-
-    if config.source_file:
-        source: list[codegen_ir.GenTuEntry] = []
-
-        logger.info(f"{config.source_includes}")
-
-        for item in config.source_includes:
-            source.append(codegen_ir.GenTuInclude(what=item, isSystem=True))
-
-        for item in config.source_extra:
-            source.append(codegen_ir.GenTuPass(item))
-
-        source.extend(types)
-        result.source = codegen_ir.GenTu(config.source_file, source)
-
-    return result
+        if config.validate_header_file and config.validate_source_file
+        else None,
+    )
 
 
 @beartype
@@ -158,7 +204,20 @@ def _map_model(builder: cpp.ASTBuilder, conf: _ModelMapConfig) -> GenFiles:
         ),
         type_translation_class=TypeTranslation,
     )
+
+    validation = UnidataValidationGenerator(
+        model=model_no_cpp_namespace,
+        ast=builder,
+        type_translation_class=TypeTranslation,
+        log_config=LoggingConfig(
+            log_file=conf.log_dir.joinpath(
+                f"{conf.model.package.replace('.', '_')}_validation.log"
+            )
+        ),
+    )
+
     types = rec_expand_type_entries(builder, converter.convert())
+    validate_types = validation.convert()
 
     only_types = filter_type(GenTuUnion, types)
     type_map = GenTypeMap.FromTypes(only_types)
@@ -189,7 +248,12 @@ def _map_model(builder: cpp.ASTBuilder, conf: _ModelMapConfig) -> GenFiles:
         gen_files.append(serde_unit)
 
     if conf.cpp_codegen:
-        gen_files.append(_map_gen_types(conf.cpp_codegen, types))
+        data_files, validate_files = _map_gen_types(
+            conf.cpp_codegen, types, validate_types
+        )
+        gen_files.append(data_files)
+        if validate_files:
+            gen_files.append(validate_files)
 
     return GenFiles(gen_files)
 
@@ -508,7 +572,7 @@ def main(root_dir: Path, log_dir: Path):
                     source_extra=[
                         "namespace ud = hstd::ext::unidata;",
                     ],
-                    namespace=(
+                    data_namespace=(
                         "hstd",
                         "ext",
                         "geometry_test",

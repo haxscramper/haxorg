@@ -256,8 +256,8 @@ class OrgModelToGentu(ModelToGenTu):
             dependencies=dependencies,
         )
 
-    def record(self, item: RecordDef) -> GenTuStruct:
-        result = super().record(item)
+    def _gen_unidata_record(self, item: RecordDef) -> GenTuStruct:
+        result = super()._gen_unidata_record(item)
         if self.type_map.is_ast(self.model.package, item.qname.qname):
             add_ast_members(item, result)
 
