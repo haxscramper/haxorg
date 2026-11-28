@@ -31,6 +31,7 @@ import click
 import glom
 import hstd_py_codegen.lang_build.astbuilder_cpp as cpp
 import hstd_py_codegen.lang_build.astbuilder_proto as pb
+import plumbum
 from beartype import beartype
 from beartype.typing import Optional, Tuple
 from hstd_py_codegen.gen_cpp import codegen_ir
@@ -330,6 +331,12 @@ def main(root_dir: Path, log_dir: Path):
     graphviz_typed = _type_check(graphviz_model.M)
     kiwi_typed = _type_check(kiwi_model.M)
 
+    proto_roots = (
+        root_dir.joinpath(_hstd_proto).resolve().parent,
+        root_dir.joinpath(_dia_proto).resolve().parent,
+    )
+    proto_dependencies: dict[Path, list[str]] = {}
+
     def _upd(m: _ModelMapConfig) -> _ModelMapConfig:
         m.log_dir = log_dir
         m.code_write_config = pb.ProtobufCodeWriteConfig(
@@ -337,19 +344,126 @@ def main(root_dir: Path, log_dir: Path):
             field_name_width=None,
             field_type_width=None,
         )
+
+        config = m.proto_codegen
+        if config is not None:
+            proto_path = Path(config.protobuf_file_path).resolve()
+            proto_dependencies[proto_path] = list(config.imports or [])
+
         return m
+
+    def _validate_proto_schemas() -> None:
+        # Include protobuf's installed well-known types on Arch Linux.
+        import_roots = (*proto_roots, Path("/usr/include"))
+
+        for proto_path, imports in proto_dependencies.items():
+            if not proto_path.is_file():
+                raise FileNotFoundError(
+                    f"Cannot validate generated protobuf schema {proto_path}: "
+                    "the registered output file does not exist after code generation."
+                )
+
+            for dependency in imports:
+                if not any(
+                    directory.joinpath(dependency).is_file() for directory in import_roots
+                ):
+                    searched = ", ".join(str(path) for path in import_roots)
+                    raise FileNotFoundError(
+                        f"Cannot validate generated protobuf schema {proto_path}: "
+                        f"import {dependency!r} cannot be resolved; "
+                        f"searched protobuf include directories: {searched}."
+                    )
+
+        proto_files = set(proto_dependencies)
+
+        if not proto_files:
+            raise RuntimeError(
+                "Cannot generate JSON schemas: no protobuf output paths were "
+                "registered by _upd during model code generation."
+            )
+
+        for proto_path in proto_files:
+            if not any(proto_path.is_relative_to(directory) for directory in proto_roots):
+                raise ValueError(
+                    f"Cannot compile protobuf schema {proto_path}: "
+                    "the file is outside the configured project protobuf roots "
+                    f"{', '.join(str(path) for path in proto_roots)}."
+                )
+
+        output_dir = root_dir / "build" / "jsonschema"
+        output_dir.mkdir(parents=True, exist_ok=True)
+
+        arguments = [
+            "--fatal_warnings",
+            *(f"--proto_path={directory}" for directory in import_roots),
+            (
+                "--jsonschema_out="
+                "prefix_schema_files_with_package,"
+                f"disallow_additional_properties:{output_dir}"
+            ),
+            *(str(path) for path in sorted(proto_files)),
+        ]
+
+        try:
+            plumbum.local["protoc"][arguments].run()
+        except plumbum.ProcessExecutionError as error:
+            error.stderr = "".join(
+                line
+                for line in error.stderr.splitlines(keepends=True)
+                if 'level=info msg="Generating JSON-schema for MESSAGE"' not in line
+            )
+            raise
 
     def _as_proto(model: ModelDef) -> str:
         return ".".join(get_proto_package(model))
+
+    def _get_proto_files(
+        name: str, proto_rel: Path, proto_cpp: Path, cpp_subdir: str, serde: bool
+    ) -> dict[str, Path]:
+        result = dict(
+            protobuf_file_path=root_dir / proto_rel / f"{name}.proto",
+        )
+        if serde:
+            result["header_path"] = (
+                root_dir / proto_cpp / f"{cpp_subdir}/{name}_serde.hpp"
+            )
+            result["source_path"] = (
+                root_dir / proto_cpp / f"{cpp_subdir}/{name}_serde.cpp"
+            )
+
+        return result
+
+    def _get_cpp_files(name: str, proto_cpp: Path, cpp_subdir: str) -> dict[str, Path]:
+        rd = root_dir / proto_cpp
+        return dict(
+            header_file=rd / f"{cpp_subdir}/{name}_types.hpp",
+            source_file=rd / f"{cpp_subdir}/{name}_types.cpp",
+            validate_header_file=rd / f"{cpp_subdir}/{name}_validate.hpp",
+            validate_source_file=rd / f"{cpp_subdir}/{name}_validate.cpp",
+        )
+
+    def _get_stdlib_proto_files(
+        name: str, subdir: str, serde: bool = True
+    ) -> dict[str, Path]:
+        return _get_proto_files(name, _hstd_proto, _hstd_cpp, subdir, serde)
+
+    def _get_dia_proto_files(
+        name: str, subdir: str, serde: bool = True
+    ) -> dict[str, Path]:
+        return _get_proto_files(name, _dia_proto, _dia_cpp, subdir, serde)
+
+    def _get_stdlib_cpp_files(name: str, subdir: str) -> dict[str, Path]:
+        return _get_cpp_files(name, _hstd_cpp, subdir)
+
+    def _get_dia_cpp_files(name: str, subdir: str) -> dict[str, Path]:
+        return _get_cpp_files(name, _dia_cpp, subdir)
 
     _run_for_model(
         _upd(
             _ModelMapConfig(
                 model=kiwi_ir_typed,
                 proto_codegen=pb.BuildProtobufAllConfig(
-                    protobuf_file_path=root_dir / _dia_proto / "kiwi_ir.proto",
-                    header_path=root_dir / _dia_cpp / "stdlib/kiwi_ir_serde.hpp",
-                    source_path=root_dir / _dia_cpp / "stdlib/kiwi_ir_serde.cpp",
+                    **_get_dia_proto_files("kiwi_ir", "stdlib"),  # type: ignore
                     protobuf_package_name=_as_proto(kiwi_ir_typed),
                     header_includes=[
                         "hstd_cpp_diagram_lib/kiwi/kiwi_ir.hpp",
@@ -360,8 +474,8 @@ def main(root_dir: Path, log_dir: Path):
                         "hstd_cpp_lib/proto_serde/hstd_serde.hpp",
                     ],
                     imports=[
-                        "hstd_cpp_lib/graph_base.proto",
-                        "hstd_cpp_diagram_lib/graph_visual.proto",
+                        # "hstd_cpp_lib/graph_base.proto",
+                        # "hstd_cpp_diagram_lib/graph_visual.proto",
                     ],
                 ),
                 context_models=[],
@@ -374,10 +488,10 @@ def main(root_dir: Path, log_dir: Path):
             _ModelMapConfig(
                 model=graph_gv_typed,
                 proto_codegen=pb.BuildProtobufAllConfig(
-                    protobuf_file_path=root_dir / _dia_proto / "graph_graphviz.proto",
+                    **_get_dia_proto_files("graph_graphviz", "stdlib", False),  # type: ignore
                     protobuf_package_name=_as_proto(graph_gv_typed),
                     imports=[
-                        "hstd_cpp_lib/graph_base.proto",
+                        # "hstd_cpp_lib/graph_base.proto",
                         "hstd_cpp_diagram_lib/graph_visual.proto",
                     ],
                 ),
@@ -394,7 +508,7 @@ def main(root_dir: Path, log_dir: Path):
             _ModelMapConfig(
                 model=kiwi_typed,
                 proto_codegen=pb.BuildProtobufAllConfig(
-                    protobuf_file_path=root_dir / _dia_proto / "graph_kiwi.proto",
+                    **_get_dia_proto_files("graph_kiwi", "kiwi", False),  # type: ignore
                     protobuf_package_name=_as_proto(kiwi_typed),
                     imports=[
                         "hstd_cpp_lib/graph_base.proto",
@@ -419,7 +533,7 @@ def main(root_dir: Path, log_dir: Path):
             _ModelMapConfig(
                 model=elk_typed,
                 proto_codegen=pb.BuildProtobufAllConfig(
-                    protobuf_file_path=root_dir / _dia_proto / "graph_elk.proto",
+                    **_get_dia_proto_files("graph_elk", "elk", False),  # type: ignore
                     protobuf_package_name=_as_proto(elk_typed),
                     # header_path=root_dir / _dia_cpp / "elk/graph_elk_serde.hpp",
                     # source_path=root_dir / _dia_cpp / "elk/graph_elk_serde.cpp",
@@ -432,11 +546,11 @@ def main(root_dir: Path, log_dir: Path):
                     #     "hstd_cpp_diagram_lib/elk/graph_elk_serde.hpp",
                     # ],
                     imports=[
-                        "google/protobuf/any.proto",
+                        # "google/protobuf/any.proto",
                         "google/protobuf/struct.proto",
                         "hstd_cpp_lib/hstd_geometry.proto",
-                        "hstd_cpp_lib/hstd_visual.proto",
-                        "hstd_cpp_lib/graph_base.proto",
+                        # "hstd_cpp_lib/hstd_visual.proto",
+                        # "hstd_cpp_lib/graph_base.proto",
                         "hstd_cpp_diagram_lib/graph_visual.proto",
                     ],
                 ),
@@ -456,13 +570,13 @@ def main(root_dir: Path, log_dir: Path):
             _ModelMapConfig(
                 model=graph_visual_typed,
                 proto_codegen=pb.BuildProtobufAllConfig(
-                    protobuf_file_path=root_dir / _dia_proto / "graph_visual.proto",
+                    **_get_dia_proto_files("graph_visual", "stdlib", False),  # type: ignore
                     protobuf_package_name=_as_proto(graph_visual_typed),
                     imports=[
                         "google/protobuf/any.proto",
                         "hstd_cpp_lib/hstd_geometry.proto",
                         "hstd_cpp_lib/hstd_visual.proto",
-                        "hstd_cpp_lib/graph_base.proto",
+                        # "hstd_cpp_lib/graph_base.proto",
                     ],
                 ),
                 context_models=[
@@ -479,12 +593,12 @@ def main(root_dir: Path, log_dir: Path):
             _ModelMapConfig(
                 graph_diagram_typed,
                 pb.BuildProtobufAllConfig(
-                    protobuf_file_path=root_dir / _dia_proto / "graph_diagram.proto",
+                    **_get_dia_proto_files("graph_diagram", "stdlib", False),  # type: ignore
                     protobuf_package_name=_as_proto(graph_diagram_typed),
                     imports=[
-                        "google/protobuf/struct.proto",
+                        # "google/protobuf/struct.proto",
                         "hstd_cpp_lib/hstd_geometry.proto",
-                        "hstd_cpp_lib/graph_base.proto",
+                        # "hstd_cpp_lib/graph_base.proto",
                         "hstd_cpp_diagram_lib/graph_elk.proto",
                         "hstd_cpp_diagram_lib/graph_graphviz.proto",
                         "hstd_cpp_diagram_lib/graph_kiwi.proto",
@@ -509,10 +623,10 @@ def main(root_dir: Path, log_dir: Path):
             _ModelMapConfig(
                 model=graph_base_typed,
                 proto_codegen=pb.BuildProtobufAllConfig(
-                    protobuf_file_path=root_dir / _hstd_proto / "graph_base.proto",
+                    **_get_stdlib_proto_files("graph_base", "stdlib", False),  # type: ignore
                     protobuf_package_name=_as_proto(graph_base_typed),
                     imports=[
-                        "google/protobuf/struct.proto",
+                        # "google/protobuf/struct.proto",
                         "google/protobuf/any.proto",
                     ],
                 ),
@@ -525,22 +639,18 @@ def main(root_dir: Path, log_dir: Path):
             _ModelMapConfig(
                 geometry_test_typed,
                 pb.BuildProtobufAllConfig(
-                    protobuf_file_path=root_dir
-                    / _hstd_proto
-                    / "hstd_geometry_test_ir.proto",
-                    header_path=root_dir / _hstd_cpp / "geometry/geometry_test_serde.hpp",
-                    source_path=root_dir / _hstd_cpp / "geometry/geometry_test_serde.cpp",
+                    **_get_stdlib_proto_files("geometry_test", "geometry"),  # type: ignore
                     protobuf_package_name=_as_proto(geometry_test_typed),
                     header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
                     imports=[
-                        "google/protobuf/struct.proto",
+                        # "google/protobuf/struct.proto",
                         "hstd_cpp_lib/hstd_geometry.proto",
                     ],
                     header_includes=[
                         "hstd_cpp_lib/proto_serde/hstd_serde.hpp",
                         "hstd_cpp_lib/geometry/hstd_visual.hpp",
                         "hstd_cpp_lib/geometry/geometry_test_types.hpp",
-                        "hstd_cpp_lib/hstd_geometry_test_ir.pb.h",
+                        "hstd_cpp_lib/hstd_geometry_test.pb.h",
                     ],
                     source_includes=[
                         "hstd_cpp_lib/geometry/geometry_test_serde.hpp",
@@ -556,8 +666,7 @@ def main(root_dir: Path, log_dir: Path):
                     hstd_geometry_typed,
                 ],
                 cpp_codegen=_CppCodegenForModel(
-                    header_file=root_dir / _hstd_cpp / "geometry/geometry_test_types.hpp",
-                    source_file=root_dir / _hstd_cpp / "geometry/geometry_test_types.cpp",
+                    **_get_stdlib_cpp_files("geometry_test", "geometry"),  # type: ignore
                     header_includes=[
                         "hstd_cpp_lib/system/basic_templates.hpp",
                         "hstd_cpp_lib/system/reflection.hpp",
@@ -587,15 +696,13 @@ def main(root_dir: Path, log_dir: Path):
             _ModelMapConfig(
                 visual_typed,
                 pb.BuildProtobufAllConfig(
-                    protobuf_file_path=root_dir / _hstd_proto / "hstd_visual.proto",
-                    header_path=root_dir / _hstd_cpp / "geometry/hstd_visual_serde.hpp",
-                    source_path=root_dir / _hstd_cpp / "geometry/hstd_visual_serde.cpp",
+                    **_get_stdlib_proto_files("hstd_visual", "geometry"),  # type: ignore
                     protobuf_package_name=_as_proto(visual_typed),
                     header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
                     imports=[
                         "google/protobuf/struct.proto",
                         "hstd_cpp_lib/hstd_geometry.proto",
-                        "hstd_cpp_lib/hstd_common.proto",
+                        # "hstd_cpp_lib/hstd_common.proto",
                     ],
                     header_includes=[
                         "hstd_cpp_lib/geometry/hstd_visual.hpp",
@@ -623,9 +730,7 @@ def main(root_dir: Path, log_dir: Path):
             _ModelMapConfig(
                 hstd_typed,
                 pb.BuildProtobufAllConfig(
-                    protobuf_file_path=root_dir / _hstd_proto / "hstd_common.proto",
-                    header_path=root_dir / _hstd_cpp / "stdlib/common_serde.hpp",
-                    source_path=root_dir / _hstd_cpp / "stdlib/common_serde.cpp",
+                    **_get_stdlib_proto_files("hstd_common", "stdlib"),  # type: ignore
                     protobuf_package_name=_as_proto(hstd_typed),
                     header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
                     header_includes=[
@@ -646,9 +751,7 @@ def main(root_dir: Path, log_dir: Path):
             _ModelMapConfig(
                 hstd_geometry_typed,
                 pb.BuildProtobufAllConfig(
-                    protobuf_file_path=root_dir / _hstd_proto / "hstd_geometry.proto",
-                    header_path=root_dir / _hstd_cpp / "geometry/hstd_geometry_serde.hpp",
-                    source_path=root_dir / _hstd_cpp / "geometry/hstd_geometry_serde.cpp",
+                    **_get_stdlib_proto_files("hstd_geometry", "geometry"),  # type: ignore
                     protobuf_package_name=_as_proto(hstd_geometry_typed),
                     header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
                     header_includes=[
@@ -660,7 +763,7 @@ def main(root_dir: Path, log_dir: Path):
                         "hstd_cpp_lib/geometry/hstd_geometry_serde.hpp",
                     ],
                     imports=[
-                        "hstd_cpp_lib/hstd_common.proto",
+                        # "hstd_cpp_lib/hstd_common.proto",
                     ],
                 ),
                 context_models=[
@@ -676,13 +779,7 @@ def main(root_dir: Path, log_dir: Path):
             _ModelMapConfig(
                 error_write_typed,
                 pb.BuildProtobufAllConfig(
-                    protobuf_file_path=root_dir / _hstd_proto / "error_write.proto",
-                    header_path=root_dir
-                    / _hstd_cpp
-                    / "extra/error_format/error_write_proto.hpp",
-                    source_path=root_dir
-                    / _hstd_cpp
-                    / "extra/error_format/error_write_proto.cpp",
+                    **_get_stdlib_proto_files("error_write", "extra_error_format"),  # type: ignore
                     protobuf_package_name=_as_proto(error_write_typed),
                     header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
                     header_includes=[
@@ -707,6 +804,8 @@ def main(root_dir: Path, log_dir: Path):
     )
 
     write_gen_ignore(root_dir / ".fdignore")
+
+    _validate_proto_schemas()
 
 
 if __name__ == "__main__":

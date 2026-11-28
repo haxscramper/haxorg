@@ -1,7 +1,8 @@
 version: v2
 
 modules:
-  - path: .
+  - path: hstd_cpp_lib/proto
+  - path: hstd_cpp_diagram_lib/proto
 
 lint:
   use:

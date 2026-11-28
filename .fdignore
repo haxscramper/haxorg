@@ -16,23 +16,25 @@ hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib/kiwi_ir.proto
 hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/stdlib/kiwi_ir_serde.cpp
 hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/stdlib/kiwi_ir_serde.hpp
 hstd_cpp_lib/proto/hstd_cpp_lib/error_write.proto
+hstd_cpp_lib/proto/hstd_cpp_lib/geometry_test.proto
 hstd_cpp_lib/proto/hstd_cpp_lib/graph_base.proto
 hstd_cpp_lib/proto/hstd_cpp_lib/hstd_common.proto
 hstd_cpp_lib/proto/hstd_cpp_lib/hstd_geometry.proto
-hstd_cpp_lib/proto/hstd_cpp_lib/hstd_geometry_test_ir.proto
 hstd_cpp_lib/proto/hstd_cpp_lib/hstd_visual.proto
-hstd_cpp_lib/src/hstd_cpp_lib/extra/error_format/error_write_proto.cpp
-hstd_cpp_lib/src/hstd_cpp_lib/extra/error_format/error_write_proto.hpp
+hstd_cpp_lib/src/hstd_cpp_lib/extra_error_format/error_write_serde.cpp
+hstd_cpp_lib/src/hstd_cpp_lib/extra_error_format/error_write_serde.hpp
 hstd_cpp_lib/src/hstd_cpp_lib/geometry/geometry_test_serde.cpp
 hstd_cpp_lib/src/hstd_cpp_lib/geometry/geometry_test_serde.hpp
 hstd_cpp_lib/src/hstd_cpp_lib/geometry/geometry_test_types.cpp
 hstd_cpp_lib/src/hstd_cpp_lib/geometry/geometry_test_types.hpp
+hstd_cpp_lib/src/hstd_cpp_lib/geometry/geometry_test_validate.cpp
+hstd_cpp_lib/src/hstd_cpp_lib/geometry/geometry_test_validate.hpp
 hstd_cpp_lib/src/hstd_cpp_lib/geometry/hstd_geometry_serde.cpp
 hstd_cpp_lib/src/hstd_cpp_lib/geometry/hstd_geometry_serde.hpp
 hstd_cpp_lib/src/hstd_cpp_lib/geometry/hstd_visual_serde.cpp
 hstd_cpp_lib/src/hstd_cpp_lib/geometry/hstd_visual_serde.hpp
-hstd_cpp_lib/src/hstd_cpp_lib/stdlib/common_serde.cpp
-hstd_cpp_lib/src/hstd_cpp_lib/stdlib/common_serde.hpp
+hstd_cpp_lib/src/hstd_cpp_lib/stdlib/hstd_common_serde.cpp
+hstd_cpp_lib/src/hstd_cpp_lib/stdlib/hstd_common_serde.hpp
 # end hstd types
 # begin unidata tests
 hstd_cpp_lib/tests/tUnidataDSLModel.cpp
