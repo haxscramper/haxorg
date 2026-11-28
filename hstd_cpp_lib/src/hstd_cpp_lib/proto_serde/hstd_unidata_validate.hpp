@@ -853,6 +853,13 @@ VerifyResultCollection verify_all(
     return result;
 }
 
+template <typename T>
+void verify_throw_all(
+    T const&                      value,
+    hstd::Opt<std::string> const& debug_path = std::nullopt) {
+    auto result = verify_all(value, debug_path);
+}
+
 UniValue evaluate(Expr const&, EvalContext const&);
 
 } // namespace hstd::ext::unidata

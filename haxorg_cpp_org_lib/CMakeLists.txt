@@ -9,7 +9,6 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 option(HAXORG_WITH_PROTOBUF "Build protobuf serialization support" ON)
-option(HAXORG_WITH_PROTOVALIDATE "Build protobuf validation support" OFF)
 option(
     HAXORG_CPP_ORG_LIB_BUILD_WITH_PERFETTO
     "Build Perfetto instrumentation support"
@@ -31,10 +30,6 @@ find_package(Immer CONFIG REQUIRED QUIET)
 
 if(HAXORG_WITH_PROTOBUF)
     find_package(Protobuf CONFIG REQUIRED QUIET)
-endif()
-
-if(HAXORG_WITH_PROTOVALIDATE)
-    find_package(protovalidate_cc CONFIG REQUIRED QUIET)
 endif()
 
 if(HAXORG_CPP_ORG_LIB_BUILD_WITH_PERFETTO)
@@ -86,15 +81,6 @@ target_compile_definitions(
 if(HAXORG_WITH_PROTOBUF)
     set(HAXORG_PROTO_PUBLIC_LIBRARIES)
     set(HAXORG_PROTO_IMPORT_DIRS)
-    if(HAXORG_WITH_PROTOVALIDATE)
-        list(APPEND HAXORG_PROTO_PUBLIC_LIBRARIES protovalidate_cc::protovalidate_cc)
-        list(APPEND HAXORG_PROTO_IMPORT_DIRS "${protovalidate_cc_PROTO_IMPORT_DIR}")
-        message(
-            INFO
-            "cpp org lib: protovalidate_cc_PROTO_IMPORT_DIR = ${protovalidate_cc_PROTO_IMPORT_DIR}"
-        )
-    endif()
-
     haxorg_add_protobuf(
         TARGET haxorg_cpp_org_lib
         IMPORT_DIRS

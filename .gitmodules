@@ -55,6 +55,3 @@
 [submodule "thirdparty/kiwi"]
 	path = thirdparty/kiwi
 	url = https://github.com/nucleic/kiwi.git
-[submodule "thirdparty/protovalidate"]
-	path = thirdparty/protovalidate
-	url = https://github.com/bufbuild/protovalidate.git

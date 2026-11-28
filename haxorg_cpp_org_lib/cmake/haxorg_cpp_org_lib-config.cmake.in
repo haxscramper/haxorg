@@ -41,14 +41,6 @@ if(@HAXORG_WITH_PROTOBUF@)
     )
 endif()
 
-if(@HAXORG_WITH_PROTOVALIDATE@)
-    find_dependency(
-        protovalidate_cc
-        CONFIG
-        REQUIRED
-    )
-endif()
-
 if(@HAXORG_CPP_ORG_LIB_BUILD_WITH_PERFETTO@)
     find_dependency(
         Perfetto

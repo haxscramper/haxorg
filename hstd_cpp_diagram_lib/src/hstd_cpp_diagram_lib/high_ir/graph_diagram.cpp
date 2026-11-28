@@ -671,7 +671,12 @@ void appendDiaEdge(
 
 hstd::ext::graph::proto::IGraph hstd::ext::graph::diagram::diaClusterToGraph(
     hstd::ext::graph::diagram::proto::DiaCluster const& root) {
-    hstd::serde::protovalidate_message(root);
+    // TODO: re-enable
+#warning TODO re-enable
+#if false
+hstd::serde::protovalidate_message(root);
+#endif
+
 
     LOGIC_ASSERTION_CHECK_FMT(
         !root.data().has_no_algorithm()

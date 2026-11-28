@@ -7,7 +7,6 @@ include(cmake/functions_setup.cmake)
 include(cmake/functions_aux.cmake)
 
 option(HSTD_CPP_BUILD_WITH_PROTOBUF "")
-option(HSTD_CPP_BUILD_WITH_PROTOVALIDATE "")
 option(ORG_BUILD_EMCC "")
 option(ORG_BUILD_WITH_QT "")
 
@@ -44,19 +43,6 @@ if(HSTD_CPP_BUILD_WITH_PROTOBUF)
             "protobuf::protoc ${HSTD_PROTOC_CONFIGURATION}=${HSTD_PROTOC_LOCATION}"
         )
     endforeach()
-endif()
-
-if(HSTD_CPP_BUILD_WITH_PROTOVALIDATE)
-    find_package(re2 CONFIG REQUIRED QUIET)
-    find_package(protovalidate_cc CONFIG REQUIRED QUIET)
-
-    if(NOT DEFINED protovalidate_cc_PROTO_IMPORT_DIR)
-        message(
-            FATAL_ERROR
-            "protovalidate_cc did not expose "
-            "protovalidate_cc_PROTO_IMPORT_DIR"
-        )
-    endif()
 endif()
 
 if(BUILD_TESTING)
@@ -115,7 +101,6 @@ add_library(hstd::hstd_cpp_lib ALIAS hstd_cpp_lib)
 haxorg_add_bool_compile_definitions(
     hstd_cpp_lib
     HSTD_CPP_BUILD_WITH_PROTOBUF
-    HSTD_CPP_BUILD_WITH_PROTOVALIDATE
     ORG_BUILD_WITH_QT
     ORG_BUILD_EMCC
 )
@@ -159,10 +144,6 @@ endif()
 if(HSTD_CPP_BUILD_WITH_PROTOBUF)
     set(HSTD_PROTO_PUBLIC_LIBRARIES)
     set(HSTD_PROTO_IMPORT_DIRS)
-    if(HSTD_CPP_BUILD_WITH_PROTOVALIDATE)
-        list(APPEND HSTD_PROTO_PUBLIC_LIBRARIES protovalidate_cc::protovalidate_cc)
-        list(APPEND HSTD_PROTO_IMPORT_DIRS "${protovalidate_cc_PROTO_IMPORT_DIR}")
-    endif()
 
     haxorg_add_protobuf(
         TARGET hstd_cpp_lib

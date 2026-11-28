@@ -9,18 +9,9 @@ find_package(kiwi CONFIG REQUIRED QUIET)
 find_package(graphviz CONFIG REQUIRED QUIET)
 find_package(Adaptagrams CONFIG REQUIRED QUIET)
 find_package(re2 CONFIG REQUIRED QUIET)
-find_package(protovalidate_cc CONFIG REQUIRED QUIET)
 
 if(NOT TARGET hstd::hstd_cpp_lib)
     find_package(hstd_cpp_lib CONFIG REQUIRED QUIET)
-endif()
-
-if(NOT DEFINED protovalidate_cc_PROTO_IMPORT_DIR)
-    message(
-        FATAL_ERROR
-        "protovalidate_cc did not expose "
-        "protovalidate_cc_PROTO_IMPORT_DIR"
-    )
 endif()
 
 if(BUILD_TESTING)
@@ -64,17 +55,11 @@ target_link_libraries(
         jni_elk_lib
 )
 
-message(
-    INFO
-    "diagram lib: protovalidate_cc_PROTO_IMPORT_DIR = ${protovalidate_cc_PROTO_IMPORT_DIR}"
-)
-
 haxorg_add_protobuf(
     TARGET hstd_cpp_diagram_lib
     IMPORT_DIRS
         "${CMAKE_CURRENT_SOURCE_DIR}/proto"
         ${HAXORG_DEPS_PROTO_IMPORT_DIRS}
-        "${protovalidate_cc_PROTO_IMPORT_DIR}"
     PROTO_SOURCES
         "${CMAKE_CURRENT_SOURCE_DIR}/proto/hstd_cpp_diagram_lib/graph_graphviz.proto"
         "${CMAKE_CURRENT_SOURCE_DIR}/proto/hstd_cpp_diagram_lib/graph_avoid.proto"

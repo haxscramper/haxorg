@@ -513,8 +513,6 @@ T read_message_from_file(std::string const& file_path, ProtobufFileFormat format
     }
 }
 
-void protovalidate_message(google::protobuf::Message const& message);
-
 template <typename T>
 hstd::serde::proto_write_accessor<T> accessor_for_ref(T& value) {
     return hstd::serde::proto_write_accessor<T>{}.for_ref(value);

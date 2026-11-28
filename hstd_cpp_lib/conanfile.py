@@ -7,7 +7,6 @@ from conan.tools.cmake import CMakeDeps, CMakeToolchain
 
 class RecipeOptions(Protocol):
     with_protobuf: bool
-    with_protovalidate: bool
 
 
 if TYPE_CHECKING:
@@ -32,13 +31,11 @@ class HstdConan(HstdBase):
         RecipeOptions,
         {
             "with_protobuf": [True, False],
-            "with_protovalidate": [True, False],
         },
     )
 
     default_options = {
         "with_protobuf": True,
-        "with_protovalidate": True,
     }
 
     def requirements(self):
@@ -64,13 +61,6 @@ class HstdConan(HstdBase):
         if self.options.with_protobuf:
             self.haxorg_requires("protobuf/[>=5 <6]", components=("libprotobuf",))
 
-        if self.options.with_protovalidate:
-            self.haxorg_requires("re2/[>=20230301]", components=("re2",))
-            self.haxorg_requires(
-                "protovalidate-cc/1.1.0",
-                components=(("protovalidate-cc",) if self.options.with_protobuf else ()),
-            )
-
     def build_requirements(self):
         self.haxorg_test_requires("gtest/[>=1.15 <2]")
         self.haxorg_test_requires("benchmark/[>=1.9 <2]")
@@ -90,11 +80,6 @@ class HstdConan(HstdBase):
         self.set_cmake_var(
             toolchain, "HSTD_CPP_BUILD_WITH_PROTOBUF", bool(self.options.with_protobuf)
         )
-        self.set_cmake_var(
-            toolchain,
-            "HSTD_CPP_BUILD_WITH_PROTOVALIDATE",
-            bool(self.options.with_protovalidate),
-        )
 
         if self.options.with_protobuf:
             protobuf_tool = self.dependencies.build["protobuf"]
@@ -104,5 +89,4 @@ class HstdConan(HstdBase):
     def haxorg_package_info(self):
         self.cpp_info.defines = [
             f"HSTD_CPP_BUILD_WITH_PROTOBUF={int(bool(self.options.with_protobuf))}",
-            f"HSTD_CPP_BUILD_WITH_PROTOVALIDATE={int(bool(self.options.with_protovalidate))}",
         ]

@@ -1,8 +1,4 @@
 packages:
-  # - path: repo_conan_wraps/protovalidate-cc
-  #   ref: protovalidate-cc/1.1.0
-  #   output_folder: build/conan_build/protovalidate-cc
-
   # - path: repo_conan_wraps/adaptagrams
   #   ref: adaptagrams/0.0.20251029
   #   output_folder: build/conan_build/adaptagrams

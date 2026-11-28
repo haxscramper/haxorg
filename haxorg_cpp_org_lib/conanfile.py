@@ -2,13 +2,11 @@ from pathlib import Path
 from typing import Protocol, cast
 
 from conan import ConanFile
-from conan.errors import ConanInvalidConfiguration
 from conan.tools.cmake import CMakeToolchain
 
 
 class RecipeOptions(Protocol):
     with_protobuf: bool
-    with_protovalidate: bool
     with_perfetto: bool
 
 
@@ -25,25 +23,16 @@ class HaxorgCppOrgLibConan(ConanFile):
         RecipeOptions,
         {
             "with_protobuf": [True, False],
-            "with_protovalidate": [True, False],
             "with_perfetto": [True, False],
         },
     )
 
     default_options = {
         "with_protobuf": True,
-        "with_protovalidate": True,
         "with_perfetto": False,
     }
 
-    def validate(self):
-        if self.options.with_protovalidate and not self.options.with_protobuf:
-            raise ConanInvalidConfiguration("with_protovalidate requires with_protobuf")
-
     def configure(self):
-        self.options["hstd_cpp_lib/*"].with_protovalidate = bool(
-            self.options.with_protovalidate
-        )
         self.options["hstd_cpp_lib/*"].with_protobuf = bool(self.options.with_protobuf)
 
     def requirements(self):
@@ -63,9 +52,6 @@ class HaxorgCppOrgLibConan(ConanFile):
         if self.options.with_protobuf:
             self.requires("protobuf/[>=5 <6]", **transitive)
 
-        if self.options.with_protovalidate:
-            self.requires("protovalidate-cc/1.1.0", **transitive)
-
         if self.options.with_perfetto:
             self.requires("perfetto/[>=52.0 <100]", **transitive)
 
@@ -79,9 +65,6 @@ class HaxorgCppOrgLibConan(ConanFile):
     def haxorg_configure_toolchain(self, toolchain: CMakeToolchain):
         self.set_cmake_var(
             toolchain, "HAXORG_WITH_PROTOBUF", bool(self.options.with_protobuf)
-        )
-        self.set_cmake_var(
-            toolchain, "HAXORG_WITH_PROTOVALIDATE", bool(self.options.with_protovalidate)
         )
         self.set_cmake_var(
             toolchain,
