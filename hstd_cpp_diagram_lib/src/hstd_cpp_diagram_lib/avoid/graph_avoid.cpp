@@ -11,20 +11,20 @@ using namespace hstd::ext;
 
 namespace {
 
-Avoid::ConnDirFlags map_direction(APL::VisibilityDirection portDirection) {
+Avoid::ConnDirFlags map_direction(avoid::EdgeVisibility portDirection) {
     switch (portDirection) {
-        case APL::VisibilityDirection::Top: return Avoid::ConnDirUp;
-        case APL::VisibilityDirection::Bottom: return Avoid::ConnDirDown;
-        case APL::VisibilityDirection::Left: return Avoid::ConnDirLeft;
-        case APL::VisibilityDirection::Right: return Avoid::ConnDirRight;
+        case avoid::EdgeVisibility::TOP: return Avoid::ConnDirUp;
+        case avoid::EdgeVisibility::BOTTOM: return Avoid::ConnDirDown;
+        case avoid::EdgeVisibility::LEFT: return Avoid::ConnDirLeft;
+        case avoid::EdgeVisibility::RIGHT: return Avoid::ConnDirRight;
     }
 }
 
 std::tuple<float, float, Avoid::ConnDirFlags> get_port_offsets(
-    APL::VisibilityDirection portDirection,
-    int                      portIdx,
-    int                      portListSize,
-    hstd::Opt<double>        relative) {
+    avoid::EdgeVisibility portDirection,
+    int                   portIdx,
+    int                   portListSize,
+    hstd::Opt<double>     relative) {
     // Overlapping shape connection pins cause router to
     // arrange the edges incorrectly. Only one of the connected
     // edges ends up being routed, everything else is drawn as
@@ -42,7 +42,7 @@ std::tuple<float, float, Avoid::ConnDirFlags> get_port_offsets(
     Avoid::ConnDirFlags connDir = Avoid::ConnDirNone;
 
     switch (portDirection) {
-        case APL::VisibilityDirection::Top: {
+        case avoid::EdgeVisibility::TOP: {
             yOffset = Avoid::ATTACH_POS_TOP;
             if (relative) {
                 xOffset = relative.value();
@@ -53,7 +53,7 @@ std::tuple<float, float, Avoid::ConnDirFlags> get_port_offsets(
             break;
         }
 
-        case APL::VisibilityDirection::Bottom: {
+        case avoid::EdgeVisibility::BOTTOM: {
             yOffset = Avoid::ATTACH_POS_BOTTOM;
             if (relative) {
                 xOffset = relative.value();
@@ -64,7 +64,7 @@ std::tuple<float, float, Avoid::ConnDirFlags> get_port_offsets(
             break;
         }
 
-        case APL::VisibilityDirection::Left: {
+        case avoid::EdgeVisibility::LEFT: {
             if (relative) {
                 yOffset = relative.value();
             } else {
@@ -75,7 +75,7 @@ std::tuple<float, float, Avoid::ConnDirFlags> get_port_offsets(
             break;
         }
 
-        case APL::VisibilityDirection::Right: {
+        case avoid::EdgeVisibility::RIGHT: {
             if (relative) {
                 yOffset = relative.value();
             } else {
@@ -119,12 +119,12 @@ void add_ports(
         hstd::logic_assertion_check_not_nil(e_port);
 
         auto s_port_attr        = std::make_shared<APL>();
-        s_port_attr->visibility = APL::VisibilityDirection::Left;
+        s_port_attr->visibility = avoid::EdgeVisibility::LEFT;
         s_port_attr->placement  = APL::Placement::Unspecified;
         s_port->addAttribute(s_port_attr);
 
         auto e_port_attr        = std::make_shared<APL>();
-        e_port_attr->visibility = APL::VisibilityDirection::Right;
+        e_port_attr->visibility = avoid::EdgeVisibility::RIGHT;
         e_port_attr->placement  = APL::Placement::Unspecified;
         e_port->addAttribute(e_port_attr);
     }

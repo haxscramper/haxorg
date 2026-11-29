@@ -1935,8 +1935,8 @@ void readAttrs(Attr* self, Payload const& payload, LayoutType layout = LayoutTyp
 } // namespace
 
 void hstd::ext::graph::gv::GraphGroup::writeSerial(
-    graph::proto::IAttribute* out,
-    IGraph const*             graph) const {
+    graph::IAttributeBase* out,
+    IGraph const*          graph) const {
     layout::IGroupVisualAttribute::writeSerial(out, graph);
     proto::GroupAttributePayload res;
     auto                         data = res.mutable_layout();
@@ -1956,14 +1956,14 @@ void hstd::ext::graph::gv::GraphGroup::writeSerial(
             break;
     }
 
-    *out->mutable_payload() = hstd::serde::packMessage(res);
+    out->payload = res;
 }
 
 void hstd::ext::graph::gv::GraphGroup::readSerial(
-    graph::proto::IAttribute const* in,
-    IGraph const*                   graph,
-    IGraphSerialReaderFactory*      factory,
-    IAttributeObject const*         vertex) {
+    graph::IAttributeBase const* in,
+    IGraph const*                graph,
+    IGraphSerialReaderFactory*   factory,
+    IAttributeObject const*      vertex) {
     layout::IGroupVisualAttribute::readSerial(in, graph, factory, vertex);
 
     auto ivertex = dynamic_cast<IVertex const*>(vertex);
@@ -1972,7 +1972,7 @@ void hstd::ext::graph::gv::GraphGroup::readSerial(
 
     using Payload = proto::GroupAttributePayload;
     auto payload  = hstd::serde::unpackMessage<proto::GroupAttributePayload>(
-        in->payload(), "Graphviz graph group");
+        in->payload, "Graphviz graph group");
 
     OP_TRACER_MESSAGE(factory, "{}", hstd::serde::getJString(payload));
 
@@ -2065,21 +2065,21 @@ void hstd::ext::graph::gv::GraphGroup::readSerial(
 }
 
 void hstd::ext::graph::gv::NodeAttribute::writeSerial(
-    graph::proto::IAttribute* out,
-    IGraph const*             graph) const {
+    graph::IAttributeBase* out,
+    IGraph const*          graph) const {
     layout::IVertexVisualAttribute::writeSerial(out, graph);
     proto::NodeAttributePayload payload;
     writeAttrs(this, &payload);
     payload.mutable_pos()->set_x(payload.pos().x());
     payload.mutable_pos()->set_y(payload.pos().y());
-    out->mutable_payload()->PackFrom(payload);
+    out->payload = (payload);
 }
 
 void hstd::ext::graph::gv::NodeAttribute::readSerial(
-    graph::proto::IAttribute const* in,
-    IGraph const*                   graph,
-    IGraphSerialReaderFactory*      factory,
-    IAttributeObject const*         vertex) {
+    graph::IAttributeBase const* in,
+    IGraph const*                graph,
+    IGraphSerialReaderFactory*   factory,
+    IAttributeObject const*      vertex) {
     layout::IVertexVisualAttribute::readSerial(in, graph, factory, vertex);
     auto payload = hstd::serde::unpackMessage<proto::NodeAttributePayload>(
         in->payload(), "gv::NodeAttribute");
@@ -2101,8 +2101,8 @@ void hstd::ext::graph::gv::NodeAttribute::readSerial(
 }
 
 void hstd::ext::graph::gv::EdgeAttribute::writeSerial(
-    graph::proto::IAttribute* out,
-    IGraph const*             graph) const {
+    graph::IAttributeBase* out,
+    IGraph const*          graph) const {
     layout::IEdgeVisualAttribute::writeSerial(out, graph);
     proto::EdgeAttributePayload payload;
     writeAttrs(this, &payload);
@@ -2110,10 +2110,10 @@ void hstd::ext::graph::gv::EdgeAttribute::writeSerial(
 }
 
 void hstd::ext::graph::gv::EdgeAttribute::readSerial(
-    graph::proto::IAttribute const* in,
-    IGraph const*                   graph,
-    IGraphSerialReaderFactory*      factory,
-    IAttributeObject const*         vertex) {
+    graph::IAttributeBase const* in,
+    IGraph const*                graph,
+    IGraphSerialReaderFactory*   factory,
+    IAttributeObject const*      vertex) {
     layout::IEdgeVisualAttribute::readSerial(in, graph, factory, vertex);
     readAttrs(
         this,

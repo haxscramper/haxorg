@@ -3,6 +3,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
+from textwrap import indent
 
 from beartype import beartype
 from beartype.typing import (
@@ -2099,3 +2100,15 @@ def parse_qual_type(text: str) -> QualType:
         )
 
     return result
+
+
+@beartype
+def format_macro(name: str, args: Sequence[str], body: list[str]):
+    return " \\\n".join(
+        [f"#define {name}({', '.join(args)})", *[indent(l, "    ") for l in body]]
+    )
+
+
+@beartype
+def format_macro_call(name: str, values: list[str]) -> str:
+    return "{name}({args})".format(name=name, args=", ".join(f"({v})" for v in values))

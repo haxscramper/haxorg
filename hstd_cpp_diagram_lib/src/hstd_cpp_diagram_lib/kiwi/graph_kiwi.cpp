@@ -251,7 +251,7 @@ void hstd::ext::graph::kw::AlignConstraint::writeSerial(
     IGraph const*                         graph) const {
     hstd::ext::graph::kw::proto::KiwiAlignConstraintPayload load;
     writePayload(&load, graph);
-    out->mutable_payload()->PackFrom(load);
+    out->payload = (load);
 }
 
 

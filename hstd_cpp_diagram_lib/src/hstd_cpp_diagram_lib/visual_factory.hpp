@@ -89,9 +89,9 @@ class VisualFactory : public IGraphSerialReaderFactory {
         proto::IPortCollection const* in) override;
 
     hstd::SPtr<IAttribute> newAttribute(
-        proto::IAttribute const* in,
-        IGraph const*            graph,
-        IAttributeObject const*  parent) override;
+        IAttributeBase const*   in,
+        IGraph const*           graph,
+        IAttributeObject const* parent) override;
 
     hstd::SPtr<IVertex> newVertex(proto::IVertex const* in) override;
 

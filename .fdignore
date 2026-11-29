@@ -7,6 +7,7 @@ build
 # BEGIN AUTO IGNORE SECTION
 
 # begin hstd types
+hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib/graph_avoid.proto
 hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib/graph_diagram.proto
 hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib/graph_diagram_test.proto
 hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib/graph_elk.proto
@@ -14,6 +15,12 @@ hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib/graph_graphviz.proto
 hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib/graph_kiwi.proto
 hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib/graph_visual.proto
 hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib/kiwi_ir.proto
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/avoid/graph_avoid_serde.cpp
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/avoid/graph_avoid_serde.hpp
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/avoid/graph_avoid_types.cpp
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/avoid/graph_avoid_types.hpp
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/avoid/graph_avoid_validate.cpp
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/avoid/graph_avoid_validate.hpp
 hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/elk/graph_elk_serde.cpp
 hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/elk/graph_elk_serde.hpp
 hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/elk/graph_elk_types.cpp

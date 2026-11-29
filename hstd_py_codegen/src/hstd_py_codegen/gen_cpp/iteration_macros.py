@@ -123,7 +123,7 @@ def gen_iteration_macros(
 
     result.append(
         tu.GenTuPass(
-            f"#define EACH_{macro_group}_ORG_RECORD_NESTED(__IMPL) \\\n"
+            f"#define EACH_{macro_group}_RECORD_NESTED(__IMPL) \\\n"
             + (
                 " \\\n".join(
                     ["    __IMPL({}, {}, {})".format(*it) for it in res.nested_records]
@@ -134,7 +134,7 @@ def gen_iteration_macros(
 
     result.append(
         tu.GenTuPass(
-            f"#define EACH_{macro_group}_ORG_ENUM_NESTED(__IMPL) \\\n"
+            f"#define EACH_{macro_group}_ENUM_NESTED(__IMPL) \\\n"
             + (
                 " \\\n".join(
                     ["    __IMPL({}, {}, {})".format(*it) for it in res.nested_enums]
@@ -145,7 +145,7 @@ def gen_iteration_macros(
 
     result.append(
         tu.GenTuPass(
-            f"#define EACH_{macro_group}_ORG_RECORD(__IMPL) \\\n"
+            f"#define EACH_{macro_group}_RECORD(__IMPL) \\\n"
             + (" \\\n".join(["    __IMPL({}, {})".format(*it) for it in res.all_records]))
         )
     )
@@ -157,7 +157,7 @@ def gen_iteration_macros(
 def gen_pyhaxorg_shared_iteration_macros(
     types: List[tu.GenTuStruct],
 ) -> List[tu.GenTuPass]:
-    return gen_iteration_macros(collect_pyhaxorg_typename_groups(types), "SHARED")
+    return gen_iteration_macros(collect_pyhaxorg_typename_groups(types), "SHARED_ORG")
 
 
 @beartype
@@ -261,7 +261,7 @@ def gen_pyhaxorg_field_iteration_macros(
 def gen_pyhaxorg_iteration_macros(types: List[tu.GenTuStruct]) -> List[tu.GenTuPass]:
     res = collect_pyhaxorg_typename_groups(types)
 
-    result: List[tu.GenTuPass] = gen_iteration_macros(res, "SEM")
+    result: List[tu.GenTuPass] = gen_iteration_macros(res, "SEM_ORG")
     result.append(
         tu.GenTuPass(
             "#define EACH_SEM_ORG_KIND(__IMPL) \\\n"

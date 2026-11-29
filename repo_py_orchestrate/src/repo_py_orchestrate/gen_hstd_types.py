@@ -395,6 +395,7 @@ from repo_py_orchestrate.codegen_config.type_models import (
     elk_model,
     error_write_model,
     geometry_test_model,
+    graph_avoid,
     graph_base_model,
     graph_diagram_model,
     graph_diagram_test_model,
@@ -453,6 +454,7 @@ def main(root_dir: Path, log_dir: Path) -> None:
     graph_visual_typed = _type_check(graph_visual_model.M)
     elk_typed = _type_check(elk_model.M)
     kiwi_typed = _type_check(kiwi_model.M)
+    avoid_typed = _type_check(graph_avoid.M)
 
     proto_roots = (hstd_proto.parent, dia_proto.parent)
 
@@ -504,6 +506,13 @@ def main(root_dir: Path, log_dir: Path) -> None:
                 name="graph_kiwi",
                 **_dia_args,  # type: ignore
                 subdirectory="kiwi",
+                gen_cpp=True,
+            ),
+            _model_files(
+                model=avoid_typed,
+                name="graph_avoid",
+                **_dia_args,  # type: ignore
+                subdirectory="avoid",
                 gen_cpp=True,
             ),
             _model_files(

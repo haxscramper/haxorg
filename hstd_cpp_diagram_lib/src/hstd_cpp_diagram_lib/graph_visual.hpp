@@ -52,10 +52,10 @@ class ILayoutAttribute : public IAttribute {
 
 
     void readSerial(
-        graph::proto::IAttribute const* in,
-        IGraph const*                   graph,
-        IGraphSerialReaderFactory*      factory,
-        IAttributeObject const*         vertex) override {
+        graph::IAttributeBase const* in,
+        IGraph const*                graph,
+        IGraphSerialReaderFactory*   factory,
+        IAttributeObject const*      vertex) override {
         throw hstd::logic_assertion_error::init(
             "default implementation of the layout attribute does not support reading the "
             "serial data");
@@ -82,7 +82,7 @@ class IEdgeLayoutAttribute : public ILayoutAttribute {
   public:
     virtual geometry::Path getPath() const = 0;
 
-    void writeSerial(graph::proto::IAttribute* out, IGraph const* graph) const override;
+    void writeSerial(graph::IAttributeBase* out, IGraph const* graph) const override;
 
     virtual visual::VisGroup getVisual(EdgeID const& selfId) const {
         visual::VisGroup result;
@@ -98,7 +98,7 @@ class IVertexLayoutAttribute : public ILayoutAttribute {
     /// \brief Vertex bounding box + position relative to the parent
     virtual geometry::Rect getBBox() const = 0;
 
-    void writeSerial(graph::proto::IAttribute* out, IGraph const* graph) const override;
+    void writeSerial(graph::IAttributeBase* out, IGraph const* graph) const override;
 
     virtual visual::VisGroup getVisual(VertexID const& selfId) const {
         visual::VisGroup res;
@@ -119,7 +119,7 @@ class IGroupLayoutAttribute : public IVertexLayoutAttribute {
     /// re-arranges the placement.
     virtual void setBBox(geometry::Rect const& bbox) = 0;
 
-    void writeSerial(graph::proto::IAttribute* out, IGraph const* graph) const;
+    void writeSerial(graph::IAttributeBase* out, IGraph const* graph) const;
 };
 
 
@@ -166,29 +166,27 @@ class IPlacementAlgorithm {
 
 
     void writeSerialConstraints(
-        google::protobuf::RepeatedPtrField<hstd::ext::graph::proto::IConstraint>* out,
-        IGraph const* graph) const;
+        Vec<hstd::ext::graph::IConstraintBase>* out,
+        IGraph const*                           graph) const;
 
     void readSerialConstraints(
-        google::protobuf::RepeatedPtrField<hstd::ext::graph::proto::IConstraint> const*
-                                   in,
-        IGraph const*              graph,
-        IGraphSerialReaderFactory* factory);
+        Vec<hstd::ext::graph::IConstraintBase> const* in,
+        IGraph const*                                 graph,
+        IGraphSerialReaderFactory*                    factory);
 };
 
 class IConstraint {
   public:
     virtual hstd::Vec<VertexID> getAllVertices() const = 0;
 
-    virtual void writeSerial(
-        hstd::ext::graph::proto::IConstraint* out,
-        IGraph const*                         graph) const = 0;
+    virtual void writeSerial(hstd::ext::graph::IConstraintBase* out, IGraph const* graph)
+        const = 0;
 
     virtual void readSerial(
-        hstd::ext::graph::proto::IConstraint const* in,
-        IGraph const*                               graph,
-        IGraphSerialReaderFactory*                  factory,
-        IPlacementAlgorithm const*                  vertex) = 0;
+        hstd::ext::graph::IConstraintBase const* in,
+        IGraph const*                            graph,
+        IGraphSerialReaderFactory*               factory,
+        IPlacementAlgorithm const*               vertex) = 0;
 };
 
 

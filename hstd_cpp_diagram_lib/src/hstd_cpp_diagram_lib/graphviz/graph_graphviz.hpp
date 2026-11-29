@@ -6,6 +6,7 @@
 #include <graphviz/gvc.h>
 #include <hstd_cpp_diagram_lib/graph_graphviz.pb.h>
 #include <hstd_cpp_diagram_lib/graph_visual.hpp>
+#include <hstd_cpp_diagram_lib/graphviz/graph_graphviz_types.hpp>
 #include <hstd_cpp_lib/graph/graph_base.hpp>
 #include <hstd_cpp_lib/graph_base.pb.h>
 #include <hstd_cpp_lib/stdlib/Filesystem.hpp>
@@ -131,148 +132,6 @@ namespace hstd::ext::graph::gv {
 struct UserDataBase {
     Agrec_t header;
 };
-
-DECL_DESCRIBED_ENUM_STANDALONE(TextAlign, Left, Center, Right);
-
-/// \brief `circo dot fdp neato nop nop1 nop2 osage patchwork sfdp twopi`
-/// matching official lowercase names for the graphviz.
-enum class LayoutType : hstd::u8
-{
-    dot,   /// Hierarchical layout
-    neato, /// Spring model layout
-    fdp,   /// Force-directed layout
-    sfdp,  /// Multiscale version of Fdp for large graphs
-    twopi, /// Radial layout
-    circo, /// Circular layout
-    osage,
-    patchwork, /// Patchwork, squarified treemap layout
-};
-
-BOOST_DESCRIBE_ENUM(LayoutType, dot, neato, fdp, sfdp, twopi, circo);
-
-enum class RenderFormat : hstd::u8
-{
-    PNG,  /// Portable Network Graphics format
-    PDF,  /// Portable Document Format
-    SVG,  /// Scalable Vector Graphics format
-    PS,   /// PostScript format
-    JPEG, /// Joint Photographic Experts Group format
-    GIF,  /// Graphics Interchange Format
-    TIF,  /// Tagged Image File Format
-    BMP,  /// Windows Bitmap format
-    XDOT, /// Extended dot format
-    DOT,  /// Write original DOT file
-};
-
-DECL_DESCRIBED_ENUM_STANDALONE(
-    Style,
-    solid,
-    dashed,
-    dotted,
-    bold,
-    invis,
-    tapered,
-    filled,
-    striped,
-    wedged,
-    diagonals,
-    rounded);
-
-DECL_DESCRIBED_ENUM_STANDALONE(NodeArrowSize, tiny, small, normal, large, huge);
-
-DECL_DESCRIBED_ENUM_STANDALONE(
-    NodeArrowType,
-    normal,
-    inv,
-    dot,
-    odot,
-    none,
-    tee,
-    empty,
-    invempty,
-    diamond,
-    odiamond,
-    ediamond,
-    open,
-    halfopen,
-    vee,
-    invvee,
-    box,
-    obox,
-    crow,
-    invcrow,
-    curve,
-    icurve,
-    lace,
-    ilace);
-
-DECL_DESCRIBED_ENUM_STANDALONE(EdgeDir, forward, back, both, none);
-DECL_DESCRIBED_ENUM_STANDALONE(Rank, none, same, source, sink);
-DECL_DESCRIBED_ENUM_STANDALONE(RankDirection, LR, TB, BT, RL);
-DECL_DESCRIBED_ENUM_STANDALONE(Splines, Ortho, Polyline, Curved);
-
-DECL_DESCRIBED_ENUM_STANDALONE(
-    NodeShape,
-    box,
-    polygon,
-    ellipse,
-    oval,
-    circle,
-    point,
-    egg,
-    triangle,
-    plaintext,
-    plain,
-    diamond,
-    trapezium,
-    parallelogram,
-    house,
-    pentagon,
-    hexagon,
-    septagon,
-    octagon,
-    doublecircle,
-    doubleoctagon,
-    tripleoctagon,
-    invtriangle,
-    invtrapezium,
-    invhouse,
-    Mdiamond,
-    Msquare,
-    Mcircle,
-    rect,
-    rectangle,
-    square,
-    star,
-    none,
-    underline,
-    cylinder,
-    note,
-    tab,
-    folder,
-    box3d,
-    component,
-    promoter,
-    cds,
-    terminator,
-    utr,
-    primersite,
-    restrictionsite,
-    fivepoverhang,
-    threepoverhang,
-    noverhang,
-    assembly,
-    signature,
-    insulator,
-    ribosite,
-    record,
-    rnastab,
-    proteasesite,
-    proteinstab,
-    rpromoter,
-    rarrow,
-    larrow,
-    lpromoter);
 
 
 #define _GV_NODE_ATTRIBUTES(__attr_impl, __eattr_use_impl, __attr_aligned_impl)          \
@@ -663,13 +522,13 @@ class NodeAttribute
     Agnode_t* node;
     Agraph_t* graph;
 
-    void writeSerial(graph::proto::IAttribute*, IGraph const* graph) const override;
+    void writeSerial(graph::IAttributeBase*, IGraph const* graph) const override;
 
     void readSerial(
-        graph::proto::IAttribute const* in,
-        IGraph const*                   graph,
-        IGraphSerialReaderFactory*      factory,
-        IAttributeObject const*         vertex) override;
+        graph::IAttributeBase const* in,
+        IGraph const*                graph,
+        IGraphSerialReaderFactory*   factory,
+        IAttributeObject const*      vertex) override;
 };
 
 class EdgeAttribute
@@ -712,12 +571,12 @@ class EdgeAttribute
     Agraph_t* graph;
     Agedge_t* edge_;
 
-    void writeSerial(graph::proto::IAttribute*, IGraph const* graph) const override;
+    void writeSerial(graph::IAttributeBase*, IGraph const* graph) const override;
     void readSerial(
-        graph::proto::IAttribute const* in,
-        IGraph const*                   graph,
-        IGraphSerialReaderFactory*      factory,
-        IAttributeObject const*         vertex) override;
+        graph::IAttributeBase const* in,
+        IGraph const*                graph,
+        IGraphSerialReaderFactory*   factory,
+        IAttributeObject const*      vertex) override;
 };
 
 class Layout;
@@ -848,13 +707,13 @@ class GraphGroup
         return hstd::fmt("graph-group-{}", name());
     }
 
-    void writeSerial(graph::proto::IAttribute* out, IGraph const* graph) const override;
+    void writeSerial(graph::IAttributeBase* out, IGraph const* graph) const override;
 
     void readSerial(
-        graph::proto::IAttribute const* in,
-        IGraph const*                   graph,
-        IGraphSerialReaderFactory*      factory,
-        IAttributeObject const*         vertex) override;
+        graph::IAttributeBase const* in,
+        IGraph const*                graph,
+        IGraphSerialReaderFactory*   factory,
+        IAttributeObject const*      vertex) override;
 };
 
 class Graphviz;

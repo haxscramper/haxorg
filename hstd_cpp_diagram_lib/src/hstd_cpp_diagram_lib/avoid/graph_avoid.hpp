@@ -10,7 +10,7 @@
 #include <hstd_cpp_lib/stdlib/containers/bimap_wrap.hpp>
 #include <hstd_cpp_lib/system/exceptions.hpp>
 
-#include <hstd_cpp_diagram_lib/graph_avoid.pb.h>
+#include <hstd_cpp_diagram_lib/avoid/graph_avoid_types.hpp>
 #include <hstd_cpp_lib/geometry/hstd_geometry_serde.hpp>
 #include <hstd_cpp_lib/geometry/hstd_visual_serde.hpp>
 
@@ -23,49 +23,41 @@ class AvoidPort
     using IPort::IPort;
 };
 
-class AvoidPortVisualAttribute : public layout::IPortVisualAttribute {
+class AvoidPortVisualAttribute
+    : public layout::IPortVisualAttribute
+    , public avoid::PortVisualAttributePayloadBase {
   public:
-    void writeSerial(proto::IAttribute* out, IGraph const* graph) const override {
-        hstd::ext::graph::avoid::proto::PortVisualAttributePayload load;
-        load.set_visibility(static_cast<avoid::proto::EdgeVisibility>(visibility));
-        if (edgeOffset) { load.set_edge_offset(edgeOffset.value()); }
-        out->mutable_payload()->PackFrom(load);
+    void writeSerial(IAttributeBase* out, IGraph const* graph) const override {
+        out->payload = static_cast<PortVisualAttributePayloadBase const&>(*this);
     }
 
     void readSerial(
-        proto::IAttribute const*   in,
+        IAttributeBase const*      in,
         IGraph const*              graph,
         IGraphSerialReaderFactory* factory,
         IAttributeObject const*    vertex) override {
-        hstd::ext::graph::avoid::proto::PortVisualAttributePayload load;
-        in->payload().UnpackTo(&load);
-        visibility = static_cast<VisibilityDirection>(load.visibility());
-        if (load.has_edge_offset()) { edgeOffset = load.edge_offset(); }
+        in->payload.UnpackTo(this);
     }
-
-    DECL_DESCRIBED_ENUM(VisibilityDirection, Left, Right, Top, Bottom);
-    VisibilityDirection visibility;
-    hstd::Opt<double>   edgeOffset;
 };
 
-class AvoidEdgeLayoutAttribute : public layout::IEdgeLayoutAttribute {
+class AvoidEdgeLayoutAttribute
+    : public layout::IEdgeLayoutAttribute
+    , public avoid::EdgeLayoutAttributePayloadBase {
   public:
     std::string getRepr() const override { return "AvoidEdgeLayoutAttribute"; }
 
-    void writeSerial(proto::IAttribute* out, IGraph const* graph) const override {
-        avoid::proto::EdgeLayoutAttributePayload load;
-        hstd::serde::write_serde(
-            load.mutable_base()->mutable_group(),
-            // TODO: See [[nil-visual-id-for-serialization]]
-            getVisual(EdgeID::Nil()));
+    void writeSerial(IAttributeBase* out, IGraph const* graph) const override {
 
-        hstd::serde::write_serde(load.mutable_base()->mutable_path(), getPath());
+        avoid::EdgeLayoutAttributePayloadBase load = *this;
+        // TODO: See [[nil-visual-id-for-serialization]]
+        load.base.group = getVisual(EdgeID::Nil());
+        load.base.path  = getPath();
 
-        out->mutable_payload()->PackFrom(load);
+        out->payload = (load);
     }
 
     void readSerial(
-        proto::IAttribute const*   in,
+        IAttributeBase const*      in,
         IGraph const*              graph,
         IGraphSerialReaderFactory* factory,
         IAttributeObject const*    vertex) override {
@@ -77,15 +69,17 @@ class AvoidEdgeLayoutAttribute : public layout::IEdgeLayoutAttribute {
     geometry::Path getPath() const override { return path; }
 };
 
-class AvoidPortLayoutAttribute : public layout::IPortLayoutAttribute {
+class AvoidPortLayoutAttribute
+    : public layout::IPortLayoutAttribute
+    , public avoid::PortLayoutAttributePayloadBase {
   public:
     std::string getRepr() const override { return "AvoidPortLayoutAttribute"; }
 
-    void writeSerial(proto::IAttribute* out, IGraph const* graph) const override {
-        avoid::proto::PortLayoutAttributePayload load;
+    void writeSerial(IAttributeBase* out, IGraph const* graph) const override {
+        avoid::PortLayoutAttributePayloadBase load = *this;
 
         hstd::serde::write_serde(
-            load.mutable_base()->mutable_group(),
+            &load.base.group,
             getVisual(
                 // FIXME: using port ID Nil as a temporary replacement. Not
                 // clear if attribute serialization has any reason to know
@@ -98,11 +92,11 @@ class AvoidPortLayoutAttribute : public layout::IPortLayoutAttribute {
                 // debugging purposes, to know which ID is being shown.
                 // <<nil-visual-id-for-serialization>>
                 PortID::Nil()));
-        out->mutable_payload()->PackFrom(load);
+        out->payload = (load);
     }
 
     void readSerial(
-        proto::IAttribute const*   in,
+        IAttributeBase const*      in,
         IGraph const*              graph,
         IGraphSerialReaderFactory* factory,
         IAttributeObject const*    vertex) override {
@@ -120,15 +114,6 @@ class AvoidPortLayoutAttribute : public layout::IPortLayoutAttribute {
             visual::VisElement{visual::VisElement::RectShape{getBBox()}});
         return res;
     }
-
-    DECL_DESCRIBED_ENUM(Placement, Unspecified, Proportional, Absolute);
-    using VisibilityDirection = AvoidPortVisualAttribute::VisibilityDirection;
-    VisibilityDirection visibility;
-    Placement           placement;
-    double              xOffset;
-    double              yOffset;
-    double              width  = 1;
-    double              height = 1;
 
     Avoid::ConnEnd             connection;
     Avoid::ShapeConnectionPin* pin;

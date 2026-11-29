@@ -174,49 +174,47 @@ EdgeIDSet IEdgeCollection::getEdges() const {
 }
 
 
-#if HSTD_CPP_BUILD_WITH_PROTOBUF
-
 void hstd::ext::graph::IEdgeCollection::writeSerial(
-    proto::IEdgeCollection* out,
-    IGraph const*           graph) const {
-    out->set_type("IEdgeCollection");
-    out->set_stable_id(getStableID());
+    IEdgeCollectionBase* out,
+    IGraph const*        graph) const {
+    out->type      = "IEdgeCollection";
+    out->stable_id = getStableID();
     for (auto const& e : getEdges()) {
-        getEdge(e)->writeSerial(out->add_edges(), graph, e);
+        getEdge(e)->writeSerial(&out->edges.emplace_back(), graph, e);
     }
 }
 
 
 void hstd::ext::graph::IEdgeCollection::readSerial(
-    proto::IEdgeCollection const* in,
-    IGraph const*                 graph,
-    IGraphSerialReaderFactory*    factory) {}
+    IEdgeCollectionBase const* in,
+    IGraph const*              graph,
+    IGraphSerialReaderFactory* factory) {}
 
 void hstd::ext::graph::IEdge::readSerial(
-    proto::IEdge const*        in,
+    IEdgeBase const*           in,
     IGraph const*              graph,
     IGraphSerialReaderFactory* factory) {}
 
 void hstd::ext::graph::IEdge::writeSerial(
-    proto::IEdge* out,
+    IEdgeBase*    out,
     IGraph const* graph,
     EdgeID const& self_id) const {
-    out->set_stable_id(getStableId());
-    out->set_source_vertex_id(graph->getStableId(graph->getSource(self_id)));
-    out->set_target_vertex_id(graph->getStableId(graph->getTarget(self_id)));
-    IAttributeObject::writeSerial(out->mutable_attributes(), graph);
+    out->stable_id        = getStableId();
+    out->source_vertex_id = graph->getStableId(graph->getSource(self_id));
+    out->target_vertex_id = graph->getStableId(graph->getTarget(self_id));
+    IAttributeObject::writeSerial(&out->attributes, graph);
 }
 
 void TrivialEdgeCollection::readSerial(
-    proto::IEdgeCollection const* in,
-    IGraph const*                 graph,
-    IGraphSerialReaderFactory*    factory) {
+    IEdgeCollectionBase const* in,
+    IGraph const*              graph,
+    IGraphSerialReaderFactory* factory) {
     IEdgeCollection::readSerial(in, graph, factory);
 
     OP_TRACER_MESSAGE_SCOPE(factory, "TrivialEdgeCollection::readSerial");
 
-    for (auto const& e : in->edges()) {
-        OP_TRACER_MESSAGE(factory, "Edge {}", e.stable_id());
+    for (auto const& e : in->edges) {
+        OP_TRACER_MESSAGE(factory, "Edge {}", e.stable_id);
         auto out_edge = factory->newEdge(&e);
         // NOTE: the 'read serial' logic is brittle here: first the edge
         // must be created by the factor, then added to the store, track
@@ -227,8 +225,8 @@ void TrivialEdgeCollection::readSerial(
         auto id = edgeStore.add(*hstd::validated_dynamic_cast<TrivialEdge>(out_edge));
         trackEdge(
             id,
-            graph->getVertexIDByStableId(e.source_vertex_id()),
-            graph->getVertexIDByStableId(e.target_vertex_id()));
+            graph->getVertexIDByStableId(e.source_vertex_id),
+            graph->getVertexIDByStableId(e.target_vertex_id));
         // And then, serial data reading must be done on the copied trivial
         // edge object, not on the original out edge.
         edgeStore.at(id).readSerial(&e, graph, factory);
@@ -238,4 +236,3 @@ void TrivialEdgeCollection::readSerial(
             "are handled in the IGraph::readSerial");
     }
 }
-#endif

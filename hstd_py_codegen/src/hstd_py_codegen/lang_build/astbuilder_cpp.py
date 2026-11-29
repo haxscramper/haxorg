@@ -57,6 +57,7 @@ class FunctionParams:
     Inline: bool = False
     InitList: List[BlockId] = field(default_factory=list)
     AllowOneLine: bool = True
+    ForceOneLine: bool = False
     IsConstructor: bool = False
     Linkage: Optional[str] = None
     Annotations: List[codegen_ir.GenTuAnnotation] = field(default_factory=list)
@@ -810,13 +811,14 @@ class ASTBuilder(base.AstbuilderBase):
         content: List[BlockId],
         trailingLine: bool = False,
         allowOneLine: bool = True,
+        forceOneLine: bool = False,
     ) -> BlockId:
-        if allowOneLine and len(content) < 2:
+        if (allowOneLine and len(content) < 2) or forceOneLine:
             result = self.line(
                 [
                     head or self.string(""),
                     self.string(" { " if head else "{"),
-                    self.stack(content),
+                    self.line(content),
                     self.string(" }"),
                 ]
             )
@@ -978,6 +980,7 @@ class ASTBuilder(base.AstbuilderBase):
                 head,
                 method.Params.Body or list(),
                 allowOneLine=method.Params.AllowOneLine,
+                forceOneLine=method.Params.ForceOneLine,
             )
         else:
             impl_block = self.line([head, self.string(";")])

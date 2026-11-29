@@ -307,22 +307,20 @@ struct hstd::JsonSerde<hstd::UnorderedMap<std::string, V>>
 };
 
 
-#if HSTD_CPP_BUILD_WITH_PROTOBUF
-void IGraph::writeSerial(proto::IGraph* out) const {
+void IGraph::writeSerial(IGraphBase* out) const {
     for (auto const& [_, collection] : collections) {
-        collection->writeSerial(out->add_collections(), this);
+        collection->writeSerial(&out->collections.emplace_back(), this);
     }
 
     for (auto const& [_, hierarchy] : hierarchies) {
-        hierarchy->writeSerial(out->add_hierarchies(), this);
+        hierarchy->writeSerial(&out->hierarchies.emplace_back(), this);
     }
 
     for (auto const& vertex :
          hstd::sorted(hstd::Vec<VertexID>{vertexIDs.begin(), vertexIDs.end()})) {
-        getVertex(vertex)->writeSerial(out->add_vertices(), this, vertex);
+        getVertex(vertex)->writeSerial(&out->vertices.emplace_back(), this, vertex);
     }
 }
-#endif
 
 void IGraph::readSerial(IGraphBase const* in, IGraphSerialReaderFactory* factory) {
     OP_TRACER_MESSAGE_SCOPE(factory, "IGraph read serial");
@@ -374,16 +372,16 @@ void IGraph::readSerial(IGraphBase const* in, IGraphSerialReaderFactory* factory
     }
 
     auto validate_edges = [&](auto const& coll, auto const& entry) {
-        for (auto const& edge : coll.edges()) {
+        for (auto const& edge : coll.edges) {
             auto const& new_edge = entry->getEdge(
-                entry->getEdgeIDByStableId(edge.stable_id()));
+                entry->getEdgeIDByStableId(edge.stable_id));
             LOGIC_ASSERTION_CHECK_FMT(
                 new_edge->getAttributes().empty(),
                 "{} {} has loaded {} attributes for edge {} in collection {}",
                 too_early_attrs,
-                edge.payload().type_url(),
+                edge.payload.type_url(),
                 new_edge->getAttributes().size(),
-                edge.stable_id(),
+                edge.stable_id,
                 entry->getStableID());
         }
     };
@@ -459,14 +457,18 @@ void IGraph::readSerial(IGraphBase const* in, IGraphSerialReaderFactory* factory
     }
 
 
+// TODO: re-enable
+#warning TODO re-enable
+#if false
     for (auto const& v : in->vertices) {
         auto new_vertex = getMVertex(getVertexIDByStableId(v.stable_id));
         auto group = new_vertex->getOptionalAttribute<layout::IGroupVisualAttribute>();
         if (group && (**group).hasAlgorithm()) {
-            auto algo = (**group).getAlgorithm<layout::IPlacementAlgorithm>();
-            algo->readSerialConstraints(&v.constraints(), this, factory);
+            auto algo = (**group).template getAlgorithm<layout::IPlacementAlgorithm>();
+            algo->readSerialConstraints(&v.constraints, this, factory);
         }
     }
+#endif
 }
 
 std::unique_ptr<IGraphBase> IGraph::get_serial() const {

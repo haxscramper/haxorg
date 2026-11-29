@@ -37,9 +37,9 @@ enum struct LayoutKind
 
 template <typename Message>
 void appendAttribute(
-    google::protobuf::RepeatedPtrField<proto::IAttribute>* attributes,
-    Message const&                                         message) {
-    proto::IAttribute* attribute  = attributes->Add();
+    google::protobuf::RepeatedPtrField<IAttributeBase>* attributes,
+    Message const&                                      message) {
+    IAttributeBase* attribute     = attributes->Add();
     *attribute->mutable_payload() = hstd::serde::packMessage(message);
 }
 

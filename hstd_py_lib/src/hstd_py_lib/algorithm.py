@@ -61,6 +61,14 @@ def maybe_splice(expr: Any, item: T) -> List[T]:
         return []
 
 
+def maybe_splice_opt(value: Optional[T]) -> List[T]:
+    if value:
+        return [value]
+
+    else:
+        return []
+
+
 def remove_ansi(text: str) -> str:
     ansi_escape = re.compile(r"\x1B[@-_][0-?]*[ -/]*[@-~]")
     return ansi_escape.sub("", text)

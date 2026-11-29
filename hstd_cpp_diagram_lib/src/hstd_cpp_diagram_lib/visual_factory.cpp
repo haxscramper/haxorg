@@ -52,9 +52,9 @@ hstd::SPtr<hstd::ext::graph::IVertex> hstd::ext::graph::VisualFactory::newVertex
 }
 
 hstd::SPtr<hstd::ext::graph::IAttribute> hstd::ext::graph::VisualFactory::newAttribute(
-    proto::IAttribute const* in,
-    IGraph const*            graph,
-    IAttributeObject const*  attr_object) {
+    IAttributeBase const*   in,
+    IGraph const*           graph,
+    IAttributeObject const* attr_object) {
 
     hstd::Opt<std::string> stable_id;
     if (auto ptr = dynamic_cast<IGraphObjectBase const*>(attr_object)) {

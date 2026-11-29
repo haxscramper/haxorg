@@ -50,16 +50,14 @@ std::unique_ptr<hstd::ext::graph::proto::IGraph> get_layout_structure(
 
     auto out_vertex = out->add_vertices();
     out_vertex->set_stable_id(rg_id);
-    out_vertex->mutable_payload()->PackFrom(
-        hstd::ext::graph::proto::TrivialVertexPayload{});
+    out_vertex->payload = (hstd::ext::graph::proto::TrivialVertexPayload{});
     gv::proto::GroupAttributePayload attr_payload;
     auto                             out_attr = out_vertex->add_attributes();
-    out_attr->mutable_payload()->PackFrom(attr_payload);
+    out_attr->payload                         = (attr_payload);
 
     out_hierarchy->mutable_nested_in_map()->insert(
         {rg_id, hstd::ext::graph::proto::VertexIDVec{}});
-    out_hierarchy->mutable_payload()->PackFrom(
-        hstd::ext::graph::proto::TrivialVertexHierarchyPayload{});
+    out_hierarchy->payload = (hstd::ext::graph::proto::TrivialVertexHierarchyPayload{});
 
     for (auto const& vertex : in->vertices()) {
         auto out_vertex = out->add_vertices();
@@ -69,17 +67,15 @@ std::unique_ptr<hstd::ext::graph::proto::IGraph> get_layout_structure(
         attr_payload.set_height(2);
         attr_payload.set_label(out_vertex->stable_id());
         attr_payload.set_parent_stable_id(rg_id);
-        auto out_attr = out_vertex->add_attributes();
-        out_attr->mutable_payload()->PackFrom(attr_payload);
-        out_vertex->mutable_payload()->PackFrom(
-            hstd::ext::graph::proto::TrivialVertexPayload{});
+        auto out_attr       = out_vertex->add_attributes();
+        out_attr->payload   = (attr_payload);
+        out_vertex->payload = (hstd::ext::graph::proto::TrivialVertexPayload{});
         out_hierarchy->mutable_nested_in_map()->at(rg_id).add_vertices(
             vertex.stable_id());
     }
 
-    auto edges = out->add_collections();
-    edges->mutable_payload()->PackFrom(
-        hstd::ext::graph::proto::TrivialEdgeCollectionPayload{});
+    auto edges     = out->add_collections();
+    edges->payload = (hstd::ext::graph::proto::TrivialEdgeCollectionPayload{});
     for (auto const& edge : in->collections().at(0).edges()) {
         auto out_edge = edges->add_edges();
         out_edge->set_source_vertex_id(edge.source_vertex_id());
@@ -90,9 +86,8 @@ std::unique_ptr<hstd::ext::graph::proto::IGraph> get_layout_structure(
         gv::proto::EdgeAttributePayload attr_payload;
         auto                            out_attr = out_edge->add_attributes();
         attr_payload.set_parent_stable_id(rg_id);
-        out_attr->mutable_payload()->PackFrom(attr_payload);
-        out_edge->mutable_payload()->PackFrom(
-            hstd::ext::graph::proto::TrivialEdgePayload{});
+        out_attr->payload = (attr_payload);
+        out_edge->payload = (hstd::ext::graph::proto::TrivialEdgePayload{});
     }
 
     return out;

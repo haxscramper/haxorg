@@ -546,7 +546,7 @@ void ElkPortVisualAttribute::writeSerial(::IAttributeBase* out, IGraph const*) c
     hstd::ext::graph::elk::proto::ElkPortVisualAttributePayloadBase load;
     load.mutable_base();
     hstd::serde::write_serde(load.mutable_data(), static_cast<ElkPortData const&>(*this));
-    out->mutable_payload()->PackFrom(load);
+    out->payload = (load);
 }
 
 void ElkPortVisualAttribute::readSerial(
@@ -559,13 +559,13 @@ void ElkPortVisualAttribute::readSerial(
     hstd::serde::read_serde(load.data(), static_cast<ElkPortData*>(this));
 }
 
-void ElkPortLayoutAttribute::writeSerial(::IAttributeBase* out, IGraph const*) const {
+void ElkPortLayoutAttribute::writeSerial(IAttributeBase* out, IGraph const*) const {
     hstd::ext::graph::elk::proto::ElkPortLayoutAttributePayloadBase load;
     hstd::serde::write_serde(load.mutable_base()->mutable_bbox(), getBBox());
     hstd::serde::write_serde(
         load.mutable_base()->mutable_group(), getVisual(PortID::Nil()));
     hstd::serde::write_serde(load.mutable_data(), static_cast<ElkPortData const&>(*this));
-    out->mutable_payload()->PackFrom(load);
+    out->payload = (load);
 }
 
 void ElkPortLayoutAttribute::readSerial(
@@ -582,7 +582,7 @@ void ElkEdgeVisualAttribute::writeSerial(::IAttributeBase* out, IGraph const*) c
     hstd::ext::graph::elk::proto::ElkEdgeVisualAttributePayloadBase load;
     load.mutable_base();
     hstd::serde::write_serde(load.mutable_data(), static_cast<ElkEdgeData const&>(*this));
-    out->mutable_payload()->PackFrom(load);
+    out->payload = (load);
 }
 
 void ElkEdgeVisualAttribute::readSerial(
@@ -601,7 +601,7 @@ void ElkEdgeLayoutAttribute::writeSerial(::IAttributeBase* out, IGraph const*) c
         load.mutable_base()->mutable_group(), getVisual(EdgeID::Nil()));
     hstd::serde::write_serde(load.mutable_base()->mutable_path(), getPath());
     hstd::serde::write_serde(load.mutable_data(), static_cast<ElkEdgeData const&>(*this));
-    out->mutable_payload()->PackFrom(load);
+    out->payload = (load);
 }
 
 void ElkEdgeLayoutAttribute::readSerial(
@@ -619,7 +619,7 @@ void ElkNodeVisualAttribute::writeSerial(::IAttributeBase* out, IGraph const*) c
     load.mutable_base();
     hstd::serde::write_serde(
         load.mutable_data(), static_cast<NodeElkLayoutData const&>(*this));
-    out->mutable_payload()->PackFrom(load);
+    out->payload = (load);
 }
 
 void ElkNodeVisualAttribute::readSerial(
@@ -641,7 +641,7 @@ void ElkGroupVisualAttribute::writeSerial(::IAttributeBase* out, IGraph const*) 
     hstd::serde::write_serde(&algorithm, static_cast<NodeElkLayoutData const&>(*this));
     load.mutable_base()->mutable_algorithm_payload()->PackFrom(algorithm);
 
-    out->mutable_payload()->PackFrom(load);
+    out->payload = (load);
 }
 
 void ElkGroupVisualAttribute::readSerial(
@@ -661,7 +661,7 @@ void ElkNodeLayoutAttribute::writeSerial(::IAttributeBase* out, IGraph const*) c
         load.mutable_base()->mutable_group(), getVisual(VertexID::Nil()));
     hstd::serde::write_serde(
         load.mutable_data(), static_cast<NodeElkLayoutData const&>(*this));
-    out->mutable_payload()->PackFrom(load);
+    out->payload = (load);
 }
 
 void ElkNodeLayoutAttribute::readSerial(
@@ -681,7 +681,7 @@ void ElkGroupLayoutAttribute::writeSerial(::IAttributeBase* out, IGraph const*) 
         load.mutable_base()->mutable_group(), getVisual(VertexID::Nil()));
     hstd::serde::write_serde(
         load.mutable_data(), static_cast<NodeElkLayoutData const&>(*this));
-    out->mutable_payload()->PackFrom(load);
+    out->payload = (load);
 }
 
 void ElkGroupLayoutAttribute::readSerial(

@@ -26,7 +26,7 @@ class KiwiVertexAttribute : public layout::IVertexVisualAttribute {
         if (rect->y0) { mr->set_y0(rect->y0.value()); }
         if (rect->width0) { mr->set_width0(rect->width0.value()); }
         if (rect->height0) { mr->set_height0(rect->height0.value()); }
-        out->mutable_payload()->PackFrom(load);
+        out->payload = (load);
     }
 
     void readSerial(
@@ -114,7 +114,7 @@ class KiwiGroup
     void writeSerial(IAttributeBase* out, IGraph const* graph) const override {
         layout::IGroupVisualAttribute::writeSerial(out, graph);
         kw::proto::KiwiGroupVisualAttributePayload load;
-        out->mutable_payload()->PackFrom(load);
+        out->payload = (load);
     }
 
     void readSerial(
@@ -190,7 +190,7 @@ class KiwiVertexLayoutAttribute : public layout::IVertexLayoutAttribute {
         layout::IVertexLayoutAttribute::writeSerial(out, graph);
         kw::proto::KiwiVertexLayoutAttributePayload load;
         hstd::serde::write_serde(load.mutable_base()->mutable_bbox(), rect);
-        out->mutable_payload()->PackFrom(load);
+        out->payload = (load);
     }
 
     void readSerial(
@@ -230,7 +230,7 @@ class KiwiGroupLayoutAttribute : public layout::IGroupLayoutAttribute {
     void writeSerial(IAttributeBase* out, IGraph const* graph) const override {
         kw::proto::KiwiGroupLayoutAttributePayload load;
         hstd::serde::write_serde(load.mutable_base()->mutable_bbox(), rect);
-        out->mutable_payload()->PackFrom(load);
+        out->payload = (load);
     }
 
     void readSerial(
@@ -494,7 +494,7 @@ class LinearConstraint : public KiwiConstraint {
         load.set_op(static_cast<::hstd::ext::kiwi_ir::proto::Relation>(rel));
         lhs.value().writeSerial(load.mutable_lhs());
         rhs.value().writeSerial(load.mutable_rhs());
-        out->mutable_payload()->PackFrom(load);
+        out->payload = (load);
     }
 
     void readSerial(
@@ -654,7 +654,7 @@ class SeparateConstraint : public KiwiConstraint {
         right.writePayload(load.mutable_right(), graph);
         load.set_separationdistance(separationDistance);
         load.set_dimension(static_cast<::hstd::ext::kiwi_ir::proto::Axis>(dimension));
-        out->mutable_payload()->PackFrom(load);
+        out->payload = (load);
     }
 
     void readSerial(

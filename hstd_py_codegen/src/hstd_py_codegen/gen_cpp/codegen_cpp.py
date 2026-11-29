@@ -150,6 +150,42 @@ class GenConverter:
                     )
                 )
 
+                if member.Getter:
+                    params.members.append(
+                        cpp.MethodDeclParams(
+                            Params=cpp.FunctionParams(
+                                Name=member.Getter,
+                                ResultTy=member.Type.asConstRef(),
+                                Body=[self.ast.Return(self.ast.string(member.Name))],
+                            ),
+                            IsConst=True,
+                        )
+                    )
+
+                if member.Setter:
+                    params.members.append(
+                        cpp.MethodDeclParams(
+                            Params=cpp.FunctionParams(
+                                Name=member.Setter,
+                                ResultTy=record.declarationQualName().asPtr(),
+                                Args=[
+                                    cpp.ParmVarParams(
+                                        type=member.Type.asConstRef(),
+                                        name=f"{member.Name}_in",
+                                    )
+                                ],
+                                ForceOneLine=True,
+                                Body=[
+                                    self.ast.Assign(
+                                        self.ast.string(member.Name),
+                                        self.ast.string(f"{member.Name}_in"),
+                                    ),
+                                    self.ast.Return(self.ast.string("this")),
+                                ],
+                            ),
+                        )
+                    )
+
             for method in record.Methods:
                 params.members.append(
                     self.convertMethod(

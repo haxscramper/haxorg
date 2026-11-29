@@ -209,6 +209,9 @@ class TypeTranslation(IndentLogger, icontract.DBC):
         self.models = models
         self.is_internal_codegen = is_internal_codegen
 
+    def cpp_type_to_safe_ident(self, typ: QualType) -> str:
+        return "_".join([it.upper() for it in typ.flatQualName()])
+
     def get_cpp_namespace(self, package: str) -> tuple[str, ...]:
         if override := glom_check(
             tuple[str, ...] | None,

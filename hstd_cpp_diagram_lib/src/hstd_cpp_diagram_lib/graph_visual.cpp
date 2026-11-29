@@ -1,6 +1,6 @@
 #include "graph_visual.hpp"
 
-#include <hstd_cpp_diagram_lib/graph_visual.pb.h>
+#include <hstd_cpp_diagram_lib/stdlib/graph_visual_types.hpp>
 #include <hstd_cpp_lib/geometry/hstd_geometry_serde.hpp>
 #include <hstd_cpp_lib/geometry/hstd_geometry_test.hpp>
 #include <hstd_cpp_lib/stdlib/containers/algorithms.hpp>
@@ -289,15 +289,15 @@ hstd::SPtr<IGraph> hstd::ext::graph::layout::IGroupVisualAttribute::getGraph() c
 }
 
 void layout::IPlacementAlgorithm::writeSerialConstraints(
-    google::protobuf::RepeatedPtrField<hstd::ext::graph::proto::IConstraint>* out,
-    IGraph const* graph) const {
-    for (auto const& c : constraints) { c->writeSerial(out->Add(), graph); }
+    Vec<hstd::ext::graph::IConstraintBase>* out,
+    IGraph const*                           graph) const {
+    for (auto const& c : constraints) { c->writeSerial(&out->emplace_back(), graph); }
 }
 
 void layout::IPlacementAlgorithm::readSerialConstraints(
-    google::protobuf::RepeatedPtrField<graph::proto::IConstraint> const* in,
-    IGraph const*                                                        graph,
-    IGraphSerialReaderFactory*                                           factory) {
+    Vec<graph::IConstraintBase> const* in,
+    IGraph const*                      graph,
+    IGraphSerialReaderFactory*         factory) {
     for (auto const& c : *in) {
         auto new_constraint = factory->newConstraint(&c);
         new_constraint->readSerial(&c, graph, factory, this);
@@ -348,25 +348,25 @@ hstd::ext::graph::EdgeIDSet hstd::ext::graph::layout::LayoutRun::EdgeIteration::
 
 
 void layout::IVertexLayoutAttribute::writeSerial(
-    graph::proto::IAttribute* out,
-    IGraph const*             graph) const {
-    hstd::ext::graph::layout::proto::IVertexLayoutAttributePayload payload;
-    hstd::serde::write_serde(payload.mutable_bbox(), getBBox());
-    *out->mutable_payload() = hstd::serde::packMessage(payload);
+    graph::IAttributeBase* out,
+    IGraph const*          graph) const {
+    hstd::ext::graph::layout::IVertexLayoutAttributePayload payload;
+    payload.bbox = getBBox();
+    out->payload = payload;
 }
 
 void hstd::ext::graph::layout::IEdgeLayoutAttribute::writeSerial(
-    graph::proto::IAttribute* out,
-    IGraph const*             graph) const {
-    hstd::ext::graph::layout::proto::IEdgeLayoutAttributePayload payload;
-    hstd::serde::write_serde(payload.mutable_path(), getPath());
-    *out->mutable_payload() = hstd::serde::packMessage(payload);
+    graph::IAttributeBase* out,
+    IGraph const*          graph) const {
+    hstd::ext::graph::layout::IEdgeLayoutAttributePayload payload;
+    payload.path = getPath();
+    out->payload = payload;
 }
 
 void hstd::ext::graph::layout::IGroupLayoutAttribute::writeSerial(
-    graph::proto::IAttribute* out,
-    IGraph const*             graph) const {
-    hstd::ext::graph::layout::proto::IGroupLayoutAttributePayload payload;
-    hstd::serde::write_serde(payload.mutable_bbox(), getBBox());
-    *out->mutable_payload() = hstd::serde::packMessage(payload);
+    IAttributeBase* out,
+    IGraph const*   graph) const {
+    hstd::ext::graph::layout::IGroupLayoutAttributePayload payload;
+    payload.bbox = getBBox();
+    out->payload = payload;
 }

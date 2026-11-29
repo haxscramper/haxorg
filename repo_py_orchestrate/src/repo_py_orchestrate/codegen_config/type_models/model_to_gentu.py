@@ -15,7 +15,10 @@ from hstd_py_codegen.gen_cpp.codegen_ir import (
     GenTuStruct,
     GenTuTypeGroup,
     QualType,
+    format_macro,
+    format_macro_call,
 )
+from hstd_py_lib.algorithm import maybe_splice_opt
 from hstd_py_lib.indent_logging import (
     IndentLogger,
     LoggingConfig,
@@ -23,9 +26,11 @@ from hstd_py_lib.indent_logging import (
     trace_indented,
 )
 from hstd_py_lib.script_logging import exception_note
+from hstd_py_text_layout.astbuilder.astbuilder_utils import pascal_case
 from hstd_py_unidata.model_index import ModelIndex
 from hstd_py_unidata.model_ir import (
     CppArgConfig,
+    CppModelIterationMacroSet,
     EnumDef,
     ExternalT,
     FieldConfig,
@@ -336,13 +341,11 @@ class ModelToGenTu(IndentLogger):
         # Use QName.scope rather than relying on RecordDef.nested containing
         # synthetic variant enums in a particular finalizer implementation.
         nested: list[GenTuEntry] = []
-        for record in self.model.records:
-            if record.qname.qname.scope == item.qname.qname:
-                nested.append(self._gen_unidata_record(record))
+        for record in self.model.get_nested_records(item):
+            nested.append(self._gen_unidata_record(record))
 
-        for enum in self.model.enums:
-            if enum.qname.qname.scope == item.qname.qname:
-                nested.append(self.enum(enum))
+        for enum in self.model.get_nested_enums(item):
+            nested.append(self.enum(enum))
 
         util_functions, util_fields = self._gen_record_utility_items(
             item=item,
@@ -529,6 +532,80 @@ class ModelToGenTu(IndentLogger):
 
         return result
 
+    def _gen_unidata_record_iteration(self, record: RecordDef) -> list[GenTuPass]:
+        result: list[GenTuPass] = list()
+        if record.config.cpp.gen_iteration_macro:
+            spec = record.config.cpp.gen_iteration_macro
+
+            space = self.type_map.cpp_type_to_safe_ident(
+                self.type_map.get_type_name(record.qname)
+            )
+
+            lines = []
+
+            for base in record.bases:
+                base_type = self.type_map.get_type_name(
+                    ExternalT(package=self.model.package, qname=base)
+                )
+                lines.append(
+                    format_macro_call(
+                        "__impl_base",
+                        [
+                            self.type_map.cpp_type_to_safe_ident(base_type),
+                            self.ast.toString(self.ast.Type(base_type)),
+                        ],
+                    )
+                )
+
+            for field in record.fields:
+                match (field.config.cpp.setter, field.config.cpp.getter):
+                    case (None, None):
+                        name = "__impl_arg_no_getters"
+
+                    case _:
+                        name = "__impl_arg_with_getter"
+
+                lines.append(
+                    format_macro_call(
+                        name,
+                        [
+                            self.ast.toString(
+                                self.ast.Type(self.type_map.get_type_usage(field.type))
+                            ),
+                            field.config.cpp.name or field.name,
+                            pascal_case(field.config.cpp.name or field.name),
+                            *maybe_splice_opt(field.config.cpp.getter),
+                            *maybe_splice_opt(field.config.cpp.setter),
+                        ],
+                    ),
+                )
+
+            result.append(
+                GenTuPass(
+                    format_macro(
+                        name="_".join(
+                            [
+                                spec.prefix,
+                                spec.namespace or space,
+                                spec.macro_set_name
+                                or str(CppModelIterationMacroSet.RECORD_FIELD),
+                            ]
+                        ),
+                        args=[
+                            "__impl_base",
+                            "__impl_arg_no_getters",
+                            "__impl_arg_with_getter",
+                        ],
+                        body=lines,
+                    )
+                )
+            )
+
+        for sub in self.model.get_nested_records(record):
+            result.extend(self._gen_unidata_record_iteration(sub))
+
+        return result
+
     @trace_indented(
         lambda logger, args: logger.info(
             f"Converting package {args['self'].model.package}"
@@ -540,12 +617,35 @@ class ModelToGenTu(IndentLogger):
     def convert(self) -> list[GenTuEntry]:
         result: list[GenTuEntry] = []
 
-        for item in self.model.enums:
-            if item.qname.qname.scope is None:
-                result.append(self.enum(item))
+        for item in self.model.get_top_level_enums():
+            result.append(self.enum(item))
 
-        for item in self.model.records:
-            if item.qname.qname.scope is None:
-                result.append(self._gen_unidata_record(item))
+        for item in self.model.get_top_level_records():
+            result.append(self._gen_unidata_record(item))
+            result.extend(self._gen_unidata_record_iteration(item))
+
+        for key, spec in self.model.config.cpp.iteration_macro_specs.items():
+            lines = []
+
+            space = "_".join(
+                [it.upper() for it in self.type_map.get_cpp_namespace(self.model.package)]
+            )
+
+            match key:
+                case CppModelIterationMacroSet.TOP_LEVEL_RECORD:
+                    for item in self.model.get_top_level_records():
+                        pass
+
+            result.append(
+                GenTuPass(
+                    format_macro(
+                        name=f"{spec.prefix}_{spec.namespace or space}_{spec.macro_set_name or str(key)}",
+                        args=["__IMPL"],
+                        body=lines,
+                    )
+                )
+            )
+
+            assert False, "TODO"
 
         return result

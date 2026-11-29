@@ -232,40 +232,38 @@ hstd::Opt<VertexID> IVertexHierarchy::getParentVertex(VertexID const& id) const 
     return hstd::Opt<VertexID>{};
 }
 
-#if HSTD_CPP_BUILD_WITH_PROTOBUF
 void hstd::ext::graph::IVertexHierarchy::writeSerial(
-    proto::IVertexHierarchy* out,
-    IGraph const*            graph) const {
-    out->set_stable_id(getStableID());
+    IVertexHierarchyBase* out,
+    IGraph const*         graph) const {
+    out->stable_id = getStableID();
     for (auto const& v : rootVertices) {
-        out->add_root_vertex_ids(graph->getStableId(v));
+        out->root_vertex_ids.push_back(graph->getStableId(v));
     }
 
     for (auto const& [nested, parent] : parentMap) {
-        (*out->mutable_parent_map())[graph->getStableId(nested)] = graph->getStableId(
-            parent);
+        out->parent_map[graph->getStableId(nested)] = graph->getStableId(parent);
     }
 
     for (auto const& [parent, sub_vertices] : nestedInMap) {
-        auto& ref = (*out->mutable_nested_in_map())[graph->getStableId(parent)];
+        auto& ref = out->nested_in_map[graph->getStableId(parent)];
         for (auto const& sub : sub_vertices) {
-            ref.add_vertices(graph->getStableId(sub));
+            ref.vertices.push_back(graph->getStableId(sub));
         }
     }
 }
 
 namespace {
-void validate_nesting_map(proto::IVertexHierarchy const* in) {
+void validate_nesting_map(IVertexHierarchyBase const* in) {
 
     using vertex_pair = std::pair<std::string, std::string>;
 
     std::map<std::string, vertex_pair> by_edge_id;
     std::map<vertex_pair, std::string> by_source_target;
 
-    for (auto const& e : in->edges()) {
-        std::string source_id = e.source_vertex_id();
-        std::string target_id = e.target_vertex_id();
-        std::string edge_id   = e.stable_id();
+    for (auto const& e : in->edges) {
+        std::string source_id = e.source_vertex_id;
+        std::string target_id = e.target_vertex_id;
+        std::string edge_id   = e.stable_id;
 
         if (auto existing = by_edge_id.find(edge_id); existing != by_edge_id.end()) {
             auto const& [existing_source_id, existing_target_id] = existing->second;
@@ -301,8 +299,8 @@ void validate_nesting_map(proto::IVertexHierarchy const* in) {
 
     std::set<vertex_pair> nested_pairs;
 
-    for (auto const& [source_id, nested_list] : in->nested_in_map()) {
-        for (auto const& target_id : nested_list.vertices()) {
+    for (auto const& [source_id, nested_list] : in->nested_in_map) {
+        for (auto const& target_id : nested_list.vertices) {
             vertex_pair endpoints{source_id, target_id};
 
             if (!nested_pairs.insert(endpoints).second) {
@@ -343,9 +341,9 @@ void validate_nesting_map(proto::IVertexHierarchy const* in) {
 } // namespace
 
 void hstd::ext::graph::IVertexHierarchy::readSerial(
-    proto::IVertexHierarchy const* in,
-    IGraph const*                  graph,
-    IGraphSerialReaderFactory*     factory) {
+    IVertexHierarchyBase const* in,
+    IGraph const*               graph,
+    IGraphSerialReaderFactory*  factory) {
     OP_TRACER_MESSAGE_SCOPE(factory, "IVertexHierarchy::readSerial");
     VertexIDSet has_parent;
 
@@ -366,11 +364,11 @@ void hstd::ext::graph::IVertexHierarchy::readSerial(
     hstd::UnorderedSet<VertexID>                               tmp_root_vertices;
     hstd::UnorderedSet<VertexID>                               tmp_vertex_ids;
 
-    for (auto const& [parent_vertex, nested_list] : in->nested_in_map()) {
+    for (auto const& [parent_vertex, nested_list] : in->nested_in_map) {
         auto  parent_id = graph->getVertexIDByStableId(parent_vertex);
         auto& ref       = tmp_nesting_map[parent_id];
         tmp_vertex_ids.incl(parent_id);
-        for (auto const& nested : nested_list.vertices()) {
+        for (auto const& nested : nested_list.vertices) {
             auto nested_id = graph->getVertexIDByStableId(nested);
             has_parent.incl(nested_id);
             ref.incl(nested_id);
@@ -395,7 +393,7 @@ void hstd::ext::graph::IVertexHierarchy::readSerial(
           "and `vertex_set` is redundant and can be left empty. "
           "All vertices must be referenced in the nesting map";
 
-    for (auto const& v : in->vertex_set()) {
+    for (auto const& v : in->vertex_set) {
         auto id = graph->getVertexIDByStableId(v.first);
         if (!tmp_nesting_map.contains(id)) {
             throw serde_error::init(
@@ -408,7 +406,7 @@ void hstd::ext::graph::IVertexHierarchy::readSerial(
     }
 
 
-    for (auto const& root : in->root_vertex_ids()) {
+    for (auto const& root : in->root_vertex_ids) {
         auto id = graph->getVertexIDByStableId(root);
         if (!tmp_nesting_map.contains(id)) {
             throw serde_error::init(
@@ -428,13 +426,13 @@ void hstd::ext::graph::IVertexHierarchy::readSerial(
                     root,
                     tmp_parent_map.at(id),
                     tmp_parent_map.at(id),
-                    in->nested_in_map().at(root).vertices() | hstd::rs::to<Vec>(),
+                    in->nested_in_map.at(root).vertices | hstd::rs::to<Vec>(),
                     deser_note));
         }
     }
 
 
-    for (auto const& [sub_vertex, parent_vertex] : in->parent_map()) {
+    for (auto const& [sub_vertex, parent_vertex] : in->parent_map) {
         auto sub_vertex_id    = graph->getVertexIDByStableId(sub_vertex);
         auto parent_vertex_id = graph->getVertexIDByStableId(parent_vertex);
         if (!tmp_parent_map.contains(sub_vertex_id)) {
@@ -446,8 +444,7 @@ void hstd::ext::graph::IVertexHierarchy::readSerial(
                     sub_vertex,
                     parent_vertex,
                     parent_vertex,
-                    in->nested_in_map().at(parent_vertex).vertices()
-                        | hstd::rs::to<Vec>(),
+                    in->nested_in_map.at(parent_vertex).vertices | hstd::rs::to<Vec>(),
                     deser_note));
         }
     }
@@ -457,39 +454,37 @@ void hstd::ext::graph::IVertexHierarchy::readSerial(
 
 
 void hstd::ext::graph::TrivialHierarchy::writeSerial(
-    proto::IVertexHierarchy* out,
-    IGraph const*            graph) const {
+    IVertexHierarchyBase* out,
+    IGraph const*         graph) const {
     IVertexHierarchy::writeSerial(out, graph);
 }
 
 void TrivialHierarchy::readSerial(
-    proto::IVertexHierarchy const* in,
-    IGraph const*                  graph,
-    IGraphSerialReaderFactory*     factory) {
+    IVertexHierarchyBase const* in,
+    IGraph const*               graph,
+    IGraphSerialReaderFactory*  factory) {
     IVertexHierarchy::readSerial(in, graph, factory);
 
-    for (auto const& e : in->edges()) {
+    for (auto const& e : in->edges) {
         auto out_edge = factory->newEdge(&e);
         OP_TRACER_MESSAGE(
             factory,
             "Reading nesting {} -> {} :: {}",
-            e.source_vertex_id(),
-            e.target_vertex_id(),
-            e.stable_id());
+            e.source_vertex_id,
+            e.target_vertex_id,
+            e.stable_id);
 
         auto id = trackSubVertexRelation(
-            graph->getVertexIDByStableId(e.source_vertex_id()),
-            graph->getVertexIDByStableId(e.target_vertex_id()),
+            graph->getVertexIDByStableId(e.source_vertex_id),
+            graph->getVertexIDByStableId(e.target_vertex_id),
             *hstd::validated_dynamic_cast<TrivialEdge>(out_edge));
 
         edgeStore.at(id).readSerial(&e, graph, factory);
     }
 
-    for (auto const& e : in->edges()) { getEdgeIDByStableId(e.stable_id()); }
+    for (auto const& e : in->edges) { getEdgeIDByStableId(e.stable_id); }
 }
 
-
-#endif
 
 std::optional<VertexID> hstd::ext::graph::IVertexHierarchy::getCommonAncestor(
     VertexIDSet const& ids) const {

@@ -556,7 +556,7 @@ class DslModel(IndentLogger):
     @frontend_entry
     def EField(
         self,
-        value: int | enum.auto,
+        value: int | enum.auto = enum.auto(),
         doc: str = "",
         config: EnumFieldConfig = EnumFieldConfig(),
     ) -> Any:

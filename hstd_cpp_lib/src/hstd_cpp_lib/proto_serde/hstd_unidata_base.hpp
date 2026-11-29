@@ -1,5 +1,8 @@
+#pragma once
+
 #include <any>
 #include <concepts>
+#include <hstd_cpp_lib/stdlib/formatting/Formatter.hpp>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -67,6 +70,19 @@ struct UniAny {
     bool Is() const {
         return std::any_cast<T>(&storage) != nullptr;
     }
+
+    template <typename T>
+        requires IsUnidataClass<T>
+    T const& Get() const {
+        auto const* value = std::any_cast<T>(&storage);
+        if (value == nullptr) {
+            throw std::invalid_argument(
+                hstd::fmt("Cannot unpack {} to {}", type_url(), T::unidata_id));
+        } else {
+            return *value;
+        }
+    }
+
 
     template <typename T>
         requires IsUnidataClass<T> && std::is_copy_assignable_v<T>

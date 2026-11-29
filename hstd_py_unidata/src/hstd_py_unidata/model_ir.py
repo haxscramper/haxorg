@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from beartype import beartype
-from beartype.typing import Dict, List, Optional, Tuple, Union
+from beartype.typing import Dict, Iterator, List, Optional, Tuple, Union
 from frozendict import deepfreeze, frozendict
 from hstd_py_lib.external_packages.rich_utils import IndentedTree
 from hstd_py_lib.pydantic_utils import FrozenModel
@@ -487,6 +487,45 @@ class CppFieldConfig(FrozenModel):
     "Generation options used when the field is declared as a variant"
 
 
+class CppModelIterationMacroSet(enum.StrEnum):
+    """
+    Generate a macro to iterate the model-level entries.
+
+    Macros to iterate fields of the individual objects are configured
+    on the per-object basis.
+    """
+
+    TOP_LEVEL_RECORD = "TOP_LEVEL_RECORD"
+    "Generate iteration macro that will allow traversing top-level record"
+    NESTED_RECORD = "NESTED_RECORD"
+    "Generate a collection of macros to traverse the names of all nested records."
+    TOP_LEVEL_ENUM = "TOP_LEVEL_ENUM"
+    NESTED_ENUM = "NESTED_ENUM"
+    RECORD_FIELD = "RECORD_FIELD"
+
+
+@beartype
+class CppIterationMacroSpec(FrozenModel):
+    """
+    Configure how the iteration macro for each category will be generated.
+
+    The full configuration is `<PREFIX>_<NAMESPACE>_<MACRO-SET>`. Default
+    iteration macro will be based on the common prefix, package, macro set;
+    e.g. `EACH_HSTD_EXT_COMMON_TOP_LEVEL_RECORD` for the top-level iteration
+    of all the records in the `hstd.ext.common` package, or, for each field
+    it can be `EACH_HSTD_EXT_COMMON_ColStyle_RECORD_FIELD`
+
+    This configuration is used for both iteration macros for the cpp
+    records and iteration macros for the top-level entries.
+    """
+
+    prefix: str = "EACH"
+    namespace: Optional[str] = None
+    "By default, generate namespace from the package name+record"
+    macro_set_name: Optional[str] = None
+    "Override the name of the macro set"
+
+
 @beartype
 class CppClassConfig(FrozenModel):
     extra: dict[str, Any] = Field(default_factory=dict)
@@ -501,6 +540,14 @@ class CppClassConfig(FrozenModel):
     "Generate default `operator==` for comparison"
     default_constructor: bool = False
     "Generate no-arg default constructor, can be used together with the `default_field_pass_constructor`"
+
+    gen_iteration_macro: Optional[CppIterationMacroSpec] = None
+    """
+    Specification to generate for the iteration macro for the record.
+    Generated iteration macro will have two macro-callack arguments, one for
+    fields without any getter/setter set, the other for fields with getter/setter
+    provided.
+    """
 
 
 @beartype
@@ -693,6 +740,10 @@ class CppModelConfig(FrozenModel):
     namespace: Optional[Tuple[str, ...]] = Field(default_factory=tuple)
     "Namespace override for the generated model"
 
+    iteration_macro_specs: dict[CppModelIterationMacroSet, CppIterationMacroSpec] = Field(
+        default_factory=dict
+    )
+
 
 @beartype
 class ProtoModelConfig(FrozenModel):
@@ -713,6 +764,30 @@ class ModelDef(FrozenModel):
     records: Tuple[RecordDef, ...]
     config: ModelConfig
     enums: Tuple[EnumDef, ...] = ()
+
+    def get_top_level_enums(self) -> Iterator[EnumDef]:
+        for rec in self.enums:
+            if rec.qname.qname.scope is None:
+                yield rec
+
+    def get_top_level_records(self) -> Iterator[RecordDef]:
+        for rec in self.records:
+            if rec.qname.qname.scope is None:
+                yield rec
+
+    def get_nested_enums(self, scope: RecordDef | QName) -> Iterator[EnumDef]:
+        for rec in self.enums:
+            if rec.qname.qname.scope == (
+                scope if isinstance(scope, QName) else scope.qname.qname
+            ):
+                yield rec
+
+    def get_nested_records(self, scope: RecordDef | QName) -> Iterator[RecordDef]:
+        for rec in self.records:
+            if rec.qname.qname.scope == (
+                scope if isinstance(scope, QName) else scope.qname.qname
+            ):
+                yield rec
 
     def get_safe_ident(self) -> str:
         return self.package.replace(".", "_")

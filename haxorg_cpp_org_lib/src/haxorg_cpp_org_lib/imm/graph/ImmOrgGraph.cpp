@@ -786,7 +786,7 @@ void org::graph::MapNode::writeSerial(
     hstd::serde::proto_serde<orgproto::AnyNode, sem::SemId<sem::Org>>::write(
         payload.mutable_node(), org::imm::sem_from_immer(id.id, *id.ctx.lock(), config));
 
-    out->mutable_payload()->PackFrom(payload);
+    out->payload = (payload);
 }
 #endif
 
@@ -813,7 +813,7 @@ void org::graph::MapEdge::writeSerial(
     IEdge::writeSerial(out, graph, self_id);
     proto::MapEdgePayload payload;
     payload.set_kind(static_cast<proto::MapEdgePayload::EdgeKind>(kind));
-    out->mutable_payload()->PackFrom(payload);
+    out->payload = (payload);
 }
 #endif
 
@@ -952,7 +952,7 @@ void org::graph::MapEdgeCollection::writeSerial(
     hstd::ext::graph::IGraph const*           graph) const {
     IEdgeCollection::writeSerial(out, graph);
     proto::MapEdgeCollectionPayload tag;
-    out->mutable_payload()->PackFrom(tag);
+    out->payload = (tag);
 }
 
 void org::graph::MapEdgeCollection::readSerial(
