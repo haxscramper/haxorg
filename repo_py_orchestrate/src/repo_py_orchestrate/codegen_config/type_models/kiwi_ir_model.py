@@ -37,49 +37,44 @@ class Axis(M.Enum):
 # convenient shorthand for the `[0, 1]` range of values.
 # <<kiwi-arbitrary-anchor-positions>>
 class Anchor(M.Enum):
-    __config__(config=_EC)
-    ANCHOR_LEFT = enum.auto()
-    ANCHOR_HCENTER = enum.auto()
-    ANCHOR_RIGHT = enum.auto()
-    ANCHOR_TOP = enum.auto()
-    ANCHOR_VCENTER = enum.auto()
-    ANCHOR_BOTTOM = enum.auto()
+    LEFT = enum.auto()
+    HCENTER = enum.auto()
+    RIGHT = enum.auto()
+    TOP = enum.auto()
+    VCENTER = enum.auto()
+    BOTTOM = enum.auto()
 
 
 class AnchorAxisRelative(M.Enum):
-    __config__(config=_EC)
-    ANCHOR_AXIS_RELATIVE_MIN_POS = enum.auto()
-    ANCHOR_AXIS_RELATIVE_MID_POS = enum.auto()
-    ANCHOR_AXIS_RELATIVE_MAX_POS = enum.auto()
+    MIN_POS = enum.auto()
+    MID_POS = enum.auto()
+    MAX_POS = enum.auto()
 
 
 class RectAttr(M.Enum):
-    __config__(config=_EC)
-    RECT_ATTR_X = enum.auto()
-    RECT_ATTR_Y = enum.auto()
-    RECT_ATTR_WIDTH = enum.auto()
-    RECT_ATTR_HEIGHT = enum.auto()
-    RECT_ATTR_LEFT = enum.auto()
-    RECT_ATTR_HCENTER = enum.auto()
-    RECT_ATTR_RIGHT = enum.auto()
-    RECT_ATTR_TOP = enum.auto()
-    RECT_ATTR_VCENTER = enum.auto()
-    RECT_ATTR_BOTTOM = enum.auto()
+    X = enum.auto()
+    Y = enum.auto()
+    WIDTH = enum.auto()
+    HEIGHT = enum.auto()
+    LEFT = enum.auto()
+    HCENTER = enum.auto()
+    RIGHT = enum.auto()
+    TOP = enum.auto()
+    VCENTER = enum.auto()
+    BOTTOM = enum.auto()
 
 
 class Relation(M.Enum):
-    __config__(config=_EC)
-    RELATION_EQ = enum.auto()
-    RELATION_LE = enum.auto()
-    RELATION_GE = enum.auto()
+    EQ = enum.auto()
+    LE = enum.auto()
+    GE = enum.auto()
 
 
 class Strength(M.Enum):
-    __config__(config=_EC)
-    STRENGTH_REQUIRED = enum.auto()
-    STRENGTH_STRONG = enum.auto()
-    STRENGTH_MEDIUM = enum.auto()
-    STRENGTH_WEAK = enum.auto()
+    REQUIRED = enum.auto()
+    STRONG = enum.auto()
+    MEDIUM = enum.auto()
+    WEAK = enum.auto()
 
 
 class AnchorSpecBase(M.Class):
@@ -186,7 +181,9 @@ class PaddingBase(M.Class):
 
 
 class AlignSpecBase(M.Class):
-    anchor: Anchor
+    anchor: Anchor = M.Field(
+        doc="brief The anchor line (e.g., LEFT, RIGHT, TOP) used to align the rectangles."
+    )
     offset: Float64
 
 

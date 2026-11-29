@@ -5,6 +5,7 @@
 #include <hstd_cpp_lib/geometry/hstd_geometry_serde.hpp>
 #include <hstd_cpp_lib/geometry/hstd_visual_serde.hpp>
 #include <hstd_cpp_lib/logger/logger.hpp>
+#include <hstd_cpp_lib/proto_serde/hstd_unidata_base.hpp>
 #include <hstd_cpp_lib/stdlib/Ranges.hpp>
 #include <hstd_cpp_lib/stdlib/containers/bimap_wrap.hpp>
 #include <hstd_cpp_lib/stdlib/serde/JsonSerde.hpp>

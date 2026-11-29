@@ -52,33 +52,22 @@ Str tree_repr(Vec<kiwi::Constraint> const& c, int indent = 0);
 
 struct AnchorSpec : public AnchorSpecBase {
   public:
-    AnchorSpec(Anchor x = Anchor::ANCHOR_LEFT, Anchor y = Anchor::ANCHOR_TOP)
-        : AnchorSpecBase{x, y} {
+    AnchorSpec(Anchor x = Anchor::LEFT, Anchor y = Anchor::TOP) : AnchorSpecBase{x, y} {
         LOGIC_ASSERTION_CHECK_FMT(anchor_axis(x) == Axis::AXIS_X, "{}", x);
         LOGIC_ASSERTION_CHECK_FMT(anchor_axis(y) == Axis::AXIS_Y, "{}", y);
     }
 
-    static AnchorSpec UpperLeft() {
-        return AnchorSpec(Anchor::ANCHOR_LEFT, Anchor::ANCHOR_TOP);
-    }
+    static AnchorSpec UpperLeft() { return AnchorSpec(Anchor::LEFT, Anchor::TOP); }
 
-    static AnchorSpec LowerRight() {
-        return AnchorSpec(Anchor::ANCHOR_RIGHT, Anchor::ANCHOR_BOTTOM);
-    }
+    static AnchorSpec LowerRight() { return AnchorSpec(Anchor::RIGHT, Anchor::BOTTOM); }
 
     static AnchorSpec CenterCenter() {
-        return AnchorSpec(Anchor::ANCHOR_HCENTER, Anchor::ANCHOR_VCENTER);
+        return AnchorSpec(Anchor::HCENTER, Anchor::VCENTER);
     }
 
-
-    void writeSerial(hstd::ext::kiwi_ir::proto::AnchorSpec* anc) const {
-        anc->set_x(static_cast<::hstd::ext::kiwi_ir::proto::Anchor>(x));
-        anc->set_y(static_cast<::hstd::ext::kiwi_ir::proto::Anchor>(y));
-    }
-
-    void readSerial(hstd::ext::kiwi_ir::proto::AnchorSpec const& anc) {
-        hstd::serde::read_serde(anc.x(), &x);
-        hstd::serde::read_serde(anc.y(), &y);
+    void writeSerial(hstd::ext::kiwi_ir::AnchorSpecBase* anc) const { *anc = *this; }
+    void readSerial(hstd::ext::kiwi_ir::AnchorSpecBase const& anc) {
+        *this = AnchorSpec(anc.x, anc.y);
     }
 
     DESC_FIELDS(AnchorSpec, (x, y));
@@ -96,11 +85,11 @@ struct RectSpec2Side {
         : rect_id{str}, min_anchor{min}, max_anchor{max} {}
 
     static RectSpec2Side HorizontalRectBounds(Str const& str) {
-        return RectSpec2Side(str, Anchor::ANCHOR_LEFT, Anchor::ANCHOR_RIGHT);
+        return RectSpec2Side(str, Anchor::LEFT, Anchor::RIGHT);
     }
 
     static RectSpec2Side VerticalRectBounds(Str const& str) {
-        return RectSpec2Side(str, Anchor::ANCHOR_TOP, Anchor::ANCHOR_BOTTOM);
+        return RectSpec2Side(str, Anchor::TOP, Anchor::BOTTOM);
     }
 };
 
@@ -108,20 +97,14 @@ struct RectSpec1Side : public RectSpec1SideBase {
 
     DESC_FIELDS_AND_BASE(RectSpec1Side, (), (RectSpec1SideBase));
 
-    static RectSpec1Side Left(Str const& id) {
-        return RectSpec1Side(id, Anchor::ANCHOR_LEFT);
-    }
+    static RectSpec1Side Left(Str const& id) { return RectSpec1Side(id, Anchor::LEFT); }
 
-    static RectSpec1Side Right(Str const& id) {
-        return RectSpec1Side(id, Anchor::ANCHOR_RIGHT);
-    }
+    static RectSpec1Side Right(Str const& id) { return RectSpec1Side(id, Anchor::RIGHT); }
 
-    static RectSpec1Side Top(Str const& id) {
-        return RectSpec1Side(id, Anchor::ANCHOR_TOP);
-    }
+    static RectSpec1Side Top(Str const& id) { return RectSpec1Side(id, Anchor::TOP); }
 
     static RectSpec1Side Bottom(Str const& id) {
-        return RectSpec1Side(id, Anchor::ANCHOR_BOTTOM);
+        return RectSpec1Side(id, Anchor::BOTTOM);
     }
 
     RectSpec1Side() {}
@@ -168,7 +151,7 @@ class Expr {
         int                             origin_line = -1;
         std::string                     origin_function;
 
-        void writeSerial(::hstd::ext::kiwi_ir::proto::Expr::Node* n) const;
+        void writeSerial(::hstd::ext::kiwi_ir::Expr::Node* n) const;
     };
 
     std::shared_ptr<Node> node;
@@ -185,19 +168,17 @@ class Expr {
     using VariableResolver = std::optional<
         std::function<Expr(std::string const& vertexStableId, RectAttr attr)>>;
 
-    void writeSerial(::hstd::ext::kiwi_ir::proto::Expr* e) const {
-        node->writeSerial(e->mutable_node());
-    }
+    void writeSerial(::hstd::ext::kiwi_ir::Expr* e) const { node->writeSerial(&e->node); }
 
     static Expr readSerial(
-        ::hstd::ext::kiwi_ir::proto::Expr const& e,
-        VariableResolver const&                  resolve = std::nullopt) {
+        ::hstd::ext::kiwi_ir::ExprBase const& e,
+        VariableResolver const&               resolve = std::nullopt) {
         return Expr(readNode(e.node(), resolve));
     }
 
     static std::shared_ptr<Node> readNode(
-        ::hstd::ext::kiwi_ir::proto::Expr::Node const& n,
-        VariableResolver const&                        resolve = std::nullopt);
+        ::hstd::ext::kiwi_ir::Expr::Node const& n,
+        VariableResolver const&                 resolve = std::nullopt);
 
 
   private:
@@ -354,16 +335,8 @@ Str describe_constraint_source(
 class ConstraintVerificationError
     : public hstd::CRTP_hexception<ConstraintVerificationError> {};
 
-struct AlignSpec {
-    /// \brief The anchor line (e.g., LEFT, RIGHT, TOP) used to align the
-    /// rectangles.
-    Anchor anchor;
-    double offset = 0.0;
-
-    void writeSerial(::hstd::ext::kiwi_ir::proto::AlignSpec* as) const {
-        as->set_anchor(static_cast<::hstd::ext::kiwi_ir::proto::Anchor>(anchor));
-        as->set_offset(offset);
-    }
+struct AlignSpec : public AlignSpecBase {
+    void writeSerial(::hstd::ext::kiwi_ir::AlignSpecBase* as) const { *as = *this; }
 
     DESC_FIELDS(AlignSpec, (anchor, offset));
 };
@@ -388,9 +361,7 @@ class AlignConstraint : public ConstraintBase {
     /// the reference.
     Vec<AlignItem> items;
 
-    AlignConstraint(
-        Vec<AlignItem> items,
-        Strength       strength = Strength::STRENGTH_REQUIRED);
+    AlignConstraint(Vec<AlignItem> items, Strength strength = Strength::REQUIRED);
 
     Vec<kiwi_ir::Constraint> build(KiwiCtx const& rects) const override;
     Vec<EdgeDesc>            describe_edges() const override;
@@ -416,7 +387,7 @@ class SeparateConstraint : public ConstraintBase {
         RectSpec1Side const& rect_a,
         RectSpec1Side const& rect_b,
         double               offset,
-        Strength             strength = Strength::STRENGTH_REQUIRED);
+        Strength             strength = Strength::REQUIRED);
 
     Vec<kiwi_ir::Constraint> build(KiwiCtx const& rects) const override;
     Vec<EdgeDesc>            describe_edges() const override;
@@ -438,7 +409,7 @@ class MultiSeparateConstraint : public ConstraintBase {
     MultiSeparateConstraint(
         Vec<Vec<RectSpec1Side>> groups,
         double                  step,
-        Strength                strength = Strength::STRENGTH_REQUIRED);
+        Strength                strength = Strength::REQUIRED);
 
     Vec<kiwi_ir::Constraint> build(KiwiCtx const& rects) const override;
     Vec<EdgeDesc>            describe_edges() const override;
@@ -471,7 +442,7 @@ class ParentWrapConstraint : public ConstraintBase {
         Str                      parent_rect_id,
         Vec<Str>                 nested_rect_ids,
         geometry::Padding const& pad      = geometry::Padding(),
-        Strength                 strength = Strength::STRENGTH_REQUIRED);
+        Strength                 strength = Strength::REQUIRED);
 
     Vec<kiwi_ir::Constraint> build(KiwiCtx const& rects) const override;
     Vec<EdgeDesc>            describe_edges() const override;
@@ -551,7 +522,7 @@ class RelativeConstraint : public ConstraintBase {
         RelDimensionSpec y_dim,
         AnchorSpec       anchor_fixed    = AnchorSpec::UpperLeft(),
         AnchorSpec       anchor_relative = AnchorSpec::UpperLeft(),
-        Strength         strength        = Strength::STRENGTH_REQUIRED);
+        Strength         strength        = Strength::REQUIRED);
 
     Vec<kiwi_ir::Constraint> build(KiwiCtx const& rects) const override;
     Vec<EdgeDesc>            describe_edges() const override;
@@ -580,7 +551,7 @@ class EvenGapConstraint : public ConstraintBase {
 
     EvenGapConstraint(
         Vec<RectSpec2Side> rects_spec,
-        Strength           strength = Strength::STRENGTH_REQUIRED);
+        Strength           strength = Strength::REQUIRED);
 
     Vec<kiwi_ir::Constraint> build(KiwiCtx const& rects) const override;
     Vec<EdgeDesc>            describe_edges() const override;
@@ -608,7 +579,7 @@ class EqualSizeConstraint : public ConstraintBase {
         Str      rect_b_id,
         bool     match_width  = false,
         bool     match_height = false,
-        Strength strength     = Strength::STRENGTH_REQUIRED);
+        Strength strength     = Strength::REQUIRED);
 
     Vec<kiwi_ir::Constraint> build(KiwiCtx const& rects) const override;
     Vec<EdgeDesc>            describe_edges() const override;
@@ -631,7 +602,7 @@ class LinearConstraint : public ConstraintBase {
         Expr     left,
         Relation relation,
         Expr     right,
-        Strength strength = Strength::STRENGTH_REQUIRED);
+        Strength strength = Strength::REQUIRED);
 
     Vec<kiwi_ir::Constraint> build(KiwiCtx const& rects) const override;
     Vec<EdgeDesc>            describe_edges() const override;

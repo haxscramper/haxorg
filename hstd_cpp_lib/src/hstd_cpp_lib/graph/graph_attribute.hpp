@@ -22,14 +22,12 @@ struct IAttribute {
         return dynamic_cast<T const*>(this) != nullptr;
     }
 
-#if HSTD_CPP_BUILD_WITH_PROTOBUF
     virtual void writeSerial(IAttributeBase* out, IGraph const* graph) const = 0;
     virtual void readSerial(
         IAttributeBase const*      in,
         IGraph const*              graph,
         IGraphSerialReaderFactory* factory,
         IAttributeObject const*    vertex) = 0;
-#endif
 };
 
 /// \brief Base class for trackers implementing reverse lookup for
