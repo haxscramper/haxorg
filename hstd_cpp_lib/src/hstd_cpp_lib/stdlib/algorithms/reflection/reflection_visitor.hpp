@@ -742,6 +742,9 @@ template <typename Tag>
 struct ReflVisitor<long, Tag> : ReflVisitorLeafType<long, Tag> {};
 
 template <typename Tag>
+struct ReflVisitor<std::monostate, Tag> : ReflVisitorLeafType<std::monostate, Tag> {};
+
+template <typename Tag>
 struct ReflVisitor<hstd::u32, Tag> : ReflVisitorLeafType<hstd::u32, Tag> {};
 
 template <typename Tag>
@@ -755,6 +758,9 @@ struct ReflVisitor<float, Tag> : ReflVisitorLeafType<float, Tag> {};
 
 template <typename Tag>
 struct ReflVisitor<double, Tag> : ReflVisitorLeafType<double, Tag> {};
+
+template <typename Tag>
+struct ReflVisitor<unsigned long, Tag> : ReflVisitorLeafType<unsigned long, Tag> {};
 
 template <typename Tag>
 struct ReflVisitor<bool, Tag> : ReflVisitorLeafType<bool, Tag> {};

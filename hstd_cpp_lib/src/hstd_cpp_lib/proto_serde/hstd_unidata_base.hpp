@@ -1,0 +1,106 @@
+#include <any>
+#include <concepts>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+
+namespace hstd::ext::unidata {
+
+template <typename T>
+concept IsUnidataClass = requires {
+    requires std::same_as<std::remove_cv_t<decltype(T::unidata_id)>, std::string_view>;
+    requires std::is_pointer_v<decltype(&T::unidata_id)>;
+};
+
+
+/// Owns one copyable unidata object with protobuf-style exact-type access.
+/// Type URLs use the stored native type's unidata_id.
+struct UniAny {
+  private:
+    std::any storage;
+    std::string_view (*identifier)() = nullptr;
+
+    template <typename T>
+    static std::string_view typeName() {
+        return T::unidata_id;
+    }
+
+  public:
+    UniAny() = default;
+
+    UniAny(UniAny const&)     = default;
+    UniAny(UniAny&&) noexcept = default;
+
+    UniAny& operator=(UniAny const&)     = default;
+    UniAny& operator=(UniAny&&) noexcept = default;
+
+    template <typename T>
+        requires IsUnidataClass<std::remove_cvref_t<T>>
+              && std::copy_constructible<std::remove_cvref_t<T>>
+    UniAny(T&& value) {
+        PackFrom(std::forward<T>(value));
+    }
+
+    template <typename T>
+        requires IsUnidataClass<std::remove_cvref_t<T>>
+              && std::copy_constructible<std::remove_cvref_t<T>>
+    UniAny& operator=(T&& value) {
+        PackFrom(std::forward<T>(value));
+        return *this;
+    }
+
+    template <typename T>
+        requires IsUnidataClass<std::remove_cvref_t<T>>
+              && std::copy_constructible<std::remove_cvref_t<T>>
+    void PackFrom(T&& value) {
+        using Value = std::remove_cvref_t<T>;
+
+        // Construct before assignment so failed copies preserve the old payload.
+        storage    = std::any{std::forward<T>(value)};
+        identifier = &typeName<Value>;
+    }
+
+    template <typename T>
+        requires IsUnidataClass<T>
+    bool Is() const {
+        return std::any_cast<T>(&storage) != nullptr;
+    }
+
+    template <typename T>
+        requires IsUnidataClass<T> && std::is_copy_assignable_v<T>
+    bool UnpackTo(T* output) const {
+        if (output == nullptr) {
+            throw std::invalid_argument{hstd::fmt(
+                "Cannot unpack payload '{}' as '{}': output pointer is null",
+                type_url(),
+                T::unidata_id)};
+        }
+
+        auto const* value = std::any_cast<T>(&storage);
+        if (value == nullptr) {
+            return false;
+        } else {
+            *output = *value;
+            return true;
+        }
+    }
+
+    std::string type_url() const {
+        if (storage.has_value()) {
+            return hstd::fmt("type.googleapis.com/{}", identifier());
+        } else {
+            return {};
+        }
+    }
+
+    bool empty() const noexcept { return !storage.has_value(); }
+
+    void Clear() noexcept {
+        storage.reset();
+        identifier = nullptr;
+    }
+};
+
+} // namespace hstd::ext::unidata

@@ -29,66 +29,66 @@ GraphModel: DslModel = graph_base_model.M
 _EC = EnumConfig(proto=ProtoEnumConfig(passthrough_field_names=True))
 
 
-class KiwiPortVisualAttributePayload(M.Class):
+class KiwiPortVisualAttributePayloadBase(M.Class):
     base: Annotated[object, VisualModel._T["IPortVisualAttributePayload"]]
 
 
-class KiwiPortLayoutAttributePayload(M.Class):
+class KiwiPortLayoutAttributePayloadBase(M.Class):
     base: Annotated[object, VisualModel._T["IPortLayoutAttributePayload"]]
 
 
-class KiwiEdgeVisualAttributePayload(M.Class):
+class KiwiEdgeVisualAttributePayloadBase(M.Class):
     base: Annotated[object, VisualModel._T["IEdgeVisualAttributePayload"]]
     parent_stable_id: str
 
 
-class KiwiEdgeLayoutAttributePayload(M.Class):
+class KiwiEdgeLayoutAttributePayloadBase(M.Class):
     base: Annotated[object, VisualModel._T["IEdgeLayoutAttributePayload"]]
 
 
-class KiwiVertexVisualAttributePayload(M.Class):
+class KiwiVertexVisualAttributePayloadBase(M.Class):
     base: Annotated[object, VisualModel._T["IVertexVisualAttributePayload"]]
-    rect: Annotated[object, KiwiIrModel._T["Rect"]]
+    rect: Annotated[object, KiwiIrModel._T["RectBase"]]
     parent_stable_id: str
 
 
-class KiwiGroupVisualAttributePayload(M.Class):
+class KiwiGroupVisualAttributePayloadBase(M.Class):
     base: Annotated[object, VisualModel._T["IGroupVisualAttributePayload"]]
     parent_stable_id: Optional[str]
     outer_padding: Annotated[object, GeometryModel._T["Padding"]]
 
 
-class KiwiVertexLayoutAttributePayload(M.Class):
+class KiwiVertexLayoutAttributePayloadBase(M.Class):
     base: Annotated[object, VisualModel._T["IVertexLayoutAttributePayload"]]
 
 
-class KiwiGroupLayoutAttributePayload(M.Class):
+class KiwiGroupLayoutAttributePayloadBase(M.Class):
     base: Annotated[object, VisualModel._T["IGroupLayoutAttributePayload"]]
 
 
-class KiwiConstraintPayloadBase(M.Class):
+class KiwiConstraintPayloadBaseBase(M.Class):
     strength: Annotated[object, KiwiIrModel._T["Strength"]]
 
 
-class KiwiAlignConstraintPayload(M.Class):
+class KiwiAlignConstraintPayloadBase(M.Class):
     class Spec(M.Class):
         id: str
-        spec: Annotated[object, KiwiIrModel._T["AlignSpec"]]
+        spec: Annotated[object, KiwiIrModel._T["AlignSpecBase"]]
 
-    base: KiwiConstraintPayloadBase
+    base: KiwiConstraintPayloadBaseBase
     vertices: list[Spec]
     dimension: Annotated[object, KiwiIrModel._T["Axis"]]
 
 
-class KiwiSeparateConstraintPayload(M.Class):
-    base: KiwiConstraintPayloadBase
-    left: KiwiAlignConstraintPayload
-    right: KiwiAlignConstraintPayload
+class KiwiSeparateConstraintPayloadBase(M.Class):
+    base: KiwiConstraintPayloadBaseBase
+    left: KiwiAlignConstraintPayloadBase
+    right: KiwiAlignConstraintPayloadBase
     separationDistance: Float64
     dimension: Annotated[object, KiwiIrModel._T["Axis"]]
 
 
-class KiwiMultiSeparateConstraintPayload(M.Class):
+class KiwiMultiSeparateConstraintPayloadBase(M.Class):
     #   option (buf.validate.message).cel = {
     #     id: "kiwi_multi_separate.matching_dimensions"
     #     message: "all line dimensions must be set and match the multi-separate dimension"
@@ -101,33 +101,33 @@ class KiwiMultiSeparateConstraintPayload(M.Class):
     #       "  ])"
     #   ;
 
-    base: KiwiConstraintPayloadBase
-    lines: list[KiwiAlignConstraintPayload] = M.Field(**min_list_size(M, 2))
+    base: KiwiConstraintPayloadBaseBase
+    lines: list[KiwiAlignConstraintPayloadBase] = M.Field(**min_list_size(M, 2))
 
     separationDistance: Float64
     dimension: Annotated[object, KiwiIrModel._T["Axis"]]
 
 
-class KiwiLinearConstraintPayload(M.Class):
-    base: KiwiConstraintPayloadBase
-    lhs: Annotated[object, KiwiIrModel._T["Expr"]]
-    rhs: Annotated[object, KiwiIrModel._T["Expr"]]
+class KiwiLinearConstraintPayloadBase(M.Class):
+    base: KiwiConstraintPayloadBaseBase
+    lhs: Annotated[object, KiwiIrModel._T["ExprBase"]]
+    rhs: Annotated[object, KiwiIrModel._T["ExprBase"]]
     op: Annotated[object, KiwiIrModel._T["Relation"]]
 
 
-class KiwiRelativeConstraintPayload(M.Class):
-    class VertexRef(M.Class):
+class KiwiRelativeConstraintPayloadBase(M.Class):
+    class VertexRefBase(M.Class):
         id: str
-        anchor: Annotated[object, KiwiIrModel._T["AnchorSpec"]]
+        anchor: Annotated[object, KiwiIrModel._T["AnchorSpecBase"]]
 
-    fixed: VertexRef
-    relative: VertexRef
-    x_dim: Annotated[object, KiwiIrModel._T["RelDimensionSpec"]]
-    y_dim: Annotated[object, KiwiIrModel._T["RelDimensionSpec"]]
+    fixed: VertexRefBase
+    relative: VertexRefBase
+    x_dim: Annotated[object, KiwiIrModel._T["RelDimensionSpecBase"]]
+    y_dim: Annotated[object, KiwiIrModel._T["RelDimensionSpecBase"]]
 
 
-class KiwiEvenGapConstraintPayload(M.Class):
-    base: KiwiConstraintPayloadBase
-    vertices: Annotated[object, GraphModel._T["VertexIDVec"]]
+class KiwiEvenGapConstraintPayloadBase(M.Class):
+    base: KiwiConstraintPayloadBaseBase
+    vertices: Annotated[object, GraphModel._T["VertexIDVecBase"]]
     anchor: Annotated[object, KiwiIrModel._T["Anchor"]]
     axis: Annotated[object, KiwiIrModel._T["Axis"]]

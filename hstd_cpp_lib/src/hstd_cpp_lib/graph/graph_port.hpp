@@ -120,14 +120,12 @@ class IPortCollection {
   public:
     virtual ~IPortCollection() = default;
 
-#if HSTD_CPP_BUILD_WITH_PROTOBUF
-    virtual void writeSerial(proto::IPortCollection* out, IGraph const* graph) const;
+    virtual void writeSerial(IPortCollectionBase* out, IGraph const* graph) const;
 
     virtual void readSerial(
-        proto::IPortCollection const* in,
-        IGraph const*                 graph,
-        IGraphSerialReaderFactory*    factory);
-#endif
+        IPortCollectionBase const* in,
+        IGraph const*              graph,
+        IGraphSerialReaderFactory* factory);
 
     hstd::Vec<PortEntry> getAllEntries() const {
         hstd::Vec<PortEntry> res;

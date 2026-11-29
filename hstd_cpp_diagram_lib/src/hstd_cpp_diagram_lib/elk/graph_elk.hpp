@@ -2,6 +2,7 @@
 
 
 #include "elk_jni_wrapper.hpp"
+#include <hstd_cpp_diagram_lib/elk/graph_elk_types.hpp>
 #include <hstd_cpp_diagram_lib/graph_visual.hpp>
 #include <hstd_cpp_lib/graph/graph_base.hpp>
 #include <hstd_cpp_lib/proto_serde/hstd_serde.hpp>
@@ -19,53 +20,38 @@
 
 namespace hstd::ext::graph::elk {
 
-class PortProperties {
+class PortProperties : public PortPropertiesBase {
   public:
-    hstd::Opt<json>      port;
-    hstd::Opt<hstd::Str> portConstraints;
-    hstd::Opt<hstd::Str> portAlignment;
-    hstd::Opt<bool>      allowNonFlowPortsToSwitchSides;
-
-    BOOST_DESCRIBE_CLASS(
-        PortProperties,
-        (),
-        (port, portConstraints, portAlignment, allowNonFlowPortsToSwitchSides),
-        (),
-        ());
+    BOOST_DESCRIBE_CLASS(PortProperties, (PortPropertiesBase), (), (), ());
 };
 
-class NodeProperties {
+class NodeProperties : public NodePropertiesBase {
   public:
-    hstd::Opt<hstd::Str> portConstraints;
-    hstd::Opt<hstd::Str> portAlignment;
-
-    BOOST_DESCRIBE_CLASS(NodeProperties, (), (portConstraints, portAlignment), (), ());
+    BOOST_DESCRIBE_CLASS(NodeProperties, (NodePropertiesBase), (), (), ());
 };
 
 
-class Options {
+class Options : public OptionsBase {
   public:
-    json data;
     // TODO: add options to insert add/remove values for the fields storing
     // list of identifiers.
-
-    void init() {
-        if (data.is_null()) { data = json::object(); }
+    static void init(OptionsBase& self) {
+        if (self.data.is_null()) { self.data = json::object(); }
     }
 
-    void set(hstd::Str const& key, hstd::Str const& value) {
-        init();
-        data[key] = value;
+    static void set(OptionsBase& self, hstd::Str const& key, hstd::Str const& value) {
+        init(self);
+        self.data[key] = value;
     }
 
-    void set(hstd::Str const& key, double const& value) {
-        init();
-        data[key] = value;
+    static void set(OptionsBase& self, hstd::Str const& key, double const& value) {
+        init(self);
+        self.data[key] = value;
     }
 
-    void set(hstd::Str const& key, int const& value) {
-        init();
-        data[key] = value;
+    static void set(OptionsBase& self, hstd::Str const& key, int const& value) {
+        init(self);
+        self.data[key] = value;
     }
 
 #if false
@@ -169,36 +155,13 @@ private:
 #endif
 };
 
-class Label {
+class Label : public LabelBase {
   public:
-    hstd::Opt<hstd::Str> id;
-    hstd::Opt<double>    x;
-    hstd::Opt<double>    y;
-    hstd::Opt<double>    width;
-    hstd::Opt<double>    height;
-    hstd::Opt<hstd::Str> text;
-    hstd::Vec<Label>     labels;
-    Options              layoutOptions;
-
-    BOOST_DESCRIBE_CLASS(
-        Label,
-        (),
-        (id, x, y, width, height, text, labels, layoutOptions),
-        (),
-        ());
+    BOOST_DESCRIBE_CLASS(Label, (LabelBase), (), (), ());
 };
 
-class ElkPortData {
+class ElkPortData : public ElkPortDataBase {
   public:
-    hstd::Str                 id;
-    hstd::Opt<double>         x;
-    hstd::Opt<double>         y;
-    hstd::Opt<double>         width;
-    hstd::Opt<double>         height;
-    hstd::Vec<Label>          labels;
-    hstd::Opt<PortProperties> properties;
-    Options                   layoutOptions;
-
     ElkPortData* setWidth(double arg) {
         width = arg;
         return this;
@@ -215,12 +178,7 @@ class ElkPortData {
         return this;
     }
 
-    BOOST_DESCRIBE_CLASS(
-        ElkPortData,
-        (),
-        (id, x, y, width, height, labels, properties, layoutOptions),
-        (),
-        ());
+    BOOST_DESCRIBE_CLASS(ElkPortData, (ElkPortDataBase), (), (), ());
 };
 
 class ElkPortVisualAttribute
@@ -230,14 +188,13 @@ class ElkPortVisualAttribute
   public:
     std::string getRepr() const override { return "ElkPortVisualAttribute"; }
 
-    void writeSerial(hstd::ext::graph::proto::IAttribute* out, IGraph const* graph)
-        const override;
+    void writeSerial(IAttributeBase* out, IGraph const* graph) const override;
 
     void readSerial(
-        hstd::ext::graph::proto::IAttribute const* in,
-        IGraph const*                              graph,
-        IGraphSerialReaderFactory*                 factory,
-        IAttributeObject const*                    vertex) override;
+        IAttributeBase const*      in,
+        IGraph const*              graph,
+        IGraphSerialReaderFactory* factory,
+        IAttributeObject const*    vertex) override;
 };
 
 class ElkPortLayoutAttribute
@@ -246,14 +203,13 @@ class ElkPortLayoutAttribute
   public:
     std::string getRepr() const override { return "ElkPortLayoutAttribute"; }
 
-    void writeSerial(hstd::ext::graph::proto::IAttribute* out, IGraph const* graph)
-        const override;
+    void writeSerial(IAttributeBase* out, IGraph const* graph) const override;
 
     void readSerial(
-        hstd::ext::graph::proto::IAttribute const* in,
-        IGraph const*                              graph,
-        IGraphSerialReaderFactory*                 factory,
-        IAttributeObject const*                    vertex) override;
+        IAttributeBase const*      in,
+        IGraph const*              graph,
+        IGraphSerialReaderFactory* factory,
+        IAttributeObject const*    vertex) override;
 
     geometry::Rect getBBox() const override {
         // port placement may omit some values if they are zeroed out, and
@@ -267,64 +223,16 @@ class ElkPortLayoutAttribute
     }
 };
 
-class EdgeSection {
+class EdgeSection : public EdgeSectionBase {
   public:
-    hstd::Opt<hstd::Str>       id;
-    geometry::Point            startPoint;
-    geometry::Point            endPoint;
-    hstd::Vec<geometry::Point> bendPoints;
-    hstd::Opt<hstd::Str>       incomingShape;
-    hstd::Opt<hstd::Str>       outgoingShape;
-    hstd::Vec<hstd::Str>       incomingSections;
-    hstd::Vec<hstd::Str>       outgoingSections;
-
-    BOOST_DESCRIBE_CLASS(
-        EdgeSection,
-        (),
-        (id,
-         startPoint,
-         endPoint,
-         bendPoints,
-         incomingShape,
-         outgoingShape,
-         incomingSections,
-         outgoingSections),
-        (),
-        ());
+    BOOST_DESCRIBE_CLASS(EdgeSection, (EdgeSectionBase), (), (), ());
 };
 
-class ElkEdgeData {
+class ElkEdgeData : public ElkEdgeDataBase {
   public:
-    hstd::Str                  id;
-    hstd::Opt<hstd::Str>       source;
-    hstd::Opt<hstd::Str>       sourcePort;
-    hstd::Opt<hstd::Str>       target;
-    hstd::Opt<hstd::Str>       targetPort;
-    hstd::Vec<hstd::Str>       sources;
-    hstd::Vec<hstd::Str>       targets;
-    hstd::Vec<EdgeSection>     sections;
-    hstd::Vec<Label>           labels;
-    hstd::Vec<geometry::Point> junctionPoints;
-    Options                    layoutOptions;
-
     void validate() {}
 
-    BOOST_DESCRIBE_CLASS(
-        ElkEdgeData,
-        (),
-        (id,
-         source,
-         sourcePort,
-         target,
-         targetPort,
-         sources,
-         targets,
-         sections,
-         labels,
-         junctionPoints,
-         layoutOptions),
-        (),
-        ());
+    BOOST_DESCRIBE_CLASS(ElkEdgeData, (ElkEdgeDataBase), (), (), ());
 };
 
 class ElkEdgeVisualAttribute
@@ -333,14 +241,13 @@ class ElkEdgeVisualAttribute
   public:
     std::string getRepr() const override { return "ElkPortVisualAttribute"; }
 
-    void writeSerial(hstd::ext::graph::proto::IAttribute* out, IGraph const* graph)
-        const override;
+    void writeSerial(IAttributeBase* out, IGraph const* graph) const override;
 
     void readSerial(
-        hstd::ext::graph::proto::IAttribute const* in,
-        IGraph const*                              graph,
-        IGraphSerialReaderFactory*                 factory,
-        IAttributeObject const*                    vertex) override;
+        IAttributeBase const*      in,
+        IGraph const*              graph,
+        IGraphSerialReaderFactory* factory,
+        IAttributeObject const*    vertex) override;
 };
 
 class ElkEdgeLayoutAttribute
@@ -359,31 +266,17 @@ class ElkEdgeLayoutAttribute
         return res;
     }
 
-    void writeSerial(hstd::ext::graph::proto::IAttribute* out, IGraph const* graph)
-        const override;
+    void writeSerial(IAttributeBase* out, IGraph const* graph) const override;
 
     void readSerial(
-        hstd::ext::graph::proto::IAttribute const* in,
-        IGraph const*                              graph,
-        IGraphSerialReaderFactory*                 factory,
-        IAttributeObject const*                    vertex) override;
+        IAttributeBase const*      in,
+        IGraph const*              graph,
+        IGraphSerialReaderFactory* factory,
+        IAttributeObject const*    vertex) override;
 };
 
-class NodeElkLayoutData {
+class NodeElkLayoutData : public NodeElkLayoutDataBase {
   public:
-    hstd::Str                    id;
-    hstd::Opt<double>            x;
-    hstd::Opt<double>            y;
-    hstd::Opt<double>            width;
-    hstd::Opt<double>            height;
-    hstd::Opt<hstd::Str>         type;
-    hstd::Vec<ElkPortData>       ports;
-    hstd::Vec<Label>             labels;
-    hstd::Vec<NodeElkLayoutData> children;
-    hstd::Vec<ElkEdgeData>       edges;
-    hstd::Opt<NodeProperties>    properties;
-    Options                      layoutOptions;
-
     void validate() {
         LOGIC_ASSERTION_CHECK_FMT(
             x.has_value() && x.has_value() && x.has_value() && x.has_value(),
@@ -403,32 +296,19 @@ class NodeElkLayoutData {
     NodeElkLayoutData* setSize(double _width, double _height) {
         this->width  = _width;
         this->height = _height;
-        layoutOptions.set("nodeLabels.placement", "[H_CENTER, V_TOP, OUTSIDE]");
-        layoutOptions.set("portLabels.placement", "NEXT_TO_PORT_OF_POSSIBLE");
-        layoutOptions.set("edgeLabels.placement", "CENTER");
-        layoutOptions.set("elk.nodeSize.constraints", "MINIMUM_SIZE");
-        layoutOptions.set("elk.nodeSize.minimum", hstd::fmt("({}, {})", _width, _height));
-        layoutOptions.set("elk.margins", 0);
+        Options::set(layoutOptions, "nodeLabels.placement", "[H_CENTER, V_TOP, OUTSIDE]");
+        Options::set(layoutOptions, "portLabels.placement", "NEXT_TO_PORT_OF_POSSIBLE");
+        Options::set(layoutOptions, "edgeLabels.placement", "CENTER");
+        Options::set(layoutOptions, "elk.nodeSize.constraints", "MINIMUM_SIZE");
+        Options::set(
+            layoutOptions,
+            "elk.nodeSize.minimum",
+            hstd::fmt("({}, {})", _width, _height));
+        Options::set(layoutOptions, "elk.margins", 0);
         return this;
     }
 
-    BOOST_DESCRIBE_CLASS(
-        NodeElkLayoutData,
-        (),
-        (id,
-         x,
-         y,
-         width,
-         height,
-         type,
-         ports,
-         labels,
-         children,
-         edges,
-         properties,
-         layoutOptions),
-        (),
-        ());
+    BOOST_DESCRIBE_CLASS(NodeElkLayoutData, (NodeElkLayoutDataBase), (), (), ());
 };
 
 class ElkNodeVisualAttribute
@@ -437,14 +317,13 @@ class ElkNodeVisualAttribute
   public:
     std::string getRepr() const override { return "ElkNodeVisualAttribute"; }
 
-    void writeSerial(hstd::ext::graph::proto::IAttribute* out, IGraph const* graph)
-        const override;
+    void writeSerial(IAttributeBase* out, IGraph const* graph) const override;
 
     void readSerial(
-        hstd::ext::graph::proto::IAttribute const* in,
-        IGraph const*                              graph,
-        IGraphSerialReaderFactory*                 factory,
-        IAttributeObject const*                    vertex) override;
+        IAttributeBase const*      in,
+        IGraph const*              graph,
+        IGraphSerialReaderFactory* factory,
+        IAttributeObject const*    vertex) override;
 };
 
 class ElkGroupVisualAttribute
@@ -453,14 +332,13 @@ class ElkGroupVisualAttribute
   public:
     std::string getRepr() const override { return "ElkGroupVisualAttribute"; }
 
-    void writeSerial(hstd::ext::graph::proto::IAttribute* out, IGraph const* graph)
-        const override;
+    void writeSerial(IAttributeBase* out, IGraph const* graph) const override;
 
     void readSerial(
-        hstd::ext::graph::proto::IAttribute const* in,
-        IGraph const*                              graph,
-        IGraphSerialReaderFactory*                 factory,
-        IAttributeObject const*                    vertex) override;
+        IAttributeBase const*      in,
+        IGraph const*              graph,
+        IGraphSerialReaderFactory* factory,
+        IAttributeObject const*    vertex) override;
 
     void setOuterPadding(geometry::Padding const& pad) override { logic_todo_impl(); }
 
@@ -525,14 +403,13 @@ class ElkNodeLayoutAttribute
   public:
     std::string getRepr() const override { return "ElkNodeLayoutAttribute"; }
 
-    void writeSerial(hstd::ext::graph::proto::IAttribute* out, IGraph const* graph)
-        const override;
+    void writeSerial(IAttributeBase* out, IGraph const* graph) const override;
 
     void readSerial(
-        hstd::ext::graph::proto::IAttribute const* in,
-        IGraph const*                              graph,
-        IGraphSerialReaderFactory*                 factory,
-        IAttributeObject const*                    vertex) override;
+        IAttributeBase const*      in,
+        IGraph const*              graph,
+        IGraphSerialReaderFactory* factory,
+        IAttributeObject const*    vertex) override;
 
     hstd::SPtr<layout::LayoutRun> run;
 
@@ -572,14 +449,13 @@ class ElkGroupLayoutAttribute
   public:
     std::string getRepr() const override { return "ElkGroupLayoutAttribute"; }
 
-    void writeSerial(hstd::ext::graph::proto::IAttribute* out, IGraph const* graph)
-        const override;
+    void writeSerial(IAttributeBase* out, IGraph const* graph) const override;
 
     void readSerial(
-        hstd::ext::graph::proto::IAttribute const* in,
-        IGraph const*                              graph,
-        IGraphSerialReaderFactory*                 factory,
-        IAttributeObject const*                    vertex) override;
+        IAttributeBase const*      in,
+        IGraph const*              graph,
+        IGraphSerialReaderFactory* factory,
+        IAttributeObject const*    vertex) override;
 
     geometry::Rect bbox;
 
@@ -592,25 +468,9 @@ class ElkGroupLayoutAttribute
 };
 
 
-class GraphElkLayoutData {
+class GraphElkLayoutData : public GraphElkLayoutDataBase {
   public:
-    hstd::Str                    id;
-    hstd::Opt<double>            x;
-    hstd::Opt<double>            y;
-    hstd::Opt<double>            width;
-    hstd::Opt<double>            height;
-    Options                      layoutOptions;
-    hstd::Vec<NodeElkLayoutData> children;
-    hstd::Vec<ElkEdgeData>       edges;
-    hstd::Vec<ElkPortData>       ports;
-    hstd::Vec<Label>             labels;
-
-    BOOST_DESCRIBE_CLASS(
-        GraphElkLayoutData,
-        (),
-        (id, x, y, width, height, layoutOptions, children, edges, ports, labels),
-        (),
-        ());
+    BOOST_DESCRIBE_CLASS(GraphElkLayoutData, (GraphElkLayoutDataBase), (), (), ());
 };
 
 void validate(GraphElkLayoutData const& graph);

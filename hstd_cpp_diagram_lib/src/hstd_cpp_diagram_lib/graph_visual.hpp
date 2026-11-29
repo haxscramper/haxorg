@@ -227,15 +227,14 @@ class UnboundEdgeVisualAttribute : public IEdgeVisualAttribute {
   public:
     std::string getRepr() const override { return "UnboundEdgeVisualAttr"; }
     void        readSerial(
-        hstd::ext::graph::proto::IAttribute const* in,
-        IGraph const*                              graph,
-        IGraphSerialReaderFactory*                 factory,
-        IAttributeObject const*                    vertex) override {
+        IAttributeBase const*      in,
+        IGraph const*              graph,
+        IGraphSerialReaderFactory* factory,
+        IAttributeObject const*    vertex) override {
         logic_todo_impl();
     }
 
-    void writeSerial(hstd::ext::graph::proto::IAttribute* out, IGraph const* graph)
-        const override {
+    void writeSerial(IAttributeBase* out, IGraph const* graph) const override {
         logic_todo_impl();
     }
 };
@@ -243,15 +242,14 @@ class UnboundEdgeVisualAttribute : public IEdgeVisualAttribute {
 class UnboundEdgeLayoutAttribute : public IEdgeLayoutAttribute {
   public:
     void readSerial(
-        hstd::ext::graph::proto::IAttribute const* in,
-        IGraph const*                              graph,
-        IGraphSerialReaderFactory*                 factory,
-        IAttributeObject const*                    vertex) override {
+        IAttributeBase const*      in,
+        IGraph const*              graph,
+        IGraphSerialReaderFactory* factory,
+        IAttributeObject const*    vertex) override {
         logic_todo_impl();
     }
 
-    void writeSerial(hstd::ext::graph::proto::IAttribute* out, IGraph const* graph)
-        const override {
+    void writeSerial(IAttributeBase* out, IGraph const* graph) const override {
         logic_todo_impl();
     }
 

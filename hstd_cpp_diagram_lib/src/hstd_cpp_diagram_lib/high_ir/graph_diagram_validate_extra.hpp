@@ -1,6 +1,6 @@
 #include <boost/outcome/result.hpp>
 #include <hstd_cpp_diagram_lib/graph_diagram.pb.h>
-#include <hstd_cpp_diagram_lib/graph_diagram_validate.pb.h>
+#include <hstd_cpp_diagram_lib/graph_diagram_test.pb.h>
 #include <hstd_cpp_lib/geometry/hstd_geometry_test.hpp>
 #include <hstd_cpp_lib/geometry/hstd_geometry_test_ir.hpp>
 #include <hstd_cpp_lib/geometry_test.pb.h>

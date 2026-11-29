@@ -31,6 +31,11 @@ class Axis(M.Enum):
     AXIS_Y = enum.auto()
 
 
+# set of constaints. The "anchor" enum should be broken down into the
+# TODO: API should allow for arbitrary relative anchors instead of a fixed
+# tuple Axis+AnchorAxisRelative, with the AnchorAxisRelative just being a
+# convenient shorthand for the `[0, 1]` range of values.
+# <<kiwi-arbitrary-anchor-positions>>
 class Anchor(M.Enum):
     __config__(config=_EC)
     ANCHOR_LEFT = enum.auto()
@@ -77,38 +82,38 @@ class Strength(M.Enum):
     STRENGTH_WEAK = enum.auto()
 
 
-class AnchorSpec(M.Class):
+class AnchorSpecBase(M.Class):
     x: Anchor
     y: Anchor
 
 
-class RectSpec2Side(M.Class):
+class RectSpec2SideBase(M.Class):
     rect_id: str
     min_anchor: Anchor
     max_anchor: Anchor
 
 
-class RectSpec1Side(M.Class):
+class RectSpec1SideBase(M.Class):
     rect_id: str
     anchor: Anchor
 
 
-class KiwiTerm(M.Class):
+class KiwiTermBase(M.Class):
     variable: str
     coefficient: Float64
 
 
-class KiwiExpression(M.Class):
-    terms: list[KiwiTerm]
+class KiwiExpressionBase(M.Class):
+    terms: list[KiwiTermBase]
     constant: Float64
 
 
-class Expr(M.Class):
-    class VertexRectAttr(M.Class):
+class ExprBase(M.Class):
+    class VertexRectAttrBase(M.Class):
         vertex_stable_id: str = M.Field(**non_empty_string(M))
         attr: RectAttr
 
-    class Node(M.Class):
+    class NodeBase(M.Class):
         class Kind(M.Enum):
             __config__(config=_EC)
             Constant = enum.auto()
@@ -143,22 +148,22 @@ class Expr(M.Class):
                 ),
             ]
         ]
-        lhs: Optional[Expr.Node]
-        rhs: Optional[Expr.Node]
+        lhs: Optional[ExprBase.NodeBase]
+        rhs: Optional[ExprBase.NodeBase]
         origin_line: int
         origin_function: str
 
-    node: Expr.Node
+    node: ExprBase.NodeBase
 
 
-class Constraint(M.Class):
-    lhs: Expr
-    rhs: Expr
+class ConstraintBaseData(M.Class):
+    lhs: ExprBase
+    rhs: ExprBase
     op: Relation
     strength: Optional[Float64]
 
 
-class Rect(M.Class):
+class RectBase(M.Class):
     rect_id: str
     x0: Optional[Float64]
     y0: Optional[Float64]
@@ -166,81 +171,81 @@ class Rect(M.Class):
     height0: Optional[Float64]
 
 
-class EdgeDesc(M.Class):
+class EdgeDescBase(M.Class):
     rect_id: str
     label: str
     axis: Axis
     color: Optional[str]
 
 
-class Padding(M.Class):
+class PaddingBase(M.Class):
     left: Float64
     top: Float64
     right: Float64
     bottom: Float64
 
 
-class AlignSpec(M.Class):
+class AlignSpecBase(M.Class):
     anchor: Anchor
     offset: Float64
 
 
-class AlignItem(M.Class):
+class AlignItemBase(M.Class):
     rect_id: str
-    spec: AlignSpec
+    spec: AlignSpecBase
 
 
-class AlignConstraint(M.Class):
-    items: list[AlignItem]
+class AlignConstraintBase(M.Class):
+    items: list[AlignItemBase]
     strength: Strength
 
 
-class SeparateConstraint(M.Class):
-    rect_a: RectSpec1Side
-    rect_b: RectSpec1Side
+class SeparateConstraintBase(M.Class):
+    rect_a: RectSpec1SideBase
+    rect_b: RectSpec1SideBase
     offset: Float64
     strength: Strength
 
 
-class RectSpec1SideGroup(M.Class):
-    items: list[RectSpec1Side]
+class RectSpec1SideGroupBase(M.Class):
+    items: list[RectSpec1SideBase]
 
 
-class MultiSeparateConstraint(M.Class):
-    groups: list[RectSpec1SideGroup]
+class MultiSeparateConstraintBase(M.Class):
+    groups: list[RectSpec1SideGroupBase]
     step: Float64
     strength: Strength
 
 
-class ParentWrapConstraint(M.Class):
+class ParentWrapConstraintBase(M.Class):
     parent_rect_id: str
     nested_rect_ids: list[str]
-    pad: Padding
+    pad: PaddingBase
     strength: Strength
 
 
-class RelDimensionSpec(M.Class):
+class RelDimensionSpecBase(M.Class):
     size_factor: Optional[Float64]
     relative_offset: Optional[Float64]
     absolute_offset: Float64
 
 
-class RelativeConstraint(M.Class):
+class RelativeConstraintBase(M.Class):
     relative_rect_id: str
     fixed_rect_id: str
-    x_dim: RelDimensionSpec
-    y_dim: RelDimensionSpec
-    anchor_fixed: AnchorSpec
-    anchor_relative: AnchorSpec
+    x_dim: RelDimensionSpecBase
+    y_dim: RelDimensionSpecBase
+    anchor_fixed: AnchorSpecBase
+    anchor_relative: AnchorSpecBase
     strength: Strength
 
 
-class EvenGapConstraint(M.Class):
-    rects_spec: list[RectSpec2Side]
+class EvenGapConstraintBase(M.Class):
+    rects_spec: list[RectSpec2SideBase]
     strength: Strength
 
 
-class EqualSizeConstraint(M.Class):
+class EqualSizeConstraintBase(M.Class):
     rect_a_id: str
     rect_b_id: str
     match_width: bool
@@ -248,34 +253,34 @@ class EqualSizeConstraint(M.Class):
     strength: Strength
 
 
-class LinearConstraint(M.Class):
-    left: Expr
+class LinearConstraintBase(M.Class):
+    left: ExprBase
     relation: Relation
-    right: Expr
+    right: ExprBase
     strength: Strength
 
 
-class ConstraintSpec(M.Class):
+class ConstraintSpecBase(M.Class):
     class Kind(M.Enum): ...
 
     data: Variant[
         Annotated[
             object,
-            AlignConstraint,
+            AlignConstraintBase,
             TypeAnnotation(
                 config=TypeConfig(proto=ProtoTypeConfig(oneof_field_name="align"))
             ),
         ],
         Annotated[
             object,
-            SeparateConstraint,
+            SeparateConstraintBase,
             TypeAnnotation(
                 config=TypeConfig(proto=ProtoTypeConfig(oneof_field_name="separate"))
             ),
         ],
         Annotated[
             object,
-            MultiSeparateConstraint,
+            MultiSeparateConstraintBase,
             TypeAnnotation(
                 config=TypeConfig(
                     proto=ProtoTypeConfig(oneof_field_name="multi_separate")
@@ -284,35 +289,35 @@ class ConstraintSpec(M.Class):
         ],
         Annotated[
             object,
-            ParentWrapConstraint,
+            ParentWrapConstraintBase,
             TypeAnnotation(
                 config=TypeConfig(proto=ProtoTypeConfig(oneof_field_name="parent_wrap"))
             ),
         ],
         Annotated[
             object,
-            RelativeConstraint,
+            RelativeConstraintBase,
             TypeAnnotation(
                 config=TypeConfig(proto=ProtoTypeConfig(oneof_field_name="relative"))
             ),
         ],
         Annotated[
             object,
-            EvenGapConstraint,
+            EvenGapConstraintBase,
             TypeAnnotation(
                 config=TypeConfig(proto=ProtoTypeConfig(oneof_field_name="even_gap"))
             ),
         ],
         Annotated[
             object,
-            EqualSizeConstraint,
+            EqualSizeConstraintBase,
             TypeAnnotation(
                 config=TypeConfig(proto=ProtoTypeConfig(oneof_field_name="equal_size"))
             ),
         ],
         Annotated[
             object,
-            LinearConstraint,
+            LinearConstraintBase,
             TypeAnnotation(
                 config=TypeConfig(proto=ProtoTypeConfig(oneof_field_name="linear"))
             ),
@@ -320,7 +325,7 @@ class ConstraintSpec(M.Class):
     ] = M.Field(isVariant=True, kind=Kind)
 
 
-class ConstraintEntry(M.Class):
+class ConstraintEntryBase(M.Class):
     source: Variant[
         Annotated[
             str,
@@ -330,10 +335,10 @@ class ConstraintEntry(M.Class):
         ],
         Annotated[
             object,
-            ConstraintSpec,
+            ConstraintSpecBase,
             TypeAnnotation(
                 config=TypeConfig(proto=ProtoTypeConfig(oneof_field_name="constraint"))
             ),
         ],
     ] = M.Field(config=FieldConfig(proto=ProtoFieldConfig(oneof_switch_name="source")))
-    lowered: list[Constraint]
+    lowered: list[ConstraintBaseData]

@@ -3,6 +3,7 @@
 #include "hstd_cpp_lib/system/basic_templates.hpp"
 #include "hstd_cpp_lib/system/macros.hpp"
 #include <hstd_cpp_lib/logger/TraceBase.hpp>
+#include <hstd_cpp_lib/proto_serde/hstd_unidata_base.hpp>
 #include <hstd_cpp_lib/stdlib/Func.hpp>
 #include <hstd_cpp_lib/stdlib/Str.hpp>
 #include <hstd_cpp_lib/stdlib/algorithms/reflection/reflection_visitor.hpp>
@@ -15,6 +16,7 @@
 #include <hstd_cpp_lib/stdlib/formatting/specializations/VariantFormatter.hpp>
 #include <hstd_cpp_lib/system/exceptions.hpp>
 #include <hstd_cpp_lib/system/reflection.hpp>
+
 
 #include <boost/describe.hpp>
 #include <boost/mp11.hpp>
@@ -212,11 +214,6 @@ struct VerifyResultCollection {
     }
 };
 
-template <typename T>
-concept IsUnidataClass = requires {
-    requires std::same_as<std::remove_cv_t<decltype(T::unidata_id)>, std::string_view>;
-    requires std::is_pointer_v<decltype(&T::unidata_id)>;
-};
 
 template <typename T>
 concept IsDynamicUnidataClass = requires(T& value) {
@@ -877,3 +874,8 @@ void verify_throw_all(
 UniValue evaluate(Expr const&, EvalContext const&);
 
 } // namespace hstd::ext::unidata
+
+namespace hstd {
+template <typename Tag>
+struct ReflVisitor<json, Tag> : ReflVisitorLeafType<json, Tag> {};
+} // namespace hstd

@@ -161,9 +161,7 @@ def iterate_object_tree(
             tree is True
             or tree is False
             or tree is None
-            or isinstance(tree, str)
-            or isinstance(tree, type)
-            or isinstance(tree, int)
+            or isinstance(tree, (str, type, int))
         ):
             pass
 

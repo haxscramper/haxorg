@@ -115,6 +115,8 @@ def numeric_join(left: PrimKind, right: PrimKind) -> PrimKind:
 class CppTypeConfig(FrozenModel):
     is_ref: bool = False
     gen_type: Optional[str] = None
+    needs_headers: Tuple[str, ...] = Field(default_factory=tuple)
+    "For automatic include list generation"
 
 
 @beartype

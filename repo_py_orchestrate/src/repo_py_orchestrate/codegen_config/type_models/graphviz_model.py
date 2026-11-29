@@ -15,6 +15,7 @@ from hstd_py_unidata.model_ir import (
     TypeAnnotation,
     TypeConfig,
 )
+from repo_py_orchestrate.codegen_config.type_models import graph_visual_model
 
 M = get_dsl_model("hstd.ext.graph.gv")
 
@@ -22,13 +23,6 @@ M = get_dsl_model("hstd.ext.graph.gv")
 def _oo_field(name: str) -> TypeAnnotation:
     return TypeAnnotation(config=TypeConfig(proto=ProtoTypeConfig(oneof_field_name=name)))
 
-
-# syntax = "proto3";
-
-# package hstd.ext.graph.gv.proto;
-
-# import "hstd_cpp_lib/graph_base.proto";
-# import "hstd_cpp_diagram_lib/graph_visual.proto";
 
 _EC = EnumConfig(proto=ProtoEnumConfig(passthrough_field_names=True))
 
@@ -278,16 +272,7 @@ class GroupAttributePayload(M.Class):
     class Patchwork(M.Class):
         common: Optional[GroupAttributePayload.Common]
 
-    base: Annotated[
-        str,
-        TypeAnnotation(
-            config=TypeConfig(
-                proto=ProtoTypeConfig(
-                    proto_grammar_type="hstd.ext.graph.layout.proto.IGroupVisualAttributePayload"
-                )
-            )
-        ),
-    ]
+    base: Annotated[object, graph_visual_model.M._T["IGroupVisualAttributePayload"]]
 
     parent_stable_id: Optional[str]
 

@@ -14,6 +14,12 @@ hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib/graph_graphviz.proto
 hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib/graph_kiwi.proto
 hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib/graph_visual.proto
 hstd_cpp_diagram_lib/proto/hstd_cpp_diagram_lib/kiwi_ir.proto
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/elk/graph_elk_serde.cpp
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/elk/graph_elk_serde.hpp
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/elk/graph_elk_types.cpp
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/elk/graph_elk_types.hpp
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/elk/graph_elk_validate.cpp
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/elk/graph_elk_validate.hpp
 hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/graphviz/graph_graphviz_serde.cpp
 hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/graphviz/graph_graphviz_serde.hpp
 hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/graphviz/graph_graphviz_types.cpp
@@ -22,6 +28,16 @@ hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/graphviz/graph_graphviz_validate.c
 hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/graphviz/graph_graphviz_validate.hpp
 hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/kiwi/graph_kiwi_serde.cpp
 hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/kiwi/graph_kiwi_serde.hpp
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/kiwi/graph_kiwi_types.cpp
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/kiwi/graph_kiwi_types.hpp
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/kiwi/graph_kiwi_validate.cpp
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/kiwi/graph_kiwi_validate.hpp
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/kiwi/kiwi_ir_serde.cpp
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/kiwi/kiwi_ir_serde.hpp
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/kiwi/kiwi_ir_types.cpp
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/kiwi/kiwi_ir_types.hpp
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/kiwi/kiwi_ir_validate.cpp
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/kiwi/kiwi_ir_validate.hpp
 hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/stdlib/graph_diagram_serde.cpp
 hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/stdlib/graph_diagram_serde.hpp
 hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/stdlib/graph_diagram_test_serde.cpp
@@ -30,12 +46,12 @@ hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/stdlib/graph_diagram_types.cpp
 hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/stdlib/graph_diagram_types.hpp
 hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/stdlib/graph_diagram_validate.cpp
 hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/stdlib/graph_diagram_validate.hpp
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/stdlib/graph_visual_serde.cpp
+hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/stdlib/graph_visual_serde.hpp
 hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/stdlib/graph_visual_types.cpp
 hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/stdlib/graph_visual_types.hpp
 hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/stdlib/graph_visual_validate.cpp
 hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/stdlib/graph_visual_validate.hpp
-hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/stdlib/kiwi_ir_serde.cpp
-hstd_cpp_diagram_lib/src/hstd_cpp_diagram_lib/stdlib/kiwi_ir_serde.hpp
 hstd_cpp_lib/proto/hstd_cpp_lib/error_write.proto
 hstd_cpp_lib/proto/hstd_cpp_lib/geometry_test.proto
 hstd_cpp_lib/proto/hstd_cpp_lib/graph_base.proto
@@ -54,6 +70,12 @@ hstd_cpp_lib/src/hstd_cpp_lib/geometry/hstd_geometry_serde.cpp
 hstd_cpp_lib/src/hstd_cpp_lib/geometry/hstd_geometry_serde.hpp
 hstd_cpp_lib/src/hstd_cpp_lib/geometry/hstd_visual_serde.cpp
 hstd_cpp_lib/src/hstd_cpp_lib/geometry/hstd_visual_serde.hpp
+hstd_cpp_lib/src/hstd_cpp_lib/graph/graph_base_serde.cpp
+hstd_cpp_lib/src/hstd_cpp_lib/graph/graph_base_serde.hpp
+hstd_cpp_lib/src/hstd_cpp_lib/graph/graph_base_types.cpp
+hstd_cpp_lib/src/hstd_cpp_lib/graph/graph_base_types.hpp
+hstd_cpp_lib/src/hstd_cpp_lib/graph/graph_base_validate.cpp
+hstd_cpp_lib/src/hstd_cpp_lib/graph/graph_base_validate.hpp
 hstd_cpp_lib/src/hstd_cpp_lib/stdlib/hstd_common_serde.cpp
 hstd_cpp_lib/src/hstd_cpp_lib/stdlib/hstd_common_serde.hpp
 # end hstd types

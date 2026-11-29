@@ -26,6 +26,8 @@
 ///
 /// `DESC_FIELDS(<class-name>, (<field1>, <field2>, ...)`
 #define DESC_FIELDS(classname, arg) BOOST_DESCRIBE_CLASS(classname, (), arg, (), ())
+#define DESC_FIELDS_AND_BASE(classname, arg, base)                                       \
+    BOOST_DESCRIBE_CLASS(classname, base, arg, (), ())
 
 /// \brief Declare enum \arg Name with all it's fields and pass them to
 /// BOOST_DESCRIBE_NESTED_ENUM to generate reflection information.

@@ -205,7 +205,44 @@ def staged_files_error(commit_type: str | None) -> str | None:
 
     generated_paths = set(matched.stdout.split(b"\0"))
     paths = changed_paths.removesuffix(b"\0").split(b"\0")
+    regular_paths = set(paths) - generated_paths
+    exempt_path = [
+        b"hstd_py_codegen/src/hstd_py_codegen/gen_cpp/codegen_cpp.py",
+        b"repo_py_validate/validate_commit_message.py",
+    ]
+
+    staged_entries = subprocess.check_output(
+        ["git", "ls-files", "--stage", "--full-name", "-z"],
+        cwd=repo_root,
+    )
+    for entry in staged_entries.split(b"\0"):
+        if not entry:
+            continue
+
+        metadata, path = entry.split(b"\t", 1)
+        mode, object_id, stage = metadata.split()
+        if (
+            path not in regular_paths
+            or path in exempt_path
+            or stage != b"0"
+            or mode not in {b"100644", b"100755"}
+        ):
+            continue
+
+        contents = subprocess.check_output(
+            ["git", "cat-file", "blob", object_id.decode("ascii")],
+            cwd=repo_root,
+        )
+        if b"AUTOGEN FILE DO NOT EDIT MANUALLY" in contents:
+            return (
+                f"staged file {os.fsdecode(path)!r} contains "
+                f"'AUTOGEN FILE DO NOT EDIT MANUALLY' but is not matched by "
+                f".fdignore; update .fdignore for the generated target, or "
+                f"delete this file if it is an obsolete codegen output"
+            )
+
     generated = next((path for path in paths if path in generated_paths), None)
+
     if generated is None:
         return None
 

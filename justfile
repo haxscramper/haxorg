@@ -54,6 +54,7 @@ profile_perf_view:
 
 repo_prepare_git_hooks:
   install -Dm755 repo_py_validate/prepare_commit_message.py .git/hooks/prepare-commit-msg
+  install -Dm755 repo_py_validate/validate_commit_message.py .git/hooks/commit-msg
 
 
 

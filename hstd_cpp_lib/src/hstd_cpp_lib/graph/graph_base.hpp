@@ -396,17 +396,12 @@ class IGraph {
         DESC_FIELDS(SerialSchema, (vertices, edges, hierarchies, flatVertexIDs));
     };
 
-#if HSTD_CPP_BUILD_WITH_PROTOBUF
-    void writeSerial(proto::IGraph* out) const;
-
-    void readSerial(proto::IGraph const* in, IGraphSerialReaderFactory* factory);
-#endif
+    void writeSerial(IGraphBase* out) const;
+    void readSerial(IGraphBase const* in, IGraphSerialReaderFactory* factory);
 
     virtual VertexID addVertex(hstd::SPtr<IVertex> const& vertex) = 0;
 
-#if HSTD_CPP_BUILD_WITH_PROTOBUF
-    std::unique_ptr<proto::IGraph> get_serial() const;
-#endif
+    std::unique_ptr<IGraphBase> get_serial() const;
 
     std::string getDebug(VertexIDSet const& vert) const;
     std::string getDebug(VertexIDVec const& vert) const;

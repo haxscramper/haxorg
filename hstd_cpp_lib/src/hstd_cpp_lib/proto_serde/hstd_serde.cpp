@@ -97,6 +97,17 @@ std::string getJString(google::protobuf::Message const& message) {
     return json;
 }
 
+void proto_serde<google::protobuf::Value, json>::write(
+    google::protobuf::Value* out,
+    json const&              in) {
+    json_to_value(in, out);
+}
+
+void proto_serde<google::protobuf::Value, json>::read(
+    google::protobuf::Value const& out,
+    proto_write_accessor<json>     in) {
+    in.modify([&out](json& value) { value = value_to_json(out); });
+}
 
 } // namespace hstd::serde
 

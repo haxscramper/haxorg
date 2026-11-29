@@ -19,132 +19,132 @@ VisualModel: DslModel = graph_visual_model.M
 M = get_dsl_model("hstd.ext.graph.elk")
 
 
-class PortProperties(M.Class):
+class PortPropertiesBase(M.Class):
     port: Annotated[str, PROTO_VALUE_FIELD]
-    port_constraints: Optional[str]
-    port_alignment: Optional[str]
-    allow_non_flow_ports_to_switch_sides: Optional[bool]
+    portConstraints: Optional[str]
+    portAlignment: Optional[str]
+    allowNonFlowPortsToSwitchSides: Optional[bool]
 
 
-class NodeProperties(M.Class):
-    port_constraints: Optional[str]
-    port_alignment: Optional[str]
+class NodePropertiesBase(M.Class):
+    portConstraints: Optional[str]
+    portAlignment: Optional[str]
 
 
-class Options(M.Class):
+class OptionsBase(M.Class):
     data: Annotated[str, PROTO_VALUE_FIELD]
 
 
-class Label(M.Class):
+class LabelBase(M.Class):
     id: Optional[str]
     x: Optional[Float64]
     y: Optional[Float64]
     width: Optional[Float64]
     height: Optional[Float64]
     text: Optional[str]
-    labels: list[Label]
-    layout_options: Options
+    labels: list[LabelBase]
+    layoutOptions: OptionsBase
 
 
-class ElkPortData(M.Class):
+class ElkPortDataBase(M.Class):
     id: str
     x: Optional[Float64]
     y: Optional[Float64]
     width: Optional[Float64]
     height: Optional[Float64]
-    labels: list[Label]
-    properties: Optional[PortProperties]
-    layout_options: Options
+    labels: list[LabelBase]
+    properties: Optional[PortPropertiesBase]
+    layoutOptions: OptionsBase
 
 
-class EdgeSection(M.Class):
+class EdgeSectionBase(M.Class):
     id: Optional[str]
-    start_point: Annotated[object, GeometryModel._T["Point"]]
-    end_point: Annotated[object, GeometryModel._T["Point"]]
-    bend_points: list[Annotated[object, GeometryModel._T["Point"]]]
-    incoming_shape: Optional[str]
-    outgoing_shape: Optional[str]
-    incoming_sections: list[str]
-    outgoing_sections: list[str]
+    startPoint: Annotated[object, GeometryModel._T["Point"]]
+    endPoint: Annotated[object, GeometryModel._T["Point"]]
+    bendPoints: list[Annotated[object, GeometryModel._T["Point"]]]
+    incomingShape: Optional[str]
+    outgoingShape: Optional[str]
+    incomingSections: list[str]
+    outgoingSections: list[str]
 
 
-class ElkEdgeData(M.Class):
+class ElkEdgeDataBase(M.Class):
     id: str
     source: Optional[str]
-    source_port: Optional[str]
+    sourcePort: Optional[str]
     target: Optional[str]
-    target_port: Optional[str]
+    targetPort: Optional[str]
     sources: list[str]
     targets: list[str]
-    sections: list[EdgeSection]
-    labels: list[Label]
-    junction_points: list[Annotated[object, GeometryModel._T["Point"]]]
-    layout_options: Options
+    sections: list[EdgeSectionBase]
+    labels: list[LabelBase]
+    junctionPoints: list[Annotated[object, GeometryModel._T["Point"]]]
+    layoutOptions: OptionsBase
 
 
-class NodeElkLayoutData(M.Class):
+class NodeElkLayoutDataBase(M.Class):
     id: str
     x: Optional[Float64]
     y: Optional[Float64]
     width: Optional[Float64]
     height: Optional[Float64]
     type: Optional[str]
-    ports: list[ElkPortData]
-    labels: list[Label]
-    children: list[NodeElkLayoutData]
-    edges: list[ElkEdgeData]
-    properties: Optional[NodeProperties]
-    layout_options: Options
+    ports: list[ElkPortDataBase]
+    labels: list[LabelBase]
+    children: list[NodeElkLayoutDataBase]
+    edges: list[ElkEdgeDataBase]
+    properties: Optional[NodePropertiesBase]
+    layoutOptions: OptionsBase
 
 
-class GraphElkLayoutData(M.Class):
+class GraphElkLayoutDataBase(M.Class):
     id: str
     x: Optional[Float64]
     y: Optional[Float64]
     width: Optional[Float64]
     height: Optional[Float64]
-    layout_options: Options
-    children: list[NodeElkLayoutData]
-    edges: list[ElkEdgeData]
-    ports: list[ElkPortData]
-    labels: list[Label]
+    layoutOptions: OptionsBase
+    children: list[NodeElkLayoutDataBase]
+    edges: list[ElkEdgeDataBase]
+    ports: list[ElkPortDataBase]
+    labels: list[LabelBase]
 
 
-class ElkPortVisualAttributePayload(M.Class):
+class ElkPortVisualAttributePayloadBase(M.Class):
     base: Annotated[object, VisualModel._T["IPortVisualAttributePayload"]]
-    data: ElkPortData
+    data: ElkPortDataBase
 
 
-class ElkPortLayoutAttributePayload(M.Class):
+class ElkPortLayoutAttributePayloadBase(M.Class):
     base: Annotated[object, VisualModel._T["IPortLayoutAttributePayload"]]
-    data: ElkPortData
+    data: ElkPortDataBase
 
 
-class ElkEdgeVisualAttributePayload(M.Class):
+class ElkEdgeVisualAttributePayloadBase(M.Class):
     base: Annotated[object, VisualModel._T["IEdgeVisualAttributePayload"]]
-    data: ElkEdgeData
+    data: ElkEdgeDataBase
 
 
-class ElkEdgeLayoutAttributePayload(M.Class):
+class ElkEdgeLayoutAttributePayloadBase(M.Class):
     base: Annotated[object, VisualModel._T["IEdgeLayoutAttributePayload"]]
-    data: ElkEdgeData
+    data: ElkEdgeDataBase
 
 
-class ElkNodeVisualAttributePayload(M.Class):
+class ElkNodeVisualAttributePayloadBase(M.Class):
     base: Annotated[object, VisualModel._T["IVertexVisualAttributePayload"]]
-    data: NodeElkLayoutData
+    data: NodeElkLayoutDataBase
 
 
-class ElkGroupVisualAttributePayload(M.Class):
+class ElkGroupVisualAttributePayloadBase(M.Class):
     base: Annotated[object, VisualModel._T["IGroupVisualAttributePayload"]]
-    data: NodeElkLayoutData
+    data: NodeElkLayoutDataBase
 
 
-class ElkNodeLayoutAttributePayload(M.Class):
+class ElkNodeLayoutAttributePayloadBase(M.Class):
     base: Annotated[object, VisualModel._T["IVertexLayoutAttributePayload"]]
-    data: NodeElkLayoutData
+    data: NodeElkLayoutDataBase
 
 
-class ElkGroupLayoutAttributePayload(M.Class):
+class ElkGroupLayoutAttributePayloadBase(M.Class):
     base: Annotated[object, VisualModel._T["IGroupLayoutAttributePayload"]]
-    data: NodeElkLayoutData
+    data: NodeElkLayoutDataBase

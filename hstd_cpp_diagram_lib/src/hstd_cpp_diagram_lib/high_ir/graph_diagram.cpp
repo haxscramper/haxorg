@@ -2,6 +2,14 @@
 #include <hstd_cpp_diagram_lib/graphviz/graph_graphviz_types.hpp>
 #include <hstd_cpp_diagram_lib/graphviz/graph_graphviz_validate.hpp>
 
+#include <hstd_cpp_diagram_lib/elk/graph_elk_serde.hpp>
+#include <hstd_cpp_diagram_lib/elk/graph_elk_types.hpp>
+#include <hstd_cpp_diagram_lib/elk/graph_elk_validate.hpp>
+
+#include <hstd_cpp_diagram_lib/stdlib/graph_visual_serde.hpp>
+#include <hstd_cpp_diagram_lib/stdlib/graph_visual_types.hpp>
+#include <hstd_cpp_diagram_lib/stdlib/graph_visual_validate.hpp>
+
 #include <hstd_cpp_diagram_lib/high_ir/graph_diagram.hpp>
 
 #include <hstd_cpp_diagram_lib/stdlib/graph_diagram_serde.hpp>

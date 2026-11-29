@@ -1,7 +1,8 @@
+import json
 import os
 
 from hstd_py_lib.indent_logging import hstd_py_global_logger as logger
-from hstd_py_lib.script_logging import ExceptionContextNote
+from hstd_py_lib.script_logging import ExceptionContextNote, to_debug_json
 from hstd_py_text_layout.base.wrap import TextLayout, TextOptions
 from repo_py_orchestrate.codegen_config.org_codegen_data import *
 
@@ -120,13 +121,19 @@ def gen_tu(
     Generate code for source/header of the translation unit component
     """
     with ExceptionContextNote(f"Path: {define.path}"):
-        result = builder.TranslationUnit(
-            [
-                codegen_cpp.GenConverter(
-                    builder, isHeader=isHeader, isSplitHeaderSource=isSplitHeaderSource
-                ).convertTu(define)
-            ]
-        )
+        if define.entries:
+            result = builder.TranslationUnit(
+                [
+                    codegen_cpp.GenConverter(
+                        builder,
+                        isHeader=isHeader,
+                        isSplitHeaderSource=isSplitHeaderSource,
+                    ).convertTu(define)
+                ]
+            )
+
+        else:
+            result = builder.string("")
 
     directory = os.path.dirname(define.path)
     if not os.path.exists(directory):
@@ -135,7 +142,16 @@ def gen_tu(
 
     opts = TextOptions()
     opts.rightMargin = 160
-    newCode = t.toString(result, opts) + "\n"
+    with ExceptionContextNote(f"Generating {define.path}"):
+        try:
+            newCode = t.toString(result, opts) + "\n"
+
+        except Exception as e:
+            Path("/tmp/debug.txt").write_text(t.toTreeRepr(result))
+            Path("/tmp/debug.json").write_text(
+                json.dumps(to_debug_json(define), indent=2)
+            )
+            raise e
 
     if os.path.exists(define.path):
         oldCode = define.path.read_text()

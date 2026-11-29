@@ -26,17 +26,13 @@ struct IEdge
     virtual bool        isEqual(IGraphObjectBase const* other) const override;
     virtual std::string getRepr() const override { return hstd::fmt1(*this); }
 
-#if HSTD_CPP_BUILD_WITH_PROTOBUF
-    virtual void writeSerial(
-        proto::IEdge* out,
-        IGraph const* graph,
-        EdgeID const& self_id) const;
+    virtual void writeSerial(IEdgeBase* out, IGraph const* graph, EdgeID const& self_id)
+        const;
 
     virtual void readSerial(
-        proto::IEdge const*        in,
+        IEdgeBase const*           in,
         IGraph const*              graph,
         IGraphSerialReaderFactory* factory);
-#endif
 };
 
 struct TrivialEdge
@@ -148,14 +144,12 @@ class IEdgeCollection : public IEdgeProvider {
 
 
   public:
-#if HSTD_CPP_BUILD_WITH_PROTOBUF
-    virtual void writeSerial(proto::IEdgeCollection* out, IGraph const* graph) const = 0;
+    virtual void writeSerial(IEdgeCollectionBase* out, IGraph const* graph) const = 0;
 
     virtual void readSerial(
-        proto::IEdgeCollection const* in,
-        IGraph const*                 graph,
-        IGraphSerialReaderFactory*    factory) = 0;
-#endif
+        IEdgeCollectionBase const* in,
+        IGraph const*              graph,
+        IGraphSerialReaderFactory* factory) = 0;
 
     bool isTrackingEdge(EdgeID const& id) const override {
         bool res = source_target.contains(id);
@@ -270,18 +264,15 @@ struct TrivialEdgeCollection : public IEdgeCollection {
         IEdgeCollection::trackEdge(id, source, target);
     }
 
-#if HSTD_CPP_BUILD_WITH_PROTOBUF
-    void writeSerial(proto::IEdgeCollection* out, IGraph const* graph) const override {
+    void writeSerial(IEdgeCollectionBase* out, IGraph const* graph) const override {
         IEdgeCollection::writeSerial(out, graph);
-        proto::TrivialEdgeCollectionPayload tag;
-        out->mutable_payload()->PackFrom(tag);
+        out->payload = TrivialEdgeCollectionPayloadBase{};
     }
 
     void readSerial(
-        proto::IEdgeCollection const* in,
-        IGraph const*                 graph,
-        IGraphSerialReaderFactory*    factory) override;
-#endif
+        IEdgeCollectionBase const* in,
+        IGraph const*              graph,
+        IGraphSerialReaderFactory* factory) override;
 };
 
 struct IdOnlyEdgeCollection : public IEdgeCollection {

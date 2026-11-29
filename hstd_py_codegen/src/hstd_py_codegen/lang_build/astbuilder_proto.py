@@ -1207,9 +1207,13 @@ def build_protobuf_all(
             source=codegen_ir.GenTu(
                 config.source_path,
                 [codegen_ir.GenTuPass(e) for e in config.extra_source]
-                + [
-                    codegen_ir.GenTuPass(f"#if {config.header_guard}"),
-                ]
+                + (
+                    [
+                        codegen_ir.GenTuPass(f"#if {config.header_guard}"),
+                    ]
+                    if config.header_guard
+                    else []
+                )
                 + [
                     codegen_ir.GenTuInclude(it, isSystem=True)
                     for it in config.source_includes
@@ -1225,9 +1229,13 @@ def build_protobuf_all(
                     )
                     for rec in protobuf_writer_implementation
                 ]
-                + [
-                    codegen_ir.GenTuPass("#endif"),
-                ],
+                + (
+                    [
+                        codegen_ir.GenTuPass("#endif"),
+                    ]
+                    if config.header_guard
+                    else []
+                ),
             ),
         )
 

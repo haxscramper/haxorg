@@ -36,14 +36,12 @@ class IVertexHierarchy : public IEdgeProvider {
   public:
     virtual ~IVertexHierarchy() = default;
 
-#if HSTD_CPP_BUILD_WITH_PROTOBUF
-    virtual void writeSerial(proto::IVertexHierarchy* out, IGraph const* graph) const;
+    virtual void writeSerial(IVertexHierarchyBase* out, IGraph const* graph) const;
 
     virtual void readSerial(
-        proto::IVertexHierarchy const* in,
-        IGraph const*                  graph,
-        IGraphSerialReaderFactory*     factory);
-#endif
+        IVertexHierarchyBase const* in,
+        IGraph const*               graph,
+        IGraphSerialReaderFactory*  factory);
 
 
     int getVertexCount() const { return vertexIDs.size(); }
@@ -227,14 +225,12 @@ struct TrivialHierarchy : public IVertexHierarchy {
         VertexID const&               sub,
         hstd::Opt<TrivialEdge> const& init_vertex = std::nullopt);
 
-#if HSTD_CPP_BUILD_WITH_PROTOBUF
-    void writeSerial(proto::IVertexHierarchy* out, IGraph const* graph) const override;
+    void writeSerial(IVertexHierarchyBase* out, IGraph const* graph) const override;
 
     void readSerial(
-        proto::IVertexHierarchy const* in,
-        IGraph const*                  graph,
-        IGraphSerialReaderFactory*     factory) override;
-#endif
+        IVertexHierarchyBase const* in,
+        IGraph const*               graph,
+        IGraphSerialReaderFactory*  factory) override;
 };
 
 struct IdOnlyHierarchy : public IVertexHierarchy {
@@ -302,20 +298,17 @@ class AutoSegmentingCollection : public IEdgeCollection {
 
     bool hasEdge(EdgeID const& id) const override { return segmented_edges->hasEdge(id); }
 
-#if HSTD_CPP_BUILD_WITH_PROTOBUF
-    void writeSerial(proto::IEdgeCollection* out, IGraph const* graph) const override {
+    void writeSerial(IEdgeCollectionBase* out, IGraph const* graph) const override {
         IEdgeCollection::writeSerial(out, graph);
-        proto::AutoSegmentingCollectioneCollection tag;
-        out->mutable_payload()->PackFrom(tag);
+        out->payload = AutoSegmentingCollectioneCollectionBase{};
     }
 
     void readSerial(
-        proto::IEdgeCollection const* in,
-        IGraph const*                 graph,
-        IGraphSerialReaderFactory*    factory) override {
+        IEdgeCollectionBase const* in,
+        IGraph const*              graph,
+        IGraphSerialReaderFactory* factory) override {
         IEdgeCollection::readSerial(in, graph, factory);
     }
-#endif
 };
 
 } // namespace hstd::ext::graph

@@ -324,27 +324,26 @@ void IGraph::writeSerial(proto::IGraph* out) const {
 }
 #endif
 
-#if HSTD_CPP_BUILD_WITH_PROTOBUF
-void IGraph::readSerial(proto::IGraph const* in, IGraphSerialReaderFactory* factory) {
+void IGraph::readSerial(IGraphBase const* in, IGraphSerialReaderFactory* factory) {
     OP_TRACER_MESSAGE_SCOPE(factory, "IGraph read serial");
 
     hstd::Vec<hstd::SPtr<IEdgeCollection>>  collection_list;
     hstd::Vec<hstd::SPtr<IVertexHierarchy>> hierarchy_list;
     hstd::Vec<hstd::SPtr<IPortCollection>>  ports_list;
 
-    for (auto const& coll : in->collections()) {
+    for (auto const& coll : in->collections) {
         auto new_collection = factory->newEdgeCollection(&coll);
         collection_list.push_back(new_collection);
         addCollection(new_collection);
     }
 
-    for (auto const& coll : in->hierarchies()) {
+    for (auto const& coll : in->hierarchies) {
         auto new_collection = factory->newVertexHierarchy(&coll);
         hierarchy_list.push_back(new_collection);
         addHierarchy(new_collection);
     }
 
-    for (auto const& coll : in->ports()) {
+    for (auto const& coll : in->ports) {
         auto new_collection = factory->newPortCollection(&coll);
         ports_list.push_back(new_collection);
         addPorts(new_collection);
@@ -361,16 +360,16 @@ void IGraph::readSerial(proto::IGraph const* in, IGraphSerialReaderFactory* fact
     // the edges are loaded since an edge needs a source and a target node.
     // Finally, ports are loaded last since they are defined at an
     // intersection of the vertex and edge.
-    for (auto const& v : in->vertices()) {
+    for (auto const& v : in->vertices) {
         auto new_vertex = factory->newVertex(&v);
         new_vertex->readSerial(&v, this, factory);
         LOGIC_ASSERTION_CHECK_FMT(
             new_vertex->getAttributes().empty(),
             "{} {} has loaded {} attributes for vertex {}",
             too_early_attrs,
-            v.payload().type_url(),
+            v.payload.type_url(),
             new_vertex->getAttributes().size(),
-            v.stable_id());
+            v.stable_id);
         std::ignore = addVertex(new_vertex);
     }
 
@@ -392,19 +391,19 @@ void IGraph::readSerial(proto::IGraph const* in, IGraphSerialReaderFactory* fact
     // split the collection content reading and the collection object
     // construction so objects could access full set of collections if
     // necessary.
-    for (auto const& [coll, entry] : hstd::rv::zip(in->collections(), collection_list)) {
+    for (auto const& [coll, entry] : hstd::rv::zip(in->collections, collection_list)) {
         entry->readSerial(&coll, this, factory);
         validate_edges(coll, entry);
     }
 
-    for (auto const& [coll, entry] : hstd::rv::zip(in->hierarchies(), hierarchy_list)) {
+    for (auto const& [coll, entry] : hstd::rv::zip(in->hierarchies, hierarchy_list)) {
         entry->readSerial(&coll, this, factory);
         validate_edges(coll, entry);
     }
 
-    for (auto const& [coll, entry] : hstd::rv::zip(in->ports(), ports_list)) {
+    for (auto const& [coll, entry] : hstd::rv::zip(in->ports, ports_list)) {
         entry->readSerial(&coll, this, factory);
-        for (auto const& port : coll.ports()) {
+        for (auto const& port : coll.ports) {
             // TODO: Perform port attribute loading validation.
 
             // LOGIC_ASSERTION_CHECK_FMT(
@@ -417,70 +416,64 @@ void IGraph::readSerial(proto::IGraph const* in, IGraphSerialReaderFactory* fact
         }
     }
 
-    for (auto const& v : in->vertices()) {
+    for (auto const& v : in->vertices) {
         OP_TRACER_MESSAGE_SCOPE(
             factory,
             "IVertex load attrs for ID '{}' payload {}",
-            v.stable_id(),
-            v.payload().type_url());
+            v.stable_id,
+            v.payload.type_url());
 
-        auto new_vertex = getMVertex(getVertexIDByStableId(v.stable_id()));
+        auto new_vertex = getMVertex(getVertexIDByStableId(v.stable_id));
         new_vertex->IAttributeObject::readSerial(
-            &v.attributes(), this, factory, new_vertex);
+            &v.attributes, this, factory, new_vertex);
         OP_TRACER_MESSAGE(
             factory, "read {} attributes", new_vertex->getAttributes().size());
     }
 
-    for (auto const& [coll, entry] : hstd::rv::zip(in->collections(), collection_list)) {
-        for (auto const& edge : coll.edges()) {
+    for (auto const& [coll, entry] : hstd::rv::zip(in->collections, collection_list)) {
+        for (auto const& edge : coll.edges) {
             OP_TRACER_MESSAGE_SCOPE(
                 factory,
                 "IVertex load attrs for ID '{}' payload {}",
-                edge.stable_id(),
-                edge.payload().type_url());
+                edge.stable_id,
+                edge.payload.type_url());
 
-            auto new_edge = getMEdge(entry->getEdgeIDByStableId(edge.stable_id()));
+            auto new_edge = getMEdge(entry->getEdgeIDByStableId(edge.stable_id));
             new_edge->IAttributeObject::readSerial(
-                &edge.attributes(), this, factory, new_edge);
+                &edge.attributes, this, factory, new_edge);
         }
     }
 
-    for (auto const& [coll, entry] : hstd::rv::zip(in->hierarchies(), hierarchy_list)) {
-        for (auto const& edge : coll.edges()) {
+    for (auto const& [coll, entry] : hstd::rv::zip(in->hierarchies, hierarchy_list)) {
+        for (auto const& edge : coll.edges) {
             OP_TRACER_MESSAGE_SCOPE(
                 factory,
                 "IVertex load attrs for ID '{}' payload {}",
-                edge.stable_id(),
-                edge.payload().type_url());
+                edge.stable_id,
+                edge.payload.type_url());
 
-            auto new_edge = getMEdge(entry->getEdgeIDByStableId(edge.stable_id()));
+            auto new_edge = getMEdge(entry->getEdgeIDByStableId(edge.stable_id));
             new_edge->IAttributeObject::readSerial(
-                &edge.attributes(), this, factory, new_edge);
+                &edge.attributes, this, factory, new_edge);
         }
     }
 
-    // TODO: re-enable
-#    warning TODO re-enable
-#    if false
-    for (auto const& v : in->vertices()) {
-        auto new_vertex = getMVertex(getVertexIDByStableId(v.stable_id()));
+
+    for (auto const& v : in->vertices) {
+        auto new_vertex = getMVertex(getVertexIDByStableId(v.stable_id));
         auto group = new_vertex->getOptionalAttribute<layout::IGroupVisualAttribute>();
         if (group && (**group).hasAlgorithm()) {
             auto algo = (**group).getAlgorithm<layout::IPlacementAlgorithm>();
             algo->readSerialConstraints(&v.constraints(), this, factory);
         }
     }
-#    endif
 }
-#endif
 
-#if HSTD_CPP_BUILD_WITH_PROTOBUF
-std::unique_ptr<proto::IGraph> IGraph::get_serial() const {
-    auto result = std::make_unique<proto::IGraph>();
+std::unique_ptr<IGraphBase> IGraph::get_serial() const {
+    auto result = std::make_unique<IGraphBase>();
     writeSerial(result.get());
     return std::move(result);
 }
-#endif
 
 std::string hstd::ext::graph::IGraph::getDebug(VertexIDSet const& vert) const {
     return hstd::fmt1(

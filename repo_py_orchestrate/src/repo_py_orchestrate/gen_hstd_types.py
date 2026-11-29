@@ -244,7 +244,6 @@ def _model_files(
     *,
     serde: bool = True,
     gen_cpp: bool = False,
-    namespace: Optional[tuple[str, ...]] = None,
     proto_imports: Sequence[str] = (),
     header_includes: Sequence[str] = (),
     source_includes: Sequence[str] = (),
@@ -272,7 +271,6 @@ def _model_files(
                 header=CppFileSpec(
                     path=directory / f"{name}_types.hpp",
                     includes=list(header_includes),
-                    namespace=namespace,
                 ),
                 source=CppFileSpec(
                     path=directory / f"{name}_types.cpp",
@@ -481,13 +479,12 @@ def main(root_dir: Path, log_dir: Path) -> None:
                 model=kiwi_ir_typed,
                 name="kiwi_ir",
                 **_dia_args,  # type: ignore
-                subdirectory="stdlib",
+                subdirectory="kiwi",
+                serde=True,
+                gen_cpp=True,
                 serde_source_includes=[
                     "hstd_cpp_diagram_lib/kiwi/kiwi_ir_serde.hpp",
                 ],
-                codegen_override=_use_existing_cpp_code(
-                    dia_cpp / "kiwi/kiwi_ir.hpp",
-                ),
             ),
             _model_files(
                 model=graph_gv_typed,
@@ -495,7 +492,6 @@ def main(root_dir: Path, log_dir: Path) -> None:
                 **_dia_args,  # type: ignore
                 subdirectory="graphviz",
                 gen_cpp=True,
-                namespace=("hstd", "ext", "graph", "gv"),
                 proto_imports=[
                     "hstd_cpp_diagram_lib/graph_visual.proto",
                 ],
@@ -508,22 +504,18 @@ def main(root_dir: Path, log_dir: Path) -> None:
                 name="graph_kiwi",
                 **_dia_args,  # type: ignore
                 subdirectory="kiwi",
-                codegen_override=_use_existing_cpp_code(
-                    dia_cpp / "kiwi/graph_kiwi.hpp",
-                ),
+                gen_cpp=True,
             ),
             _model_files(
                 model=elk_typed,
                 name="graph_elk",
                 **_dia_args,  # type: ignore
                 subdirectory="elk",
-                serde=False,
+                serde=True,
+                gen_cpp=True,
                 proto_imports=[
                     "google/protobuf/struct.proto",
                 ],
-                codegen_override=_use_existing_cpp_code(
-                    dia_cpp / "elk/graph_elk.hpp",
-                ),
             ),
             _model_files(
                 model=graph_visual_typed,
@@ -531,8 +523,7 @@ def main(root_dir: Path, log_dir: Path) -> None:
                 **_dia_args,  # type: ignore
                 subdirectory="stdlib",
                 gen_cpp=True,
-                serde=False,
-                namespace=("hstd", "ext", "graph", "layout"),
+                serde=True,
                 proto_imports=[
                     "google/protobuf/any.proto",
                 ],
@@ -546,7 +537,6 @@ def main(root_dir: Path, log_dir: Path) -> None:
                 **_dia_args,  # type: ignore
                 subdirectory="stdlib",
                 gen_cpp=True,
-                namespace=("hstd", "ext", "graph", "diagram"),
                 source_includes=[
                     "hstd_cpp_lib/proto_serde/hstd_unidata_ops.hpp",
                     "hstd_cpp_lib/geometry/geometry_test_types.hpp",
@@ -562,14 +552,15 @@ def main(root_dir: Path, log_dir: Path) -> None:
                 model=graph_base_typed,
                 name="graph_base",
                 **_std_args,  # type: ignore
-                subdirectory="stdlib",
-                serde=False,
+                subdirectory="graph",
+                serde=True,
+                gen_cpp=True,
                 proto_imports=[
                     "google/protobuf/any.proto",
                 ],
-                codegen_override=_use_existing_cpp_code(
-                    hstd_cpp / "graph/graph_base.hpp",
-                ),
+                header_includes=[
+                    "any",
+                ],
             ),
             _model_files(
                 model=geometry_test_typed,
@@ -577,7 +568,6 @@ def main(root_dir: Path, log_dir: Path) -> None:
                 **_std_args,  # type: ignore
                 subdirectory="geometry",
                 gen_cpp=True,
-                namespace=("hstd", "ext", "geometry_test"),
                 source_includes=[
                     "hstd_cpp_lib/stdlib/containers/Variant.hpp",
                 ],
@@ -650,9 +640,9 @@ def main(root_dir: Path, log_dir: Path) -> None:
                 "hstd_cpp_lib/system/basic_templates.hpp",
                 "hstd_cpp_lib/stdlib/Str.hpp",
             ],
-            ListT: ["hstd_cpp_lib/system/basic_templates.hpp"],
-            ArrayT: ["hstd_cpp_lib/system/basic_templates.hpp"],
-            MapT: ["hstd_cpp_lib/system/basic_templates.hpp"],
+            ListT: ["hstd_cpp_lib/stdlib/containers/Vec.hpp"],
+            ArrayT: ["hstd_cpp_lib/stdlib/containers/Array.hpp"],
+            MapT: ["hstd_cpp_lib/stdlib/containers/Map.hpp"],
             OptT: ["hstd_cpp_lib/stdlib/containers/Opt.hpp"],
             TupleT: ["tuple"],
             VariantT: ["hstd_cpp_lib/stdlib/containers/Variant.hpp"],

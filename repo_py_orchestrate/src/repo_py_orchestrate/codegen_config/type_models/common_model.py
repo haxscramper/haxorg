@@ -81,7 +81,10 @@ PROTO_VALUE_FIELD = TypeAnnotation(
 
 PROTO_ANY_FIELD = TypeAnnotation(
     config=TypeConfig(
-        cpp=CppTypeConfig(gen_type="json"),
+        cpp=CppTypeConfig(
+            gen_type="hstd::ext::unidata::UniAny",
+            needs_headers=("hstd_cpp_lib/proto_serde/hstd_unidata_base.hpp",),
+        ),
         proto=ProtoTypeConfig(
             proto_cpp_type="google::protobuf::Any",
             proto_grammar_type="google.protobuf.Any",

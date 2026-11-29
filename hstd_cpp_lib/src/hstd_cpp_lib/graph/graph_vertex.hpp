@@ -13,17 +13,15 @@ struct IVertex
 
     using IGraphObjectBase::IGraphObjectBase;
 
-#if HSTD_CPP_BUILD_WITH_PROTOBUF
     virtual void writeSerial(
-        proto::IVertex* out,
+        IVertexBase*    out,
         IGraph const*   graph,
         VertexID const& self_id) const;
 
     virtual void readSerial(
-        proto::IVertex const*      in,
+        IVertexBase const*         in,
         IGraph const*              graph,
         IGraphSerialReaderFactory* factory) = 0;
-#endif
 };
 
 struct TrivialVertex
@@ -35,20 +33,18 @@ struct TrivialVertex
         return hstd::fmt("IVertex({})", getStableId());
     }
 
-#if HSTD_CPP_BUILD_WITH_PROTOBUF
-    void writeSerial(proto::IVertex* out, IGraph const* graph, VertexID const& id)
+    void writeSerial(IVertexBase* out, IGraph const* graph, VertexID const& id)
         const override {
         IVertex::writeSerial(out, graph, id);
-        out->mutable_payload()->PackFrom(proto::TrivialVertexPayload{});
+        out->payload = TrivialVertexPayloadBase{};
     }
 
     void readSerial(
-        proto::IVertex const*      in,
+        IVertexBase const*         in,
         IGraph const*              graph,
         IGraphSerialReaderFactory* factory) override {
         IVertex::readSerial(in, graph, factory);
     }
-#endif
 };
 
 

@@ -67,7 +67,7 @@ haxorg_add_protobuf(
         "${CMAKE_CURRENT_SOURCE_DIR}/proto/hstd_cpp_diagram_lib/kiwi_ir.proto"
         "${CMAKE_CURRENT_SOURCE_DIR}/proto/hstd_cpp_diagram_lib/graph_kiwi.proto"
         "${CMAKE_CURRENT_SOURCE_DIR}/proto/hstd_cpp_diagram_lib/graph_diagram.proto"
-        "${CMAKE_CURRENT_SOURCE_DIR}/proto/hstd_cpp_diagram_lib/graph_diagram_validate.proto"
+        "${CMAKE_CURRENT_SOURCE_DIR}/proto/hstd_cpp_diagram_lib/graph_diagram_test.proto"
         "${CMAKE_CURRENT_SOURCE_DIR}/proto/hstd_cpp_diagram_lib/graph_visual.proto"
     PACKAGE_NAME "hstd_cpp_diagram_lib"
 )

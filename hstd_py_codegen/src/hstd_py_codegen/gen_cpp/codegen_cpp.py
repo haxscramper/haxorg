@@ -260,7 +260,11 @@ class GenConverter:
                     if isinstance(n, (codegen_ir.GenTuStruct,)):
                         definitions.extend(self.convert(n))
 
-                return self.ast.stack(*definitions)
+                if definitions:
+                    return self.ast.stack(*definitions)
+
+                else:
+                    return self.ast.string("")
 
             else:
                 # Structure is not exposed publicly, generating full definition and declaration

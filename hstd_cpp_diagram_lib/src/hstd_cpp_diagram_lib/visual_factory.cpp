@@ -297,27 +297,27 @@ hstd::SPtr<layout::IConstraint> hstd::ext::graph::VisualFactory::newConstraint(
     namespace kp = kw::proto;
     return std::visit(
         hstd::overloaded{
-            [&](kp::KiwiAlignConstraintPayload const& pl)
+            [&](kp::KiwiAlignConstraintPayloadBase const& pl)
                 -> hstd::SPtr<layout::IConstraint> {
                 return std::make_shared<kw::AlignConstraint>(run);
             },
-            [&](kp::KiwiSeparateConstraintPayload const& pl)
+            [&](kp::KiwiSeparateConstraintPayloadBase const& pl)
                 -> hstd::SPtr<layout::IConstraint> {
                 return std::make_shared<kw::SeparateConstraint>(run);
             },
-            [&](kp::KiwiMultiSeparateConstraintPayload const& pl)
+            [&](kp::KiwiMultiSeparateConstraintPayloadBase const& pl)
                 -> hstd::SPtr<layout::IConstraint> {
                 return std::make_shared<kw::MultiSeparateConstraint>(run);
             },
-            [&](kp::KiwiLinearConstraintPayload const& pl)
+            [&](kp::KiwiLinearConstraintPayloadBase const& pl)
                 -> hstd::SPtr<layout::IConstraint> {
                 return std::make_shared<kw::LinearConstraint>(run);
             },
-            [&](kp::KiwiRelativeConstraintPayload const& pl)
+            [&](kp::KiwiRelativeConstraintPayloadBase const& pl)
                 -> hstd::SPtr<layout::IConstraint> {
                 return std::make_shared<kw::RelativeConstraint>(run);
             },
-            [&](kp::KiwiEvenGapConstraintPayload const& pl)
+            [&](kp::KiwiEvenGapConstraintPayloadBase const& pl)
                 -> hstd::SPtr<layout::IConstraint> {
                 return std::make_shared<kw::EvenGapConstraint>(run);
             },

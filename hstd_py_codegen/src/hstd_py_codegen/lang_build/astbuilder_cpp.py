@@ -623,7 +623,7 @@ class ASTBuilder(base.AstbuilderBase):
             if body:
                 return body
             else:
-                return self.b.empty()
+                return self.b.string("")
 
     def Addr(self, expr: BlockId) -> BlockId:
         return self.line([self.string("&"), expr])

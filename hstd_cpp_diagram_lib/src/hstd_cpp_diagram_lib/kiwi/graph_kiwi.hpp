@@ -5,6 +5,7 @@
 #include <hstd_cpp_diagram_lib/avoid/graph_avoid.hpp>
 #include <hstd_cpp_diagram_lib/graph_kiwi.pb.h>
 #include <hstd_cpp_diagram_lib/graph_visual.hpp>
+#include <hstd_cpp_diagram_lib/kiwi/graph_kiwi_types.hpp>
 #include <hstd_cpp_diagram_lib/kiwi/kiwi_ir.hpp>
 #include <hstd_cpp_lib/graph/graph_base.hpp>
 #include <hstd_cpp_lib/stdlib/containers/algorithms.hpp>
@@ -14,12 +15,13 @@ namespace hstd::ext::graph::kw {
 
 class KiwiVertexAttribute : public layout::IVertexVisualAttribute {
   public:
+    DESC_FIELDS(KiwiVertexAttribute, ());
+
     std::string getRepr() const override { return "KiwiVertexAttribute"; }
 
-    void writeSerial(hstd::ext::graph::proto::IAttribute* out, IGraph const* graph)
-        const override {
-        kw::proto::KiwiVertexVisualAttributePayload load;
-        auto                                        mr = load.mutable_rect();
+    void writeSerial(IAttributeBase* out, IGraph const* graph) const override {
+        kw::proto::KiwiVertexVisualAttributePayloadBase load;
+        auto                                            mr = load.mutable_rect();
         if (rect->x0) { mr->set_x0(rect->x0.value()); }
         if (rect->y0) { mr->set_y0(rect->y0.value()); }
         if (rect->width0) { mr->set_width0(rect->width0.value()); }
@@ -28,10 +30,10 @@ class KiwiVertexAttribute : public layout::IVertexVisualAttribute {
     }
 
     void readSerial(
-        hstd::ext::graph::proto::IAttribute const* in,
-        IGraph const*                              graph,
-        IGraphSerialReaderFactory*                 factory,
-        IAttributeObject const*                    vertex) override {
+        IAttributeBase const*      in,
+        IGraph const*              graph,
+        IGraphSerialReaderFactory* factory,
+        IAttributeObject const*    vertex) override {
         kw::proto::KiwiVertexVisualAttributePayload load;
         in->payload().UnpackTo(&load);
         auto rect = load.rect();
@@ -79,13 +81,14 @@ class KiwiVertexAttribute : public layout::IVertexVisualAttribute {
 class KiwiEdgeAttribute : public layout::IEdgeVisualAttribute {
   public:
     std::string getRepr() const override { return "KiwiEdgeAttribute"; }
-    void        writeSerial(hstd::ext::graph::proto::IAttribute* out, IGraph const* graph)
-        const override {}
-    void readSerial(
-        hstd::ext::graph::proto::IAttribute const* in,
-        IGraph const*                              graph,
-        IGraphSerialReaderFactory*                 factory,
-        IAttributeObject const*                    vertex) override {}
+    void        writeSerial(IAttributeBase* out, IGraph const* graph) const override {}
+    void        readSerial(
+        IAttributeBase const*      in,
+        IGraph const*              graph,
+        IGraphSerialReaderFactory* factory,
+        IAttributeObject const*    vertex) override {}
+
+    DESC_FIELDS(KiwiEdgeAttribute, ());
 };
 
 class KiwiConstraint;
@@ -108,18 +111,17 @@ class KiwiGroup
 
     std::string getRepr() const override { return "KiwiGroup"; }
 
-    void writeSerial(hstd::ext::graph::proto::IAttribute* out, IGraph const* graph)
-        const override {
+    void writeSerial(IAttributeBase* out, IGraph const* graph) const override {
         layout::IGroupVisualAttribute::writeSerial(out, graph);
         kw::proto::KiwiGroupVisualAttributePayload load;
         out->mutable_payload()->PackFrom(load);
     }
 
     void readSerial(
-        hstd::ext::graph::proto::IAttribute const* in,
-        IGraph const*                              graph,
-        IGraphSerialReaderFactory*                 factory,
-        IAttributeObject const*                    vertex) override {
+        IAttributeBase const*      in,
+        IGraph const*              graph,
+        IGraphSerialReaderFactory* factory,
+        IAttributeObject const*    vertex) override {
         layout::IGroupVisualAttribute::readSerial(in, graph, factory, vertex);
         hstd::serde::unpackMessage<kw::proto::KiwiGroupVisualAttributePayload>(
             in->payload());
@@ -136,6 +138,8 @@ class KiwiGroup
         , shared{ctx}
         , local{.name = name}
         , rect{shared->kiwi_ctx->use_rect(name)} {}
+
+    DESC_FIELDS(KiwiGroup, (rect, outerPadding));
 
     hstd::SPtr<layout::LayoutRun> const& getRun() const { return shared->run; }
 
@@ -182,8 +186,7 @@ class KiwiVertexLayoutAttribute : public layout::IVertexLayoutAttribute {
   public:
     std::string getRepr() const override { return "KiwiVertexLayoutAttribute"; }
 
-    void writeSerial(hstd::ext::graph::proto::IAttribute* out, IGraph const* graph)
-        const override {
+    void writeSerial(IAttributeBase* out, IGraph const* graph) const override {
         layout::IVertexLayoutAttribute::writeSerial(out, graph);
         kw::proto::KiwiVertexLayoutAttributePayload load;
         hstd::serde::write_serde(load.mutable_base()->mutable_bbox(), rect);
@@ -191,10 +194,10 @@ class KiwiVertexLayoutAttribute : public layout::IVertexLayoutAttribute {
     }
 
     void readSerial(
-        hstd::ext::graph::proto::IAttribute const* in,
-        IGraph const*                              graph,
-        IGraphSerialReaderFactory*                 factory,
-        IAttributeObject const*                    vertex) override {
+        IAttributeBase const*      in,
+        IGraph const*              graph,
+        IGraphSerialReaderFactory* factory,
+        IAttributeObject const*    vertex) override {
         logic_todo_impl();
     }
 
@@ -224,18 +227,17 @@ class KiwiGroupLayoutAttribute : public layout::IGroupLayoutAttribute {
   public:
     std::string getRepr() const override { return "KiwiGroupLayoutAttribute"; }
 
-    void writeSerial(hstd::ext::graph::proto::IAttribute* out, IGraph const* graph)
-        const override {
+    void writeSerial(IAttributeBase* out, IGraph const* graph) const override {
         kw::proto::KiwiGroupLayoutAttributePayload load;
         hstd::serde::write_serde(load.mutable_base()->mutable_bbox(), rect);
         out->mutable_payload()->PackFrom(load);
     }
 
     void readSerial(
-        hstd::ext::graph::proto::IAttribute const* in,
-        IGraph const*                              graph,
-        IGraphSerialReaderFactory*                 factory,
-        IAttributeObject const*                    vertex) override {
+        IAttributeBase const*      in,
+        IGraph const*              graph,
+        IGraphSerialReaderFactory* factory,
+        IAttributeObject const*    vertex) override {
         logic_todo_impl();
     }
 
@@ -270,6 +272,8 @@ class KiwiConstraint : public layout::IConstraint {
     }
 
     virtual std::string getRepr() const { return "KiwiConstraint"; }
+
+    DESC_FIELDS(KiwiConstraint, ());
 };
 
 class ParentWrapConstraint : public KiwiConstraint {
@@ -278,6 +282,7 @@ class ParentWrapConstraint : public KiwiConstraint {
     geometry::Padding pad;
 
   public:
+    DESC_FIELDS(ParentWrapConstraint, ());
     ParentWrapConstraint(hstd::SPtr<KiwiGroup> const& group, VertexID const& parent)
         : KiwiConstraint{group}, parent{parent} {}
 
@@ -306,16 +311,17 @@ class RelativeConstraint : public KiwiConstraint {
         VertexID            id     = VertexID::Nil();
         kiwi_ir::AnchorSpec anchor = kiwi_ir::AnchorSpec::UpperLeft();
 
+        DESC_FIELDS(VertexRef, (id, anchor));
+
         void writeSerial(
-            hstd::ext::graph::kw::proto::KiwiRelativeConstraintPayload::VertexRef* vr,
+            hstd::ext::graph::kw::KiwiRelativeConstraintPayload::VertexRefBase* vr,
             IGraph const* graph) const {
             vr->set_id(graph->getStableId(id));
             anchor.writeSerial(vr->mutable_anchor());
         }
 
         void readSerial(
-            hstd::ext::graph::kw::proto::KiwiRelativeConstraintPayload::VertexRef const&
-                          vr,
+            hstd::ext::graph::kw::KiwiRelativeConstraintPayload::VertexRefBase const& vr,
             IGraph const* graph) {
             this->id = graph->getVertexIDByStableId(vr.id());
             anchor.readSerial(vr.anchor());
@@ -327,6 +333,8 @@ class RelativeConstraint : public KiwiConstraint {
 
     kiwi_ir::RelDimensionSpec x_dim;
     kiwi_ir::RelDimensionSpec y_dim;
+
+    DESC_FIELDS(RelativeConstraint, (fixed, relative, x_dim, y_dim));
 
     void writeSerial(hstd::ext::graph::proto::IConstraint* out, IGraph const* graph)
         const override {
@@ -396,6 +404,8 @@ class EvenGapConstraint : public KiwiConstraint {
     kiwi_ir::Anchor anchor;
     kiwi_ir::Axis   axis = kiwi_ir::Axis::X;
 
+    DESC_FIELDS(EvenGapConstraint, (anchor, axis));
+
     EvenGapConstraint* spaceHorizontally() {
         axis = kiwi_ir::Axis::X;
         return this;
@@ -448,6 +458,7 @@ class EqualSizeConstraint : public KiwiConstraint {
     bool     match_height = false;
 
   public:
+    DESC_FIELDS(EqualSizeConstraint, ());
     hstd::Vec<VertexID> getAllVertices() const override { return {vert_a, vert_b}; }
 
     EqualSizeConstraint* matchWidth(bool match = true) {
@@ -475,6 +486,8 @@ class LinearConstraint : public KiwiConstraint {
     kiwi_ir::Relation        rel;
 
   public:
+    DESC_FIELDS(LinearConstraint, ());
+
     void writeSerial(hstd::ext::graph::proto::IConstraint* out, IGraph const* graph)
         const override {
         hstd::ext::graph::kw::proto::KiwiLinearConstraintPayload load;

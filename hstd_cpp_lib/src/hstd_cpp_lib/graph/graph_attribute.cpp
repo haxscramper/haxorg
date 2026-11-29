@@ -10,23 +10,24 @@ hstd::Vec<hstd::Str> hstd::ext::graph::IAttributeObject::getAttributeRepr() cons
 #if HSTD_CPP_BUILD_WITH_PROTOBUF
 
 void hstd::ext::graph::IAttribute::readSerial(
-    proto::IAttribute const*   in,
+    IAttributeBase const*      in,
     IGraph const*              graph,
     IGraphSerialReaderFactory* factory,
     IAttributeObject const*    vertex) {};
 
-void hstd::ext::graph::IAttribute::writeSerial(
-    proto::IAttribute* out,
-    IGraph const*      graph) const {};
+void hstd::ext::graph::IAttribute::writeSerial(IAttributeBase* out, IGraph const* graph)
+    const {};
 
 void hstd::ext::graph::IAttributeObject::writeSerial(
-    ::google::protobuf::RepeatedPtrField<proto::IAttribute>* out,
-    IGraph const*                                            graph) const {
-    for (auto const& attr : getAttributes()) { attr->writeSerial(out->Add(), graph); }
+    Vec<IAttributeBase>* out,
+    IGraph const*        graph) const {
+    for (auto const& attr : getAttributes()) {
+        attr->writeSerial(&out->emplace_back(), graph);
+    }
 }
 
 void hstd::ext::graph::IAttributeObject::readSerial(
-    ::google::protobuf::RepeatedPtrField<::hstd::ext::graph::proto::IAttribute> const* in,
+    Vec<IAttributeBase> const* in,
     IGraph const*              graph,
     IGraphSerialReaderFactory* factory,
     IAttributeObject const*    vertex) {

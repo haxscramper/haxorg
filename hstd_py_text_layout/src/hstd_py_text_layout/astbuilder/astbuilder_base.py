@@ -93,7 +93,7 @@ class AstbuilderBase:
 
     def ToBlockId(self, value: str | BlockId | None) -> BlockId:
         if value is None:
-            return self.b.empty()
+            return self.b.string("")
 
         elif isinstance(value, str):
             return self.string(value)

@@ -56,12 +56,11 @@ struct MapNodeProp
     std::string getRepr() const override { return "MapNodeProp"; }
 
 #if HAXORG_CPP_BUILD_WITH_PROTOBUF
-    void writeSerial(
-        hstd::ext::graph::proto::IAttribute* out,
-        hstd::ext::graph::IGraph const*      graph) const override {}
+    void writeSerial(IAttributeBase* out, hstd::ext::graph::IGraph const* graph)
+        const override {}
 
     void readSerial(
-        hstd::ext::graph::proto::IAttribute const*   in,
+        IAttributeBase const*                        in,
         hstd::ext::graph::IGraph const*              graph,
         hstd::ext::graph::IGraphSerialReaderFactory* factory,
         hstd::ext::graph::IAttributeObject const*    vertex) override {
@@ -83,16 +82,15 @@ struct MapEdgeProp
 
 
 #if HAXORG_CPP_BUILD_WITH_PROTOBUF
-    void writeSerial(
-        hstd::ext::graph::proto::IAttribute* out,
-        hstd::ext::graph::IGraph const*      graph) const override {
+    void writeSerial(IAttributeBase* out, hstd::ext::graph::IGraph const* graph)
+        const override {
         // TODO: Implement mapping of the map link data to the final payload.
         org::graph::proto::MapEdgePropPayload load;
         *out->mutable_payload() = hstd::serde::packMessage(load);
     }
 
     void readSerial(
-        hstd::ext::graph::proto::IAttribute const*   in,
+        IAttributeBase const*                        in,
         hstd::ext::graph::IGraph const*              graph,
         hstd::ext::graph::IGraphSerialReaderFactory* factory,
         hstd::ext::graph::IAttributeObject const*    vertex) override {

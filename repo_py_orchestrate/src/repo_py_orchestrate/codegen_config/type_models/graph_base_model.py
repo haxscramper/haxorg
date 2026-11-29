@@ -25,78 +25,78 @@ M = get_dsl_model("hstd.ext.graph")
 # package hstd.ext.graph.proto;
 
 
-class IAttribute(M.Class):
+class IAttributeBase(M.Class):
     payload: Annotated[str, PROTO_ANY_FIELD]
 
 
-class IConstraint(M.Class):
+class IConstraintBase(M.Class):
     payload: Annotated[str, PROTO_ANY_FIELD]
 
 
-class TrivialVertexPayload(M.Class):
+class TrivialVertexPayloadBase(M.Class):
     pass
 
 
-class IVertex(M.Class):
+class IVertexBase(M.Class):
     stable_id: str
-    attributes: list[IAttribute]
-    constraints: list[IConstraint]
+    attributes: list[IAttributeBase]
+    constraints: list[IConstraintBase]
     payload: Annotated[str, PROTO_ANY_FIELD]
 
 
-class TrivialEdgePayload(M.Class):
+class TrivialEdgePayloadBase(M.Class):
     pass
 
 
-class IEdge(M.Class):
+class IEdgeBase(M.Class):
     stable_id: str
     source_vertex_id: str
     target_vertex_id: str
-    attributes: list[IAttribute]
+    attributes: list[IAttributeBase]
     payload: Annotated[str, PROTO_ANY_FIELD]
 
 
-class IEdgeCollection(M.Class):
+class IEdgeCollectionBase(M.Class):
     stable_id: str
     type: str
-    edges: list[IEdge]
+    edges: list[IEdgeBase]
     collection_id: UInt32
     payload: Annotated[str, PROTO_ANY_FIELD]
 
 
-class TrivialEdgeCollectionPayload(M.Class):
+class TrivialEdgeCollectionPayloadBase(M.Class):
     pass
 
 
-class IdOnlyEdgeCollectionPayload(M.Class):
+class IdOnlyEdgeCollectionPayloadBase(M.Class):
     pass
 
 
-class AutoSegmentingCollectioneCollection(M.Class):
+class AutoSegmentingCollectioneCollectionBase(M.Class):
     pass
 
 
-class VertexIDVec(M.Class):
+class VertexIDVecBase(M.Class):
     vertices: list[str]
 
 
-class TrivialVertexHierarchyPayload(M.Class):
+class TrivialVertexHierarchyPayloadBase(M.Class):
     pass
 
 
-class IVertexHierarchy(M.Class):
+class IVertexHierarchyBase(M.Class):
     stable_id: str
     root_vertex_ids: list[str]
     parent_map: dict[str, str]
     vertex_set: dict[str, bool]
     # Only nesting map is read for the de-serialization, all other
     # fields will be verified but are also ignored on read.
-    nested_in_map: dict[str, VertexIDVec]
-    edges: list[IEdge]
+    nested_in_map: dict[str, VertexIDVecBase]
+    edges: list[IEdgeBase]
     payload: Annotated[str, PROTO_ANY_FIELD]
 
 
-class IPort(M.Class):
+class IPortBase(M.Class):
     port_id: str
     edge_id: str
     is_target: bool
@@ -104,18 +104,18 @@ class IPort(M.Class):
     payload: Annotated[str, PROTO_ANY_FIELD]
 
 
-class TrivialPortCollectionPayload(M.Class):
+class TrivialPortCollectionPayloadBase(M.Class):
     pass
 
 
-class IPortCollection(M.Class):
-    ports: list[IPort]
+class IPortCollectionBase(M.Class):
+    ports: list[IPortBase]
     payload: Annotated[str, PROTO_ANY_FIELD]
 
 
-class IGraph(M.Class):
-    collections: list[IEdgeCollection]
-    hierarchies: list[IVertexHierarchy]
-    vertices: list[IVertex]
-    ports: list[IPortCollection]
+class IGraphBase(M.Class):
+    collections: list[IEdgeCollectionBase]
+    hierarchies: list[IVertexHierarchyBase]
+    vertices: list[IVertexBase]
+    ports: list[IPortCollectionBase]
     payload: Annotated[str, PROTO_ANY_FIELD]

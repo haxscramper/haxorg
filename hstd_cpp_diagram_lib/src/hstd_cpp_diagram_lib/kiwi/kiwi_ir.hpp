@@ -7,6 +7,7 @@
 #include <optional>
 #include <variant>
 
+#include <hstd_cpp_diagram_lib/kiwi/kiwi_ir_types.hpp>
 #include <hstd_cpp_diagram_lib/kiwi_ir.pb.h>
 #include <hstd_cpp_lib/geometry/hstd_geometry.hpp>
 #include <hstd_cpp_lib/stdlib/Filesystem.hpp>
@@ -40,33 +41,6 @@ struct fmt::formatter<kiwi::Term> {
 
 namespace hstd::ext::kiwi_ir {
 
-DECL_DESCRIBED_ENUM_STANDALONE(Axis, X, Y);
-
-// TODO: API should allow for arbitrary relative anchors instead of a fixed
-// set of constaints. The "anchor" enum should be broken down into the
-// tuple Axis+AnchorAxisRelative, with the AnchorAxisRelative just being a
-// convenient shorthand for the `[0, 1]` range of values.
-// <<kiwi-arbitrary-anchor-positions>>
-DECL_DESCRIBED_ENUM_STANDALONE(Anchor, LEFT, HCENTER, RIGHT, TOP, VCENTER, BOTTOM);
-
-DECL_DESCRIBED_ENUM_STANDALONE(AnchorAxisRelative, MIN_POS, MID_POS, MAX_POS);
-
-DECL_DESCRIBED_ENUM_STANDALONE(
-    RectAttr,
-    X,
-    Y,
-    WIDTH,
-    HEIGHT,
-    LEFT,
-    HCENTER,
-    RIGHT,
-    TOP,
-    VCENTER,
-    BOTTOM);
-
-DECL_DESCRIBED_ENUM_STANDALONE(Relation, EQ, LE, GE);
-DECL_DESCRIBED_ENUM_STANDALONE(Strength, REQUIRED, STRONG, MEDIUM, WEAK);
-
 double kiwi_value(Strength strength);
 Axis   anchor_axis(Anchor anchor);
 Str    axis_color(hstd::Opt<Axis> axis);
@@ -76,22 +50,24 @@ Str tree_repr(kiwi::Expression const& c, int indent = 0);
 Str tree_repr(kiwi::Constraint const& c, int indent = 0);
 Str tree_repr(Vec<kiwi::Constraint> const& c, int indent = 0);
 
-struct AnchorSpec {
+struct AnchorSpec : public AnchorSpecBase {
   public:
-    Anchor x;
-    Anchor y;
-
-    AnchorSpec(Anchor x = Anchor::LEFT, Anchor y = Anchor::TOP) : x{x}, y{y} {
-        LOGIC_ASSERTION_CHECK_FMT(anchor_axis(x) == Axis::X, "{}", x);
-        LOGIC_ASSERTION_CHECK_FMT(anchor_axis(y) == Axis::Y, "{}", y);
+    AnchorSpec(Anchor x = Anchor::ANCHOR_LEFT, Anchor y = Anchor::ANCHOR_TOP)
+        : AnchorSpecBase{x, y} {
+        LOGIC_ASSERTION_CHECK_FMT(anchor_axis(x) == Axis::AXIS_X, "{}", x);
+        LOGIC_ASSERTION_CHECK_FMT(anchor_axis(y) == Axis::AXIS_Y, "{}", y);
     }
 
-    static AnchorSpec UpperLeft() { return AnchorSpec(Anchor::LEFT, Anchor::TOP); }
+    static AnchorSpec UpperLeft() {
+        return AnchorSpec(Anchor::ANCHOR_LEFT, Anchor::ANCHOR_TOP);
+    }
 
-    static AnchorSpec LowerRight() { return AnchorSpec(Anchor::RIGHT, Anchor::BOTTOM); }
+    static AnchorSpec LowerRight() {
+        return AnchorSpec(Anchor::ANCHOR_RIGHT, Anchor::ANCHOR_BOTTOM);
+    }
 
     static AnchorSpec CenterCenter() {
-        return AnchorSpec(Anchor::HCENTER, Anchor::VCENTER);
+        return AnchorSpec(Anchor::ANCHOR_HCENTER, Anchor::ANCHOR_VCENTER);
     }
 
 
@@ -120,32 +96,37 @@ struct RectSpec2Side {
         : rect_id{str}, min_anchor{min}, max_anchor{max} {}
 
     static RectSpec2Side HorizontalRectBounds(Str const& str) {
-        return RectSpec2Side(str, Anchor::LEFT, Anchor::RIGHT);
+        return RectSpec2Side(str, Anchor::ANCHOR_LEFT, Anchor::ANCHOR_RIGHT);
     }
 
     static RectSpec2Side VerticalRectBounds(Str const& str) {
-        return RectSpec2Side(str, Anchor::TOP, Anchor::BOTTOM);
+        return RectSpec2Side(str, Anchor::ANCHOR_TOP, Anchor::ANCHOR_BOTTOM);
     }
 };
 
-struct RectSpec1Side {
-    Str    rect_id;
-    Anchor anchor;
+struct RectSpec1Side : public RectSpec1SideBase {
 
-    DESC_FIELDS(RectSpec1Side, (rect_id, anchor));
+    DESC_FIELDS_AND_BASE(RectSpec1Side, (), (RectSpec1SideBase));
 
-    static RectSpec1Side Left(Str const& id) { return RectSpec1Side(id, Anchor::LEFT); }
+    static RectSpec1Side Left(Str const& id) {
+        return RectSpec1Side(id, Anchor::ANCHOR_LEFT);
+    }
 
-    static RectSpec1Side Right(Str const& id) { return RectSpec1Side(id, Anchor::RIGHT); }
+    static RectSpec1Side Right(Str const& id) {
+        return RectSpec1Side(id, Anchor::ANCHOR_RIGHT);
+    }
 
-    static RectSpec1Side Top(Str const& id) { return RectSpec1Side(id, Anchor::TOP); }
+    static RectSpec1Side Top(Str const& id) {
+        return RectSpec1Side(id, Anchor::ANCHOR_TOP);
+    }
 
     static RectSpec1Side Bottom(Str const& id) {
-        return RectSpec1Side(id, Anchor::BOTTOM);
+        return RectSpec1Side(id, Anchor::ANCHOR_BOTTOM);
     }
 
     RectSpec1Side() {}
-    RectSpec1Side(Str str, Anchor anchor) : rect_id{str}, anchor{anchor} {}
+    RectSpec1Side(Str str, Anchor anchor)
+        : RectSpec1SideBase{.rect_id = str, .anchor = anchor} {}
 };
 
 class Constraint;
@@ -281,7 +262,9 @@ Str flat_repr(Constraint const& c, bool full_flatten = false);
 
 struct KiwiCtx;
 
-struct Rect : hstd::SharedPtrApi<Rect> {
+struct Rect
+    : hstd::SharedPtrApi<Rect>
+    , public RectBase {
   private:
     Rect(
         KiwiCtx&    ctx,
@@ -297,11 +280,6 @@ struct Rect : hstd::SharedPtrApi<Rect> {
     Rect()                  = default;
     Rect(Rect const& other) = default;
 
-    Str         rect_id;
-    Opt<double> x0;
-    Opt<double> y0;
-    Opt<double> width0;
-    Opt<double> height0;
     // NOTE: See [[kiwi-rectangle-id-knowledge-direction]]
     kiwi::Variable x;
     kiwi::Variable y;
@@ -310,6 +288,8 @@ struct Rect : hstd::SharedPtrApi<Rect> {
 
     Expr expr(RectAttr name) const;
     Expr anchor_expr(Anchor anchor) const;
+
+    DESC_FIELDS_AND_BASE(Rect, (), (RectBase));
 
     geometry::Rect getGeometry() const {
         return geometry::Rect(x.value(), y.value(), width.value(), height.value());
@@ -384,11 +364,15 @@ struct AlignSpec {
         as->set_anchor(static_cast<::hstd::ext::kiwi_ir::proto::Anchor>(anchor));
         as->set_offset(offset);
     }
+
+    DESC_FIELDS(AlignSpec, (anchor, offset));
 };
 
 struct AlignItem {
     Str       rect_id;
     AlignSpec spec;
+
+    DESC_FIELDS(AlignItem, (rect_id, spec));
 };
 
 /// \brief Aligns multiple rectangles by a common anchor line.
@@ -404,7 +388,9 @@ class AlignConstraint : public ConstraintBase {
     /// the reference.
     Vec<AlignItem> items;
 
-    AlignConstraint(Vec<AlignItem> items, Strength strength = Strength::REQUIRED);
+    AlignConstraint(
+        Vec<AlignItem> items,
+        Strength       strength = Strength::STRENGTH_REQUIRED);
 
     Vec<kiwi_ir::Constraint> build(KiwiCtx const& rects) const override;
     Vec<EdgeDesc>            describe_edges() const override;
@@ -430,7 +416,7 @@ class SeparateConstraint : public ConstraintBase {
         RectSpec1Side const& rect_a,
         RectSpec1Side const& rect_b,
         double               offset,
-        Strength             strength = Strength::REQUIRED);
+        Strength             strength = Strength::STRENGTH_REQUIRED);
 
     Vec<kiwi_ir::Constraint> build(KiwiCtx const& rects) const override;
     Vec<EdgeDesc>            describe_edges() const override;
@@ -452,7 +438,7 @@ class MultiSeparateConstraint : public ConstraintBase {
     MultiSeparateConstraint(
         Vec<Vec<RectSpec1Side>> groups,
         double                  step,
-        Strength                strength = Strength::REQUIRED);
+        Strength                strength = Strength::STRENGTH_REQUIRED);
 
     Vec<kiwi_ir::Constraint> build(KiwiCtx const& rects) const override;
     Vec<EdgeDesc>            describe_edges() const override;
@@ -485,7 +471,7 @@ class ParentWrapConstraint : public ConstraintBase {
         Str                      parent_rect_id,
         Vec<Str>                 nested_rect_ids,
         geometry::Padding const& pad      = geometry::Padding(),
-        Strength                 strength = Strength::REQUIRED);
+        Strength                 strength = Strength::STRENGTH_REQUIRED);
 
     Vec<kiwi_ir::Constraint> build(KiwiCtx const& rects) const override;
     Vec<EdgeDesc>            describe_edges() const override;
@@ -565,7 +551,7 @@ class RelativeConstraint : public ConstraintBase {
         RelDimensionSpec y_dim,
         AnchorSpec       anchor_fixed    = AnchorSpec::UpperLeft(),
         AnchorSpec       anchor_relative = AnchorSpec::UpperLeft(),
-        Strength         strength        = Strength::REQUIRED);
+        Strength         strength        = Strength::STRENGTH_REQUIRED);
 
     Vec<kiwi_ir::Constraint> build(KiwiCtx const& rects) const override;
     Vec<EdgeDesc>            describe_edges() const override;
@@ -594,7 +580,7 @@ class EvenGapConstraint : public ConstraintBase {
 
     EvenGapConstraint(
         Vec<RectSpec2Side> rects_spec,
-        Strength           strength = Strength::REQUIRED);
+        Strength           strength = Strength::STRENGTH_REQUIRED);
 
     Vec<kiwi_ir::Constraint> build(KiwiCtx const& rects) const override;
     Vec<EdgeDesc>            describe_edges() const override;
@@ -622,7 +608,7 @@ class EqualSizeConstraint : public ConstraintBase {
         Str      rect_b_id,
         bool     match_width  = false,
         bool     match_height = false,
-        Strength strength     = Strength::REQUIRED);
+        Strength strength     = Strength::STRENGTH_REQUIRED);
 
     Vec<kiwi_ir::Constraint> build(KiwiCtx const& rects) const override;
     Vec<EdgeDesc>            describe_edges() const override;
@@ -645,7 +631,7 @@ class LinearConstraint : public ConstraintBase {
         Expr     left,
         Relation relation,
         Expr     right,
-        Strength strength = Strength::REQUIRED);
+        Strength strength = Strength::STRENGTH_REQUIRED);
 
     Vec<kiwi_ir::Constraint> build(KiwiCtx const& rects) const override;
     Vec<EdgeDesc>            describe_edges() const override;

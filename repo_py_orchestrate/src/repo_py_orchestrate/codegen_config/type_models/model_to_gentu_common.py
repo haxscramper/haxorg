@@ -201,7 +201,7 @@ class TypeTranslation(IndentLogger, icontract.DBC):
         self,
         indexes: Dict[str, ModelIndex],
         models: dict[str, ModelDef],
-        is_internal_codegen: bool,
+        is_internal_codegen: bool = False,
         log_config: IndentedConfigInit = None,
     ) -> None:
         super().__init__(log_config=log_config)

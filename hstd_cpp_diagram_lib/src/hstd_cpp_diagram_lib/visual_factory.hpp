@@ -17,9 +17,8 @@
 namespace hstd::serde {
 
 template <>
-struct DispatchProtoPayload<hstd::ext::graph::proto::IAttribute> {
-    static google::protobuf::Any const& getPayload(
-        hstd::ext::graph::proto::IAttribute const& value) {
+struct DispatchProtoPayload<IAttributeBase> {
+    static google::protobuf::Any const& getPayload(IAttributeBase const& value) {
         return value.payload();
     }
 };
@@ -38,19 +37,19 @@ using EdgeLayoutAttributePayloadTypes = boost::mp11::mp_list<
 
 using NodeVisualAttributePayloadTypes = boost::mp11::mp_list<
     hstd::ext::graph::gv::proto::NodeAttributePayload,
-    hstd::ext::graph::kw::proto::KiwiVertexVisualAttributePayload
+    hstd::ext::graph::kw::proto::KiwiVertexVisualAttributePayloadBase
     //
     >;
 
 using EdgeVisualAttributePayloadTypes = boost::mp11::mp_list<
     hstd::ext::graph::gv::proto::EdgeAttributePayload,
-    hstd::ext::graph::kw::proto::KiwiEdgeVisualAttributePayload
+    hstd::ext::graph::kw::proto::KiwiEdgeVisualAttributePayloadBase
     //
     >;
 
 using GroupVisualAttributePayloadTypes = boost::mp11::mp_list<
     hstd::ext::graph::gv::proto::GroupAttributePayload,
-    hstd::ext::graph::kw::proto::KiwiGroupVisualAttributePayload
+    hstd::ext::graph::kw::proto::KiwiGroupVisualAttributePayloadBase
     //
     >;
 
@@ -63,12 +62,12 @@ using VisualAttributePayloadTypes = boost::mp11::mp_append<
 
 
 using ConstraintPayloadTypes = boost::mp11::mp_list<
-    kw::proto::KiwiAlignConstraintPayload,
-    kw::proto::KiwiSeparateConstraintPayload,
-    kw::proto::KiwiMultiSeparateConstraintPayload,
-    kw::proto::KiwiRelativeConstraintPayload,
-    kw::proto::KiwiLinearConstraintPayload,
-    kw::proto::KiwiEvenGapConstraintPayload
+    kw::proto::KiwiAlignConstraintPayloadBase,
+    kw::proto::KiwiSeparateConstraintPayloadBase,
+    kw::proto::KiwiMultiSeparateConstraintPayloadBase,
+    kw::proto::KiwiRelativeConstraintPayloadBase,
+    kw::proto::KiwiLinearConstraintPayloadBase,
+    kw::proto::KiwiEvenGapConstraintPayloadBase
     //
     >;
 

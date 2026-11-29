@@ -5,6 +5,8 @@ from pathlib import Path
 import hstd_py_codegen.lang_build.astbuilder_proto as pb
 from beartype import beartype
 from beartype.typing import Iterator, Optional, Sequence
+from hstd_py_lib.pydantic_utils import model_update
+from hstd_py_unidata.model_index import ModelIndex
 from hstd_py_unidata.model_ir import (
     ArrayT,
     BaseType,
@@ -23,6 +25,9 @@ from hstd_py_unidata.model_ir import (
 )
 from pydantic import BaseModel
 
+from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import (
+    TypeTranslation,
+)
 from repo_py_orchestrate.unidata_proto_config import get_proto_package
 
 
@@ -157,8 +162,41 @@ class Translator:
         validation_header_includes: Sequence[str] = (),
         validation_source_includes: Sequence[str] = (),
         serde_header_includes: Sequence[str] = (),
+        type_translation_class: type = TypeTranslation,
     ) -> None:
-        self.mappings = deepcopy(list(mappings))
+        self.mappings: list[TranslateMapping] = list()
+
+        self.translation: TypeTranslation = type_translation_class(
+            indexes={m.model.package: ModelIndex(m.model) for m in mappings},
+            models={m.model.package: m.model for m in mappings},
+        )
+
+        for mapping in mappings:
+
+            def with_space(
+                file: Optional[CppFileSpec], mapping=mapping
+            ) -> Optional[CppFileSpec]:
+                if file:
+                    return model_update(
+                        file,
+                        namespace=self.translation.get_cpp_namespace(
+                            mapping.model.package
+                        ),
+                    )
+
+                else:
+                    return None
+
+            if mapping.cpp_codegen:
+                mapping = model_update(
+                    mapping,
+                    cpp_codegen=model_update(
+                        mapping.cpp_codegen, header=with_space(mapping.cpp_codegen.header)
+                    ),
+                )
+
+            self.mappings.append(deepcopy(mapping))
+
         self.cpp_include_roots = self._prepare_roots(cpp_include_roots, "C++ include")
         self.proto_import_roots = self._prepare_roots(
             proto_import_roots, "protobuf import"
@@ -388,6 +426,7 @@ class Translator:
         includes: list[str] = []
 
         for current in _walk_types(ref):
+            includes.extend(current.annotation.config.cpp.needs_headers)
             includes.extend(self.type_includes.get(type(current), ()))
 
             if isinstance(current, ExternalT):

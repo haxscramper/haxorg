@@ -1,6 +1,7 @@
 #pragma once
 
 #include "graph_common.hpp"
+#include <hstd_cpp_lib/graph/graph_base_types.hpp>
 #include <hstd_cpp_lib/stdlib/formatting/specializations/VecFormatter.hpp>
 
 namespace hstd::ext::graph {
@@ -22,9 +23,9 @@ struct IAttribute {
     }
 
 #if HSTD_CPP_BUILD_WITH_PROTOBUF
-    virtual void writeSerial(proto::IAttribute* out, IGraph const* graph) const = 0;
+    virtual void writeSerial(IAttributeBase* out, IGraph const* graph) const = 0;
     virtual void readSerial(
-        proto::IAttribute const*   in,
+        IAttributeBase const*      in,
         IGraph const*              graph,
         IGraphSerialReaderFactory* factory,
         IAttributeObject const*    vertex) = 0;
@@ -148,18 +149,13 @@ class IAttributeObject {
         setAttributes(new_list);
     }
 
-#if HSTD_CPP_BUILD_WITH_PROTOBUF
-    void writeSerial(
-        ::google::protobuf::RepeatedPtrField<::hstd::ext::graph::proto::IAttribute>* out,
-        IGraph const* graph) const;
+    void writeSerial(Vec<IAttributeBase>* out, IGraph const* graph) const;
 
     void readSerial(
-        ::google::protobuf::RepeatedPtrField<::hstd::ext::graph::proto::IAttribute> const*
-                                   in,
+        Vec<IAttributeBase> const* in,
         IGraph const*              graph,
         IGraphSerialReaderFactory* factory,
         IAttributeObject const*    vertex);
-#endif
 };
 
 class TrivialAttributeObject : public virtual IAttributeObject {

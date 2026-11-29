@@ -72,25 +72,13 @@ class DiaNode(M.Class):
         ],
         Annotated[
             object,
-            KwModel._T["KiwiVertexVisualAttributePayload"],
-            _oo_field(
-                "kiwi",
-                (
-                    "hstd::ext::graph::kw::KiwiVertexAttribute",
-                    "hstd.ext.graph.kw.proto.KiwiVertexVisualAttributePayload",
-                ),
-            ),
+            KwModel._T["KiwiLinearConstraintPayloadBase"],
+            _oo_field("kiwi"),
         ],
         Annotated[
             object,
-            ElkModel._T["ElkNodeVisualAttributePayload"],
-            _oo_field(
-                "elk",
-                (
-                    "hstd::ext::graph::elk::ElkNodeVisualAttribute",
-                    "hstd.ext.graph.elk.proto.ElkNodeVisualAttributePayload",
-                ),
-            ),
+            ElkModel._T["ElkNodeVisualAttributePayloadBase"],
+            _oo_field("elk"),
         ],
     ] = M.Field(isVariant=True, kind=Kind)
 
@@ -118,25 +106,13 @@ class DiaEdge(M.Class):
         ],
         Annotated[
             object,
-            KwModel._T["KiwiEdgeVisualAttributePayload"],
-            _oo_field(
-                "kiwi",
-                (
-                    "hstd::ext::graph::kw::KiwiEdgeAttribute",
-                    "hstd.ext.graph.kw.proto.KiwiEdgeVisualAttributePayload",
-                ),
-            ),
+            KwModel._T["KiwiEdgeVisualAttributePayloadBase"],
+            _oo_field("kiwi"),
         ],
         Annotated[
             object,
-            ElkModel._T["ElkEdgeVisualAttributePayload"],
-            _oo_field(
-                "elk",
-                (
-                    "hstd::ext::graph::elk::ElkEdgeVisualAttribute",
-                    "hstd.ext.graph.elk.proto.ElkEdgeVisualAttributePayload",
-                ),
-            ),
+            ElkModel._T["ElkEdgeVisualAttributePayloadBase"],
+            _oo_field("elk"),
         ],
     ] = M.Field(isVariant=True, kind=Kind)
 
@@ -164,69 +140,33 @@ class DiaConstraint(M.Class):
         ],
         Annotated[
             object,
-            KwModel._T["KiwiAlignConstraintPayload"],
-            _oo_field(
-                "kw_align",
-                (
-                    "hstd::ext::graph::kw::AlignConstraint",
-                    "hstd.ext.graph.kw.proto.KiwiAlignConstraintPayload",
-                ),
-            ),
+            KwModel._T["KiwiAlignConstraintPayloadBase"],
+            _oo_field("kw_align"),
         ],
         Annotated[
             object,
-            KwModel._T["KiwiSeparateConstraintPayload"],
-            _oo_field(
-                "kw_separate",
-                (
-                    "hstd::ext::graph::kw::SeparateConstraint",
-                    "hstd.ext.graph.kw.proto.KiwiSeparateConstraintPayload",
-                ),
-            ),
+            KwModel._T["KiwiSeparateConstraintPayloadBase"],
+            _oo_field("kw_separate"),
         ],
         Annotated[
             object,
-            KwModel._T["KiwiMultiSeparateConstraintPayload"],
-            _oo_field(
-                "kw_multi_separate",
-                (
-                    "hstd::ext::graph::kw::MultiSeparateConstraint",
-                    "hstd.ext.graph.kw.proto.KiwiMultiSeparateConstraintPayload",
-                ),
-            ),
+            KwModel._T["KiwiMultiSeparateConstraintPayloadBase"],
+            _oo_field("kw_multi_separate"),
         ],
         Annotated[
             object,
-            KwModel._T["KiwiRelativeConstraintPayload"],
-            _oo_field(
-                "kw_relative",
-                (
-                    "hstd::ext::graph::kw::RelativeConstraint",
-                    "hstd.ext.graph.kw.proto.KiwiRelativeConstraintPayload",
-                ),
-            ),
+            KwModel._T["KiwiRelativeConstraintPayloadBase"],
+            _oo_field("kw_relative"),
         ],
         Annotated[
             object,
-            KwModel._T["KiwiLinearConstraintPayload"],
-            _oo_field(
-                "kw_linear",
-                (
-                    "hstd::ext::graph::kw::LinearConstraint",
-                    "hstd.ext.graph.kw.proto.KiwiLinearConstraintPayload",
-                ),
-            ),
+            KwModel._T["KiwiLinearConstraintPayloadBase"],
+            _oo_field("kw_linear"),
         ],
         Annotated[
             object,
-            KwModel._T["KiwiEvenGapConstraintPayload"],
-            _oo_field(
-                "kw_even_gap",
-                (
-                    "hstd::ext::graph::kw::EvenGapConstraint",
-                    "hstd.ext.graph.kw.proto.KiwiEvenGapConstraintPayload",
-                ),
-            ),
+            KwModel._T["KiwiEvenGapConstraintPayloadBase"],
+            _oo_field("kw_even_gap"),
         ],
     ] = M.Field(
         isVariant=True,
@@ -348,25 +288,13 @@ class DiaCluster(M.Class):
         Annotated[object, GvModel._T["GroupAttributePayload"], _oo_field("graphviz")],
         Annotated[
             object,
-            KwModel._T["KiwiGroupVisualAttributePayload"],
-            _oo_field(
-                "kiwi",
-                (
-                    "hstd::ext::graph::kw::KiwiGroup",
-                    "hstd.ext.graph.kw.proto.KiwiGroupVisualAttributePayload",
-                ),
-            ),
+            KwModel._T["KiwiGroupVisualAttributePayloadBase"],
+            _oo_field("kiwi"),
         ],
         Annotated[
             object,
-            ElkModel._T["ElkGroupVisualAttributePayload"],
-            _oo_field(
-                "elk",
-                (
-                    "hstd::ext::graph::elk::ElkGroupVisualAttribute",
-                    "hstd.ext.graph.elk.proto.ElkGroupVisualAttributePayload",
-                ),
-            ),
+            ElkModel._T["ElkGroupVisualAttributePayloadBase"],
+            _oo_field("elk"),
         ],
     ] = M.Field(isVariant=True, kind=Kind)
 

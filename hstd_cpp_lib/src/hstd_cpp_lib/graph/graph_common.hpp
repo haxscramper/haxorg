@@ -4,6 +4,7 @@
 #include <boost/serialization/strong_typedef.hpp>
 #include <hstd_cpp_lib/geometry/hstd_geometry.hpp>
 #include <hstd_cpp_lib/geometry/hstd_visual.hpp>
+#include <hstd_cpp_lib/graph/graph_base_types.hpp>
 #include <hstd_cpp_lib/logger/TraceBase.hpp>
 #include <hstd_cpp_lib/stdlib/containers/Map.hpp>
 #include <hstd_cpp_lib/stdlib/containers/Ptrs.hpp>
@@ -13,9 +14,6 @@
 #include <hstd_cpp_lib/stdlib/dod/dod_base.hpp>
 #include <hstd_cpp_lib/stdlib/formatting/specializations/OptFormatter.hpp>
 #include <hstd_cpp_lib/stdlib/serde/JsonSerde.hpp>
-#if HSTD_CPP_BUILD_WITH_PROTOBUF
-#    include "hstd_cpp_lib/graph_base.pb.h"
-#endif
 
 namespace hstd {
 template <typename ID, typename T>
@@ -244,55 +242,49 @@ namespace layout {
 class IConstraint;
 }
 
-#if HSTD_CPP_BUILD_WITH_PROTOBUF
 class IGraphSerialReaderFactory : public hstd::OperationsTracer {
   public:
     virtual hstd::SPtr<IVertexHierarchy> newVertexHierarchy(
-        proto::IVertexHierarchy const* in) = 0;
+        IVertexHierarchyBase const* in) = 0;
     virtual hstd::SPtr<IEdgeCollection> newEdgeCollection(
-        proto::IEdgeCollection const* in) = 0;
+        IEdgeCollectionBase const* in) = 0;
     virtual hstd::SPtr<IPortCollection> newPortCollection(
-        proto::IPortCollection const* in) = 0;
+        IPortCollectionBase const* in) = 0;
     virtual hstd::SPtr<IAttribute> newAttribute(
-        proto::IAttribute const* in,
-        IGraph const*            graph,
-        IAttributeObject const*  vertex) = 0;
+        IAttributeBase const*   in,
+        IGraph const*           graph,
+        IAttributeObject const* vertex) = 0;
 
-    virtual hstd::SPtr<IVertex>             newVertex(proto::IVertex const* in) = 0;
-    virtual hstd::SPtr<IEdge>               newEdge(proto::IEdge const* edge)   = 0;
-    virtual hstd::SPtr<IPort>               newPort(proto::IPort const* port)   = 0;
+    virtual hstd::SPtr<IVertex>             newVertex(IVertexBase const* in) = 0;
+    virtual hstd::SPtr<IEdge>               newEdge(IEdgeBase const* edge)   = 0;
+    virtual hstd::SPtr<IPort>               newPort(IPortBase const* port)   = 0;
     virtual hstd::SPtr<layout::IConstraint> newConstraint(
-        proto::IConstraint const* constraint) = 0;
+        IConstraintBase const* constraint) = 0;
 
     hstd::OperationsTracer const* get_tracer_obj() const { return this; }
 
     template <typename T>
-    static T get_payload(::google::protobuf::Any const& payload) {
-        if (payload.Is<T>()) {
-            T result;
-            payload.UnpackTo(&result);
-            return result;
-        } else {
+    static T get_payload(std::any const& payload) {
+        if (std::any_cast<T>(&payload) == nullptr) {
             throw hstd::ext::graph::serde_error::init(
                 hstd::fmt(
                     "Cannot unpack payload: input any has type {} but expected type {}",
-                    payload.type_url(),
-                    T::descriptor()->full_name()));
+                    payload.type().name(),
+                    T::unidata_id));
+        } else {
+            return *std::any_cast<T>(&payload);
         }
     }
 
     template <typename T>
-    static hstd::Opt<T> try_payload(::google::protobuf::Any const& payload) {
-        if (payload.Is<T>()) {
-            T result;
-            payload.UnpackTo(&result);
-            return result;
-        } else {
+    static hstd::Opt<T> try_payload(std::any const& payload) {
+        if (std::any_cast<T>(&payload) == nullptr) {
             return std::nullopt;
+        } else {
+            return *std::any_cast<T>(&payload);
         }
     }
 };
-#endif
 
 } // namespace hstd::ext::graph
 

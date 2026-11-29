@@ -70,6 +70,8 @@ struct Point : public bg::model::d2::point_xy<double> {
     void   setX(double value) { this->x(value); }
     void   setY(double value) { this->y(value); }
 
+    DESC_FIELDS(Point, ());
+
     Point& operator+=(Point const& other) {
         this->x(this->x() + other.x());
         this->y(this->y() + other.y());
@@ -523,6 +525,8 @@ struct Rect : bg::model::box<Point> {
     Rect(double x, double y, double w, double h)
         : box(Point(x, y), Point(x + w, y + h)) {}
     Rect(Point const& min, Point const& max) : box(min, max) {}
+
+    DESC_FIELDS(Rect, ());
 
 
     Rect withOuterPadding(Padding const& pad) const {

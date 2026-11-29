@@ -399,6 +399,19 @@ struct proto_serde<std::string, hstd::Str> {
 };
 
 template <>
+struct proto_serde<google::protobuf::Value, json> {
+    static void write(google::protobuf::Value* out, json const& in);
+    static void read(google::protobuf::Value const& out, proto_write_accessor<json> in);
+};
+
+template <>
+struct proto_serde<google::protobuf::Any, json> {
+    static void write(google::protobuf::Any* out, json const& in);
+    static void read(google::protobuf::Any const& out, proto_write_accessor<json> in);
+};
+
+
+template <>
 struct proto_serde<std::string, std::string> {
     static void read(std::string const& out, proto_write_accessor<std::string> in) {
         in.set(out);
