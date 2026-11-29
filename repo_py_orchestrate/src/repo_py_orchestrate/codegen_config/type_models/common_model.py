@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Any
 
 from hstd_py_unidata.model_dsl import (
     DslModel,
@@ -48,6 +48,14 @@ HstdModel = get_dsl_model(
 def non_empty_string(Mod: DslModel, desc: str = "string field") -> dict[str, Any]:
     return dict(
         check=0 < Mod.This._Str.size(),
+        message=f"{desc} must not be empty",
+    )
+
+
+def non_empty_opt_string(Mod: DslModel, desc: str = "string field") -> dict[str, Any]:
+    return dict(
+        check=~Mod.This._Opt.has_value()
+        | (Mod.This._Opt.has_value() & (0 < Mod.This._Opt.value()._Str.size())),
         message=f"{desc} must not be empty",
     )
 

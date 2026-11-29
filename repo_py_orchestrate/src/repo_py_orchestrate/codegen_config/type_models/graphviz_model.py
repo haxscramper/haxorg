@@ -22,6 +22,10 @@ from hstd_py_unidata.model_ir import (
     TypeConfig,
 )
 from repo_py_orchestrate.codegen_config.type_models import graph_visual_model
+from repo_py_orchestrate.codegen_config.type_models.common_model import (
+    non_empty_opt_string,
+    non_empty_string,
+)
 
 M = get_dsl_model("hstd.ext.graph.gv")
 
@@ -263,7 +267,9 @@ class NodeAttributePayload(M.Class):
     xlabel: Optional[AlignedStr] = M.Field(config=_gs_field("xlabel"))
     xlabelpos: Optional[PointPayload] = M.Field(config=_gs_field("xlabelpos"))
     margin: Optional[PointPayload] = M.Field(config=_gs_field("margin"))
-    parent_stable_id: str = M.Field(config=_gs_field("parent_stable_id"))
+    parent_stable_id: str = M.Field(
+        config=_gs_field("parent_stable_id"), **non_empty_string(M)
+    )
 
 
 class EdgeAttributePayload(M.Class):
@@ -282,7 +288,9 @@ class EdgeAttributePayload(M.Class):
     lhead: Optional[str] = M.Field(config=_gs_field("lhead"))
     ltail: Optional[str] = M.Field(config=_gs_field("ltail"))
     dir: Optional[NodeDir] = M.Field(config=_gs_field("dir"))
-    parent_stable_id: str = M.Field(config=_gs_field("parent_stable_id"))
+    parent_stable_id: str = M.Field(
+        config=_gs_field("parent_stable_id"), **non_empty_string(M)
+    )
 
 
 class GroupAttributePayload(M.Class):
@@ -397,7 +405,9 @@ class GroupAttributePayload(M.Class):
         M.Field(config=_gs_field("base"))
     )
 
-    parent_stable_id: Optional[str] = M.Field(config=_gs_field("parent_stable_id"))
+    parent_stable_id: Optional[str] = M.Field(
+        config=_gs_field("parent_stable_id"), **non_empty_opt_string(M)
+    )
 
     class Kind(M.Enum): ...
 

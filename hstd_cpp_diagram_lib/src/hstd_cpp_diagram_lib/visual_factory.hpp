@@ -17,8 +17,9 @@
 namespace hstd::serde {
 
 template <>
-struct DispatchProtoPayload<IAttributeBase> {
-    static google::protobuf::Any const& getPayload(IAttributeBase const& value) {
+struct DispatchProtoPayload<ext::graph::IAttributeBase> {
+    static google::protobuf::Any const& getPayload(
+        ext::graph::IAttributeBase const& value) {
         return value.payload();
     }
 };
@@ -80,26 +81,19 @@ class VisualFactory : public IGraphSerialReaderFactory {
     VisualFactory(hstd::SPtr<IGraph> const& graph) : graph{graph} {}
 
     hstd::SPtr<IVertexHierarchy> newVertexHierarchy(
-        proto::IVertexHierarchy const* in) override;
-
-    hstd::SPtr<IEdgeCollection> newEdgeCollection(
-        proto::IEdgeCollection const* in) override;
-
-    hstd::SPtr<IPortCollection> newPortCollection(
-        proto::IPortCollection const* in) override;
+        IVertexHierarchyBase const* in) override;
+    hstd::SPtr<IEdgeCollection> newEdgeCollection(IEdgeCollectionBase const* in) override;
+    hstd::SPtr<IPortCollection> newPortCollection(IPortCollectionBase const* in) override;
 
     hstd::SPtr<IAttribute> newAttribute(
         IAttributeBase const*   in,
         IGraph const*           graph,
         IAttributeObject const* parent) override;
 
-    hstd::SPtr<IVertex> newVertex(proto::IVertex const* in) override;
-
-    hstd::SPtr<layout::IConstraint> newConstraint(proto::IConstraint const* in) override;
-
-    hstd::SPtr<IEdge> newEdge(proto::IEdge const* edge) override;
-
-    hstd::SPtr<IPort> newPort(proto::IPort const* port) override;
+    hstd::SPtr<IVertex>             newVertex(IVertexBase const* in) override;
+    hstd::SPtr<layout::IConstraint> newConstraint(IConstraintBase const* in) override;
+    hstd::SPtr<IEdge>               newEdge(IEdgeBase const* edge) override;
+    hstd::SPtr<IPort>               newPort(IPortBase const* port) override;
 };
 
 } // namespace hstd::ext::graph

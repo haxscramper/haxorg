@@ -1,5 +1,6 @@
 #pragma once
 
+#include "hstd_cpp_lib/proto_serde/hstd_unidata_base.hpp"
 #include <boost/bimap.hpp>
 #include <boost/serialization/strong_typedef.hpp>
 #include <hstd_cpp_lib/geometry/hstd_geometry.hpp>
@@ -262,28 +263,6 @@ class IGraphSerialReaderFactory : public hstd::OperationsTracer {
         IConstraintBase const* constraint) = 0;
 
     hstd::OperationsTracer const* get_tracer_obj() const { return this; }
-
-    template <typename T>
-    static T get_payload(std::any const& payload) {
-        if (std::any_cast<T>(&payload) == nullptr) {
-            throw hstd::ext::graph::serde_error::init(
-                hstd::fmt(
-                    "Cannot unpack payload: input any has type {} but expected type {}",
-                    payload.type().name(),
-                    T::unidata_id));
-        } else {
-            return *std::any_cast<T>(&payload);
-        }
-    }
-
-    template <typename T>
-    static hstd::Opt<T> try_payload(std::any const& payload) {
-        if (std::any_cast<T>(&payload) == nullptr) {
-            return std::nullopt;
-        } else {
-            return *std::any_cast<T>(&payload);
-        }
-    }
 };
 
 } // namespace hstd::ext::graph

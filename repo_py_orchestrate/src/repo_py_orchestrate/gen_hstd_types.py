@@ -658,9 +658,6 @@ def main(root_dir: Path, log_dir: Path) -> None:
             DynT: ["hstd_cpp_lib/system/basic_templates.hpp"],
         },
         external_includes={
-            kiwi_ir_typed.package: [
-                "hstd_cpp_diagram_lib/kiwi/kiwi_ir.hpp",
-            ],
             hstd_geometry_typed.package: [
                 "hstd_cpp_lib/geometry/hstd_geometry.hpp",
             ],

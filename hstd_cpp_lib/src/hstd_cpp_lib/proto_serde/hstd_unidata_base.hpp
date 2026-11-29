@@ -71,6 +71,7 @@ struct UniAny {
         return std::any_cast<T>(&storage) != nullptr;
     }
 
+    /// \brief Get stored payload value or raise exception
     template <typename T>
         requires IsUnidataClass<T>
     T const& Get() const {
@@ -78,6 +79,17 @@ struct UniAny {
         if (value == nullptr) {
             throw std::invalid_argument(
                 hstd::fmt("Cannot unpack {} to {}", type_url(), T::unidata_id));
+        } else {
+            return *value;
+        }
+    }
+
+    template <typename T>
+        requires IsUnidataClass<T>
+    std::optional<std::reference_wrapper<T>> TryGet() const {
+        auto const* value = std::any_cast<T>(&storage);
+        if (value == nullptr) {
+            return std::nullopt;
         } else {
             return *value;
         }
@@ -112,6 +124,8 @@ struct UniAny {
     }
 
     bool empty() const noexcept { return !storage.has_value(); }
+
+    bool has_value() const noexcept { return storage.has_value(); }
 
     void Clear() noexcept {
         storage.reset();

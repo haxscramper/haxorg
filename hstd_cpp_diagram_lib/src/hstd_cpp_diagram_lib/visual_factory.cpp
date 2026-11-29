@@ -29,25 +29,26 @@ std::string unexpected_payload_kind_msg(
 } // namespace
 
 hstd::SPtr<hstd::ext::graph::IVertex> hstd::ext::graph::VisualFactory::newVertex(
-    proto::IVertex const* in) {
+    IVertexBase const* in) {
     LOGIC_ASSERTION_CHECK_FMT(
-        in->has_payload(),
+        in->payload.has_value(),
         "De-serialization input does not have payload object {}",
-        serde::getJString(*in));
+        *in);
+
     OP_TRACER_MESSAGE(
         this,
         "VisualFactory::newVertex ID {} URL {}",
-        in->stable_id(),
-        in->payload().type_url());
+        in->stable_id,
+        in->payload.type_url());
     return std::visit(
         hstd::overloaded{
-            [&](proto::TrivialVertexPayload const& pl) -> hstd::SPtr<IVertex> {
-                return std::make_shared<TrivialVertex>(in->stable_id());
+            [&](TrivialVertexPayloadBase const& pl) -> hstd::SPtr<IVertex> {
+                return std::make_shared<TrivialVertex>(in->stable_id);
             },
         },
-        hstd::serde::unpackVariantT<proto::TrivialVertexPayload>(
-            in->payload(),
-            in->stable_id(),
+        hstd::serde::unpackVariantT<TrivialVertexPayloadBase>(
+            in->payload,
+            in->stable_id,
             "Cannot read serial data for the graph vertex. "));
 }
 
@@ -62,13 +63,13 @@ hstd::SPtr<hstd::ext::graph::IAttribute> hstd::ext::graph::VisualFactory::newAtt
     }
 
     LOGIC_ASSERTION_CHECK_FMT(
-        in->has_payload(),
+        in->payload.has_value(),
         "De-serialization input does not have payload object, "
         "cannot determine the runtime type{}\n{}",
         stable_id ? hstd::fmt(" '{}':", stable_id.value()) : ":",
-        serde::getJString(*in));
+        *in);
 
-    OP_TRACER_MESSAGE(this, "URL {}", in->payload().type_url());
+    OP_TRACER_MESSAGE(this, "URL {}", in->payload.type_url());
 
     // Layout run becomes becessary only when creating the layout attributes, they hold
     // backend-specific data that might rely on the common layout context. The attributes
@@ -98,12 +99,12 @@ hstd::SPtr<hstd::ext::graph::IAttribute> hstd::ext::graph::VisualFactory::newAtt
                                     PayloadType const& pl, std::string const& message) {
         auto target = hstd::validated_dynamic_cast<IGraphObjectBase>(attr_object);
         LOGIC_ASSERTION_CHECK_FMT(
-            !pl.parent_stable_id().empty(),
+            !pl.parent_stable_id.empty(),
             "Graph object '{}' has empty parent stable ID. {}",
             target->getStableId(),
             message);
 
-        std::string const& id     = pl.parent_stable_id();
+        std::string const& id     = pl.parent_stable_id;
         auto               vertex = graph->getVertex(graph->getVertexIDByStableId(id));
 
         LOGIC_ASSERTION_CHECK_FMT(
@@ -117,15 +118,15 @@ hstd::SPtr<hstd::ext::graph::IAttribute> hstd::ext::graph::VisualFactory::newAtt
     };
 
     auto payload = serde::unpackVariant<VisualAttributePayloadTypes>(
-        in->payload(),
+        in->payload,
         stable_id.value_or("attribute"),
         "Cannot read serial data for the graph object attribute. ");
 
     auto overload = hstd::overloaded{
         // group attribute payloads
-        [&](gv::proto::GroupAttributePayload const& pl) -> hstd::SPtr<IAttribute> {
+        [&](gv::GroupAttributePayload const& pl) -> hstd::SPtr<IAttribute> {
             auto vertex = hstd::validated_dynamic_cast<IVertex>(attr_object);
-            if (pl.has_parent_stable_id()) {
+            if (pl.parent_stable_id) {
                 auto group = get_vertex_attribute.operator()<gv::GraphGroup>(
                     pl,
                     "To create a top-level graphivz layout group, fully omit ID "
@@ -137,12 +138,11 @@ hstd::SPtr<hstd::ext::graph::IAttribute> hstd::ext::graph::VisualFactory::newAtt
                 return gv::GraphGroup::newRootGraph(run, vertex->getStableId());
             }
         },
-        [&](kw::proto::KiwiGroupVisualAttributePayload const& pl)
-            -> hstd::SPtr<IAttribute> {
+        [&](kw::KiwiGroupVisualAttributePayloadBase const& pl) -> hstd::SPtr<IAttribute> {
             auto vertex = hstd::validated_dynamic_cast<IVertex>(attr_object);
 
             hstd::SPtr<layout::IGroupVisualAttribute> result;
-            if (pl.has_parent_stable_id()) {
+            if (pl.parent_stable_id) {
                 auto group = get_vertex_attribute.operator()<kw::KiwiGroup>(
                     pl,
                     //
@@ -151,7 +151,7 @@ hstd::SPtr<hstd::ext::graph::IAttribute> hstd::ext::graph::VisualFactory::newAtt
                     "cluster.");
 
                 auto parent_group_id = graph->getVertexIDByStableId(
-                    pl.parent_stable_id());
+                    pl.parent_stable_id.value());
                 auto this_vertex_id = graph->getVertexIDByStableId(vertex->getStableId());
                 auto nesting_edge_id = run->getGroups()->getNestingEdgeID(
                     parent_group_id, this_vertex_id);
@@ -162,7 +162,7 @@ hstd::SPtr<hstd::ext::graph::IAttribute> hstd::ext::graph::VisualFactory::newAtt
             }
         },
         // node payloads
-        [&](gv::proto::NodeAttributePayload const& pl) -> hstd::SPtr<IAttribute> {
+        [&](gv::NodeAttributePayload const& pl) -> hstd::SPtr<IAttribute> {
             auto vertex = hstd::validated_dynamic_cast<IVertex>(attr_object);
             return get_vertex_attribute
                 .operator()<gv::GraphGroup>(
@@ -172,7 +172,7 @@ hstd::SPtr<hstd::ext::graph::IAttribute> hstd::ext::graph::VisualFactory::newAtt
                     "attribute")
                 ->node(vertex->getStableId());
         },
-        [&](kw::proto::KiwiVertexVisualAttributePayload const& pl)
+        [&](kw::KiwiVertexVisualAttributePayloadBase const& pl)
             -> hstd::SPtr<IAttribute> {
             auto vertex = hstd::validated_dynamic_cast<IVertex>(attr_object);
 
@@ -181,16 +181,16 @@ hstd::SPtr<hstd::ext::graph::IAttribute> hstd::ext::graph::VisualFactory::newAtt
                 "Parent ID cannot be set to empty, parent ID must be present in the "
                 "attribute");
 
-            auto parent_group_id = graph->getVertexIDByStableId(pl.parent_stable_id());
+            auto parent_group_id = graph->getVertexIDByStableId(pl.parent_stable_id);
             auto this_vertex_id  = graph->getVertexIDByStableId(vertex->getStableId());
             auto nesting_edge_id = run->getGroups()->getNestingEdgeID(
                 parent_group_id, this_vertex_id);
 
             return group->addVertex(
-                nesting_edge_id, geometry::Size(pl.rect().x0(), pl.rect().y0()));
+                nesting_edge_id, geometry::Size(pl.rect.x0.value(), pl.rect.y0.value()));
         },
         // edge payloads
-        [&](gv::proto::EdgeAttributePayload const& pl) -> hstd::SPtr<IAttribute> {
+        [&](gv::EdgeAttributePayload const& pl) -> hstd::SPtr<IAttribute> {
             auto edge  = hstd::validated_dynamic_cast<IEdge>(attr_object);
             auto group = get_vertex_attribute.operator()<gv::GraphGroup>(
                 pl,
@@ -207,8 +207,7 @@ hstd::SPtr<hstd::ext::graph::IAttribute> hstd::ext::graph::VisualFactory::newAtt
                 *graph->getVertex(graph->getTarget(edge_id))
                      ->getUniqueAttribute<gv::NodeAttribute>());
         },
-        [&](kw::proto::KiwiEdgeVisualAttributePayload const& pl)
-            -> hstd::SPtr<IAttribute> {
+        [&](kw::KiwiEdgeVisualAttributePayloadBase const& pl) -> hstd::SPtr<IAttribute> {
             auto edge = hstd::validated_dynamic_cast<IEdge>(attr_object);
 
             auto group = get_vertex_attribute.operator()<kw::KiwiGroup>(
@@ -225,75 +224,73 @@ hstd::SPtr<hstd::ext::graph::IAttribute> hstd::ext::graph::VisualFactory::newAtt
 
 
 hstd::SPtr<hstd::ext::graph::IPortCollection> hstd::ext::graph::VisualFactory::
-    newPortCollection(proto::IPortCollection const* in) {
+    newPortCollection(IPortCollectionBase const* in) {
     LOGIC_ASSERTION_CHECK_FMT(
-        in->has_payload(),
+        in->payload.has_value(),
         "De-serialization input does not have payload object {}",
-        serde::getJString(*in));
-    OP_TRACER_MESSAGE(this, "URL {}", in->payload().type_url());
+        *in);
+    OP_TRACER_MESSAGE(this, "URL {}", in->payload.type_url());
     return std::visit(
         hstd::overloaded{
-            [&](proto::TrivialPortCollectionPayload const& pl)
+            [&](TrivialPortCollectionPayload const& pl)
                 -> hstd::SPtr<hstd::ext::graph::IPortCollection> {
                 return std::make_shared<hstd::ext::graph::TrivialPortCollection>();
             },
         },
-        hstd::serde::unpackVariantT<proto::TrivialPortCollectionPayload>(
-            in->payload(),
+        hstd::serde::unpackVariantT<TrivialPortCollectionPayload>(
+            in->payload,
             "port-collection",
             "Cannot read serial data for edge collection. "));
 }
 
 hstd::SPtr<hstd::ext::graph::IEdgeCollection> hstd::ext::graph::VisualFactory::
-    newEdgeCollection(proto::IEdgeCollection const* in) {
+    newEdgeCollection(IEdgeCollectionBase const* in) {
     LOGIC_ASSERTION_CHECK_FMT(
-        in->has_payload(),
+        in->payload.has_value(),
         "No payload for edge collection '{}': {}",
-        in->stable_id(),
-        serde::getJString(*in));
-    OP_TRACER_MESSAGE(this, "URL {}", in->payload().type_url());
+        in->stable_id,
+        *in);
+    OP_TRACER_MESSAGE(this, "URL {}", in->payload.type_url());
     return std::visit(
         hstd::overloaded{
-            [&](proto::TrivialEdgeCollectionPayload const& pl)
-                -> hstd::SPtr<IEdgeCollection> {
+            [&](TrivialEdgeCollectionPayload const& pl) -> hstd::SPtr<IEdgeCollection> {
                 return std::make_shared<TrivialEdgeCollection>(
                     EdgeCollectionID{static_cast<hstd::u16>(in->collection_id())});
             },
         },
-        hstd::serde::unpackVariantT<proto::TrivialEdgeCollectionPayload>(
-            in->payload(),
+        hstd::serde::unpackVariantT<TrivialEdgeCollectionPayload>(
+            in->payload,
             hstd::fmt("{}", in->collection_id()),
             "Cannot read serial data for edge collection. "));
 }
 
 hstd::SPtr<hstd::ext::graph::IVertexHierarchy> hstd::ext::graph::VisualFactory::
-    newVertexHierarchy(proto::IVertexHierarchy const* in) {
+    newVertexHierarchy(IVertexHierarchyBase const* in) {
     LOGIC_ASSERTION_CHECK_FMT(
-        in->has_payload(),
+        in->payload.has_value(),
         "No payload for vertex hierarchy '{}': {}",
-        in->stable_id(),
-        serde::getJString(*in));
-    OP_TRACER_MESSAGE(this, "URL {}", in->payload().type_url());
+        in->stable_id,
+        *in);
+    OP_TRACER_MESSAGE(this, "URL {}", in->payload.type_url());
     return std::visit(
         hstd::overloaded{
-            [&](proto::TrivialVertexHierarchyPayload const& pl)
-                -> hstd::SPtr<IVertexHierarchy> {
+            [&](TrivialVertexHierarchyPayload const& pl) -> hstd::SPtr<IVertexHierarchy> {
                 return std::make_shared<TrivialHierarchy>();
             },
         },
-        hstd::serde::unpackVariantT<proto::TrivialVertexHierarchyPayload>(
-            in->payload(),
-            in->stable_id(),
+        hstd::serde::unpackVariantT<TrivialVertexHierarchyPayload>(
+            in->payload,
+            in->stable_id,
             "Cannot read serial data for vertex hierarchy. "));
 }
 
 hstd::SPtr<layout::IConstraint> hstd::ext::graph::VisualFactory::newConstraint(
-    proto::IConstraint const* in) {
+    IConstraintBase const* in) {
     LOGIC_ASSERTION_CHECK_FMT(
-        in->has_payload(),
+        in->payload.has_value(),
         "De-serialization input does not have payload object {}",
-        serde::getJString(*in));
-    OP_TRACER_MESSAGE(this, "URL {}", in->payload().type_url());
+        *in);
+    OP_TRACER_MESSAGE(this, "URL {}", in->payload.type_url());
     namespace kp = kw::proto;
     return std::visit(
         hstd::overloaded{
@@ -323,45 +320,43 @@ hstd::SPtr<layout::IConstraint> hstd::ext::graph::VisualFactory::newConstraint(
             },
         },
         hstd::serde::unpackVariant<ConstraintPayloadTypes>(
-            in->payload(),
-            "payload",
-            "Cannot read serial data for constraint payload. "));
+            in->payload, "payload", "Cannot read serial data for constraint payload. "));
 }
 
 hstd::SPtr<hstd::ext::graph::IEdge> hstd::ext::graph::VisualFactory::newEdge(
-    proto::IEdge const* edge) {
+    IEdgeBase const* edge) {
     LOGIC_ASSERTION_CHECK_FMT(
-        edge->has_payload(),
+        edge->payload.has_value(),
         "De-serialization input does not have payload object {}",
         serde::getJString(*edge));
 
     return std::visit(
         hstd::overloaded{
-            [&](proto::TrivialEdgePayload const& pl) -> hstd::SPtr<IEdge> {
-                return std::make_shared<TrivialEdge>(edge->stable_id());
+            [&](TrivialEdgePayload const& pl) -> hstd::SPtr<IEdge> {
+                return std::make_shared<TrivialEdge>(edge->stable_id);
             },
         },
-        hstd::serde::unpackVariantT<proto::TrivialEdgePayload>(
-            edge->payload(),
-            edge->stable_id(),
+        hstd::serde::unpackVariantT<TrivialEdgePayload>(
+            edge->payload,
+            edge->stable_id,
             "Cannot read serial data for the graph edge. "));
 }
 
-hstd::SPtr<IPort> hstd::ext::graph::VisualFactory::newPort(proto::IPort const* port) {
+hstd::SPtr<IPort> hstd::ext::graph::VisualFactory::newPort(IPortBase const* port) {
     LOGIC_ASSERTION_CHECK_FMT(
-        port->has_payload(),
+        port->payload.has_value(),
         "De-serialization input does not have payload object {}",
         serde::getJString(*port));
 
-    // if (port->payload().Is<org::graph::proto::MapNodePayload>()) {
+    // if (port->payload.Is<org::graph::MapNodePayload>()) {
     // } else
     {
         throw hstd::logic_unhandled_kind_error::init(unexpected_payload_kind_msg(
-            port->payload(),
+            port->payload,
             port->port_id(),
             "Cannot read serial data for the graph port. ",
             {
-                std::string{proto::TrivialEdgePayload::descriptor()->full_name()},
+                std::string{TrivialEdgePayload::descriptor()->full_name()},
             }));
     }
 }

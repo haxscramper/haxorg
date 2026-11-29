@@ -535,7 +535,7 @@ namespace {
 template <typename Payload>
 Payload unpack_attr_payload(::IAttributeBase const* in) {
     Payload payload;
-    if (!in->payload().UnpackTo(&payload)) {
+    if (!in->payload.UnpackTo(&payload)) {
         throw std::logic_error("Failed to unpack attribute payload");
     }
     return payload;

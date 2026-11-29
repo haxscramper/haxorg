@@ -1,23 +1,53 @@
 #include "kiwi_ir.hpp"
 
-#include <hstd_cpp_lib/stdlib/formatting/Debug.hpp>
+#include <hstd_cpp_diagram_lib/graphviz/graph_graphviz.hpp>
+
+#include <kiwi/constraint.h>
+#include <kiwi/expression.h>
+#include <kiwi/solver.h>
+#include <kiwi/symbolics.h>
+#include <kiwi/variable.h>
 
 #include <algorithm>
+#include <array>
 #include <filesystem>
-#include <sstream>
-#include <stdexcept>
-
-#include <boost/geometry.hpp>
-#include <boost/geometry/geometries/box.hpp>
-#include <boost/geometry/geometries/point.hpp>
-#include <boost/graph/adjacency_list.hpp>
-#include <boost/graph/topological_sort.hpp>
-#include <hstd_cpp_diagram_lib/graphviz/graph_graphviz.hpp>
-#include <hstd_cpp_lib/stdlib/Ranges.hpp>
-#include <hstd_cpp_lib/stdlib/algorithms/Enumerate.hpp>
-#include <hstd_cpp_lib/stdlib/algorithms/strutils.hpp>
+#include <map>
+#include <string>
+#include <type_traits>
+#include <vector>
 
 namespace hstd::ext::kiwi_ir {
+
+namespace {
+
+using Node = ExprBase::NodeBase;
+using Kind = Node::Kind;
+
+std::string anchor_name(Anchor anchor) {
+    switch (anchor) {
+        case Anchor::LEFT: return "LEFT";
+        case Anchor::HCENTER: return "HCENTER";
+        case Anchor::RIGHT: return "RIGHT";
+        case Anchor::TOP: return "TOP";
+        case Anchor::VCENTER: return "VCENTER";
+        case Anchor::BOTTOM: return "BOTTOM";
+    }
+
+    throw std::invalid_argument{
+        fmt::format("Unknown anchor value {}", static_cast<int>(anchor))};
+}
+
+std::string strength_name(Strength strength) {
+    switch (strength) {
+        case Strength::REQUIRED: return "REQUIRED";
+        case Strength::STRONG: return "STRONG";
+        case Strength::MEDIUM: return "MEDIUM";
+        case Strength::WEAK: return "WEAK";
+    }
+
+    throw std::invalid_argument{
+        fmt::format("Unknown constraint strength {}", static_cast<int>(strength))};
+}
 
 double kiwi_value(Strength strength) {
     switch (strength) {
@@ -26,1605 +56,1303 @@ double kiwi_value(Strength strength) {
         case Strength::MEDIUM: return kiwi::strength::medium;
         case Strength::WEAK: return kiwi::strength::weak;
     }
-    throw std::runtime_error("Unknown strength");
+
+    throw std::invalid_argument{
+        fmt::format("Unknown constraint strength {}", static_cast<int>(strength))};
 }
 
-Axis anchor_axis(Anchor anchor) {
-    if (anchor == Anchor::LEFT || anchor == Anchor::HCENTER || anchor == Anchor::RIGHT) {
-        return Axis::X;
-    } else {
-        return Axis::Y;
+std::string relation_name(Relation relation) {
+    switch (relation) {
+        case Relation::EQ: return "==";
+        case Relation::LE: return "<=";
+        case Relation::GE: return ">=";
     }
+
+    throw std::invalid_argument{
+        fmt::format("Unknown constraint relation {}", static_cast<int>(relation))};
 }
 
-Str axis_color(hstd::Opt<Axis> axis) {
-    if (axis.has_value()) {
-        if (axis == Axis::X) {
-            return "red";
-        } else {
-            return "blue";
-        }
-    } else {
-        return "purple";
-    }
-}
-
-
-Expr::Expr(std::shared_ptr<Node> node) : node(std::move(node)) {}
-
-
-std::shared_ptr<kiwi_ir::Expr::Node> kiwi_ir::Expr::readNode(
-    ::hstd::ext::kiwi_ir::proto::Expr::Node const& n,
-    VariableResolver const&) {
-    using P = ::hstd::ext::kiwi_ir::proto::Expr::Node;
-
-    auto readLhs = [&]() -> std::shared_ptr<Node> {
-        if (!n.has_lhs()) {
-            throw std::runtime_error(
-                fmt::format(
-                    "Cannot read Expr::Node kind {}: missing lhs",
-                    static_cast<int>(n.kind())));
-        }
-        return readNode(n.lhs());
-    };
-
-    auto readBinary = [&](Node::Kind kind) -> std::shared_ptr<Node> {
-        auto lhs = readLhs();
-        if (!n.has_rhs()) {
-            throw std::runtime_error(
-                fmt::format(
-                    "Cannot read Expr::Node kind {}: missing rhs",
-                    static_cast<int>(n.kind())));
-        }
-        auto rhs = readNode(n.rhs());
-        return make_binary(kind, std::move(lhs), std::move(rhs));
-    };
-
-    std::shared_ptr<Node> result;
-    switch (n.kind()) {
-        case P::Constant:
-            if (!n.has_constant()) {
-                throw std::runtime_error(
-                    "Cannot read Expr::Node kind Constant: missing constant");
-            }
-            result = make_constant(n.constant());
-            break;
-
-        case P::Variable:
-            if (!n.has_variable()) {
-                throw std::runtime_error(
-                    "Cannot read Expr::Node kind Variable: missing variable");
-            }
-            result = make_variable(kiwi::Variable{n.variable()});
-            break;
-
-        case P::KiwiExpression: {
-            if (!n.has_kiwi_expr()) {
-                throw std::runtime_error(
-                    "Cannot read Expr::Node kind KiwiExpression: missing kiwi_expr");
-            }
-
-            std::istringstream input{n.kiwi_expr()};
-            input.imbue(std::locale::classic());
-
-            auto readDouble = [&](std::string const& field) -> double {
-                std::string token;
-                if (!(input >> token)) {
-                    throw std::runtime_error(
-                        fmt::format(
-                            "Cannot read Expr::Node kiwi_expr: missing {}", field));
-                }
-
-                double     value{};
-                auto const end          = token.data() + token.size();
-                auto const [ptr, error] = std::from_chars(token.data(), end, value);
-                if (error != std::errc{} || ptr != end) {
-                    throw std::runtime_error(
-                        fmt::format(
-                            "Cannot read Expr::Node kiwi_expr: invalid {}: {:?}",
-                            field,
-                            token));
-                }
-                return value;
-            };
-
-            double const            constant = readDouble("constant");
-            std::vector<kiwi::Term> terms;
-            while (!input.eof()) {
-                input >> std::ws;
-                if (input.eof()) { break; }
-
-                std::string name;
-                if (input.peek() != '"' || !(input >> std::quoted(name))) {
-                    throw std::runtime_error(
-                        fmt::format(
-                            "Cannot read Expr::Node kiwi_expr: expected a quoted "
-                            "variable name for term {}",
-                            static_cast<int>(terms.size())));
-                }
-
-                double const coefficient = readDouble(
-                    fmt::format("coefficient for variable {:?}", name));
-                terms.push_back(kiwi::Term{kiwi::Variable{name}, coefficient});
-            }
-
-            result = make_kiwi_expr(kiwi::Expression{std::move(terms), constant});
-            break;
-        }
-
-        case P::Add: result = readBinary(Node::Kind::Add); break;
-        case P::Sub: result = readBinary(Node::Kind::Sub); break;
-        case P::Mul: result = readBinary(Node::Kind::Mul); break;
-        case P::Neg: result = make_unary(Node::Kind::Neg, readLhs()); break;
-
-        default:
-            throw std::runtime_error(
-                fmt::format(
-                    "Cannot read Expr::Node: unknown kind {}",
-                    static_cast<int>(n.kind())));
-    }
-
-    if (!std::in_range<int>(n.origin_line())) {
-        throw std::runtime_error(
-            fmt::format(
-                "Cannot read Expr::Node: origin_line {} is outside the int range",
-                n.origin_line()));
-    }
-
-    result->origin_line     = static_cast<int>(n.origin_line());
-    result->origin_function = n.origin_function();
-    return result;
-}
-
-void kiwi_ir::Expr::Node::writeSerial(::hstd::ext::kiwi_ir::proto::Expr::Node* n) const {
-    using P = ::hstd::ext::kiwi_ir::proto::Expr::Node;
-
-    n->Clear();
-    n->set_origin_line(origin_line);
-    n->set_origin_function(origin_function);
-
-    auto writeBinary = [&](P::Kind wireKind) {
-        n->set_kind(wireKind);
-        lhs->writeSerial(n->mutable_lhs());
-        rhs->writeSerial(n->mutable_rhs());
-    };
-
+std::string kind_name(Kind kind) {
     switch (kind) {
+        case Kind::Constant: return "Constant";
+        case Kind::Variable: return "Variable";
+        case Kind::KiwiExpression: return "KiwiExpression";
+        case Kind::Add: return "Add";
+        case Kind::Sub: return "Sub";
+        case Kind::Mul: return "Mul";
+        case Kind::Neg: return "Neg";
+    }
+
+    throw std::invalid_argument{
+        fmt::format("Unknown expression node kind {}", static_cast<int>(kind))};
+}
+
+template <typename T>
+T const& require_field(Opt<T> const& value, Node const& node, char const* field) {
+    if (!value.has_value()) {
+        throw std::invalid_argument{fmt::format(
+            "Cannot read {} expression at {}:{}: field {:?} is missing, "
+            "but this node kind requires it",
+            kind_name(node.kind),
+            node.origin_function,
+            node.origin_line,
+            field)};
+    }
+
+    return value.value();
+}
+
+Node const& lhs_node(Node const& node) {
+    return require_field(node.lhs, node, "lhs").get();
+}
+
+Node const& rhs_node(Node const& node) {
+    return require_field(node.rhs, node, "rhs").get();
+}
+
+Str linear_repr(KiwiExpressionBase const& expression) {
+    std::string result = fmt::format("{}", expression.constant);
+    for (auto const& term : expression.terms) {
+        result += fmt::format(" + ({} * {:?})", term.coefficient, term.variable);
+    }
+    return Str{result};
+}
+
+Str flat_node(Node const& node) {
+    switch (node.kind) {
         case Kind::Constant:
-            n->set_kind(P::Constant);
-            n->set_constant(constant);
-            break;
+            return Str{fmt::format("{}", require_field(node.constant, node, "constant"))};
 
         case Kind::Variable:
-            n->set_kind(P::Variable);
-            n->set_variable(variable.value().name());
-            break;
+            return Str{
+                fmt::format("{:?}", require_field(node.variable, node, "variable"))};
 
-        case Kind::KiwiExpression: {
-            auto const&        expression = kiwi_expr.value();
-            std::ostringstream output;
-            output.imbue(std::locale::classic());
-            output << fmt::format("{}", expression.constant());
-            for (auto const& term : expression.terms()) {
-                output << ' ' << std::quoted(term.variable().name()) << ' '
-                       << fmt::format("{}", term.coefficient());
-            }
-            n->set_kind(P::KiwiExpression);
-            n->set_kiwi_expr(std::move(output).str());
-            break;
-        }
+        case Kind::KiwiExpression:
+            return linear_repr(require_field(node.kiwi_expr, node, "kiwi_expr"));
 
-        case Kind::Add: writeBinary(P::Add); break;
-        case Kind::Sub: writeBinary(P::Sub); break;
-        case Kind::Mul: writeBinary(P::Mul); break;
+        case Kind::Add:
+            return Str{fmt::format(
+                "({} + {})", flat_node(lhs_node(node)), flat_node(rhs_node(node)))};
+
+        case Kind::Sub:
+            return Str{fmt::format(
+                "({} - {})", flat_node(lhs_node(node)), flat_node(rhs_node(node)))};
+
+        case Kind::Mul:
+            return Str{fmt::format(
+                "({} * {})", flat_node(lhs_node(node)), flat_node(rhs_node(node)))};
+
+        case Kind::Neg: return Str{fmt::format("(-{})", flat_node(lhs_node(node)))};
+    }
+
+    throw std::invalid_argument{fmt::format(
+        "Cannot format expression: unknown node kind {}", static_cast<int>(node.kind))};
+}
+
+Str tree_node(Node const& node, int indent) {
+    std::string const padding(static_cast<std::string::size_type>(indent), ' ');
+    std::string       result = fmt::format(
+        "{}{} [{}:{}]",
+        padding,
+        kind_name(node.kind),
+        node.origin_function,
+        node.origin_line);
+
+    switch (node.kind) {
+        case Kind::Constant:
+        case Kind::Variable:
+        case Kind::KiwiExpression: result += fmt::format(" {}\n", flat_node(node)); break;
 
         case Kind::Neg:
-            n->set_kind(P::Neg);
-            lhs->writeSerial(n->mutable_lhs());
+            result += "\n";
+            result += tree_node(lhs_node(node), indent + 2);
             break;
 
-        default:
-            throw std::runtime_error(
-                fmt::format(
-                    "Cannot write Expr::Node: unknown kind {}", static_cast<int>(kind)));
+        case Kind::Add:
+        case Kind::Sub:
+        case Kind::Mul:
+            result += "\n";
+            result += tree_node(lhs_node(node), indent + 2);
+            result += tree_node(rhs_node(node), indent + 2);
+            break;
     }
+
+    return Str{result};
 }
 
-std::shared_ptr<Expr::Node> Expr::make_constant(double value) {
-    Node n;
-    n.kind     = Node::Kind::Constant;
-    n.constant = value;
-    return std::make_shared<Node>(std::move(n));
-}
+/// Combines equal variable names before checking whether multiplication is linear.
+KiwiExpressionBase normalize(KiwiExpressionBase const& expression) {
+    std::map<Str, double> coefficients;
 
-std::shared_ptr<Expr::Node> Expr::make_variable(kiwi::Variable const& value) {
-    Node n;
-    n.kind     = Node::Kind::Variable;
-    n.variable = value;
-    return std::make_shared<Node>(std::move(n));
-}
-
-std::shared_ptr<Expr::Node> Expr::make_kiwi_expr(kiwi::Expression const& value) {
-    Node n;
-    n.kind      = Node::Kind::KiwiExpression;
-    n.kiwi_expr = value;
-    return std::make_shared<Node>(std::move(n));
-}
-
-std::shared_ptr<Expr::Node> Expr::make_unary(Node::Kind kind, std::shared_ptr<Node> lhs) {
-    Node n;
-    n.kind = kind;
-    n.lhs  = std::move(lhs);
-    return std::make_shared<Node>(std::move(n));
-}
-
-std::shared_ptr<Expr::Node> Expr::make_binary(
-    Node::Kind            kind,
-    std::shared_ptr<Node> lhs,
-    std::shared_ptr<Node> rhs) {
-    Node n;
-    n.kind = kind;
-    n.lhs  = std::move(lhs);
-    n.rhs  = std::move(rhs);
-    return std::make_shared<Node>(std::move(n));
-}
-
-Expr::Expr(double value) : node(make_constant(value)) {}
-Expr::Expr(kiwi::Variable const& value) : node(make_variable(value)) {}
-Expr::Expr(kiwi::Expression const& value) : node(make_kiwi_expr(value)) {}
-
-Expr Expr::operator+(Expr const& other) const {
-    return Expr(make_binary(Node::Kind::Add, node, other.node));
-}
-
-Expr Expr::operator-(Expr const& other) const {
-    return Expr(make_binary(Node::Kind::Sub, node, other.node));
-}
-
-Expr Expr::operator*(double other) const {
-    return Expr(make_binary(Node::Kind::Mul, node, make_constant(other)));
-}
-
-Expr Expr::operator-() const { return Expr(make_unary(Node::Kind::Neg, node)); }
-
-Expr Expr::operator*(Expr const& other) const {
-    return Expr(make_binary(Node::Kind::Mul, node, other.node));
-}
-
-Constraint Expr::operator==(Expr const& other) const {
-    return Constraint(*this, other, kiwi::RelationalOperator::OP_EQ);
-}
-
-Constraint Expr::operator<=(Expr const& other) const {
-    return Constraint(*this, other, kiwi::RelationalOperator::OP_LE);
-}
-
-Constraint Expr::operator>=(Expr const& other) const {
-    return Constraint(*this, other, kiwi::RelationalOperator::OP_GE);
-}
-
-std::string Expr::format(bool tree) const {
-    if (tree) {
-        return tree_repr(*this);
-    } else {
-        return flat_repr(*this);
+    for (auto const& term : expression.terms) {
+        double const previous = coefficients.contains(term.variable)
+                                  ? coefficients.at(term.variable)
+                                  : 0.0;
+        coefficients.insert_or_assign(term.variable, previous + term.coefficient);
     }
+
+    KiwiExpressionBase result{
+        .terms    = {},
+        .constant = expression.constant,
+    };
+
+    for (auto const& [variable, coefficient] : coefficients) {
+        if (coefficient != 0.0) {
+            result.terms.push_back(
+                KiwiTermBase{
+                    .variable    = variable,
+                    .coefficient = coefficient,
+                });
+        }
+    }
+
+    return result;
 }
 
-Constraint::Constraint(Expr const& lhs, Expr const& rhs, kiwi::RelationalOperator op)
-    : lhs(lhs), rhs(rhs), op(op) {}
+KiwiExpressionBase scale(KiwiExpressionBase expression, double factor) {
+    expression.constant *= factor;
+    for (auto& term : expression.terms) { term.coefficient *= factor; }
+    return normalize(expression);
+}
 
-kiwi::Expression Constraint::fold_expr(std::shared_ptr<Expr::Node const> const& node) {
-    using Kind = Expr::Node::Kind;
-    switch (node->kind) {
-        case Kind::Constant: return kiwi::Expression(node->constant);
-        case Kind::Variable: return kiwi::Expression(*node->variable);
-        case Kind::KiwiExpression: return *node->kiwi_expr;
-        case Kind::Add: return fold_expr(node->lhs) + fold_expr(node->rhs);
-        case Kind::Sub: return fold_expr(node->lhs) - fold_expr(node->rhs);
-        case Kind::Neg: return -fold_expr(node->lhs);
+KiwiExpressionBase combine(
+    KiwiExpressionBase        lhs,
+    KiwiExpressionBase const& rhs,
+    double                    factor) {
+    lhs.constant += factor * rhs.constant;
+    for (auto const& term : rhs.terms) {
+        lhs.terms.push_back(
+            KiwiTermBase{
+                .variable    = term.variable,
+                .coefficient = factor * term.coefficient,
+            });
+    }
+    return normalize(lhs);
+}
+
+/// Folding is purely symbolic and does not construct Kiwi objects.
+KiwiExpressionBase linearize(Node const& node) {
+    switch (node.kind) {
+        case Kind::Constant:
+            return KiwiExpressionBase{
+                .terms    = {},
+                .constant = require_field(node.constant, node, "constant"),
+            };
+
+        case Kind::Variable:
+            return KiwiExpressionBase{
+                .terms = {
+                    KiwiTermBase{
+                        .variable = require_field(
+                            node.variable, node, "variable"),
+                        .coefficient = 1.0,
+                    },
+                },
+                .constant = 0.0,
+            };
+
+        case Kind::KiwiExpression:
+            return normalize(require_field(node.kiwi_expr, node, "kiwi_expr"));
+
+        case Kind::Add:
+            return combine(linearize(lhs_node(node)), linearize(rhs_node(node)), 1.0);
+
+        case Kind::Sub:
+            return combine(linearize(lhs_node(node)), linearize(rhs_node(node)), -1.0);
+
+        case Kind::Neg: return scale(linearize(lhs_node(node)), -1.0);
+
         case Kind::Mul: {
-            kiwi::Expression left  = fold_expr(node->lhs);
-            kiwi::Expression right = fold_expr(node->rhs);
+            auto lhs = linearize(lhs_node(node));
+            auto rhs = linearize(rhs_node(node));
 
-            bool left_const  = left.terms().empty();
-            bool right_const = right.terms().empty();
-
-            if (left_const && right_const) {
-                return kiwi::Expression(left.constant() * right.constant());
-            } else if (left_const) {
-                return right * left.constant();
-            } else if (right_const) {
-                return left * right.constant();
-            }
-
-            throw std::runtime_error("Kiwi supports only linear expressions");
-        }
-    }
-
-    throw std::runtime_error("Invalid expression node");
-}
-
-kiwi::Constraint Constraint::to_kiwi(hstd::Opt<double> str) const {
-    kiwi::Expression left  = fold_expr(lhs.node);
-    kiwi::Expression right = fold_expr(rhs.node);
-
-    auto s = strength ? strength : str;
-
-    switch (op) {
-        case kiwi::RelationalOperator::OP_EQ:
-            return s ? left == right | s.value() : left == right;
-        case kiwi::RelationalOperator::OP_LE:
-            return s ? left <= right | s.value() : left <= right;
-        case kiwi::RelationalOperator::OP_GE:
-            return s ? right <= left | s.value() : right <= left;
-    }
-
-    throw std::runtime_error("Invalid relational operator");
-}
-
-std::string Constraint::format(bool tree) const {
-    if (tree) {
-        return tree_repr(*this);
-    } else {
-        return flat_repr(*this);
-    }
-}
-
-Expr operator+(double left, Expr const& right) { return Expr(left) + right; }
-
-Expr operator-(double left, Expr const& right) { return Expr(left) - right; }
-
-Expr operator*(double left, Expr const& right) { return right * left; }
-
-Rect::Rect(
-    KiwiCtx&    ctx,
-    Str         rect_id,
-    Opt<double> x0,
-    Opt<double> y0,
-    Opt<double> width0,
-    Opt<double> height0)
-    : rect_id(std::move(rect_id))
-    , x0(x0)
-    , y0(y0)
-    , width0(width0)
-    , height0(height0)
-    , x(ctx.add_var(fmt::format("{}.x", this->rect_id)))
-    , y(ctx.add_var(fmt::format("{}.y", this->rect_id)))
-    , width(ctx.add_var(fmt::format("{}.width", this->rect_id)))
-    , height(ctx.add_var(fmt::format("{}.height", this->rect_id))) {}
-
-Expr Rect::expr(RectAttr name) const {
-    switch (name) {
-        case RectAttr::X: return Expr(x);
-        case RectAttr::Y: return Expr(y);
-        case RectAttr::WIDTH: return Expr(width);
-        case RectAttr::HEIGHT: return Expr(height);
-        case RectAttr::LEFT:
-            return Expr(x);
-            // TODO: See [[kiwi-arbitrary-anchor-positions]]
-        case RectAttr::HCENTER: return Expr(x) + 0.5 * Expr(width);
-        case RectAttr::RIGHT: return Expr(x) + Expr(width);
-        case RectAttr::TOP: return Expr(y);
-        case RectAttr::VCENTER: return Expr(y) + 0.5 * Expr(height);
-        case RectAttr::BOTTOM: return Expr(y) + Expr(height);
-    }
-    throw std::runtime_error("Invalid RectAttr");
-}
-
-Expr Rect::anchor_expr(Anchor anchor) const {
-    switch (anchor) {
-        case Anchor::LEFT: return expr(RectAttr::LEFT);
-        case Anchor::HCENTER: return expr(RectAttr::HCENTER);
-        case Anchor::RIGHT: return expr(RectAttr::RIGHT);
-        case Anchor::TOP: return expr(RectAttr::TOP);
-        case Anchor::VCENTER: return expr(RectAttr::VCENTER);
-        case Anchor::BOTTOM: return expr(RectAttr::BOTTOM);
-        default: throw std::runtime_error("Invalid Anchor");
-    }
-}
-
-ConstraintBase::ConstraintBase(Strength strength) : strength(strength) {}
-
-namespace {
-const bool verbose_build_repr = false;
-}
-
-Vec<Str> ConstraintBase::getBuildRepr(hstd::Opt<KiwiCtx> const& rects) const {
-    Vec<Str> joined;
-    if (rects) {
-        for (auto const& c : build(rects.value())) {
-            if (verbose_build_repr) {
-                for (auto const& l : split(tree_repr(c), "\n")) {
-                    joined.push_back(Str{l});
-                }
+            if (lhs.terms.empty()) {
+                return scale(std::move(rhs), lhs.constant);
+            } else if (rhs.terms.empty()) {
+                return scale(std::move(lhs), rhs.constant);
             } else {
-                for (auto const& l : split(flat_repr(c), "\n")) {
-                    joined.push_back(Str{l});
-                }
+                throw std::invalid_argument{fmt::format(
+                    "Cannot lower multiplication at {}:{}: both operands "
+                    "contain variables, but Kiwi accepts only linear "
+                    "expressions; left={}, right={}",
+                    node.origin_function,
+                    node.origin_line,
+                    linear_repr(lhs),
+                    linear_repr(rhs))};
             }
         }
     }
-    return joined;
+
+    throw std::invalid_argument{fmt::format(
+        "Cannot lower expression: unknown node kind {}", static_cast<int>(node.kind))};
 }
 
-AlignConstraint::AlignConstraint(Vec<AlignItem> items, Strength strength)
-    : ConstraintBase(strength), items(std::move(items)) {}
+Expr anchor_expression(Str const& rect_id, Anchor anchor) {
+    return Rect{rect_id}.anchor_expr(anchor);
+}
 
-Vec<kiwi_ir::Constraint> AlignConstraint::build(KiwiCtx const& rects) const {
-    if (items.size() < 2) {
-        throw std::runtime_error("AlignConstraint requires at least 2 items");
+Expr side_expression(RectSpec1SideBase const& side) {
+    return anchor_expression(side.rect_id, side.anchor);
+}
+
+void require_axis(Anchor anchor, Axis expected, std::string const& context) {
+    Axis const actual = anchor_axis(anchor);
+    if (actual != expected) {
+        throw std::invalid_argument{fmt::format(
+            "{}: anchor {} belongs to axis {}, but axis {} is required",
+            context,
+            anchor_name(anchor),
+            actual == Axis::X ? "X" : "Y",
+            expected == Axis::X ? "X" : "Y")};
     }
-    auto const& base      = items[0];
-    Expr        base_expr = rects.use_rect(base.rect_id)->anchor_expr(base.spec.anchor)
-                          - base.spec.offset;
-    Vec<kiwi_ir::Constraint> result;
-    for (int i = 1; i < items.size(); ++i) {
-        auto const& item = items[i];
-        Expr        expr = rects.use_rect(item.rect_id)->anchor_expr(item.spec.anchor)
-                         - item.spec.offset;
-        result.push_back((expr == base_expr) | kiwi_value(strength));
+}
+
+Vec<Constraint> build(AlignConstraintBase const& specification) {
+    if (specification.items.size() < 2) {
+        throw std::invalid_argument{fmt::format(
+            "AlignConstraint requires at least two items, but received {}",
+            specification.items.size())};
+    }
+
+    auto const& first    = specification.items.at(0);
+    auto const  baseline = anchor_expression(first.rect_id, first.spec.anchor)
+                         - first.spec.offset;
+
+    Vec<Constraint> result;
+    for (int index = 1; index < specification.items.size(); ++index) {
+        auto const& item       = specification.items.at(index);
+        auto const  expression = anchor_expression(item.rect_id, item.spec.anchor)
+                               - item.spec.offset;
+
+        result.push_back((expression == baseline) | kiwi_value(specification.strength));
     }
     return result;
 }
 
-Vec<EdgeDesc> AlignConstraint::describe_edges() const {
-    Vec<EdgeDesc> edges;
-    for (auto const& item : items) {
-        edges.push_back(
-            EdgeDesc{
-                item.rect_id,
-                fmt::format("align:{}", item.spec.anchor),
-                anchor_axis(item.spec.anchor)});
-    }
-    return edges;
-}
-
-Str AlignConstraint::getRepr(hstd::Opt<KiwiCtx> const& rects) const {
-    Vec<Str> joined;
-    joined.push_back(hstd::fmt("AlignConstraint strength={}", strength));
-    for (auto const& item : items) {
-        joined.push_back(
-            fmt::format(
-                "  {} {} ({:+g})", item.rect_id, item.spec.anchor, item.spec.offset));
-    }
-
-    joined.append(getBuildRepr(rects));
-
-    return hstd::join("\n"_str_view, joined);
-}
-
-SeparateConstraint::SeparateConstraint(
-    RectSpec1Side const& rect_a,
-    RectSpec1Side const& rect_b,
-    double               offset,
-    Strength             strength)
-    : ConstraintBase(strength), rect_a(rect_a), rect_b(rect_b), offset(offset) {}
-
-Vec<kiwi_ir::Constraint> SeparateConstraint::build(KiwiCtx const& rects) const {
-    Expr first            = rects.use_rect(rect_a.rect_id)->anchor_expr(rect_a.anchor);
-    Expr second           = rects.use_rect(rect_b.rect_id)->anchor_expr(rect_b.anchor);
-    kiwi_ir::Constraint c = (first == (second + offset)) | kiwi_value(strength);
-    return {c};
-}
-
-Vec<EdgeDesc> SeparateConstraint::describe_edges() const {
+Vec<Constraint> build(SeparateConstraintBase const& specification) {
     return {
-        EdgeDesc{
-            rect_b.rect_id,
-            fmt::format("separate:{}->{}+{}", rect_b.anchor, rect_b.anchor, offset),
-            anchor_axis(rect_b.anchor),
-        },
-        EdgeDesc{
-            rect_a.rect_id,
-            fmt::format("separate:{}->{}+{}", rect_b.anchor, rect_a.anchor, offset),
-            anchor_axis(rect_a.anchor),
-        },
+        (side_expression(specification.rect_a)
+         == side_expression(specification.rect_b) + specification.offset)
+            | kiwi_value(specification.strength),
     };
 }
 
-Str SeparateConstraint::getRepr(hstd::Opt<KiwiCtx> const& rects) const {
-    return fmt::format(
-        "SeparateConstraint({}.{} == {}.{} + {:g}, strength={})",
-        rect_a.rect_id,
-        rect_a.anchor,
-        rect_b.rect_id,
-        rect_b.anchor,
-        offset,
-        strength);
-}
+Vec<Constraint> build(MultiSeparateConstraintBase const& specification) {
+    std::map<Str, std::pair<int, int>> positions;
 
-MultiSeparateConstraint::MultiSeparateConstraint(
-    Vec<Vec<RectSpec1Side>> groups,
-    double                  step,
-    Strength                strength)
-    : ConstraintBase(strength), groups(std::move(groups)), step(step) {
-    hstd::UnorderedMap<Str, Pair<int, int>> s;
-    for (auto const& [idx, lane] : hstd::enumerate(groups)) {
-        for (auto const& [item_idx, item] : hstd::enumerate(lane)) {
-            if (auto prev = s.get(item.rect_id)) {
-                throw hstd::invalid_argument::init(
-                    hstd::fmt(
-                        "Multi-separate constraint cannot reuse vertex ID "
-                        "across multiple lanes or multiple times in "
-                        "the same row. Rect ID '{}' has already been "
-                        "encountered at [{}][{}] and was reused at "
-                        "[{}][{}]",
-                        item.rect_id,
-                        prev->first,
-                        prev->second,
-                        idx,
-                        item_idx));
+    for (int group = 0; group < specification.groups.size(); ++group) {
+        auto const& items = specification.groups.at(group).items;
+
+        if (items.empty()) {
+            throw std::invalid_argument{fmt::format(
+                "MultiSeparateConstraint group {} is empty; each group "
+                "must contain a rectangle to define its anchor position",
+                group)};
+        }
+
+        for (int index = 0; index < items.size(); ++index) {
+            auto const& item = items.at(index);
+            if (positions.contains(item.rect_id)) {
+                auto const previous = positions.at(item.rect_id);
+                throw std::invalid_argument{fmt::format(
+                    "MultiSeparateConstraint reuses rectangle {:?} at "
+                    "[{}][{}]; it was already specified at [{}][{}]",
+                    item.rect_id,
+                    group,
+                    index,
+                    previous.first,
+                    previous.second)};
             }
-
-            s.insert_or_assign(item.rect_id, Pair<int, int>{idx, item_idx});
-        }
-    }
-}
-
-Vec<kiwi_ir::Constraint> MultiSeparateConstraint::build(KiwiCtx const& rects) const {
-    Vec<kiwi_ir::Constraint> constraints;
-    for (auto const& [g1, g2] : groups | hstd::rv_sliding_tuple2) {
-        if (g1.empty() || g2.empty()) {
-            throw hstd::runtime_error::init(
-                "MultiSeparateConstraint requires at least one element in "
-                "each group");
-        }
-
-        Expr expr_a //
-            = rects.use_rect(g1[0].rect_id)->anchor_expr(g1[0].anchor).loc();
-        Expr expr_b //
-            = rects.use_rect(g2[0].rect_id)->anchor_expr(g2[0].anchor).loc();
-
-        // align anchor positions on the individual rectangles.
-        // ┌────┐     ┌────┐
-        // │ a  │     │ b  │
-        // └────┘     └────┘
-        // ▲          ▲
-        // └──────────┘
-        //  a + step = b
-        constraints.push_back(((expr_a + step) == expr_b).loc() | kiwi_value(strength));
-    }
-
-    for (auto const& g : groups) {
-        for (auto const& [g_prev, g_next] : g | hstd::rv_sliding_tuple2) {
-            // align individual elements in the stack.
-            //
-            //         │
-            // ┌───────┼───┐
-            // │g_prev │   │
-            // └───────┼───┘
-            //         │
-            //         ▲
-            //         ▼
-            //         │
-            // ┌───────┼───┐
-            // │g_next │   │
-            // └───────┼───┘
-            //         │
-            Expr expr_g_prev //
-                = rects.use_rect(g_prev.rect_id)->anchor_expr(g_prev.anchor);
-            Expr expr_g_next //
-                = rects.use_rect(g_next.rect_id)->anchor_expr(g_next.anchor);
-            constraints.push_back(
-                (expr_g_prev == expr_g_next).loc() | kiwi_value(strength));
+            positions.insert_or_assign(item.rect_id, std::pair<int, int>{group, index});
         }
     }
 
-    return constraints;
-}
+    Vec<Constraint> result;
 
-Vec<EdgeDesc> MultiSeparateConstraint::describe_edges() const {
-    Vec<EdgeDesc> edges;
-    for (int idx = 0; idx + 1 < groups.size(); ++idx) {
-        for (auto const& rect : groups[idx]) {
-            edges.push_back(
-                EdgeDesc{
-                    rect.rect_id,
-                    fmt::format("multi-separate:{}+{:g}", rect.anchor, step),
-                    anchor_axis(rect.anchor)});
-        }
-    }
-    return edges;
-}
+    for (int group = 1; group < specification.groups.size(); ++group) {
+        auto const& previous = specification.groups.at(group - 1).items;
+        auto const& current  = specification.groups.at(group).items;
 
-Str MultiSeparateConstraint::getRepr(hstd::Opt<KiwiCtx> const& rects) const {
-    std::ostringstream out;
-    Vec<Vec<Str>>      g_fmt;
-    for (int i = 0; i < groups.size(); ++i) {
-        g_fmt.push_back({hstd::fmt("GR {}", i)});
-        for (int j = 0; j < groups[i].size(); ++j) {
-            g_fmt.back().push_back(
-                hstd::fmt("{} {}", groups[i][j].rect_id, groups[i][j].anchor));
-        }
-    }
-
-    Vec<Str> joined;
-    joined.push_back(
-        fmt::format("MultiSeparateConstraint(step={:g} strength={})", step, strength));
-
-    auto         t_1   = Str{hstd::format_table(g_fmt, " => ", "")};
-    auto         ind   = hstd::indent(t_1, 2);
-    Vec<StrView> table = split(ind, '\n');
-    joined.append_with_reconstruction(table);
-    joined.append(getBuildRepr(rects));
-
-    return hstd::join("\n"_str_view, joined);
-}
-
-ParentWrapConstraint::ParentWrapConstraint(
-    Str                      parent_rect_id,
-    Vec<Str>                 nested_rect_ids,
-    geometry::Padding const& pad,
-    Strength                 strength)
-    : ConstraintBase(strength)
-    , parent_rect_id(std::move(parent_rect_id))
-    , nested_rect_ids(std::move(nested_rect_ids))
-    , pad{pad} {}
-
-Vec<kiwi_ir::Constraint> ParentWrapConstraint::build(KiwiCtx const& rects) const {
-    if (nested_rect_ids.empty()) { return {}; }
-
-    auto                     parent = rects.use_rect(parent_rect_id);
-    Vec<kiwi_ir::Constraint> constraints;
-
-    Vec<Expr> left_exprs;
-    Vec<Expr> top_exprs;
-    Vec<Expr> right_exprs;
-    Vec<Expr> bottom_exprs;
-
-    for (auto const& nested_id : nested_rect_ids) {
-        left_exprs.push_back(rects.use_rect(nested_id)->anchor_expr(Anchor::LEFT));
-        top_exprs.push_back(rects.use_rect(nested_id)->anchor_expr(Anchor::TOP));
-        right_exprs.push_back(rects.use_rect(nested_id)->anchor_expr(Anchor::RIGHT));
-        bottom_exprs.push_back(rects.use_rect(nested_id)->anchor_expr(Anchor::BOTTOM));
-    }
-
-    for (auto const& nested_left : left_exprs) {
-        constraints.push_back(
-            (parent->anchor_expr(Anchor::LEFT) <= (nested_left - pad.left)).loc()
-            | kiwi_value(strength));
-    }
-
-    for (auto const& nested_top : top_exprs) {
-        constraints.push_back(
-            (parent->anchor_expr(Anchor::TOP) <= (nested_top - pad.top)).loc()
-            | kiwi_value(strength));
-    }
-
-    for (auto const& nested_right : right_exprs) {
-        constraints.push_back(
-            ((nested_right + pad.right) <= parent->anchor_expr(Anchor::RIGHT)).loc()
-            | kiwi_value(strength));
-    }
-
-    for (auto const& nested_bottom : bottom_exprs) {
-        constraints.push_back(
-            ((nested_bottom + pad.bottom) <= parent->anchor_expr(Anchor::BOTTOM)).loc()
-            | kiwi_value(strength));
-    }
-
-    constraints.push_back(
-        (parent->anchor_expr(Anchor::LEFT) == (left_exprs[0] - pad.left)).loc()
-        | kiwi_value(strength));
-    constraints.push_back(
-        (parent->anchor_expr(Anchor::TOP) == (top_exprs[0] - pad.top)).loc()
-        | kiwi_value(strength));
-    constraints.push_back(
-        (parent->anchor_expr(Anchor::RIGHT)
-         == (right_exprs[right_exprs.size() - 1] + pad.right))
-            .loc()
-        | kiwi_value(strength));
-    constraints.push_back(
-        (parent->anchor_expr(Anchor::BOTTOM)
-         == (bottom_exprs[bottom_exprs.size() - 1] + pad.bottom))
-            .loc()
-        | kiwi_value(strength));
-
-    return constraints;
-}
-
-Vec<EdgeDesc> ParentWrapConstraint::describe_edges() const {
-    Vec<EdgeDesc> edges;
-    edges.push_back(EdgeDesc{parent_rect_id, "wrap-parent-x", Axis::X});
-    edges.push_back(EdgeDesc{parent_rect_id, "wrap-parent-y", Axis::Y});
-    for (auto const& nested_id : nested_rect_ids) {
-        edges.push_back(EdgeDesc{nested_id, "wrap-parent-x", Axis::X});
-        edges.push_back(EdgeDesc{nested_id, "wrap-parent-y", Axis::Y});
-    }
-    return edges;
-}
-
-Str ParentWrapConstraint::getRepr(hstd::Opt<KiwiCtx> const& rects) const {
-    std::ostringstream nested;
-    nested << "[";
-    for (int i = 0; i < nested_rect_ids.size(); ++i) {
-        nested << nested_rect_ids[i];
-        if (i + 1 < nested_rect_ids.size()) { nested << ", "; }
-    }
-    nested << "]";
-    return fmt::format(
-        "ParentWrapConstraint(parent={}, nested={}, padding={}, "
-        "strength={})",
-        parent_rect_id,
-        nested.str(),
-        pad,
-        strength);
-}
-
-RelativeConstraint::RelativeConstraint(
-    Str              parent_rect_id,
-    Str              relative_rect_id,
-    RelDimensionSpec x_dim,
-    RelDimensionSpec y_dim,
-    AnchorSpec       anchor_fixed,
-    AnchorSpec       anchor_relative,
-    Strength         strength)
-    : ConstraintBase(strength)
-    , relative_rect_id(std::move(relative_rect_id))
-    , fixed_rect_id(std::move(parent_rect_id))
-    , x_dim(x_dim)
-    , y_dim(y_dim)
-    , anchor_relative(anchor_relative)
-    , anchor_fixed(anchor_fixed) {}
-
-Vec<kiwi_ir::Constraint> RelativeConstraint::build(KiwiCtx const& rects) const {
-    Rect::Ptr                rel = rects.use_rect(relative_rect_id);
-    Rect::Ptr                fix = rects.use_rect(fixed_rect_id);
-    Vec<kiwi_ir::Constraint> constraints;
-
-    if (x_dim.size_factor.has_value()) {
-        constraints.push_back(
-            (rel->expr(RectAttr::WIDTH)
-             == (fix->expr(RectAttr::WIDTH) * x_dim.size_factor.value()))
-                .loc()
-            | kiwi_value(strength));
-    }
-
-    if (y_dim.size_factor.has_value()) {
-        constraints.push_back(
-            (rel->expr(RectAttr::HEIGHT)
-             // TODO: See [[configurable-offset-comparison-directions]]
-             == (fix->expr(RectAttr::HEIGHT) * y_dim.size_factor.value()))
-                .loc()
-            | kiwi_value(strength));
-    }
-
-    if (x_dim.relative_offset) {
-        constraints.push_back(
-            (rel->anchor_expr(anchor_relative.x)
-             == (fix->anchor_expr(anchor_fixed.x)
-                 + (x_dim.relative_offset.value() * fix->expr(RectAttr::WIDTH))
-                 + x_dim.absolute_offset))
-                .loc()
-            | kiwi_value(strength));
-
-    } else {
-        constraints.push_back(
-            (rel->anchor_expr(anchor_relative.x)
-             == (fix->anchor_expr(anchor_fixed.x) + x_dim.absolute_offset))
-                .loc()
-            | kiwi_value(strength));
-    }
-
-    if (y_dim.relative_offset) {
-        constraints.push_back(
-            (rel->anchor_expr(anchor_relative.y)
-             == (fix->anchor_expr(anchor_fixed.y)
-                 + (y_dim.relative_offset.value() * fix->expr(RectAttr::HEIGHT))
-                 + y_dim.absolute_offset))
-                .loc()
-            | kiwi_value(strength));
-    } else {
-        constraints.push_back(
-            (rel->anchor_expr(anchor_relative.y)
-             == (fix->anchor_expr(anchor_fixed.y) + y_dim.absolute_offset))
-                .loc()
-            | kiwi_value(strength));
-    }
-
-
-    return constraints;
-}
-
-Vec<EdgeDesc> RelativeConstraint::describe_edges() const {
-    Vec<EdgeDesc> edges = {
-        EdgeDesc{fixed_rect_id, "fixed-x", Axis::X},
-        EdgeDesc{fixed_rect_id, "fixed-y", Axis::Y},
-        EdgeDesc{relative_rect_id, "relative-x", Axis::X},
-        EdgeDesc{relative_rect_id, "relative-y", Axis::Y},
-    };
-
-
-    return edges;
-}
-
-Str RelativeConstraint::getRepr(hstd::Opt<KiwiCtx> const& rects) const {
-    // FIXME: implement repr for relative constraint.
-    Vec<Str> joined;
-    joined.push_back(
-        hstd::fmt(
-            "RelativeConstraint fixed:{} relative:{}", fixed_rect_id, relative_rect_id));
-
-    joined.push_back(hstd::fmt("  x_dim           {}", x_dim));
-    joined.push_back(hstd::fmt("  y_dim           {}", y_dim));
-    joined.push_back(hstd::fmt("  anchor_fixed    {}", anchor_fixed));
-    joined.push_back(hstd::fmt("  anchor_relative {}", anchor_relative));
-    joined.append(getBuildRepr(rects));
-
-    return hstd::join("\n"_str_view, joined);
-
-    // Str wf = x_factor.has_value() ? fmt::format("{:g}",
-    // x_factor.value())
-    //                               : "None";
-    // Str hf = y_factor.has_value() ? fmt::format("{:g}",
-    // y_factor.value())
-    //                               : "None";
-    // return fmt::format(
-    //     "nestedRelativeToParentConstraint(nested={}, parent={}, "
-    //     "width_factor={}, height_factor={}, x={}->{}{:+g},
-    //     y={}->{}{:+g}, " "strength={})", relative_rect_id,
-    //     fixed_rect_id,
-    //     wf,
-    //     hf,
-    //     nested_x_anchor,
-    //     x_anchor,
-    //     x_offset,
-    //     nested_y_anchor,
-    //     y_anchor,
-    //     y_offset,
-    //     strength);
-}
-
-
-EvenGapConstraint::EvenGapConstraint(Vec<RectSpec2Side> rects_spec, Strength strength)
-    : ConstraintBase(strength), rects_spec(std::move(rects_spec)) {
-    for (auto const& spec : this->rects_spec) {
-        if (anchor_axis(spec.min_anchor) != anchor_axis(spec.max_anchor)) {
-            throw hstd::invalid_argument::init(
-                fmt::format(
-                    "EvenGapConstraint: min/max anchors of '{}' are on "
-                    "different axes "
-                    "({} vs {})",
-                    spec.rect_id,
-                    spec.min_anchor,
-                    spec.max_anchor));
-        }
-    }
-
-    if (!this->rects_spec.empty()) {
-        Axis common_axis = anchor_axis(this->rects_spec.front().min_anchor);
-        for (auto const& spec : this->rects_spec) {
-            if (anchor_axis(spec.min_anchor) != common_axis) {
-                throw hstd::invalid_argument::init(
-                    fmt::format(
-                        "EvenGapConstraint: mixed axes are not allowed, "
-                        "'{}' has axis {} "
-                        "while expected {}",
-                        spec.rect_id,
-                        anchor_axis(spec.min_anchor),
-                        common_axis));
-            }
-        }
-    }
-}
-
-Vec<kiwi_ir::Constraint> EvenGapConstraint::build(KiwiCtx const& rects) const {
-    if (rects_spec.size() < 3) { return {}; }
-
-    Vec<kiwi_ir::Constraint> constraints;
-    for (auto const& [prev, curr, next] : hstd::rv_sliding_tuple3(rects_spec)) {
-        Expr prev_max //
-            = rects.use_rect(prev.rect_id)->anchor_expr(prev.max_anchor);
-        Expr curr_min //
-            = rects.use_rect(curr.rect_id)->anchor_expr(curr.min_anchor);
-        Expr curr_max //
-            = rects.use_rect(curr.rect_id)->anchor_expr(curr.max_anchor);
-        Expr next_min //
-            = rects.use_rect(next.rect_id)->anchor_expr(next.min_anchor);
-
-        constraints.push_back(
-            ((curr_min - prev_max) == (next_min - curr_max)).loc()
-            | kiwi_value(strength));
-    }
-
-    return constraints;
-}
-
-Vec<EdgeDesc> EvenGapConstraint::describe_edges() const {
-    Vec<EdgeDesc> result;
-    for (auto const& g : rects_spec) {
+        // Align anchor positions on the individual rectangles.
         result.push_back(
-            EdgeDesc{
-                g.rect_id,
-                fmt::format("even-gap:{}->{}", g.max_anchor, g.min_anchor),
-                anchor_axis(g.max_anchor)});
+            ((side_expression(previous.at(0)) + specification.step)
+             == side_expression(current.at(0)))
+            | kiwi_value(specification.strength));
+    }
+
+    for (auto const& group : specification.groups) {
+        for (int index = 1; index < group.items.size(); ++index) {
+            // Align individual elements in the stack.
+            result.push_back(
+                (side_expression(group.items.at(index - 1))
+                 == side_expression(group.items.at(index)))
+                | kiwi_value(specification.strength));
+        }
+    }
+
+    return result;
+}
+
+Vec<Constraint> build(ParentWrapConstraintBase const& specification) {
+    if (specification.nested_rect_ids.empty()) { return {}; }
+
+    Rect const parent{specification.parent_rect_id};
+    auto const strength = kiwi_value(specification.strength);
+
+    Vec<Constraint> result;
+    for (auto const& id : specification.nested_rect_ids) {
+        Rect const nested{id};
+
+        result.push_back(
+            (parent.anchor_expr(Anchor::LEFT)
+             <= nested.anchor_expr(Anchor::LEFT) - specification.pad.left)
+            | strength);
+
+        result.push_back(
+            (parent.anchor_expr(Anchor::TOP)
+             <= nested.anchor_expr(Anchor::TOP) - specification.pad.top)
+            | strength);
+
+        result.push_back(
+            (nested.anchor_expr(Anchor::RIGHT) + specification.pad.right
+             <= parent.anchor_expr(Anchor::RIGHT))
+            | strength);
+
+        result.push_back(
+            (nested.anchor_expr(Anchor::BOTTOM) + specification.pad.bottom
+             <= parent.anchor_expr(Anchor::BOTTOM))
+            | strength);
+    }
+
+    Rect const first{specification.nested_rect_ids.at(0)};
+    Rect const last{specification.nested_rect_ids.at(
+        static_cast<int>(specification.nested_rect_ids.size()) - 1)};
+
+    result.push_back(
+        (parent.anchor_expr(Anchor::LEFT)
+         == first.anchor_expr(Anchor::LEFT) - specification.pad.left)
+        | strength);
+
+    result.push_back(
+        (parent.anchor_expr(Anchor::TOP)
+         == first.anchor_expr(Anchor::TOP) - specification.pad.top)
+        | strength);
+
+    result.push_back(
+        (parent.anchor_expr(Anchor::RIGHT)
+         == last.anchor_expr(Anchor::RIGHT) + specification.pad.right)
+        | strength);
+
+    result.push_back(
+        (parent.anchor_expr(Anchor::BOTTOM)
+         == last.anchor_expr(Anchor::BOTTOM) + specification.pad.bottom)
+        | strength);
+
+    return result;
+}
+
+Vec<Constraint> build(RelativeConstraintBase const& specification) {
+    Rect const relative{specification.relative_rect_id};
+    Rect const fixed{specification.fixed_rect_id};
+    auto const strength = kiwi_value(specification.strength);
+
+    require_axis(
+        specification.anchor_fixed.x,
+        Axis::X,
+        fmt::format(
+            "RelativeConstraint fixed rectangle {:?}", specification.fixed_rect_id));
+    require_axis(
+        specification.anchor_fixed.y,
+        Axis::Y,
+        fmt::format(
+            "RelativeConstraint fixed rectangle {:?}", specification.fixed_rect_id));
+    require_axis(
+        specification.anchor_relative.x,
+        Axis::X,
+        fmt::format(
+            "RelativeConstraint relative rectangle {:?}",
+            specification.relative_rect_id));
+    require_axis(
+        specification.anchor_relative.y,
+        Axis::Y,
+        fmt::format(
+            "RelativeConstraint relative rectangle {:?}",
+            specification.relative_rect_id));
+
+    Vec<Constraint> result;
+
+    auto add_dimension = [&](RelDimensionSpecBase const& dimension,
+                             RectAttr                    size,
+                             Anchor                      fixed_anchor,
+                             Anchor                      relative_anchor) {
+        if (dimension.size_factor.has_value()) {
+            result.push_back(
+                (relative.expr(size) == fixed.expr(size) * dimension.size_factor.value())
+                | strength);
+        }
+
+        // TODO: See [[configurable-offset-comparison-directions]].
+        Expr const offset = dimension.relative_offset.value_or(0.0) * fixed.expr(size)
+                          + dimension.absolute_offset;
+
+        result.push_back(
+            (relative.anchor_expr(relative_anchor)
+             == fixed.anchor_expr(fixed_anchor) + offset)
+            | strength);
+    };
+
+    add_dimension(
+        specification.x_dim,
+        RectAttr::WIDTH,
+        specification.anchor_fixed.x,
+        specification.anchor_relative.x);
+
+    add_dimension(
+        specification.y_dim,
+        RectAttr::HEIGHT,
+        specification.anchor_fixed.y,
+        specification.anchor_relative.y);
+
+    return result;
+}
+
+Vec<Constraint> build(EvenGapConstraintBase const& specification) {
+    Opt<Axis> common_axis;
+
+    for (auto const& rectangle : specification.rects_spec) {
+        Axis const axis = anchor_axis(rectangle.min_anchor);
+        require_axis(
+            rectangle.max_anchor,
+            axis,
+            fmt::format("EvenGapConstraint rectangle {:?}", rectangle.rect_id));
+
+        if (common_axis.has_value() && common_axis.value() != axis) {
+            throw std::invalid_argument{fmt::format(
+                "EvenGapConstraint rectangle {:?} uses axis {}, but "
+                "the preceding rectangles use axis {}",
+                rectangle.rect_id,
+                axis == Axis::X ? "X" : "Y",
+                common_axis.value() == Axis::X ? "X" : "Y")};
+        }
+        common_axis = axis;
+    }
+
+    Vec<Constraint> result;
+
+    for (int index = 1; index + 1 < specification.rects_spec.size(); ++index) {
+        auto const& previous = specification.rects_spec.at(index - 1);
+        auto const& current  = specification.rects_spec.at(index);
+        auto const& next     = specification.rects_spec.at(index + 1);
+
+        Expr const previous_max = anchor_expression(
+            previous.rect_id, previous.max_anchor);
+        Expr const current_min = anchor_expression(current.rect_id, current.min_anchor);
+        Expr const current_max = anchor_expression(current.rect_id, current.max_anchor);
+        Expr const next_min    = anchor_expression(next.rect_id, next.min_anchor);
+
+        result.push_back(
+            ((current_min - previous_max) == (next_min - current_max))
+            | kiwi_value(specification.strength));
+    }
+
+    return result;
+}
+
+Vec<Constraint> build(EqualSizeConstraintBase const& specification) {
+    Rect const first{specification.rect_a_id};
+    Rect const second{specification.rect_b_id};
+    auto const strength = kiwi_value(specification.strength);
+
+    Vec<Constraint> result;
+    if (specification.match_width) {
+        result.push_back(
+            (first.expr(RectAttr::WIDTH) == second.expr(RectAttr::WIDTH)) | strength);
+    }
+    if (specification.match_height) {
+        result.push_back(
+            (first.expr(RectAttr::HEIGHT) == second.expr(RectAttr::HEIGHT)) | strength);
     }
     return result;
 }
 
-Str EvenGapConstraint::getRepr(hstd::Opt<KiwiCtx> const& rects) const {
-    Vec<Str> joined;
-
-    joined.push_back(fmt::format("EvenGapConstraint(strength={})", strength));
-
-    for (int i = 0; i < rects_spec.size(); ++i) {
-        RectSpec2Side const& s = rects_spec[i];
-        joined.push_back(
-            fmt::format(
-                "  id={}, min={}, max={}", s.rect_id, s.min_anchor, s.max_anchor));
-    }
-
-    joined.append(getBuildRepr(rects));
-    return hstd::join("\n"_str_view, joined);
+Vec<Constraint> build(LinearConstraintBase const& specification) {
+    return {
+        Constraint{
+            Expr{specification.left}, Expr{specification.right}, specification.relation}
+            | kiwi_value(specification.strength),
+    };
 }
 
-EqualSizeConstraint::EqualSizeConstraint(
-    Str      rect_a_id,
-    Str      rect_b_id,
-    bool     match_width,
-    bool     match_height,
-    Strength strength)
-    : ConstraintBase(strength)
-    , rect_a_id(std::move(rect_a_id))
-    , rect_b_id(std::move(rect_b_id))
-    , match_width(match_width)
-    , match_height(match_height) {}
+/// Owns every Kiwi handle for one solve or satisfiability check.
+struct Runtime {
+    std::map<Str, kiwi::Variable> variables;
+    kiwi::Solver                  solver;
 
-Vec<kiwi_ir::Constraint> EqualSizeConstraint::build(KiwiCtx const& rects) const {
-    Rect::Ptr                a = rects.use_rect(rect_a_id);
-    Rect::Ptr                b = rects.use_rect(rect_b_id);
-    Vec<kiwi_ir::Constraint> constraints;
-    if (match_width) {
-        constraints.push_back(
-            (a->expr(RectAttr::WIDTH) == b->expr(RectAttr::WIDTH)).loc()
-            | kiwi_value(strength));
-    }
-    if (match_height) {
-        constraints.push_back(
-            (a->expr(RectAttr::HEIGHT) == b->expr(RectAttr::HEIGHT)).loc()
-            | kiwi_value(strength));
-    }
-    return constraints;
-}
-
-Vec<EdgeDesc> EqualSizeConstraint::describe_edges() const {
-    Vec<EdgeDesc> edges;
-    if (match_width) {
-        edges.push_back(EdgeDesc{rect_b_id, "equal-size:width", Axis::X});
-        edges.push_back(EdgeDesc{rect_a_id, "equal-size:width", Axis::X});
-    }
-    if (match_height) {
-        edges.push_back(EdgeDesc{rect_b_id, "equal-size:height", Axis::Y});
-        edges.push_back(EdgeDesc{rect_a_id, "equal-size:height", Axis::Y});
-    }
-    return edges;
-}
-
-Str EqualSizeConstraint::getRepr(hstd::Opt<KiwiCtx> const& rects) const {
-    return fmt::format(
-        "EqualSizeConstraint(a={}, b={}, match_width={}, match_height={}, "
-        "strength={})",
-        rect_a_id,
-        rect_b_id,
-        match_width,
-        match_height,
-        strength);
-}
-
-LinearConstraint::LinearConstraint(
-    Expr     left,
-    Relation relation,
-    Expr     right,
-    Strength strength)
-    : ConstraintBase(strength)
-    , left(std::move(left))
-    , relation(relation)
-    , right(std::move(right)) {}
-
-Vec<kiwi_ir::Constraint> LinearConstraint::build(KiwiCtx const&) const {
-    kiwi_ir::Constraint c = (left == right) | kiwi_value(strength);
-    if (relation == Relation::EQ) {
-        c = (left == right).loc() | kiwi_value(strength);
-    } else if (relation == Relation::LE) {
-        c = (left <= right).loc() | kiwi_value(strength);
-    } else if (relation == Relation::GE) {
-        c = (right <= left).loc() | kiwi_value(strength);
-    } else {
-        throw std::runtime_error("Invalid relation");
-    }
-    return {c};
-}
-
-Vec<EdgeDesc> LinearConstraint::describe_edges() const {
-    Vec<EdgeDesc> result;
-    return result;
-}
-
-Str LinearConstraint::getRepr(hstd::Opt<KiwiCtx> const& rects) const {
-    Str rel = relation == Relation::EQ ? "==" : (relation == Relation::LE ? "<=" : ">=");
-    Vec<Str> joined;
-    joined.push_back(fmt::format("LinearConstraint({} ..., strength={})", rel, strength));
-    joined.append(getBuildRepr(rects));
-
-    return hstd::join("\n"_str_view, joined);
-}
-
-Layout::Layout(hstd::SPtr<KiwiCtx> ctx, Vec<hstd::SPtr<ConstraintBase>> constraints)
-    : constraints(std::move(constraints)), rects{ctx} {}
-
-void Layout::solve() {
-    kiwi::Solver solver;
-
-    for (auto& [rect_id, rect] : rects->rects) {
-        solver.addConstraint(((Expr(0) <= rect->expr(RectAttr::WIDTH)))
-                                 .loc()
-                                 .to_kiwi(kiwi::strength::required));
-        solver.addConstraint(((Expr(0) <= rect->expr(RectAttr::HEIGHT)))
-                                 .loc()
-                                 .to_kiwi(kiwi::strength::required));
-
-        if (rect->x0.has_value()) {
-            solver.addConstraint((rect->expr(RectAttr::X) == rect->x0.value())
-                                     .loc()
-                                     .to_kiwi(kiwi::strength::required));
+    kiwi::Variable const& variable(Str const& name) {
+        if (!variables.contains(name)) {
+            variables.insert_or_assign(name, kiwi::Variable{fmt::format("{}", name)});
         }
-        if (rect->y0.has_value()) {
-            solver.addConstraint((rect->expr(RectAttr::Y) == rect->y0.value())
-                                     .loc()
-                                     .to_kiwi(kiwi::strength::required));
-        }
-        if (rect->width0.has_value()) {
-            solver.addConstraint((rect->expr(RectAttr::WIDTH) == rect->width0.value())
-                                     .loc()
-                                     .to_kiwi(kiwi::strength::required));
-        }
-        if (rect->height0.has_value()) {
-            solver.addConstraint((rect->expr(RectAttr::HEIGHT) == rect->height0.value())
-                                     .loc()
-                                     .to_kiwi(kiwi::strength::required));
-        }
+        return variables.at(name);
     }
 
-    for (auto const& item : constraints) {
-        for (auto const& c : item->build(*rects)) { solver.addConstraint(c.to_kiwi()); }
+    kiwi::Expression expression(ExprBase const& source) {
+        auto const              symbolic = linearize(source.node);
+        std::vector<kiwi::Term> terms;
+        terms.reserve(symbolic.terms.size());
+
+        for (auto const& term : symbolic.terms) {
+            terms.push_back(kiwi::Term{variable(term.variable), term.coefficient});
+        }
+
+        return kiwi::Expression{std::move(terms), symbolic.constant};
     }
 
-    solver.updateVariables();
-}
+    kiwi::Constraint constraint(ConstraintBaseData const& source) {
+        auto const   lhs      = expression(source.lhs);
+        auto const   rhs      = expression(source.rhs);
+        double const strength = source.strength.value_or(kiwi::strength::required);
 
-namespace {
-namespace bg = boost::geometry;
-Vec<std::pair<Str, Rect::Ptr>> sort_rectangles_for_svg(
-    Vec<std::pair<Str, Rect::Ptr>> const& items) {
+        switch (source.op) {
+            case Relation::EQ: return (lhs == rhs) | strength;
+            case Relation::LE: return (lhs <= rhs) | strength;
+            case Relation::GE: return (rhs <= lhs) | strength;
+        }
 
-    using Graph  = boost::adjacency_list<boost::vecS, boost::vecS, boost::directedS>;
-    using Vertex = boost::graph_traits<Graph>::vertex_descriptor;
+        throw std::invalid_argument{fmt::format(
+            "Cannot construct Kiwi constraint: unknown relation {}",
+            static_cast<int>(source.op))};
+    }
 
-    auto to_box = [](Rect::Ptr const& g) -> geometry::Rect {
-        return geometry::Rect{
-            geometry::Point{g->x.value(), g->y.value()},
-            geometry::Point{
-                g->x.value() + g->width.value(), g->y.value() + g->height.value()}};
-    };
+    void add(ConstraintBaseData const& source) {
+        solver.addConstraint(constraint(source));
+    }
+};
 
-    auto area = [](Rect::Ptr const& g) -> double {
-        return g->width.value() * g->height.value();
-    };
+struct SatisfyFail {
+    int entry_index;
+    int lowered_index;
+};
 
-    auto overlap_area = [&](Rect::Ptr const& a, Rect::Ptr const& b) -> double {
-        geometry::Rect out;
-        bg::intersection(to_box(a), to_box(b), out);
-        return bg::area(out);
-    };
+Opt<SatisfyFail> first_failure(Vec<ConstraintEntry> const& entries) {
+    Runtime runtime;
 
-    auto contains = [&](Rect::Ptr const& outer, Rect::Ptr const& inner) -> bool {
-        return bg::covered_by(to_box(inner), to_box(outer));
-    };
-
-    auto top  = [](Rect::Ptr const& g) { return g->y.value(); };
-    auto left = [](Rect::Ptr const& g) { return g->x.value(); };
-
-    auto prefer_before = [&](int lhs, int rhs) -> bool {
-        Rect::Ptr a = items[lhs].second;
-        Rect::Ptr b = items[rhs].second;
-
-        if (area(a) != area(b)) { return area(a) > area(b); }
-        if (top(a) != top(b)) { return top(a) < top(b); }
-        if (left(a) != left(b)) { return left(a) < left(b); }
-        return items[lhs].first < items[rhs].first;
-    };
-
-    Graph g(items.size());
-
-    for (int i = 0; i < items.size(); ++i) {
-        Rect::Ptr ri = items[i].second;
-
-        for (int j = i + 1; j < items.size(); ++j) {
-            Rect::Ptr rj = items[j].second;
-
-            double const ov = overlap_area(ri, rj);
-            if (ov <= 0) { continue; }
-
-            bool const i_contains_j = contains(ri, rj);
-            bool const j_contains_i = contains(rj, ri);
-
-            if (i_contains_j && !j_contains_i) {
-                boost::add_edge(static_cast<Vertex>(i), static_cast<Vertex>(j), g);
-                continue;
-            }
-
-            if (j_contains_i && !i_contains_j) {
-                boost::add_edge(static_cast<Vertex>(j), static_cast<Vertex>(i), g);
-                continue;
-            }
-
-            if (prefer_before(i, j)) {
-                boost::add_edge(static_cast<Vertex>(i), static_cast<Vertex>(j), g);
-            } else {
-                boost::add_edge(static_cast<Vertex>(j), static_cast<Vertex>(i), g);
+    for (int entry = 0; entry < entries.size(); ++entry) {
+        auto const& lowered = entries.at(entry).lowered;
+        for (int index = 0; index < lowered.size(); ++index) {
+            try {
+                runtime.add(lowered.at(index));
+            } catch (kiwi::UnsatisfiableConstraint const&) {
+                return SatisfyFail{
+                    .entry_index   = entry,
+                    .lowered_index = index,
+                };
             }
         }
     }
 
-    Vec<Vertex> topo;
-    try {
-        boost::topological_sort(g, std::back_inserter(topo));
-    } catch (boost::not_a_dag const&) {
-        Vec<int> idx(items.size());
-        for (int i = 0; i < items.size(); ++i) { idx[i] = i; }
+    return std::nullopt;
+}
 
-        std::ranges::sort(idx, [&](int lhs, int rhs) { return prefer_before(lhs, rhs); });
+/// Returns a deletion-minimal set of earlier entries conflicting with the failing entry.
+Vec<ConstraintEntry> minimal_conflict_set(
+    Vec<ConstraintEntry>   active,
+    ConstraintEntry const& failing) {
+    int index = 0;
 
-        Vec<std::pair<Str, Rect::Ptr>> result;
-        result.reserve(items.size());
-        for (int i : idx) { result.push_back(items[i]); }
-        return result;
+    while (index < active.size()) {
+        Vec<ConstraintEntry> trial;
+        for (int candidate = 0; candidate < active.size(); ++candidate) {
+            if (candidate != index) { trial.push_back(active.at(candidate)); }
+        }
+        trial.push_back(failing);
+
+        if (first_failure(trial).has_value()) {
+            Vec<ConstraintEntry> reduced;
+            for (int candidate = 0; candidate < active.size(); ++candidate) {
+                if (candidate != index) { reduced.push_back(active.at(candidate)); }
+            }
+            active = std::move(reduced);
+        } else {
+            ++index;
+        }
     }
 
-    std::ranges::reverse(topo);
-
-    Vec<std::pair<Str, Rect::Ptr>> result;
-    result.reserve(items.size());
-    for (Vertex v : topo) { result.push_back(items[static_cast<int>(v)]); }
-
-    return result;
+    return active;
 }
+
+void append_entry_description(std::string& output, ConstraintEntry const& entry) {
+    output += fmt::format("  - {}\n", describe_constraint_source(entry.source));
+    for (int index = 0; index < entry.lowered.size(); ++index) {
+        output += fmt::format(
+            "      [{}] {}\n",
+            index,
+            flat_repr(Constraint{entry.lowered.at(index)}, true));
+    }
+}
+
 } // namespace
 
-hstd::XmlNode Layout::to_svg(Str const& title) {
-    solve();
-    double max_x = rects->empty() ? 100.0 : 0.0;
-    double max_y = rects->empty() ? 100.0 : 0.0;
+Axis anchor_axis(Anchor anchor) {
+    switch (anchor) {
+        case Anchor::LEFT:
+        case Anchor::HCENTER:
+        case Anchor::RIGHT: return Axis::X;
 
-    if (!rects->empty()) {
-        for (auto const& [rect_id, g] : rects->rects) {
-            max_x = std::max(max_x, g->x.value() + g->width.value());
-            max_y = std::max(max_y, g->y.value() + g->height.value());
-        }
+        case Anchor::TOP:
+        case Anchor::VCENTER:
+        case Anchor::BOTTOM: return Axis::Y;
     }
 
-    hstd::XmlNode svg("svg");
-    svg.set_attr("xmlns", "http://www.w3.org/2000/svg");
-    svg.set_attr("width", max_x + 40);
-    svg.set_attr("height", max_y + 40);
-
-    hstd::XmlNode bg("rect");
-    bg.set_attr("x", 0);
-    bg.set_attr("y", 0);
-    bg.set_attr("width", max_x + 40);
-    bg.set_attr("height", max_y + 40);
-    bg.set_attr("fill", "white");
-    svg.push_back(std::move(bg));
-
-    hstd::XmlNode titleNode("text");
-    titleNode.set_attr("x", 10);
-    titleNode.set_attr("y", 18);
-    titleNode.set_attr("fill", "black");
-    titleNode.set_attr("font-size", "14px");
-    titleNode.set_text(title);
-    svg.push_back(std::move(titleNode));
-
-    Vec<Str> colors = {"#ffcccc", "#ccffcc", "#ccccff", "#fff0cc", "#f0ccff", "#ccfff7"};
-
-    int idx = 0;
-
-    Vec<std::pair<Str, Rect::Ptr>> items{rects->rects.begin(), rects->rects.end()};
-    auto                           ordered = sort_rectangles_for_svg(items);
-
-    for (auto const& [rect_id, g] : ordered) {
-        Str color = colors[idx % colors.size()];
-
-        hstd::XmlNode rectNode("rect");
-        rectNode.set_attr("x", g->x.value() + 20);
-        rectNode.set_attr("y", g->y.value() + 20);
-        rectNode.set_attr("width", g->width.value());
-        rectNode.set_attr("height", g->height.value());
-        rectNode.set_attr("fill", color);
-        rectNode.set_attr("stroke", "black");
-        svg.push_back(std::move(rectNode));
-
-        hstd::XmlNode textNode("text");
-        textNode.set_attr("x", g->x.value() + 24);
-        textNode.set_attr("y", g->y.value() + 36);
-        textNode.set_attr("fill", "black");
-        textNode.set_attr("font-size", "12px");
-        textNode.set_text(rect_id);
-        svg.push_back(std::move(textNode));
-
-        ++idx;
-    }
-
-    return svg;
+    throw std::invalid_argument{fmt::format(
+        "Cannot determine axis: unknown anchor {}", static_cast<int>(anchor))};
 }
 
+Anchor get_anchor(Axis axis, AnchorAxisRelative relative) {
+    switch (axis) {
+        case Axis::X:
+            switch (relative) {
+                case AnchorAxisRelative::MIN_POS: return Anchor::LEFT;
+                case AnchorAxisRelative::MID_POS: return Anchor::HCENTER;
+                case AnchorAxisRelative::MAX_POS: return Anchor::RIGHT;
+            }
+            break;
 
-std::string Layout::format_variables() {
-    hstd::Vec<hstd::Str> lines;
-    for (int idx = 0; idx < constraints.size(); ++idx) {
-        auto const& constraint = constraints[idx];
-        lines.push_back("high-level repr:");
-        lines.push_back(hstd::indent(constraint->getRepr(*rects), 2));
-        auto build = constraint->build(*rects);
-        lines.push_back("low-level repr:");
-        for (auto const& ir : build) { lines.push_back(hstd::fmt("  {}", ir.format())); }
+        case Axis::Y:
+            switch (relative) {
+                case AnchorAxisRelative::MIN_POS: return Anchor::TOP;
+                case AnchorAxisRelative::MID_POS: return Anchor::VCENTER;
+                case AnchorAxisRelative::MAX_POS: return Anchor::BOTTOM;
+            }
+            break;
     }
 
-    return hstd::join("\n"_str_view, lines);
+    throw std::invalid_argument{fmt::format(
+        "Cannot resolve relative anchor: axis {} or relative position {} "
+        "is not a declared enum value",
+        static_cast<int>(axis),
+        static_cast<int>(relative))};
 }
 
-void Layout::to_graphviz(hstd::fs::path const& path) {
-    std::filesystem::create_directories(path.parent_path());
-
-    auto result = graph::gv::GraphGroup::newStandaloneRootGraph("G");
-    result->setRankDirection(graph::gv::RankDirection::LR);
-    std::unordered_map<Pair<Str, Axis>, hstd::SPtr<graph::gv::NodeAttribute>> rectNodes;
-
-    auto cluster_x = result->newSubgraph("x_constraint");
-    auto cluster_y = result->newSubgraph("y_constraint");
-
-    for (auto const& axis : as_vec(Axis::X, Axis::Y)) {
-        for (auto const& [rect_id, rect] : rects->rects) {
-            auto node = //
-                (axis == Axis::X ? cluster_x : cluster_y)
-                    ->node(fmt::format("rect-{}-{}", rect_id, axis));
-
-            hstd::Vec<Str> rect_info;
-            rect_info.push_back(hstd::fmt("{} {}", rect_id, axis));
-            if (rect->x0) { rect_info.push_back(hstd::fmt("  x0 {}", rect->x0.value())); }
-
-            if (rect->y0) { rect_info.push_back(hstd::fmt("  y0 {}", rect->y0.value())); }
-
-            if (rect->width0) {
-                rect_info.push_back(hstd::fmt("  width0  {}", rect->width0.value()));
-            }
-
-            if (rect->height0) {
-                rect_info.push_back(hstd::fmt("  height0 {}", rect->height0.value()));
-            }
-
-            node->setLabel(hstd::join("\n"_str_view, rect_info));
-            node->setNodeShape(graph::gv::NodeShape::rectangle);
-            rectNodes.insert_or_assign({rect_id, axis}, node);
+Str axis_color(Opt<Axis> axis) {
+    if (!axis.has_value()) {
+        return "purple";
+    } else {
+        switch (axis.value()) {
+            case Axis::X: return "red";
+            case Axis::Y: return "blue";
         }
+
+        throw std::invalid_argument{fmt::format(
+            "Cannot select axis color: unknown axis {}", static_cast<int>(axis.value()))};
     }
-
-    auto cluster_center = result->newSubgraph("center_constraint");
-    cluster_center->setRank(graph::gv::Rank::same);
-
-    for (int idx = 0; idx < constraints.size(); ++idx) {
-        auto const& constraint = constraints[idx];
-        Str         cid        = fmt::format("constraint-{}", idx);
-        auto        cnode      = cluster_center->node(cid);
-        cnode->setLabel(constraint->getRepr(*rects));
-        cnode->setNodeShape(graph::gv::NodeShape::rectangle);
-
-        for (auto const& edge : constraint->describe_edges()) {
-            auto constraint_to_rect_edge = //
-                edge.axis == Axis::X
-                    ? result->edge(
-                          *cnode, *rectNodes.at({edge.rect_id, edge.axis.value()}))
-                    : result->edge(
-                          *rectNodes.at({edge.rect_id, edge.axis.value()}), *cnode);
-
-            if (edge.axis == Axis::Y) {
-                constraint_to_rect_edge->setEdgeDir(graph::gv::EdgeDir::back);
-            }
-
-            constraint_to_rect_edge->setColor(axis_color(edge.axis));
-            if (!edge.label.empty()) { constraint_to_rect_edge->setLabel(edge.label); }
-        }
-    }
-
-    result->render(path);
 }
 
-Vec<ConstraintEntry> Layout::build_constraint_entries() const {
+Str flat_repr(Expr const& expression, bool full_flatten) {
+    if (full_flatten) {
+        return linear_repr(linearize(expression.node));
+    } else {
+        return flat_node(expression.node);
+    }
+}
+
+Str flat_repr(Constraint const& constraint, bool full_flatten) {
+    std::string result = fmt::format(
+        "{} {} {}",
+        flat_repr(Expr{constraint.lhs}, full_flatten),
+        relation_name(constraint.op),
+        flat_repr(Expr{constraint.rhs}, full_flatten));
+
+    if (constraint.strength.has_value()) {
+        result += fmt::format(" | {}", constraint.strength.value());
+    }
+
+    return Str{result};
+}
+
+Str tree_repr(Expr const& expression, int indent) {
+    if (indent < 0) {
+        throw std::invalid_argument{fmt::format(
+            "Cannot format expression tree: indentation {} is negative", indent)};
+    }
+    return tree_node(expression.node, indent);
+}
+
+Str tree_repr(Constraint const& constraint, int indent) {
+    if (indent < 0) {
+        throw std::invalid_argument{fmt::format(
+            "Cannot format constraint tree: indentation {} is negative", indent)};
+    }
+
+    std::string const padding(static_cast<std::string::size_type>(indent), ' ');
+    std::string       result = fmt::format(
+        "{}Constraint {}", padding, relation_name(constraint.op));
+
+    if (constraint.strength.has_value()) {
+        result += fmt::format(" | {}", constraint.strength.value());
+    }
+
+    result += "\n";
+    result += tree_node(constraint.lhs.node, indent + 2);
+    result += tree_node(constraint.rhs.node, indent + 2);
+    return Str{result};
+}
+
+Str tree_repr(Vec<Constraint> const& constraints, int indent) {
+    std::string result;
+    for (auto const& constraint : constraints) {
+        result += tree_repr(constraint, indent);
+    }
+    return Str{result};
+}
+
+Str describe_constraint_source(std::variant<Str, ConstraintSpecBase> const& source) {
+    return std::visit(
+        [](auto const& value) -> Str {
+            using T = std::remove_cvref_t<decltype(value)>;
+            if constexpr (std::same_as<T, Str>) {
+                return value;
+            } else {
+                return detail::describe_constraint(value);
+            }
+        },
+        source);
+}
+
+namespace detail {
+
+Str rectangle_variable(Str const& rect_id, RectAttr attribute) {
+    switch (attribute) {
+        case RectAttr::X: return Str{fmt::format("{}.x", rect_id)};
+        case RectAttr::Y: return Str{fmt::format("{}.y", rect_id)};
+        case RectAttr::WIDTH: return Str{fmt::format("{}.width", rect_id)};
+        case RectAttr::HEIGHT: return Str{fmt::format("{}.height", rect_id)};
+        default:
+            throw std::invalid_argument{fmt::format(
+                "Cannot name a primitive variable for rectangle {:?}: "
+                "attribute {} is not X, Y, WIDTH, or HEIGHT",
+                rect_id,
+                static_cast<int>(attribute))};
+    }
+}
+
+Expr rectangle_expression(Str const& rect_id, RectAttr attribute) {
+    auto variable = [&](RectAttr primitive) {
+        return Expr{rectangle_variable(rect_id, primitive)};
+    };
+
+    switch (attribute) {
+        case RectAttr::X:
+        case RectAttr::LEFT:
+            return variable(RectAttr::X);
+            // TODO: See [[kiwi-arbitrary-anchor-positions]].
+
+        case RectAttr::Y:
+        case RectAttr::TOP: return variable(RectAttr::Y);
+
+        case RectAttr::WIDTH: return variable(RectAttr::WIDTH);
+
+        case RectAttr::HEIGHT: return variable(RectAttr::HEIGHT);
+
+        case RectAttr::HCENTER:
+            return variable(RectAttr::X) + 0.5 * variable(RectAttr::WIDTH);
+
+        case RectAttr::RIGHT: return variable(RectAttr::X) + variable(RectAttr::WIDTH);
+
+        case RectAttr::VCENTER:
+            return variable(RectAttr::Y) + 0.5 * variable(RectAttr::HEIGHT);
+
+        case RectAttr::BOTTOM: return variable(RectAttr::Y) + variable(RectAttr::HEIGHT);
+    }
+
+    throw std::invalid_argument{fmt::format(
+        "Cannot construct expression for rectangle {:?}: unknown "
+        "rectangle attribute {}",
+        rect_id,
+        static_cast<int>(attribute))};
+}
+
+Vec<Constraint> build_constraint(ConstraintSpecBase const& specification) {
+    return std::visit([](auto const& value) { return build(value); }, specification.data);
+}
+
+Vec<EdgeDesc> describe_edges(ConstraintSpecBase const& specification) {
+    return std::visit(
+        [](auto const& value) -> Vec<EdgeDesc> {
+            using T = std::remove_cvref_t<decltype(value)>;
+            Vec<EdgeDesc> result;
+
+            auto add = [&](Str const& id, Str label, Anchor anchor) {
+                result.push_back(EdgeDesc{id, std::move(label), anchor_axis(anchor)});
+            };
+
+            auto add_both_axes = [&](Str const& id, Str const& label) {
+                result.push_back(EdgeDesc{id, label, Axis::X});
+                result.push_back(EdgeDesc{id, label, Axis::Y});
+            };
+
+            if constexpr (std::same_as<T, AlignConstraintBase>) {
+                for (auto const& item : value.items) {
+                    add(item.rect_id,
+                        Str{fmt::format(
+                            "align:{} offset={}",
+                            anchor_name(item.spec.anchor),
+                            item.spec.offset)},
+                        item.spec.anchor);
+                }
+            } else if constexpr (std::same_as<T, SeparateConstraintBase>) {
+                add(value.rect_a.rect_id,
+                    Str{fmt::format(
+                        "separate:{} offset={}",
+                        anchor_name(value.rect_a.anchor),
+                        value.offset)},
+                    value.rect_a.anchor);
+                add(value.rect_b.rect_id,
+                    Str{fmt::format("separate:{}", anchor_name(value.rect_b.anchor))},
+                    value.rect_b.anchor);
+            } else if constexpr (std::same_as<T, MultiSeparateConstraintBase>) {
+                for (int group = 0; group < value.groups.size(); ++group) {
+                    for (auto const& item : value.groups.at(group).items) {
+                        add(item.rect_id,
+                            Str{fmt::format(
+                                "multi-separate:group={} {} step={}",
+                                group,
+                                anchor_name(item.anchor),
+                                value.step)},
+                            item.anchor);
+                    }
+                }
+            } else if constexpr (std::same_as<T, ParentWrapConstraintBase>) {
+                add_both_axes(value.parent_rect_id, "wrap-parent");
+                for (auto const& id : value.nested_rect_ids) {
+                    add_both_axes(id, "wrap-nested");
+                }
+            } else if constexpr (std::same_as<T, RelativeConstraintBase>) {
+                add_both_axes(value.fixed_rect_id, "fixed");
+                add_both_axes(value.relative_rect_id, "relative");
+            } else if constexpr (std::same_as<T, EvenGapConstraintBase>) {
+                for (auto const& item : value.rects_spec) {
+                    add(item.rect_id,
+                        Str{fmt::format(
+                            "even-gap:{}..{}",
+                            anchor_name(item.min_anchor),
+                            anchor_name(item.max_anchor))},
+                        item.min_anchor);
+                }
+            } else if constexpr (std::same_as<T, EqualSizeConstraintBase>) {
+                if (value.match_width) {
+                    result.push_back(EdgeDesc{value.rect_a_id, "equal-width", Axis::X});
+                    result.push_back(EdgeDesc{value.rect_b_id, "equal-width", Axis::X});
+                }
+                if (value.match_height) {
+                    result.push_back(EdgeDesc{value.rect_a_id, "equal-height", Axis::Y});
+                    result.push_back(EdgeDesc{value.rect_b_id, "equal-height", Axis::Y});
+                }
+            } else if constexpr (std::same_as<T, LinearConstraintBase>) {
+                std::map<std::pair<Str, Axis>, bool> references;
+
+                auto inspect = [&](ExprBase const& expression) {
+                    auto const linear = linearize(expression.node);
+                    for (auto const& term : linear.terms) {
+                        std::string const name = fmt::format("{}", term.variable);
+
+                        auto add_suffix = [&](std::string const& suffix, Axis axis) {
+                            if (name.ends_with(suffix)) {
+                                Str const id{name.substr(0, name.size() - suffix.size())};
+                                references.insert_or_assign(
+                                    std::pair<Str, Axis>{id, axis}, true);
+                            }
+                        };
+
+                        add_suffix(".x", Axis::X);
+                        add_suffix(".width", Axis::X);
+                        add_suffix(".y", Axis::Y);
+                        add_suffix(".height", Axis::Y);
+                    }
+                };
+
+                inspect(value.left);
+                inspect(value.right);
+
+                for (auto const& [reference, present] : references) {
+                    result.push_back(
+                        EdgeDesc{reference.first, "linear", reference.second});
+                }
+            }
+
+            return result;
+        },
+        specification.data);
+}
+
+Str describe_constraint(ConstraintSpecBase const& specification) {
+    std::string result = std::visit(
+        [](auto const& value) {
+            using T = std::remove_cvref_t<decltype(value)>;
+            return fmt::format(
+                "{} strength={}", T::unidata_id, strength_name(value.strength));
+        },
+        specification.data);
+
+    for (auto const& constraint : build_constraint(specification)) {
+        result += fmt::format("\n  {}", flat_repr(constraint));
+    }
+
+    return Str{result};
+}
+
+Vec<ConstraintEntry> build_constraint_entries(
+    Vec<Rect> const&           rectangles,
+    Vec<ConstraintSpec> const& constraints) {
+    std::map<Str, int> rectangle_indices;
+
+    for (int index = 0; index < rectangles.size(); ++index) {
+        auto const& rectangle = rectangles.at(index);
+        if (rectangle_indices.contains(rectangle.rect_id)) {
+            throw std::invalid_argument{fmt::format(
+                "Layout rectangle {:?} occurs at indices {} and {}; "
+                "rectangle IDs must be unique",
+                rectangle.rect_id,
+                rectangle_indices.at(rectangle.rect_id),
+                index)};
+        }
+        rectangle_indices.insert_or_assign(rectangle.rect_id, index);
+    }
+
     Vec<ConstraintEntry> entries;
 
-    for (auto const& [rect_id, rect] : rects->rects) {
+    for (auto const& rectangle : rectangles) {
         entries.push_back(
             ConstraintEntry{
-                fmt::format("Rect({}).width >= 0", rect->rect_id),
-                {(Expr(0) <= rect->expr(RectAttr::WIDTH)) | kiwi::strength::required},
-            });
-        entries.push_back(
-            ConstraintEntry{
-                fmt::format("Rect({}).height >= 0", rect->rect_id),
-                {(Expr(0) <= rect->expr(RectAttr::HEIGHT)) | kiwi::strength::required},
-            });
+                Str{fmt::format("Rect({}).width must be nonnegative", rectangle.rect_id)},
+                {
+                    (Expr{0.0} <= rectangle.expr(RectAttr::WIDTH))
+                        | kiwi::strength::required,
+                }});
 
-        if (rect->x0.has_value()) {
-            entries.push_back(
-                ConstraintEntry{
-                    fmt::format("Rect({}).x == {:g}", rect->rect_id, rect->x0.value()),
-                    {(rect->expr(RectAttr::X) == rect->x0.value())
-                     | kiwi::strength::required},
-                });
-        }
-        if (rect->y0.has_value()) {
-            entries.push_back(
-                ConstraintEntry{
-                    fmt::format("Rect({}).y == {:g}", rect->rect_id, rect->y0.value()),
-                    {(rect->expr(RectAttr::Y) == rect->y0.value())
-                     | kiwi::strength::required},
-                });
-        }
-        if (rect->width0.has_value()) {
-            entries.push_back(
-                ConstraintEntry{
-                    fmt::format(
-                        "Rect({}).width == {:g}", rect->rect_id, rect->width0.value()),
-                    {(rect->expr(RectAttr::WIDTH) == rect->width0.value())
-                     | kiwi::strength::required},
-                });
-        }
-        if (rect->height0.has_value()) {
-            entries.push_back(
-                ConstraintEntry{
-                    fmt::format(
-                        "Rect({}).height == {:g}", rect->rect_id, rect->height0.value()),
-                    {(rect->expr(RectAttr::HEIGHT) == rect->height0.value())
-                     | kiwi::strength::required},
-                });
-        }
+        entries.push_back(
+            ConstraintEntry{
+                Str{fmt::format(
+                    "Rect({}).height must be nonnegative", rectangle.rect_id)},
+                {
+                    (Expr{0.0} <= rectangle.expr(RectAttr::HEIGHT))
+                        | kiwi::strength::required,
+                }});
+
+        auto add_initial =
+            [&](Opt<double> const& initial, RectAttr attribute, char const* name) {
+                if (initial.has_value()) {
+                    entries.push_back(
+                        ConstraintEntry{
+                            Str{fmt::format(
+                                "Rect({}).{} == {}",
+                                rectangle.rect_id,
+                                name,
+                                initial.value())},
+                            {
+                                (rectangle.expr(attribute) == Expr{initial.value()})
+                                    | kiwi::strength::required,
+                            }});
+                }
+            };
+
+        add_initial(rectangle.x0, RectAttr::X, "x");
+        add_initial(rectangle.y0, RectAttr::Y, "y");
+        add_initial(rectangle.width0, RectAttr::WIDTH, "width");
+        add_initial(rectangle.height0, RectAttr::HEIGHT, "height");
     }
 
-    for (auto const& item : constraints) {
-        entries.push_back(ConstraintEntry{item, item->build(*rects)});
+    for (int index = 0; index < constraints.size(); ++index) {
+        auto const& specification = constraints.at(index);
+        auto        lowered       = specification.build();
+
+        for (auto const& edge : specification.describe_edges()) {
+            if (!rectangle_indices.contains(edge.rect_id)) {
+                throw std::invalid_argument{fmt::format(
+                    "Layout constraint {} references rectangle {:?}, "
+                    "but no rectangle with that ID is declared",
+                    index,
+                    edge.rect_id)};
+            }
+        }
+
+        entries.push_back(
+            ConstraintEntry{
+                static_cast<ConstraintSpecBase const&>(specification),
+                std::move(lowered)});
     }
 
     return entries;
 }
 
-struct SatisfyFail {
-    Vec<ConstraintEntry> preceding;
-    int                  failing;
-};
+RectMap solve_layout(
+    Vec<Rect> const&           rectangles,
+    Vec<ConstraintSpec> const& constraints) {
+    auto const entries = build_constraint_entries(rectangles, constraints);
 
-struct ConstraintFailure {
-    ConstraintEntry        entry;
-    hstd::Opt<SatisfyFail> desc;
-};
+    Runtime runtime;
 
-
-namespace {
-hstd::Result<std::monostate, SatisfyFail> is_satisfiable(
-    Vec<ConstraintEntry> const& entries) {
-    kiwi::Solver solver;
-
-    Vec<ConstraintEntry> preceding;
-    for (int eidx = 0; eidx < entries.size(); ++eidx) {
-        auto const& entry = entries.at(eidx);
-        preceding.push_back(entry);
-        for (int lidx = 0; lidx < entry.lowered.size(); ++lidx) {
-            try {
-                solver.addConstraint(entry.lowered.at(lidx).to_kiwi());
-            } catch (kiwi::UnsatisfiableConstraint const&) {
-                return SatisfyFail{preceding, lidx};
-            }
-        }
+    for (auto const& rectangle : rectangles) {
+        runtime.variable(rectangle_variable(rectangle.rect_id, RectAttr::X));
+        runtime.variable(rectangle_variable(rectangle.rect_id, RectAttr::Y));
+        runtime.variable(rectangle_variable(rectangle.rect_id, RectAttr::WIDTH));
+        runtime.variable(rectangle_variable(rectangle.rect_id, RectAttr::HEIGHT));
     }
 
-    return std::monostate{};
-}
-
-struct ConflictSet {
-    Vec<ConstraintFailure> failures;
-};
-
-ConflictSet minimal_conflict_set(
-    Vec<ConstraintEntry> const& active_entries,
-    ConstraintEntry const&      failing_entry) {
-    auto make_trial = [&](Vec<ConstraintEntry> const& conflict,
-                          int                         skip_idx) -> Vec<ConstraintEntry> {
-        Vec<ConstraintEntry> trial;
-        for (int idx = 0; idx < conflict.size(); ++idx) {
-            if (idx != skip_idx) { trial.push_back(conflict.at(idx)); }
-        }
-        trial.push_back(failing_entry);
-        return trial;
-    };
-
-    auto single_failure =
-        [&](ConstraintEntry const& entry) -> hstd::Opt<ConstraintFailure> {
-        auto sat = is_satisfiable({entry});
-        if (sat.has_error()) {
-            return ConstraintFailure{
-                .entry = entry,
-                .desc  = sat.assume_error(),
-            };
-        } else {
-            return std::nullopt;
-        }
-    };
-
-    if (auto fail = single_failure(failing_entry)) { return {}; }
-
-    Vec<ConstraintEntry> conflict = active_entries;
-    int                  idx      = 0;
-    while (idx < conflict.size()) {
-        Vec<ConstraintEntry> trial = make_trial(conflict, idx);
-        if (!is_satisfiable(trial).has_value()) {
-            Vec<ConstraintEntry> reduced;
-            for (int j = 0; j < conflict.size(); ++j) {
-                if (j != idx) { reduced.push_back(conflict.at(j)); }
-            }
-            conflict = std::move(reduced);
-        } else {
-            ++idx;
-        }
+    for (auto const& entry : entries) {
+        for (auto const& constraint : entry.lowered) { runtime.add(constraint); }
     }
 
-    ConflictSet result;
-    for (int entry_idx = 0; entry_idx < conflict.size(); ++entry_idx) {
-        Vec<ConstraintEntry> trial;
-        for (int idx = 0; idx < conflict.size(); ++idx) {
-            trial.push_back(conflict.at(idx));
-        }
-        trial.push_back(failing_entry);
+    runtime.solver.updateVariables();
 
-        auto sat = is_satisfiable(trial);
-        result.failures.push_back(
-            ConstraintFailure{
-                .entry = conflict.at(entry_idx),
-                .desc  = //
-                sat.has_error() ? std::make_optional(sat.assume_error()) : std::nullopt,
+    RectMap result;
+
+    for (auto const& rectangle : rectangles) {
+        auto value = [&](RectAttr attribute) {
+            return runtime.variables.at(rectangle_variable(rectangle.rect_id, attribute))
+                .value();
+        };
+
+        result.insert_or_assign(
+            rectangle.rect_id,
+            RectSolution{
+                .rect_id = rectangle.rect_id,
+                .x       = value(RectAttr::X),
+                .y       = value(RectAttr::Y),
+                .width   = value(RectAttr::WIDTH),
+                .height  = value(RectAttr::HEIGHT),
             });
     }
 
     return result;
 }
-} // namespace
 
-void Layout::verify_constraints() {
-    Vec<ConstraintEntry> entries = build_constraint_entries();
-    kiwi::Solver         solver;
-    Vec<ConstraintEntry> active_entries;
+void verify_layout(Vec<Rect> const& rectangles, Vec<ConstraintSpec> const& constraints) {
+    auto const entries = build_constraint_entries(rectangles, constraints);
 
-    auto describe_constraint_source =
-        [&](std::variant<Str, hstd::SPtr<ConstraintBase>> const& source) -> Str {
-        if (std::holds_alternative<Str>(source)) {
-            return std::get<Str>(source);
-        } else {
-            return std::get<hstd::SPtr<ConstraintBase>>(source)->getRepr(*rects);
-        }
-    };
+    Runtime              runtime;
+    Vec<ConstraintEntry> active;
 
     for (auto const& entry : entries) {
         try {
-            for (auto const& lowered : entry.lowered) {
-                solver.addConstraint(lowered.to_kiwi());
-            }
+            for (auto const& lowered : entry.lowered) { runtime.add(lowered); }
         } catch (kiwi::UnsatisfiableConstraint const&) {
-            auto            conflicts = minimal_conflict_set(active_entries, entry);
-            hstd::ColStream os;
-            // NOTE: primary candidate for tree-like data representation
-            // optimization. [[f69705c4-9013-4919-a540-3c473bbadbaf]]
-            os << "Unsatisfiable layout constraints detected.\n";
-            os << fmt::format(
-                "Failing constraint: {}\n", describe_constraint_source(entry.source));
+            std::string message{
+                "Unsatisfiable layout constraints detected.\n"
+                "Failing constraint:\n"};
 
-            auto describe_failure = [&](SatisfyFail const& fail) {
-                if (1 < fail.preceding.size()) {
-                    os.indent(4);
-                    os << "- preceding constraints OK\n";
-                } else {
-                    os << "- no preceding constraints\n";
-                }
+            append_entry_description(message, entry);
 
-                for (auto const& it : hstd::enumerator(fail.preceding)) {
-                    os.indent(6);
-                    os << "- ";
-                    os.write_indented_after_first(
-                        describe_constraint_source(it.value().source), 8);
-                    os.newline();
+            Vec<ConstraintEntry> const single{entry};
+            auto const                 internal_failure = first_failure(single);
 
-                    auto write_lowered = [&](hstd::Span<kiwi_ir::Constraint> const& c) {
-                        for (auto const& sub : c) {
-                            os.indent(8);
-                            os << "- ";
-                            os.write_indented_after_first(flat_repr(sub), 10);
-                            os.newline();
-                        }
-                    };
-
-                    if (it.is_last()) {
-                        if (0 < fail.failing) {
-                            write_lowered(
-                                it.value().lowered.at(hstd::slice(0, fail.failing - 1)));
-                        }
-                    } else {
-                        write_lowered(it.value().lowered.toSpan());
-                    }
-                }
-
-                os << fmt::format(
-                    "    - first conflict detected when "
-                    "adding lowered element {}\n",
-                    flat_repr(fail.preceding.back().lowered.at(fail.failing)));
-            };
-
-            if (conflicts.failures.empty()) {
-                os << "The failing constraint is internally "
-                      "inconsistent.\n";
-
-                auto sat_fail = is_satisfiable({entry});
-                describe_failure(sat_fail.assume_error());
+            if (internal_failure.has_value()) {
+                message += fmt::format(
+                    "The failing constraint is internally inconsistent; "
+                    "lowered element {} cannot be added even without "
+                    "preceding constraints.\n",
+                    internal_failure.value().lowered_index);
             } else {
-                os << "Conflicts with:\n";
-                for (auto const& src : conflicts.failures) {
-                    os << fmt::format(
-                        "  - {}\n",
-                        hstd::indent_skip_n_lines(
-                            describe_constraint_source(src.entry.source), 4, 1));
-                    describe_failure(src.desc.value());
+                auto conflicts = minimal_conflict_set(active, entry);
+
+                message += "Deletion-minimal conflicting preceding entries:\n";
+                for (auto const& conflict : conflicts) {
+                    append_entry_description(message, conflict);
                 }
+
+                conflicts.push_back(entry);
+                auto const failure = first_failure(conflicts).value();
+
+                message += fmt::format(
+                    "First conflicting lowered element: {}\n",
+                    flat_repr(
+                        Constraint{conflicts.at(failure.entry_index)
+                                       .lowered.at(failure.lowered_index)},
+                        true));
             }
 
-            os.newline();
-            throw ConstraintVerificationError::init(os.toString(false));
+            throw ConstraintVerificationError::init(message);
         }
-        active_entries.push_back(entry);
+
+        active.push_back(entry);
     }
 }
 
-Rect::Ptr KiwiCtx::use_rect(
-    Str         rect_id,
-    Opt<double> x0,
-    Opt<double> y0,
-    Opt<double> width0,
-    Opt<double> height0) {
-    if (!rects.contains(rect_id)) { rects.insert_or_assign(rect_id, Rect::shared()); }
+XmlNode svg_layout(RectMap const& solved, Str const& title) {
+    double min_x = 0.0;
+    double min_y = 0.0;
+    double max_x = solved.empty() ? 100.0 : 0.0;
+    double max_y = solved.empty() ? 100.0 : 0.0;
 
-    auto res          = rects.at(rect_id);
-    auto update_value = [&](hstd::Opt<double>&       value,
-                            hstd::Opt<double> const& provided,
-                            char const*              field) -> void {
-        if (!provided.has_value() && value.has_value()) {
-            // pass
-        } else if (
-            value.has_value() && provided.has_value()
-            && value.value() != provided.value()) {
-            throw hstd::logic_error::init(
-                hstd::fmt(
-                    "Rect {} already has field {} set to {}, but the input now "
-                    "attempts to set it to {} value, which is not allowed",
-                    rect_id,
-                    field,
-                    value,
-                    provided));
-        } else if (!value.has_value() && provided.has_value()) {
-            value = provided;
+    Vec<RectSolution> ordered;
+    ordered.reserve(solved.size());
+
+    for (auto const& [id, rectangle] : solved) {
+        min_x = std::min(min_x, rectangle.x);
+        min_y = std::min(min_y, rectangle.y);
+        max_x = std::max(max_x, rectangle.x + rectangle.width);
+        max_y = std::max(max_y, rectangle.y + rectangle.height);
+        ordered.push_back(rectangle);
+    }
+
+    // Larger enclosing rectangles are drawn before smaller rectangles.
+    std::ranges::sort(ordered, [](RectSolution const& lhs, RectSolution const& rhs) {
+        double const lhs_area = lhs.width * lhs.height;
+        double const rhs_area = rhs.width * rhs.height;
+
+        if (lhs_area != rhs_area) {
+            return rhs_area < lhs_area;
+        } else if (lhs.y != rhs.y) {
+            return lhs.y < rhs.y;
+        } else if (lhs.x != rhs.x) {
+            return lhs.x < rhs.x;
+        } else {
+            return lhs.rect_id < rhs.rect_id;
         }
+    });
+
+    double const origin_x = min_x - 20.0;
+    double const origin_y = min_y - 40.0;
+    double const width    = max_x - min_x + 40.0;
+    double const height   = max_y - min_y + 60.0;
+
+    XmlNode svg{"svg"};
+    svg.set_attr("xmlns", "http://www.w3.org/2000/svg");
+    svg.set_attr("width", width);
+    svg.set_attr("height", height);
+    svg.set_attr(
+        "viewBox", fmt::format("{} {} {} {}", origin_x, origin_y, width, height));
+
+    XmlNode background{"rect"};
+    background.set_attr("x", origin_x);
+    background.set_attr("y", origin_y);
+    background.set_attr("width", width);
+    background.set_attr("height", height);
+    background.set_attr("fill", "white");
+    svg.push_back(std::move(background));
+
+    XmlNode title_node{"text"};
+    title_node.set_attr("x", min_x);
+    title_node.set_attr("y", min_y - 18.0);
+    title_node.set_attr("fill", "black");
+    title_node.set_attr("font-size", "14px");
+    title_node.set_text(title);
+    svg.push_back(std::move(title_node));
+
+    std::array<char const*, 6> const colors{
+        "#ffcccc",
+        "#ccffcc",
+        "#ccccff",
+        "#fff0cc",
+        "#f0ccff",
+        "#ccfff7",
     };
 
-    update_value(res->x0, x0, "x0");
-    update_value(res->y0, y0, "y0");
-    update_value(res->width0, width0, "width0");
-    update_value(res->height0, height0, "height0");
-    return res;
+    for (int index = 0; index < ordered.size(); ++index) {
+        auto const& rectangle = ordered.at(index);
+
+        XmlNode rectangle_node{"rect"};
+        rectangle_node.set_attr("x", rectangle.x);
+        rectangle_node.set_attr("y", rectangle.y);
+        rectangle_node.set_attr("width", rectangle.width);
+        rectangle_node.set_attr("height", rectangle.height);
+        rectangle_node.set_attr(
+            "fill", colors.at(index % static_cast<int>(colors.size())));
+        rectangle_node.set_attr("stroke", "black");
+        svg.push_back(std::move(rectangle_node));
+
+        XmlNode label{"text"};
+        label.set_attr("x", rectangle.x + 4.0);
+        label.set_attr("y", rectangle.y + 16.0);
+        label.set_attr("fill", "black");
+        label.set_attr("font-size", "12px");
+        label.set_text(rectangle.rect_id);
+        svg.push_back(std::move(label));
+    }
+
+    return svg;
 }
 
+void graphviz_layout(
+    Vec<Rect> const&           rectangles,
+    Vec<ConstraintSpec> const& constraints,
+    fs::path const&            path) {
+    build_constraint_entries(rectangles, constraints);
 
+    if (!path.parent_path().empty()) {
+        std::filesystem::create_directories(path.parent_path());
+    }
+
+    auto graph = graph::gv::GraphGroup::newStandaloneRootGraph("G");
+    graph->setRankDirection(graph::gv::RankDirection::LR);
+
+    auto cluster_x           = graph->newSubgraph("x_constraint");
+    auto cluster_y           = graph->newSubgraph("y_constraint");
+    auto cluster_constraints = graph->newSubgraph("center_constraint");
+    cluster_constraints->setRank(graph::gv::Rank::same);
+
+    using NodePointer = SPtr<graph::gv::NodeAttribute>;
+    std::map<std::pair<Str, Axis>, NodePointer> rectangle_nodes;
+
+    for (Axis axis : std::array{Axis::X, Axis::Y}) {
+        for (int index = 0; index < rectangles.size(); ++index) {
+            auto const& rectangle = rectangles.at(index);
+
+            // Numeric node IDs avoid interpreting rectangle IDs as Graphviz ports.
+            auto node = (axis == Axis::X ? cluster_x : cluster_y)
+                            ->node(
+                                fmt::format(
+                                    "rect-{}-{}", index, axis == Axis::X ? "x" : "y"));
+
+            std::string label = fmt::format(
+                "{} {}", rectangle.rect_id, axis == Axis::X ? "X" : "Y");
+
+            auto add_initial = [&](char const* name, Opt<double> value) {
+                if (value.has_value()) {
+                    label += fmt::format("\n  {} {}", name, value.value());
+                }
+            };
+
+            add_initial("x0", rectangle.x0);
+            add_initial("y0", rectangle.y0);
+            add_initial("width0", rectangle.width0);
+            add_initial("height0", rectangle.height0);
+
+            node->setLabel(label);
+            node->setNodeShape(graph::gv::NodeShape::rectangle);
+
+            rectangle_nodes.insert_or_assign(
+                std::pair<Str, Axis>{rectangle.rect_id, axis}, node);
+        }
+    }
+
+    for (int index = 0; index < constraints.size(); ++index) {
+        auto const& specification = constraints.at(index);
+        auto        node = cluster_constraints->node(fmt::format("constraint-{}", index));
+
+        node->setLabel(specification.getRepr());
+        node->setNodeShape(graph::gv::NodeShape::rectangle);
+
+        for (auto const& description : specification.describe_edges()) {
+            auto const rectangle = rectangle_nodes.at(
+                std::pair<Str, Axis>{description.rect_id, description.axis});
+
+            auto edge = description.axis == Axis::X ? graph->edge(*node, *rectangle)
+                                                    : graph->edge(*rectangle, *node);
+
+            if (description.axis == Axis::Y) {
+                edge->setEdgeDir(graph::gv::EdgeDir::back);
+            }
+
+            edge->setColor(
+                description.color.has_value() ? description.color.value()
+                                              : axis_color(Opt<Axis>{description.axis}));
+
+            if (!description.label.empty()) { edge->setLabel(description.label); }
+        }
+    }
+
+    graph->render(path);
+}
+
+} // namespace detail
 } // namespace hstd::ext::kiwi_ir

@@ -1,18 +1,25 @@
 #pragma once
 
-#if HSTD_CPP_BUILD_WITH_PROTOBUF
+#include <boost/mp11/list.hpp>
+#include <concepts>
+#include <fmt/format.h>
+#include <hstd_cpp_lib/proto_serde/hstd_serde.hpp>
+#include <hstd_cpp_lib/proto_serde/hstd_unidata_base.hpp>
+#include <hstd_cpp_lib/stdlib/Exception.hpp>
+#include <memory>
+#include <optional>
+#include <ranges>
+#include <stdexcept>
+#include <string>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
 
-#    include <boost/mp11/list.hpp>
+#if HSTD_CPP_BUILD_WITH_PROTOBUF
 #    include <google/protobuf/any.pb.h>
-#    include <hstd_cpp_lib/proto_serde/hstd_serde.hpp>
-#    include <hstd_cpp_lib/stdlib/Exception.hpp>
-#    include <hstd_cpp_lib/stdlib/Str.hpp>
-#    include <hstd_cpp_lib/stdlib/containers/Vec.hpp>
-#    include <optional>
-#    include <ranges>
-#    include <string>
-#    include <variant>
-#    include <vector>
+#    include <google/protobuf/message.h>
+#endif
 
 namespace hstd::serde {
 
@@ -23,7 +30,7 @@ struct as_mp_list;
 
 template <typename... Ts>
 struct as_mp_list<boost::mp11::mp_list<Ts...>> {
-    using type = boost::mp11::mp_list<Ts...>; // identity, NOT mp_list<L>
+    using type = boost::mp11::mp_list<Ts...>; // Preserve the existing list.
 };
 
 template <typename L>
@@ -35,46 +42,90 @@ struct is_mp_list : std::false_type {};
 template <typename... Ts>
 struct is_mp_list<boost::mp11::mp_list<Ts...>> : std::true_type {};
 
+template <typename T>
+concept AnyPayload = std::same_as<std::remove_cvref_t<T>, hstd::ext::unidata::UniAny>
+#if HSTD_CPP_BUILD_WITH_PROTOBUF
+                  || std::same_as<std::remove_cvref_t<T>, google::protobuf::Any>
+#endif
+    ;
+
+template <typename T>
+concept PayloadValue = hstd::ext::unidata::IsUnidataClass<T>
+#if HSTD_CPP_BUILD_WITH_PROTOBUF
+                    || std::derived_from<T, google::protobuf::Message>
+#endif
+    ;
+
+template <typename T, typename Payload>
+concept CompatiblePayload = (std::same_as<
+                                 std::remove_cvref_t<Payload>,
+                                 hstd::ext::unidata::UniAny>
+                             && hstd::ext::unidata::IsUnidataClass<T>)
+#if HSTD_CPP_BUILD_WITH_PROTOBUF
+                         || (std::same_as<
+                                 std::remove_cvref_t<Payload>,
+                                 google::protobuf::Any>
+                             && std::derived_from<T, google::protobuf::Message>)
+#endif
+    ;
+
+/// Object lookup requires references whose lifetime survives the call.
+template <typename Range>
+concept ObjectRange = std::ranges::input_range<Range>
+                   && std::ranges::borrowed_range<Range>
+                   && std::is_lvalue_reference_v<std::ranges::range_reference_t<Range>>;
+
+template <PayloadValue T>
+std::string payloadName() {
+    if constexpr (hstd::ext::unidata::IsUnidataClass<T>) {
+        return std::string{T::unidata_id};
+    }
+#if HSTD_CPP_BUILD_WITH_PROTOBUF
+    else {
+        return std::string{T::descriptor()->full_name()};
+    }
+#endif
+}
 
 } // namespace detail
 
 template <typename... Ts>
 concept NoneAreMpLists = (!detail::is_mp_list<std::remove_cvref_t<Ts>>::value && ...);
 
-/// Maps a wrapper protobuf object to its `Any` payload field. Specialize
-/// for each wrapper type (e.g. `IAttribute`).
+/// Maps a wrapper object to its Any payload field.
+/// Specialize for each wrapper type (e.g. `IAttribute`).
 template <typename Proto>
 struct DispatchProtoPayload;
 
-template <>
-struct DispatchProtoPayload<google::protobuf::Any> {
-    static google::protobuf::Any const& getPayload(google::protobuf::Any const& value) {
-        return value;
-    }
+template <detail::AnyPayload Payload>
+struct DispatchProtoPayload<Payload> {
+    static Payload const& getPayload(Payload const& value) { return value; }
 };
 
 namespace detail {
 
 template <NoneAreMpLists... Ts>
 std::vector<std::string> expectedPayloadNames(boost::mp11::mp_list<Ts...>) {
-    std::vector<std::string> result;
-    result.reserve(sizeof...(Ts));
-    (result.push_back(std::string{Ts::descriptor()->full_name()}), ...);
-    return result;
+    return std::vector<std::string>{payloadName<Ts>()...};
 }
 
 [[noreturn]] inline void throw_unexpected_payload(
-    google::protobuf::Any const&    payload,
+    AnyPayload auto const&          payload,
     std::string const&              owner,
     std::string const&              context,
     std::vector<std::string> const& expected) {
     std::string names;
-    for (auto const& e : expected) { names += fmt("\n  type.googleapis.com/{}", e); }
+    for (auto const& name : expected) {
+        names += ::fmt::format("\n  type.googleapis.com/{}", name);
+    }
+
     throw logic_unhandled_kind_error::init(
-        fmt("Unexpected payload URL for '{}': '{}'. {}Expected payloads:{}",
+        ::fmt::format(
+            "Unexpected payload URL for '{}': '{}'. {}"
+            "The payload does not match any allowed type. Expected payloads:{}",
             owner,
             payload.type_url(),
-            context,
+            context.empty() ? std::string{} : context + " ",
             names));
 }
 
@@ -83,12 +134,17 @@ std::vector<std::string> expectedPayloadNames(boost::mp11::mp_list<Ts...>) {
     std::vector<std::string> const& expected,
     std::vector<std::string> const& actual) {
     std::string expectedNames;
-    for (auto const& e : expected) { expectedNames += fmt("\n  '{}'", e); }
+    for (auto const& name : expected) {
+        expectedNames += ::fmt::format("\n  '{}'", name);
+    }
+
     std::string actualNames;
-    for (auto const& a : actual) { actualNames += fmt("\n  '{}'", a); }
-    throw read_error::init(
-        fmt("Could not find required payload in '{}'. Expected one of:{}\n"
-            "Has payloads:{}",
+    for (auto const& name : actual) { actualNames += ::fmt::format("\n  '{}'", name); }
+
+    throw hstd::serde::read_error::init(
+        ::fmt::format(
+            "Could not find required payload in '{}': no payload matches "
+            "the allowed types. Expected one of:{}\nHas payloads:{}",
             owner,
             expectedNames,
             actualNames));
@@ -98,99 +154,168 @@ std::vector<std::string> expectedPayloadNames(boost::mp11::mp_list<Ts...>) {
     std::string const&              owner,
     std::string const&              matchedType,
     std::vector<std::string> const& expected) {
-    throw std::invalid_argument{
-        fmt("'{}' contains multiple payloads matching the allowed type list "
-            "(second match: '{}')",
-            owner,
-            matchedType)};
+    std::string names;
+    for (auto const& name : expected) { names += ::fmt::format("\n  '{}'", name); }
+
+    throw std::invalid_argument{::fmt::format(
+        "'{}' contains multiple payloads matching the allowed type list; "
+        "exactly one is permitted. Second matching payload: '{}'. "
+        "Allowed types:{}",
+        owner,
+        matchedType,
+        names)};
+}
+
+template <typename T, AnyPayload Payload>
+    requires CompatiblePayload<T, Payload>
+T unpackPayload(Payload const& payload, std::string const& owner) {
+    T result{};
+    if (!payload.UnpackTo(std::addressof(result))) {
+        throw read_error::init(
+            ::fmt::format(
+                "Failed to unpack payload '{}' as '{}' in '{}': "
+                "the payload reported a matching type but UnpackTo failed",
+                payload.type_url(),
+                payloadName<T>(),
+                owner));
+    }
+
+    return result;
 }
 
 template <NoneAreMpLists... Ts>
 std::optional<std::variant<Ts...>> tryUnpack(
-    google::protobuf::Any const& payload,
-    std::string const&           owner,
+    AnyPayload auto const& payload,
+    std::string const&     owner,
     boost::mp11::mp_list<Ts...>) {
     std::optional<std::variant<Ts...>> result;
-    auto                               tryOne = [&]<typename T>() {
-        if (!result && payload.template Is<T>()) {
-            T msg;
-            if (!payload.UnpackTo(&msg)) {
-                throw read_error::init(
-                    fmt("Failed to unpack payload '{}' as '{}' in '{}'",
-                        payload.type_url(),
-                        T::descriptor()->full_name(),
-                        owner));
+
+    auto tryOne = [&]<typename T>() {
+        if constexpr (CompatiblePayload<T, decltype(payload)>) {
+            if (!result && payload.template Is<T>()) {
+                result.emplace(std::in_place_type<T>, unpackPayload<T>(payload, owner));
             }
-            result = std::variant<Ts...>{std::move(msg)};
         }
     };
+
     (tryOne.template operator()<Ts>(), ...);
     return result;
+}
+
+/// Scans once, invokes the callback for the first match, and rejects duplicates.
+/// Optionally records payload URLs for required-lookup diagnostics.
+template <NoneAreMpLists... Ts, typename OnMatch>
+void scanUnique(
+    std::ranges::input_range auto&& range,
+    std::string const&              owner,
+    boost::mp11::mp_list<Ts...>     list,
+    OnMatch&&                       onMatch,
+    std::vector<std::string>*       actual = nullptr) {
+    bool found = false;
+
+    for (auto const& item : range) {
+        auto const& payload = DispatchProtoPayload<
+            std::remove_cvref_t<decltype(item)>>::getPayload(item);
+
+        if (actual != nullptr) { actual->push_back(payload.type_url()); }
+
+        bool matches = false;
+        auto tryOne  = [&]<typename T>() {
+            if constexpr (CompatiblePayload<T, decltype(payload)>) {
+                if (!matches && payload.template Is<T>()) {
+                    matches = true;
+                    if (found) {
+                        throw_duplicate_payload(
+                            owner, payload.type_url(), expectedPayloadNames(list));
+                    }
+
+                    onMatch.template operator()<T>(item, payload);
+                    found = true;
+                }
+            }
+        };
+
+        (tryOne.template operator()<Ts>(), ...);
+    }
 }
 
 template <NoneAreMpLists... Ts>
 std::optional<std::variant<Ts...>> findUniqueImpl(
     std::ranges::input_range auto&& range,
     std::string const&              owner,
-    boost::mp11::mp_list<Ts...>     list) {
+    boost::mp11::mp_list<Ts...>     list,
+    std::vector<std::string>*       actual = nullptr) {
     std::optional<std::variant<Ts...>> result;
-    for (auto const& item : range) {
-        auto const& payload = DispatchProtoPayload<
-            std::remove_cvref_t<decltype(item)>>::getPayload(item);
-        auto match = tryUnpack(payload, owner, list);
-        if (match) {
-            if (result) {
-                std::visit(
-                    [&](auto const& msg) {
-                        throw_duplicate_payload(
-                            owner,
-                            std::string{std::remove_cvref_t<decltype(msg)>::descriptor()
-                                            ->full_name()},
-                            expectedPayloadNames(list));
-                    },
-                    *match);
-            }
-            result = std::move(match);
-        }
-    }
+
+    scanUnique(
+        std::forward<decltype(range)>(range),
+        owner,
+        list,
+        [&]<typename T>(auto const&, AnyPayload auto const& payload) {
+            result.emplace(std::in_place_type<T>, unpackPayload<T>(payload, owner));
+        },
+        actual);
+
+    return result;
+}
+
+template <NoneAreMpLists... Ts, ObjectRange Range>
+auto findUniqueObjectImpl(
+    Range&&                     range,
+    std::string const&          owner,
+    boost::mp11::mp_list<Ts...> list,
+    std::vector<std::string>*   actual = nullptr)
+    -> std::remove_cvref_t<std::ranges::range_reference_t<Range>> const* {
+    using Item = std::remove_cvref_t<std::ranges::range_reference_t<Range>>;
+
+    Item const* result = nullptr;
+
+    scanUnique(
+        std::forward<Range>(range),
+        owner,
+        list,
+        [&]<typename T>(auto const& item, AnyPayload auto const&) {
+            result = std::addressof(item);
+        },
+        actual);
+
     return result;
 }
 
 } // namespace detail
 
-/// Unpack a single `Any` into a variant of the allowed payload types.
+/// Unpack a single Any into a variant of the allowed payload types.
 /// Throws `logic_unhandled_kind_error` if the payload matches none.
 template <typename List>
 auto unpackVariant(
-    google::protobuf::Any const& payload,
-    std::string const&           owner,
-    std::string const&           context = "") {
-    auto impl = [&]<typename... Ts>(boost::mp11::mp_list<Ts...> l) {
-        auto result = detail::tryUnpack(payload, owner, l);
-        if (result) { return std::move(*result); }
+    detail::AnyPayload auto const& payload,
+    std::string const&             owner,
+    std::string const&             context = "") {
+    auto list   = detail::as_mp_list_t<List>{};
+    auto result = detail::tryUnpack(payload, owner, list);
+
+    if (result) {
+        return std::move(*result);
+    } else {
         detail::throw_unexpected_payload(
-            payload, owner, context, detail::expectedPayloadNames(l));
-    };
-    return impl(detail::as_mp_list_t<List>{});
+            payload, owner, context, detail::expectedPayloadNames(list));
+    }
 }
 
 template <NoneAreMpLists... Ts>
 auto unpackVariantT(
-    google::protobuf::Any const& payload,
-    std::string const&           owner,
-    std::string const&           context = "") {
+    detail::AnyPayload auto const& payload,
+    std::string const&             owner,
+    std::string const&             context = "") {
     return unpackVariant<boost::mp11::mp_list<Ts...>>(payload, owner, context);
 }
 
-/// Find the unique object in `range` whose payload matches one of the
-/// listed types. Returns the unpacked payload, or nullopt if none match.
-/// Throws `std::invalid_argument` if more than one object matches.
+/// Find the unique object whose payload matches one of the listed types.
+/// Returns nullopt if none match; throws `std::invalid_argument` on duplicates.
 template <typename List>
 auto findUnique(std::ranges::input_range auto&& range, std::string const& owner) {
-    auto list = detail::as_mp_list_t<List>{};
-    return [&]<NoneAreMpLists... Ts>(boost::mp11::mp_list<Ts...> l) {
-        return detail::findUniqueImpl(std::forward<decltype(range)>(range), owner, l);
-    }(list);
+    return detail::findUniqueImpl(
+        std::forward<decltype(range)>(range), owner, detail::as_mp_list_t<List>{});
 }
 
 template <NoneAreMpLists... Ts>
@@ -202,16 +327,16 @@ auto findUniqueT(std::ranges::input_range auto&& range, std::string const& owner
 /// Like `findUnique`, but throws `read_error` when nothing matches.
 template <typename List>
 auto findUniqueRequired(std::ranges::input_range auto&& range, std::string const& owner) {
-    auto result = findUnique<List>(std::forward<decltype(range)>(range), owner);
-    if (result) { return std::move(*result); }
     auto                     list = detail::as_mp_list_t<List>{};
     std::vector<std::string> actual;
-    for (auto const& item : range) {
-        actual.push_back(
-            DispatchProtoPayload<std::remove_cvref_t<decltype(item)>>::getPayload(item)
-                .type_url());
+    auto                     result = detail::findUniqueImpl(
+        std::forward<decltype(range)>(range), owner, list, std::addressof(actual));
+
+    if (result) {
+        return std::move(*result);
+    } else {
+        detail::throw_missing_payload(owner, detail::expectedPayloadNames(list), actual);
     }
-    detail::throw_missing_payload(owner, detail::expectedPayloadNames(list), actual);
 }
 
 template <NoneAreMpLists... Ts>
@@ -222,71 +347,54 @@ auto findUniqueRequiredT(
         std::forward<decltype(range)>(range), owner);
 }
 
-/// Like `findUnique`, but returns a pointer to the wrapper object in which
-/// the matching payload was found (nullptr if none). Throws on duplicates.
-template <typename List>
-auto findUniqueObject(std::ranges::input_range auto&& range, std::string const& owner) {
-    using Item        = std::remove_cvref_t<std::ranges::range_value_t<decltype(range)>>;
-    auto        list  = detail::as_mp_list_t<List>{};
-    Item const* found = nullptr;
-    auto        impl  = [&]<NoneAreMpLists... Ts>(boost::mp11::mp_list<Ts...> l) {
-        for (auto const& item : range) {
-            auto const& payload = DispatchProtoPayload<Item>::getPayload(item);
-            bool        matches = (payload.template Is<Ts>() || ...);
-            if (matches) {
-                if (found) {
-                    detail::throw_duplicate_payload(
-                        owner, payload.type_url(), detail::expectedPayloadNames(l));
-                }
-                found = std::addressof(item);
-            }
-        }
-        return found;
-    };
-    return impl(list);
+/// Returns the matching wrapper pointer, or nullptr if none match.
+/// Throws on duplicates; the range must provide stable object references.
+template <typename List, detail::ObjectRange Range>
+auto findUniqueObject(Range&& range, std::string const& owner) {
+    return detail::findUniqueObjectImpl(
+        std::forward<Range>(range), owner, detail::as_mp_list_t<List>{});
 }
 
-template <NoneAreMpLists... Ts>
-auto findUniqueObjectT(std::ranges::input_range auto&& range, std::string const& owner) {
+template <NoneAreMpLists... Ts, detail::ObjectRange Range>
+auto findUniqueObjectT(Range&& range, std::string const& owner) {
     return findUniqueObject<boost::mp11::mp_list<Ts...>>(
-        std::forward<decltype(range)>(range), owner);
+        std::forward<Range>(range), owner);
 }
 
 /// Like `findUniqueObject`, but throws `read_error` when nothing matches.
-template <typename List>
-auto findUniqueObjectRequired(
-    std::ranges::input_range auto&& range,
-    std::string const&              owner) {
-    auto result = findUniqueObject<List>(std::forward<decltype(range)>(range), owner);
-    if (result) { return result; }
+template <typename List, detail::ObjectRange Range>
+auto findUniqueObjectRequired(Range&& range, std::string const& owner) {
     auto                     list = detail::as_mp_list_t<List>{};
     std::vector<std::string> actual;
-    for (auto const& item : range) {
-        actual.push_back(
-            DispatchProtoPayload<std::remove_cvref_t<
-                std::ranges::range_value_t<decltype(range)>>>::getPayload(item)
-                .type_url());
+    auto const*              result = detail::findUniqueObjectImpl(
+        std::forward<Range>(range), owner, list, std::addressof(actual));
+
+    if (result != nullptr) {
+        return result;
+    } else {
+        detail::throw_missing_payload(owner, detail::expectedPayloadNames(list), actual);
     }
-    detail::throw_missing_payload(owner, detail::expectedPayloadNames(list), actual);
 }
 
-template <NoneAreMpLists... Ts>
-auto findUniqueObjectRequiredT(
-    std::ranges::input_range auto&& range,
-    std::string const&              owner) {
+template <NoneAreMpLists... Ts, detail::ObjectRange Range>
+auto findUniqueObjectRequiredT(Range&& range, std::string const& owner) {
     return findUniqueObjectRequired<boost::mp11::mp_list<Ts...>>(
-        std::forward<decltype(range)>(range), owner);
+        std::forward<Range>(range), owner);
 }
 
-/// Single-type convenience: returns the unpacked payload directly,
-/// without the variant wrapper. Throws on duplicates.
+/// Single-type convenience: returns the payload without a variant wrapper.
+/// Returns nullopt when nothing matches; throws on duplicates.
 template <NoneAreMpLists T>
 auto findOne(std::ranges::input_range auto&& range, std::string const& owner)
     -> std::optional<T> {
     auto result = findUnique<boost::mp11::mp_list<T>>(
         std::forward<decltype(range)>(range), owner);
-    if (result) { return std::get<T>(std::move(*result)); }
-    return std::nullopt;
+
+    if (result) {
+        return std::get<T>(std::move(*result));
+    } else {
+        return std::nullopt;
+    }
 }
 
 template <NoneAreMpLists T>
@@ -298,5 +406,3 @@ auto findOneRequired(std::ranges::input_range auto&& range, std::string const& o
 }
 
 } // namespace hstd::serde
-
-#endif

@@ -1,6 +1,7 @@
 #include "kiwi_ir.hpp"
 #include <hstd_cpp_lib/stdlib/algorithms/strutils.hpp>
-
+#include <kiwi/constraint.h>
+#include <kiwi/variable.h>
 
 #include <hstd_cpp_lib/stdlib/algorithms/Enumerate.hpp>
 #include <hstd_cpp_lib/stdlib/formatting/ColText.hpp>
@@ -37,7 +38,7 @@ void repr_impl(hstd::ColStream& os, kiwi::Constraint const& c, int indent) {
 }
 
 
-void repr_impl(hstd::ColStream& os, Expr::Node const& n, int indent) {
+void repr_impl(hstd::ColStream& os, Expr::NodeBase const& n, int indent) {
     os.newline();
     os.indent(indent);
 
@@ -51,24 +52,23 @@ void repr_impl(hstd::ColStream& os, Expr::Node const& n, int indent) {
     using Kind = Expr::Node::Kind;
     switch (n.kind) {
         case Kind::Constant: write_head(hstd::fmt("Const({})", n.constant)); break;
-
-        case Kind::Variable: write_head(hstd::fmt("Var({})", n.variable->name())); break;
+        case Kind::Variable: write_head(hstd::fmt("Var({})", n.variable)); break;
 
         case Kind::KiwiExpression: {
             write_head("KiwiExpr");
             int var_size = 8;
-            for (auto const& t : n.kiwi_expr->terms()) {
-                var_size = std::max<int>(var_size, t.variable().name().size());
+            for (auto const& t : n.kiwi_expr->terms) {
+                var_size = std::max<int>(var_size, t.variable.size());
             }
 
-            for (auto const& t : hstd::enumerator(n.kiwi_expr->terms())) {
+            for (auto const& t : hstd::enumerator(n.kiwi_expr->terms)) {
                 os.newline();
                 os.indent(indent + 1);
                 os << hstd::fmt(
                     "{:<{}} {}",
-                    hstd::fmt1(t.value().variable()),
+                    hstd::fmt1(t.value().variable),
                     var_size,
-                    t.value().coefficient());
+                    t.value().coefficient);
             }
 
             os.newline();

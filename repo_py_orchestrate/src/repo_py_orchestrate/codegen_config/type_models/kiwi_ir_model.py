@@ -27,8 +27,8 @@ _EC = EnumConfig(proto=ProtoEnumConfig(passthrough_field_names=True))
 
 class Axis(M.Enum):
     __config__(config=_EC)
-    AXIS_X = enum.auto()
-    AXIS_Y = enum.auto()
+    X = enum.auto()
+    Y = enum.auto()
 
 
 # set of constaints. The "anchor" enum should be broken down into the
@@ -121,30 +121,38 @@ class ExprBase(M.Class):
 
         kind: Kind
         constant: Optional[Float64]
-        variable: Optional[
+        variable: Optional[str]
+        kiwi_expr: Optional[KiwiExpressionBase]
+        lhs: Optional[
             Annotated[
-                str,
+                ExprBase.NodeBase,
                 TypeAnnotation(
                     config=TypeConfig(
-                        cpp=CppTypeConfig(gen_type="kiwi::Variable"),
-                        proto=ProtoTypeConfig(proto_grammar_type="string"),
+                        cpp=CppTypeConfig(
+                            gen_type="boost::recursive_wrapper[hstd::ext::kiwi_ir::ExprBase::NodeBase]"
+                        ),
+                        proto=ProtoTypeConfig(
+                            proto_grammar_type="hstd.ext.kiwi_ir.proto.ExprBase.NodeBase"
+                        ),
+                    ),
+                ),
+            ]
+        ]
+        rhs: Optional[
+            Annotated[
+                ExprBase.NodeBase,
+                TypeAnnotation(
+                    config=TypeConfig(
+                        cpp=CppTypeConfig(
+                            gen_type="boost::recursive_wrapper[hstd::ext::kiwi_ir::ExprBase::NodeBase]"
+                        ),
+                        proto=ProtoTypeConfig(
+                            proto_grammar_type="hstd.ext.kiwi_ir.proto.ExprBase.NodeBase"
+                        ),
                     )
                 ),
             ]
         ]
-        kiwi_expr: Optional[
-            Annotated[
-                str,
-                TypeAnnotation(
-                    config=TypeConfig(
-                        cpp=CppTypeConfig(gen_type="kiwi::Expression"),
-                        proto=ProtoTypeConfig(proto_grammar_type="string"),
-                    )
-                ),
-            ]
-        ]
-        lhs: Optional[ExprBase.NodeBase]
-        rhs: Optional[ExprBase.NodeBase]
         origin_line: int
         origin_function: str
 

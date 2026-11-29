@@ -55,15 +55,17 @@ class KiwiVertexVisualAttributePayloadBase(M.Class):
 class KiwiGroupVisualAttributePayloadBase(M.Class):
     base: Annotated[object, VisualModel._T["IGroupVisualAttributePayload"]]
     parent_stable_id: Optional[str]
-    outer_padding: Annotated[object, GeometryModel._T["Padding"]]
+    name: str
 
 
 class KiwiVertexLayoutAttributePayloadBase(M.Class):
     base: Annotated[object, VisualModel._T["IVertexLayoutAttributePayload"]]
+    text: str
 
 
 class KiwiGroupLayoutAttributePayloadBase(M.Class):
     base: Annotated[object, VisualModel._T["IGroupLayoutAttributePayload"]]
+    name: str
 
 
 class KiwiConstraintPayloadBaseBase(M.Class):
@@ -108,22 +110,39 @@ class KiwiMultiSeparateConstraintPayloadBase(M.Class):
     dimension: Annotated[object, KiwiIrModel._T["Axis"]]
 
 
-class KiwiLinearConstraintPayloadBase(M.Class):
-    base: KiwiConstraintPayloadBaseBase
-    lhs: Annotated[object, KiwiIrModel._T["ExprBase"]]
-    rhs: Annotated[object, KiwiIrModel._T["ExprBase"]]
-    op: Annotated[object, KiwiIrModel._T["Relation"]]
-
-
 class KiwiRelativeConstraintPayloadBase(M.Class):
     class VertexRefBase(M.Class):
         id: str
         anchor: Annotated[object, KiwiIrModel._T["AnchorSpecBase"]]
 
+    base: KiwiConstraintPayloadBaseBase
     fixed: VertexRefBase
     relative: VertexRefBase
     x_dim: Annotated[object, KiwiIrModel._T["RelDimensionSpecBase"]]
     y_dim: Annotated[object, KiwiIrModel._T["RelDimensionSpecBase"]]
+
+
+class KiwiLinearConstraintPayloadBase(M.Class):
+    base: KiwiConstraintPayloadBaseBase
+    vertices: Annotated[object, GraphModel._T["VertexIDVecBase"]]
+    lhs: Annotated[object, KiwiIrModel._T["ExprBase"]]
+    rhs: Annotated[object, KiwiIrModel._T["ExprBase"]]
+    op: Annotated[object, KiwiIrModel._T["Relation"]]
+
+
+class KiwiParentWrapConstraintPayloadBase(M.Class):
+    base: KiwiConstraintPayloadBaseBase
+    parent_stable_id: str
+    nested: Annotated[object, GraphModel._T["VertexIDVecBase"]]
+    pad: Annotated[object, GeometryModel._T["Padding"]]
+
+
+class KiwiEqualSizeConstraintPayloadBase(M.Class):
+    base: KiwiConstraintPayloadBaseBase
+    rect_a_stable_id: str
+    rect_b_stable_id: str
+    match_width: bool
+    match_height: bool
 
 
 class KiwiEvenGapConstraintPayloadBase(M.Class):

@@ -1,3 +1,4 @@
+#include "hstd_cpp_lib/stdlib/algorithms/strutils.hpp"
 #include <hstd_cpp_diagram_lib/graphviz/graph_graphviz.hpp>
 
 #include <boost/describe/members.hpp>
@@ -39,7 +40,7 @@ Str nativeIdentifier(Str const& name) {
 }
 
 Str clusterIdentifier(Str name) {
-    if (name.starts_with("cluster_")) { name = name.substr(8); }
+    if (name.starts_with("cluster_")) { name = Str{name.substr(8)}; }
     return "cluster_" + nativeIdentifier(name);
 }
 
@@ -49,8 +50,8 @@ Str nativeAttribute(void* object, Str const& key) {
 }
 
 bool hasStyle(void* object, std::string_view expected) {
-    Str const        value = nativeAttribute(object, "style");
-    std::string_view remaining{value.data(), value.size()};
+    Str const value = nativeAttribute(object, "style");
+    StrView   remaining{value.data(), value.size()};
 
     while (!remaining.empty()) {
         auto const separator = remaining.find(',');
@@ -617,7 +618,9 @@ visual::VisGroup materializeGroup(Agraph_t* graph, Str const& name, boxf const& 
     return result;
 }
 
-GvPointPoint taggedPoint(geometry::Point const& value) { return GvPointPoint{value}; }
+gv::GvPointPoint taggedPoint(geometry::Point const& value) {
+    return gv::GvPointPoint{value};
+}
 
 gv::GvPointPath materializeSpline(
     Agedge_t*              edge,
