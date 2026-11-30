@@ -71,6 +71,37 @@ struct MapNodeProp
     }
 };
 
+struct [[deprecated(
+    "Counterpart for the protobuf type, must be removed and generated using unidata")]]
+MapEdgePayload {
+    enum class EdgeKind
+    {
+        DEFAULT                  = 0,
+        DIRECT_LINK              = 1,
+        NESTED_STATEMENT_ELEMENT = 2,
+        NESTED_SUBTREE           = 3,
+        DESCRIPTION_LIST_HEAD    = 4,
+    };
+    EdgeKind                       kind;
+    org::sem::SemId<org::sem::Org> node;
+
+    static constexpr std::string_view unidata_id = "MapEdgePayload";
+};
+
+struct [[deprecated("temprary plug for the unidata codegen")]] MapEdgeCollectionPayload {
+    static constexpr std::string_view unidata_id = "MapEdgeCollectionPayload";
+};
+
+struct [[deprecated("protobuf plug; must be moved to unidata")]] MapNodePayload {
+    static constexpr std::string_view unidata_id = "MapNodePayload";
+    org::sem::SemId<org::sem::Org>    node;
+};
+
+
+struct [[deprecated("unidatat plg")]] MapEdgePropPayload {
+    static constexpr std::string_view unidata_id = "MapEdgePropPayload";
+};
+
 struct MapEdgeProp
     : public hgraph::IAttribute
     , public hstd::SharedPtrApi<MapEdgeProp> {

@@ -24,8 +24,8 @@ struct JsonSerde<ext::geometry::GeometryError>
 
 
 template <>
-struct JsonSerde<ext::geometry_test::proto::GeometryCheck>
-    : public JsonSerdeProtobufValue<ext::geometry_test::proto::GeometryCheck> {};
+struct JsonSerde<ext::geometry_test::GeometryCheck>
+    : public JsonSerdeProtobufValue<ext::geometry_test::GeometryCheck> {};
 } // namespace hstd
 
 namespace hstd::ext::graph::diagram {
@@ -46,37 +46,43 @@ geometry::GeometryElementListResult failure(std::string const& message) {
 
 bool registerId(ElementIds& ids, std::string const& id) { return ids.insert(id).second; }
 
-hstd::ext::geometry::proto::Rect translateRect(
-    hstd::ext::geometry::proto::Rect const& input,
-    Offset                                  offset) {
-    hstd::ext::geometry::proto::Rect result = input;
-    result.set_min_x(input.min_x() + offset.x);
-    result.set_min_y(input.min_y() + offset.y);
+hstd::ext::geometry::Rect translateRect(
+    hstd::ext::geometry::Rect const& input,
+    Offset                           offset) {
+    hstd::ext::geometry::Rect result = input;
+    result.setMinX(input.min_x() + offset.x);
+    result.setMinY(input.min_y() + offset.y);
     return result;
 }
 
-void translatePoint(hstd::ext::geometry::proto::Point* point, Offset offset) {
-    point->set_x(point->x() + offset.x);
-    point->set_y(point->y() + offset.y);
+void translatePoint(hstd::ext::geometry::Point& point, Offset offset) {
+    point.setX(point.x() + offset.x);
+    point.setY(point.y() + offset.y);
 }
 
-hstd::ext::geometry::proto::Path translatePath(
-    hstd::ext::geometry::proto::Path const& input,
-    Offset                                  offset) {
-    hstd::ext::geometry::proto::Path result = input;
+hstd::ext::geometry::Path translatePath(
+    hstd::ext::geometry::Path const& input,
+    Offset                           offset) {
+    hstd::ext::geometry::Path result = input;
 
-    for (auto& command : *result.mutable_commands()) {
-        if (command.has_p1()) { translatePoint(command.mutable_p1(), offset); }
-        if (command.has_p2()) { translatePoint(command.mutable_p2(), offset); }
-        if (command.has_p3()) { translatePoint(command.mutable_p3(), offset); }
+    using CK = hstd::ext::geometry::Path::CommandType;
+
+    for (auto& command : result.commands) {
+        switch (command.type) {
+            case CK::QuadTo: translatePoint(command.p3, offset); [[fallthrough]];
+            case CK::CubicTo: translatePoint(command.p2, offset); [[fallthrough]];
+            case CK::LineTo:
+            case CK::MoveTo: translatePoint(command.p1, offset); [[fallthrough]];
+            case CK::CloseSubpath: break;
+        }
     }
 
     return result;
 }
 
 geometry::GeometryElement makeRectElement(
-    std::string const&                      id,
-    hstd::ext::geometry::proto::Rect const& rect) {
+    std::string const&               id,
+    hstd::ext::geometry::Rect const& rect) {
     return geometry::GeometryElement{
         .id    = id,
         .shape = hstd::serde::read_serde<geometry::Rect>(rect),
@@ -84,8 +90,8 @@ geometry::GeometryElement makeRectElement(
 }
 
 geometry::GeometryElement makePathElement(
-    std::string const&                      id,
-    hstd::ext::geometry::proto::Path const& path) {
+    std::string const&               id,
+    hstd::ext::geometry::Path const& path) {
     return geometry::GeometryElement{
         .id    = id,
         .shape = hstd::serde::read_serde<geometry::Path>(path),
@@ -93,86 +99,88 @@ geometry::GeometryElement makePathElement(
 }
 
 boost::outcome_v2::result<void, geometry::GeometryError> appendCluster(
-    graph::diagram::proto::DiaCluster const& cluster,
-    Offset                                   parentOffset,
-    bool                                     isRoot,
-    ElementIds&                              ids,
-    geometry::GeometryElementList&           output) {
-    if (cluster.id().empty()) {
+    graph::diagram::DiaCluster const& cluster,
+    Offset                            parentOffset,
+    bool                              isRoot,
+    ElementIds&                       ids,
+    geometry::GeometryElementList&    output) {
+    // TODO: It should be possible to move a large portion of the validation rules to
+    // the unidata annotations instead of keeping them here.
+    if (cluster.id.empty()) {
         return boost::outcome_v2::failure(
             geometry::GeometryError::init("Diagram cluster has an empty ID"));
     }
 
-    if (!registerId(ids, cluster.id())) {
+    if (!registerId(ids, cluster.id)) {
         return boost::outcome_v2::failure(
             geometry::GeometryError::init(
-                hstd::fmt("Duplicate diagram geometry ID '{}'", cluster.id())));
+                hstd::fmt("Duplicate diagram geometry ID '{}'", cluster.id)));
     }
 
-    if (!cluster.has_bbox()) {
+    if (!cluster.bbox.has_value()) {
         return boost::outcome_v2::failure(
             geometry::GeometryError::init(
-                hstd::fmt("Diagram cluster '{}' does not define bbox", cluster.id())));
+                hstd::fmt("Diagram cluster '{}' does not define bbox", cluster.id)));
     }
 
-    auto absoluteClusterRect = translateRect(cluster.bbox(), parentOffset);
+    auto absoluteClusterRect = translateRect(cluster.bbox.value(), parentOffset);
 
-    output.push_back(makeRectElement(cluster.id(), absoluteClusterRect));
+    output.push_back(makeRectElement(cluster.id, absoluteClusterRect));
 
     Offset clusterContentOffset{
         .x = absoluteClusterRect.min_x(),
         .y = absoluteClusterRect.min_y(),
     };
 
-    for (auto const& node : cluster.nodes()) {
-        if (node.id().empty()) {
+    for (auto const& node : cluster.nodes) {
+        if (node.id.empty()) {
             return boost::outcome_v2::failure(
                 geometry::GeometryError::init(
                     hstd::fmt(
-                        "Cluster '{}' contains a node with an empty ID", cluster.id())));
+                        "Cluster '{}' contains a node with an empty ID", cluster.id)));
         }
 
-        if (!registerId(ids, node.id())) {
+        if (!registerId(ids, node.id)) {
             return boost::outcome_v2::failure(
                 geometry::GeometryError::init(
-                    hstd::fmt("Duplicate diagram geometry ID '{}'", node.id())));
+                    hstd::fmt("Duplicate diagram geometry ID '{}'", node.id)));
         }
 
-        if (!node.has_bbox()) {
+        if (!node.bbox.has_value()) {
             return boost::outcome_v2::failure(
                 geometry::GeometryError::init(
-                    hstd::fmt("Diagram node '{}' does not define bbox", node.id())));
+                    hstd::fmt("Diagram node '{}' does not define bbox", node.id)));
         }
 
-        output.push_back(
-            makeRectElement(node.id(), translateRect(node.bbox(), clusterContentOffset)));
+        output.push_back(makeRectElement(
+            node.id, translateRect(node.bbox.value(), clusterContentOffset)));
     }
 
-    for (auto const& edge : cluster.edges()) {
-        if (edge.id().empty()) {
+    for (auto const& edge : cluster.edges) {
+        if (edge.id.empty()) {
             return boost::outcome_v2::failure(
                 geometry::GeometryError::init(
                     hstd::fmt(
-                        "Cluster '{}' contains an edge with an empty ID", cluster.id())));
+                        "Cluster '{}' contains an edge with an empty ID", cluster.id)));
         }
 
-        if (!registerId(ids, edge.id())) {
+        if (!registerId(ids, edge.id)) {
             return boost::outcome_v2::failure(
                 geometry::GeometryError::init(
-                    hstd::fmt("Duplicate diagram geometry ID '{}'", edge.id())));
+                    hstd::fmt("Duplicate diagram geometry ID '{}'", edge.id)));
         }
 
-        if (!edge.has_path()) {
+        if (!edge.path.has_value()) {
             return boost::outcome_v2::failure(
                 geometry::GeometryError::init(
-                    hstd::fmt("Diagram edge '{}' does not define path", edge.id())));
+                    hstd::fmt("Diagram edge '{}' does not define path", edge.id)));
         }
 
-        output.push_back(
-            makePathElement(edge.id(), translatePath(edge.path(), clusterContentOffset)));
+        output.push_back(makePathElement(
+            edge.id, translatePath(edge.path.value(), clusterContentOffset)));
     }
 
-    for (auto const& nested : cluster.nested()) {
+    for (auto const& nested : cluster.nested) {
         auto result = appendCluster(nested, clusterContentOffset, false, ids, output);
 
         if (!result) { return result; }
@@ -184,7 +192,7 @@ boost::outcome_v2::result<void, geometry::GeometryError> appendCluster(
 } // namespace
 
 hstd::ext::geometry::GeometryElementListResult hstd::ext::graph::diagram::
-    diagramGeometryElements(graph::diagram::proto::DiaCluster const& root) {
+    diagramGeometryElements(graph::diagram::DiaCluster const& root) {
     geometry::GeometryElementList result;
     ElementIds                    ids;
 
@@ -196,14 +204,14 @@ hstd::ext::geometry::GeometryElementListResult hstd::ext::graph::diagram::
 }
 
 hstd::ext::geometry::GeometryValidationErrors hstd::ext::graph::diagram::runSpec(
-    hstd::ext::graph::diagram::proto::DiagramTest const& test,
-    hstd::Opt<hstd::fs::path> const&                     debug_dir) {
-    auto proto_layout = hstd::ext::graph::diagram::diaClusterToGraph(test.diagram());
+    hstd::ext::graph::diagram_test::DiagramTest const& test,
+    hstd::Opt<hstd::fs::path> const&                   debug_dir) {
+    auto proto_layout = hstd::ext::graph::diagram::diaClusterToGraph(test.diagram);
 
     if (debug_dir) {
         hstd::writeFile(
             debug_dir.value() / "pre-layout-graph.json",
-            hstd::serde::getJString(proto_layout));
+            hstd::to_json_eval(proto_layout).dump(2));
     }
 
     auto graph = std::make_shared<hstd::ext::graph::TrivialGraphBase>();
@@ -226,13 +234,12 @@ hstd::ext::geometry::GeometryValidationErrors hstd::ext::graph::diagram::runSpec
             hstd::ext::visual::toSvg(visual, /*debug=*/false).to_string());
     }
 
-    auto result = std::make_unique<hstd::ext::graph::proto::IGraph>();
+    auto result = std::make_unique<hstd::ext::graph::IGraphBase>();
     graph->writeSerial(result.get());
 
     if (debug_dir) {
         hstd::writeFile(
-            debug_dir.value() / "post-layout-graph.json",
-            hstd::serde::getJString(*result));
+            debug_dir.value() / "post-layout-graph.json", hstd::to_json_eval(*result));
     }
 
     auto simplified_result = hstd::ext::graph::diagram::graphToDiaCluster(*result);
@@ -240,7 +247,7 @@ hstd::ext::geometry::GeometryValidationErrors hstd::ext::graph::diagram::runSpec
     if (debug_dir) {
         hstd::writeFile(
             debug_dir.value() / "post-layout-diagram.json",
-            hstd::serde::getJString(simplified_result));
+            hstd::to_json_eval(simplified_result).dump(2));
     }
 
     auto elements = diagramGeometryElements(simplified_result);
@@ -254,7 +261,7 @@ hstd::ext::geometry::GeometryValidationErrors hstd::ext::graph::diagram::runSpec
     auto validated = validateGeometry(
         elements,
         hstd::serde::read_serde<hstd::Vec<hstd::ext::geometry_test::GeometryCheck>>(
-            test.checks()));
+            test.checks));
 
     if (debug_dir) {
         hstd::writeFile(

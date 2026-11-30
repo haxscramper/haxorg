@@ -9,11 +9,22 @@
 using namespace hstd::ext::graph;
 
 namespace {
+
+std::string const& get_string(std::string const& str) { return str; }
+std::string const& get_string(hstd::Opt<std::string> const& str) { return str.value(); }
+
+bool is_empty_str(std::string const& str) { return str.empty(); }
+
+bool is_empty_str(hstd::Opt<std::string> const& str) {
+    return !str.has_value() || str.value().empty();
+}
+
+
 std::string unexpected_payload_kind_msg(
-    ::google::protobuf::Any const& payload,
-    std::string const&             stable_id,
-    std::string const&             msg,
-    hstd::Vec<std::string> const&  expected_payloads) {
+    hstd::ext::unidata::UniAny const& payload,
+    std::string const&                stable_id,
+    std::string const&                msg,
+    hstd::Vec<std::string> const&     expected_payloads) {
     return hstd::fmt(
         "Unexpected payload URL for vertex '{}': '{}'. {}Expected payloads:\n{}",
         stable_id,
@@ -99,12 +110,12 @@ hstd::SPtr<hstd::ext::graph::IAttribute> hstd::ext::graph::VisualFactory::newAtt
                                     PayloadType const& pl, std::string const& message) {
         auto target = hstd::validated_dynamic_cast<IGraphObjectBase>(attr_object);
         LOGIC_ASSERTION_CHECK_FMT(
-            !pl.parent_stable_id.empty(),
+            !is_empty_str(pl.parent_stable_id),
             "Graph object '{}' has empty parent stable ID. {}",
             target->getStableId(),
             message);
 
-        std::string const& id     = pl.parent_stable_id;
+        std::string const& id     = get_string(pl.parent_stable_id);
         auto               vertex = graph->getVertex(graph->getVertexIDByStableId(id));
 
         LOGIC_ASSERTION_CHECK_FMT(
@@ -232,12 +243,12 @@ hstd::SPtr<hstd::ext::graph::IPortCollection> hstd::ext::graph::VisualFactory::
     OP_TRACER_MESSAGE(this, "URL {}", in->payload.type_url());
     return std::visit(
         hstd::overloaded{
-            [&](TrivialPortCollectionPayload const& pl)
+            [&](TrivialPortCollectionPayloadBase const& pl)
                 -> hstd::SPtr<hstd::ext::graph::IPortCollection> {
                 return std::make_shared<hstd::ext::graph::TrivialPortCollection>();
             },
         },
-        hstd::serde::unpackVariantT<TrivialPortCollectionPayload>(
+        hstd::serde::unpackVariantT<TrivialPortCollectionPayloadBase>(
             in->payload,
             "port-collection",
             "Cannot read serial data for edge collection. "));
@@ -253,14 +264,15 @@ hstd::SPtr<hstd::ext::graph::IEdgeCollection> hstd::ext::graph::VisualFactory::
     OP_TRACER_MESSAGE(this, "URL {}", in->payload.type_url());
     return std::visit(
         hstd::overloaded{
-            [&](TrivialEdgeCollectionPayload const& pl) -> hstd::SPtr<IEdgeCollection> {
+            [&](TrivialEdgeCollectionPayloadBase const& pl)
+                -> hstd::SPtr<IEdgeCollection> {
                 return std::make_shared<TrivialEdgeCollection>(
-                    EdgeCollectionID{static_cast<hstd::u16>(in->collection_id())});
+                    EdgeCollectionID{static_cast<hstd::u16>(in->collection_id)});
             },
         },
-        hstd::serde::unpackVariantT<TrivialEdgeCollectionPayload>(
+        hstd::serde::unpackVariantT<TrivialEdgeCollectionPayloadBase>(
             in->payload,
-            hstd::fmt("{}", in->collection_id()),
+            hstd::fmt("{}", in->collection_id),
             "Cannot read serial data for edge collection. "));
 }
 
@@ -274,11 +286,12 @@ hstd::SPtr<hstd::ext::graph::IVertexHierarchy> hstd::ext::graph::VisualFactory::
     OP_TRACER_MESSAGE(this, "URL {}", in->payload.type_url());
     return std::visit(
         hstd::overloaded{
-            [&](TrivialVertexHierarchyPayload const& pl) -> hstd::SPtr<IVertexHierarchy> {
+            [&](TrivialVertexHierarchyPayloadBase const& pl)
+                -> hstd::SPtr<IVertexHierarchy> {
                 return std::make_shared<TrivialHierarchy>();
             },
         },
-        hstd::serde::unpackVariantT<TrivialVertexHierarchyPayload>(
+        hstd::serde::unpackVariantT<TrivialVertexHierarchyPayloadBase>(
             in->payload,
             in->stable_id,
             "Cannot read serial data for vertex hierarchy. "));
@@ -291,7 +304,7 @@ hstd::SPtr<layout::IConstraint> hstd::ext::graph::VisualFactory::newConstraint(
         "De-serialization input does not have payload object {}",
         *in);
     OP_TRACER_MESSAGE(this, "URL {}", in->payload.type_url());
-    namespace kp = kw::proto;
+    namespace kp = kw;
     return std::visit(
         hstd::overloaded{
             [&](kp::KiwiAlignConstraintPayloadBase const& pl)
@@ -328,15 +341,15 @@ hstd::SPtr<hstd::ext::graph::IEdge> hstd::ext::graph::VisualFactory::newEdge(
     LOGIC_ASSERTION_CHECK_FMT(
         edge->payload.has_value(),
         "De-serialization input does not have payload object {}",
-        serde::getJString(*edge));
+        *edge);
 
     return std::visit(
         hstd::overloaded{
-            [&](TrivialEdgePayload const& pl) -> hstd::SPtr<IEdge> {
+            [&](TrivialEdgePayloadBase const& pl) -> hstd::SPtr<IEdge> {
                 return std::make_shared<TrivialEdge>(edge->stable_id);
             },
         },
-        hstd::serde::unpackVariantT<TrivialEdgePayload>(
+        hstd::serde::unpackVariantT<TrivialEdgePayloadBase>(
             edge->payload,
             edge->stable_id,
             "Cannot read serial data for the graph edge. "));
@@ -346,17 +359,17 @@ hstd::SPtr<IPort> hstd::ext::graph::VisualFactory::newPort(IPortBase const* port
     LOGIC_ASSERTION_CHECK_FMT(
         port->payload.has_value(),
         "De-serialization input does not have payload object {}",
-        serde::getJString(*port));
+        *port);
 
     // if (port->payload.Is<org::graph::MapNodePayload>()) {
     // } else
     {
         throw hstd::logic_unhandled_kind_error::init(unexpected_payload_kind_msg(
             port->payload,
-            port->port_id(),
+            port->port_id,
             "Cannot read serial data for the graph port. ",
             {
-                std::string{TrivialEdgePayload::descriptor()->full_name()},
+                std::string{TrivialEdgePayloadBase::unidata_id},
             }));
     }
 }

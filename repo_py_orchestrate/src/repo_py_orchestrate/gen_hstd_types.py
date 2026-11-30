@@ -1,10 +1,8 @@
 import sys
 
-from hstd_py_codegen.gen_cpp.codegen_type_order import rec_expand_type_entries
 from hstd_py_lib.os_utils import ensure_clean_dir
 from hstd_py_lib.script_logging import (
     TracebackFormatConfig,
-    exception_note,
     get_custom_traceback_handler,
 )
 
@@ -14,18 +12,11 @@ sys.excepthook = get_custom_traceback_handler(TracebackFormatConfig(notification
 from pathlib import Path
 
 import click
-import glom
 import hstd_py_codegen.lang_build.astbuilder_cpp as cpp
 import hstd_py_codegen.lang_build.astbuilder_proto as pb
 import plumbum
 from beartype import beartype
 from beartype.typing import Optional, Sequence
-from hstd_py_codegen.gen_cpp import codegen_ir
-from hstd_py_codegen.gen_cpp.codegen_ir import (
-    GenFiles,
-    GenTuUnion,
-    GenTypeMap,
-)
 from hstd_py_codegen.gen_cpp.codegen_write import (
     clear_generated_files,
     gen_description_files,
@@ -33,8 +24,6 @@ from hstd_py_codegen.gen_cpp.codegen_write import (
 )
 from hstd_py_lib.indent_logging import LoggingConfig
 from hstd_py_lib.indent_logging import hstd_py_global_logger as logger
-from hstd_py_lib.pydantic_utils import model_update_glom
-from hstd_py_lib.type_utils import filter_type
 from hstd_py_text_layout.base.wrap import TextLayout
 from hstd_py_unidata.model_dsl import DslModel
 from hstd_py_unidata.model_ir import (
@@ -49,189 +38,13 @@ from hstd_py_unidata.model_ir import (
     VariantT,
 )
 
-from repo_py_orchestrate.codegen_config.type_models.model_to_cpp_validate import (
-    UnidataValidationGenerator,
-)
-from repo_py_orchestrate.codegen_config.type_models.model_to_gentu import ModelToGenTu
-from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import (
-    TypeTranslation,
-)
 from repo_py_orchestrate.model_file_translation import (
-    CppCodegenForModel as _CppCodegenForModel,
-)
-from repo_py_orchestrate.model_file_translation import (
+    CppCodegenForModel,
     CppFileSpec,
     ProtoFileSpec,
     TranslateMapping,
     Translator,
 )
-from repo_py_orchestrate.model_file_translation import (
-    ModelMapConfig as _ModelMapConfig,
-)
-from repo_py_orchestrate.unidata_proto_config import UnidataModelAdapterProtoConfig
-
-
-@beartype
-def _map_gen_types(
-    config: _CppCodegenForModel,
-    types: Sequence[codegen_ir.GenTuEntry],
-    validate_types: Sequence[codegen_ir.GenTuEntry],
-) -> tuple[codegen_ir.GenUnit, Optional[codegen_ir.GenUnit]]:
-
-    @beartype
-    def _build_file(
-        spec: Optional[CppFileSpec],
-        entries: Sequence[codegen_ir.GenTuEntry],
-        header: bool,
-    ) -> Optional[codegen_ir.GenTu]:
-        if spec is None or not spec.generate:
-            return None
-
-        items: list[codegen_ir.GenTuEntry] = []
-        if header:
-            items.append(codegen_ir.GenTuPass("#pragma once"))
-
-        items.extend(
-            codegen_ir.GenTuInclude(what=include, isSystem=True)
-            for include in spec.includes
-        )
-        items.extend(codegen_ir.GenTuPass(statement) for statement in spec.post_include)
-
-        if spec.namespace:
-            items.append(
-                codegen_ir.GenTuNamespace(
-                    codegen_ir.QualType(Name="::".join(spec.namespace)),
-                    list(entries),
-                )
-            )
-        else:
-            items.extend(entries)
-
-        return codegen_ir.GenTu(spec.path, items)
-
-    data = codegen_ir.GenUnit()
-    data.header = _build_file(config.header, types, header=True)
-    data.source = _build_file(config.source, types, header=False)
-
-    validation = None
-    if config.validate_header is not None or config.validate_source is not None:
-        validation = codegen_ir.GenUnit()
-        validation.header = _build_file(
-            config.validate_header, validate_types, header=True
-        )
-        validation.source = _build_file(
-            config.validate_source, validate_types, header=False
-        )
-
-    return data, validation
-
-
-@beartype
-def _map_model(builder: cpp.ASTBuilder, conf: _ModelMapConfig) -> GenFiles:
-    """Use dependency models to resolve external DSL references during generation."""
-
-    # Keep DSL namespaces for protobuf conversion; C++ namespace collapsing
-    # would otherwise turn DSL->Proto mapping into DSL->C++->Proto mapping.
-    model_no_cpp_namespace, *context_no_cpp_namespace = [
-        model_update_glom(model, [(glom.T.config.cpp.namespace, None)])
-        for model in [conf.model, *conf.context_models]
-    ]
-
-    converter = ModelToGenTu(
-        model_no_cpp_namespace,
-        ast=builder,
-        dependencies=context_no_cpp_namespace,
-        log_config=LoggingConfig(
-            log_file=(
-                conf.log_dir.joinpath(f"{conf.model.get_safe_ident()}.log")
-                if conf.log_dir is not None
-                else None
-            )
-        ),
-        type_translation_class=TypeTranslation,
-    )
-
-    types = rec_expand_type_entries(builder, converter.convert())
-    gen_files: list[codegen_ir.GenUnit] = []
-
-    if conf.proto_codegen is not None:
-        only_types = filter_type(GenTuUnion, types)
-        type_map = GenTypeMap.FromTypes(only_types)
-
-        config = UnidataModelAdapterProtoConfig(
-            # Retain original namespaces for DSL-to-protobuf mappings.
-            models=[conf.model, *conf.context_models],
-            wrapped=only_types,
-            code_config=conf.code_write_config,
-            log_config=converter,
-        )
-
-        protobuf = pb.ProtoBuilder(
-            wrapped=only_types,
-            ast=builder,
-            type_map=type_map,
-            config=config,
-            log_config=converter,
-        )
-
-        proto_unit, serde_unit = pb.build_protobuf_all(protobuf, conf.proto_codegen)
-        gen_files.append(proto_unit)
-
-        if serde_unit is not None:
-            gen_files.append(serde_unit)
-
-    if conf.cpp_codegen is not None:
-        validate_types: list[codegen_ir.GenTuEntry] = []
-
-        if (
-            conf.cpp_codegen.validate_header is not None
-            or conf.cpp_codegen.validate_source is not None
-        ):
-            validation = UnidataValidationGenerator(
-                model=model_no_cpp_namespace,
-                ast=builder,
-                type_translation_class=TypeTranslation,
-                log_config=LoggingConfig(
-                    log_file=(
-                        conf.log_dir.joinpath(
-                            f"{conf.model.get_safe_ident()}_validation.log"
-                        )
-                        if conf.log_dir is not None
-                        else None
-                    )
-                ),
-            )
-            validate_types = validation.convert()
-
-        data_files, validate_files = _map_gen_types(
-            conf.cpp_codegen, types, validate_types
-        )
-
-        if data_files.header is not None or data_files.source is not None:
-            gen_files.append(data_files)
-
-        if validate_files is not None:
-            gen_files.append(validate_files)
-
-    return GenFiles(gen_files)
-
-
-@exception_note(
-    lambda args: f"Running full type mapping for model {args['conf'].model.package}"
-)
-def _run_for_model(conf: _ModelMapConfig) -> None:
-    layout = TextLayout()
-    builder = cpp.ASTBuilder(layout)
-
-    if conf.proto_codegen is not None:
-        comments = [
-            builder.Comment(f"Auto-generated file for model {conf.model.package}")
-        ]
-        conf.proto_codegen.extra_source = comments
-        conf.proto_codegen.extra_header = comments
-
-    sources = _map_model(builder, conf)
-    gen_description_files(sources, builder, layout, "hstd types")
 
 
 @beartype
@@ -255,7 +68,7 @@ def _model_files(
     serde_source_includes: Sequence[str] = (),
     serde_header_guard: Optional[str] = None,
     code_write_config: Optional[pb.ProtobufCodeWriteConfig] = None,
-    codegen_override: Optional[_CppCodegenForModel] = None,
+    codegen_override: Optional[CppCodegenForModel] = None,
 ) -> TranslateMapping:
     """Describe conventional output paths and explicit dependency overrides."""
     directory = cpp_directory / subdirectory
@@ -267,7 +80,7 @@ def _model_files(
             imports=list(proto_imports),
         ),
         cpp_codegen=(
-            _CppCodegenForModel(
+            CppCodegenForModel(
                 header=CppFileSpec(
                     path=directory / f"{name}_types.hpp",
                     includes=list(header_includes),
@@ -322,25 +135,21 @@ def _model_files(
 
 @beartype
 def _validate_proto_schemas(
-    configs: Sequence[_ModelMapConfig],
+    proto_paths: Sequence[Path],
     proto_roots: Sequence[Path],
     output_dir: Path,
 ) -> None:
     # Include protobuf's installed well-known types on Arch Linux.
     import_roots = (*proto_roots, Path("/usr/include"))
-    proto_dependencies = {
-        config.proto_codegen.protobuf_file_path.resolve(): (config.proto_codegen.imports)
-        for config in configs
-        if config.proto_codegen is not None
-    }
+    paths = sorted({path.resolve() for path in proto_paths})
 
-    if not proto_dependencies:
+    if not paths:
         raise RuntimeError(
-            "Cannot generate JSON schemas: the resolved model configurations "
+            "Cannot generate JSON schemas: the resolved model mappings "
             "contain no protobuf outputs."
         )
 
-    for proto_path, imports in proto_dependencies.items():
+    for proto_path in paths:
         if not proto_path.is_file():
             raise FileNotFoundError(
                 f"Cannot validate generated protobuf schema {proto_path}: "
@@ -354,17 +163,6 @@ def _validate_proto_schemas(
                 f"{', '.join(str(path) for path in proto_roots)}."
             )
 
-        for dependency in imports:
-            if not any(
-                directory.joinpath(dependency).is_file() for directory in import_roots
-            ):
-                searched = ", ".join(str(path) for path in import_roots)
-                raise FileNotFoundError(
-                    f"Cannot validate generated protobuf schema {proto_path}: "
-                    f"import {dependency!r} cannot be resolved; "
-                    f"searched protobuf include directories: {searched}."
-                )
-
     output_dir.mkdir(parents=True, exist_ok=True)
 
     arguments = [
@@ -375,7 +173,7 @@ def _validate_proto_schemas(
             "prefix_schema_files_with_package,"
             f"disallow_additional_properties:{output_dir}"
         ),
-        *(str(path) for path in sorted(proto_dependencies)),
+        *(str(path) for path in paths),
     ]
 
     try:
@@ -467,8 +265,8 @@ def main(root_dir: Path, log_dir: Path) -> None:
     def _use_existing_cpp_code(
         header_path: Path,
         validate_path: Optional[Path] = None,
-    ) -> _CppCodegenForModel:
-        return _CppCodegenForModel(
+    ) -> CppCodegenForModel:
+        return CppCodegenForModel(
             header=CppFileSpec(path=header_path, generate=False),
             validate_header=CppFileSpec(
                 path=validate_path or header_path, generate=False
@@ -688,16 +486,20 @@ def main(root_dir: Path, log_dir: Path) -> None:
         ],
     )
 
-    configs = translator.translate()
+    layout = TextLayout()
+    builder = cpp.ASTBuilder(layout)
 
-    for config in configs:
-        if config.proto_codegen is not None or config.cpp_codegen is not None:
-            _run_for_model(config)
+    for sources in translator.translate(builder):
+        gen_description_files(sources, builder, layout, "hstd types")
 
     write_gen_ignore(root_dir / ".fdignore")
 
     _validate_proto_schemas(
-        configs,
+        [
+            mapping.proto.path
+            for mapping in translator.mappings
+            if mapping.proto is not None
+        ],
         proto_roots,
         root_dir / "build" / "jsonschema",
     )

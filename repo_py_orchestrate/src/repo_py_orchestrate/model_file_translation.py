@@ -1,11 +1,20 @@
 from copy import deepcopy
 from dataclasses import dataclass, field
+from graphlib import TopologicalSorter
 from pathlib import Path
 
+import glom
+import hstd_py_codegen.lang_build.astbuilder_cpp as cpp
 import hstd_py_codegen.lang_build.astbuilder_proto as pb
 from beartype import beartype
 from beartype.typing import Iterator, Optional, Sequence
-from hstd_py_lib.pydantic_utils import model_update
+from hstd_py_codegen.gen_cpp import codegen_ir
+from hstd_py_codegen.gen_cpp.codegen_ir import GenFiles, GenTuUnion, GenTypeMap
+from hstd_py_codegen.gen_cpp.codegen_type_order import rec_expand_type_entries
+from hstd_py_lib.indent_logging import LoggingConfig
+from hstd_py_lib.pydantic_utils import model_update, model_update_glom
+from hstd_py_lib.script_logging import exception_note
+from hstd_py_lib.type_utils import filter_type
 from hstd_py_unidata.model_index import ModelIndex
 from hstd_py_unidata.model_ir import (
     ArrayT,
@@ -25,10 +34,17 @@ from hstd_py_unidata.model_ir import (
 )
 from pydantic import BaseModel
 
+from repo_py_orchestrate.codegen_config.type_models.model_to_cpp_validate import (
+    UnidataValidationGenerator,
+)
+from repo_py_orchestrate.codegen_config.type_models.model_to_gentu import ModelToGenTu
 from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import (
     TypeTranslation,
 )
-from repo_py_orchestrate.unidata_proto_config import get_proto_package
+from repo_py_orchestrate.unidata_proto_config import (
+    UnidataModelAdapterProtoConfig,
+    get_proto_package,
+)
 
 
 @beartype
@@ -284,6 +300,167 @@ class Translator:
                             f"{required_header!r}; configure "
                             f"cpp_codegen.{required_header} for that dependency."
                         )
+
+    @staticmethod
+    @beartype
+    def _map_gen_types(
+        config: CppCodegenForModel,
+        types: Sequence[codegen_ir.GenTuEntry],
+        validate_types: Sequence[codegen_ir.GenTuEntry],
+    ) -> tuple[codegen_ir.GenUnit, Optional[codegen_ir.GenUnit]]:
+
+        @beartype
+        def _build_file(
+            spec: Optional[CppFileSpec],
+            entries: Sequence[codegen_ir.GenTuEntry],
+            header: bool,
+        ) -> Optional[codegen_ir.GenTu]:
+            if spec is None or not spec.generate:
+                return None
+
+            items: list[codegen_ir.GenTuEntry] = []
+            if header:
+                items.append(codegen_ir.GenTuPass("#pragma once"))
+
+            items.extend(
+                codegen_ir.GenTuInclude(what=include, isSystem=True)
+                for include in spec.includes
+            )
+            items.extend(
+                codegen_ir.GenTuPass(statement) for statement in spec.post_include
+            )
+
+            if spec.namespace:
+                items.append(
+                    codegen_ir.GenTuNamespace(
+                        codegen_ir.QualType(Name="::".join(spec.namespace)),
+                        list(entries),
+                    )
+                )
+            else:
+                items.extend(entries)
+
+            return codegen_ir.GenTu(spec.path, items)
+
+        data = codegen_ir.GenUnit()
+        data.header = _build_file(config.header, types, header=True)
+        data.source = _build_file(config.source, types, header=False)
+
+        validation = None
+        if config.validate_header is not None or config.validate_source is not None:
+            validation = codegen_ir.GenUnit()
+            validation.header = _build_file(
+                config.validate_header, validate_types, header=True
+            )
+            validation.source = _build_file(
+                config.validate_source, validate_types, header=False
+            )
+
+        return data, validation
+
+    @exception_note(
+        lambda args: f"Running full type mapping for model {args['conf'].model.package}"
+    )
+    @beartype
+    def _map_model(
+        self,
+        builder: cpp.ASTBuilder,
+        conf: ModelMapConfig,
+        types_by_package: dict[str, list[GenTuUnion]],
+    ) -> GenFiles:
+        """Convert a model and retain its types for subsequent dependent models."""
+
+        # Keep DSL namespaces for protobuf conversion; C++ namespace collapsing
+        # would otherwise turn DSL->Proto mapping into DSL->C++->Proto mapping.
+        model_no_cpp_namespace, *context_no_cpp_namespace = [
+            model_update_glom(model, [(glom.T.config.cpp.namespace, None)])
+            for model in [conf.model, *conf.context_models]
+        ]
+
+        converter = ModelToGenTu(
+            model_no_cpp_namespace,
+            ast=builder,
+            dependencies=context_no_cpp_namespace,
+            log_config=LoggingConfig(
+                log_file=(
+                    conf.log_dir.joinpath(f"{conf.model.get_safe_ident()}.log")
+                    if conf.log_dir is not None
+                    else None
+                )
+            ),
+            type_translation_class=TypeTranslation,
+        )
+
+        types = rec_expand_type_entries(builder, converter.convert())
+        only_types = list(filter_type(GenTuUnion, types))
+        types_by_package[conf.model.package] = only_types
+        gen_files: list[codegen_ir.GenUnit] = []
+
+        if conf.proto_codegen is not None:
+            context_types = [
+                entry
+                for model in conf.context_models
+                for entry in types_by_package[model.package]
+            ]
+            type_map = GenTypeMap.FromTypes(only_types)
+
+            config = UnidataModelAdapterProtoConfig(
+                # Retain original namespaces for DSL-to-protobuf mappings.
+                models=[conf.model, *conf.context_models],
+                context_types=context_types,
+                wrapped=only_types,
+                code_config=conf.code_write_config,
+                log_config=converter,
+            )
+
+            protobuf = pb.ProtoBuilder(
+                wrapped=only_types,
+                ast=builder,
+                type_map=type_map,
+                config=config,
+                log_config=converter,
+            )
+
+            proto_unit, serde_unit = pb.build_protobuf_all(protobuf, conf.proto_codegen)
+            gen_files.append(proto_unit)
+
+            if serde_unit is not None:
+                gen_files.append(serde_unit)
+
+        if conf.cpp_codegen is not None:
+            validate_types: list[codegen_ir.GenTuEntry] = []
+
+            if (
+                conf.cpp_codegen.validate_header is not None
+                or conf.cpp_codegen.validate_source is not None
+            ):
+                validation = UnidataValidationGenerator(
+                    model=model_no_cpp_namespace,
+                    ast=builder,
+                    type_translation_class=TypeTranslation,
+                    log_config=LoggingConfig(
+                        log_file=(
+                            conf.log_dir.joinpath(
+                                f"{conf.model.get_safe_ident()}_validation.log"
+                            )
+                            if conf.log_dir is not None
+                            else None
+                        )
+                    ),
+                )
+                validate_types = validation.convert()
+
+            data_files, validate_files = self._map_gen_types(
+                conf.cpp_codegen, types, validate_types
+            )
+
+            if data_files.header is not None or data_files.source is not None:
+                gen_files.append(data_files)
+
+            if validate_files is not None:
+                gen_files.append(validate_files)
+
+        return GenFiles(gen_files)
 
     @staticmethod
     def _prepare_roots(roots: Sequence[Path], description: str) -> tuple[Path, ...]:
@@ -610,11 +787,11 @@ class Translator:
                 ],
             )
 
-    def translate(self) -> list[ModelMapConfig]:
+    def _model_configs(self) -> list[ModelMapConfig]:
         result: list[ModelMapConfig] = []
 
-        for original in self.mappings:
-            mapping = deepcopy(original)
+        for package in TopologicalSorter(self.dependencies).static_order():
+            mapping = deepcopy(self.by_package[package])
             self._infer_cpp(mapping)
             self._infer_proto(mapping)
             self._infer_serde(mapping)
@@ -658,5 +835,27 @@ class Translator:
                     cpp_codegen=mapping.cpp_codegen,
                 )
             )
+
+        return result
+
+    def translate(self, builder: cpp.ASTBuilder) -> list[GenFiles]:
+        """Generate files in dependency order using cached external type definitions."""
+        types_by_package: dict[str, list[GenTuUnion]] = {}
+        result: list[GenFiles] = []
+
+        for config in self._model_configs():
+            if config.proto_codegen is not None:
+                comments = [
+                    builder.Comment(
+                        f"Auto-generated file for model {config.model.package}"
+                    )
+                ]
+                config.proto_codegen.extra_source = comments
+                config.proto_codegen.extra_header = comments
+
+            files = self._map_model(builder, config, types_by_package)
+
+            if config.proto_codegen is not None or config.cpp_codegen is not None:
+                result.append(files)
 
         return result

@@ -139,5 +139,7 @@ struct UniAny {
 template <>
 struct hstd::JsonSerde<hstd::ext::unidata::UniAny> {
     static json to_json(hstd::ext::unidata::UniAny const& it) { return json(); }
-    static hstd::ext::unidata::UniAny from_json(json const& j) {}
+    static hstd::ext::unidata::UniAny from_json(json const& j) {
+        throw std::runtime_error(":");
+    }
 };

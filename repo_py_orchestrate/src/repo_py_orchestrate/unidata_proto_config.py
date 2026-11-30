@@ -51,6 +51,8 @@ class UnidataModelAdapterProtoConfig(pb.ProtoBuilderConfig):
     def __init__(
         self,
         models: list[ModelDef],
+        *,
+        context_types: Sequence[codegen_ir.GenTuUnion],
         wrapped: Sequence[codegen_ir.GenTuUnion],
         namespace_mapping: dict[tuple[str, ...], tuple[str, ...]] = dict(),
         code_config: pb.ProtobufCodeWriteConfig = pb.ProtobufCodeWriteConfig(),
@@ -61,6 +63,7 @@ class UnidataModelAdapterProtoConfig(pb.ProtoBuilderConfig):
             namespace_mapping=namespace_mapping,
             code_config=code_config,
             log_config=log_config,
+            context_types=context_types,
         )
         self.models = models
 

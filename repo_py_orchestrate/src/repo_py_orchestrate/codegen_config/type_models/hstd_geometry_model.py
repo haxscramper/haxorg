@@ -46,6 +46,8 @@ class Path(M.Class):
 
     class Command(M.Class):
         type: Path.CommandType
+        # TODO: Add validation to match the p1/p2/p3 values
+        # against the command type
         p1: Point
         p2: Point
         p3: Point

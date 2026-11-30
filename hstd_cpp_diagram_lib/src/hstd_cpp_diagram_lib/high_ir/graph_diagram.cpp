@@ -16,6 +16,9 @@
 #include <hstd_cpp_diagram_lib/stdlib/graph_diagram_types.hpp>
 #include <hstd_cpp_diagram_lib/stdlib/graph_diagram_validate.hpp>
 
+#include <hstd_cpp_diagram_lib/kiwi/graph_kiwi_validate.hpp>
+#include <hstd_cpp_diagram_lib/kiwi/kiwi_ir_validate.hpp>
+
 #include <hstd_cpp_diagram_lib/visual_factory.hpp>
 #include <hstd_cpp_lib/geometry/hstd_geometry_serde.hpp>
 #include <hstd_cpp_lib/proto_serde/hstd_serde.hpp>

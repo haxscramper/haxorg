@@ -772,18 +772,16 @@ Opt<MapLink> org::graph::MapGraphState::getUnresolvedLink(
 }
 
 void org::graph::MapNode::writeSerial(
-    hgraph::IVertex*        out,
+    hgraph::IVertexBase*    out,
     hgraph::IGraph const*   graph,
     hgraph::VertexID const& self_id) const {
     IVertex::writeSerial(out, graph, self_id);
-    proto::MapNodePayload payload;
+    MapNodePayload payload;
 
     ImmSemSerdeConfig config;
     config.with_structural_subnodes = false;
     config.with_location            = false;
-
-    hstd::serde::proto_serde<orgproto::AnyNode, sem::SemId<sem::Org>>::write(
-        payload.mutable_node(), org::imm::sem_from_immer(id.id, *id.ctx.lock(), config));
+    payload.node = org::imm::sem_from_immer(id.id, *id.ctx.lock(), config);
 
     out->payload = (payload);
 }
@@ -809,8 +807,8 @@ void org::graph::MapEdge::writeSerial(
     hstd::ext::graph::EdgeID const& self_id) const {
     IEdge::writeSerial(out, graph, self_id);
     MapEdgePayload payload;
-    payload.set_kind(static_cast<MapEdgePayload::EdgeKind>(kind));
-    out->payload = (payload);
+    payload.kind = static_cast<MapEdgePayload::EdgeKind>(kind);
+    out->payload = payload;
 }
 
 Vec<MapLinkResolveResult> org::graph::getResolveTarget(
@@ -946,7 +944,7 @@ void org::graph::MapEdgeCollection::writeSerial(
     hstd::ext::graph::IEdgeCollectionBase* out,
     hstd::ext::graph::IGraph const*        graph) const {
     IEdgeCollection::writeSerial(out, graph);
-    proto::MapEdgeCollectionPayload tag;
+    MapEdgeCollectionPayload tag;
     out->payload = (tag);
 }
 

@@ -1,6 +1,10 @@
 #pragma once
 
+#include <hstd_cpp_diagram_lib/avoid/graph_avoid_types.hpp>
 #include <hstd_cpp_diagram_lib/graph_visual.hpp>
+#include <hstd_cpp_diagram_lib/graphviz/graph_graphviz_types.hpp>
+#include <hstd_cpp_diagram_lib/kiwi/graph_kiwi_types.hpp>
+#include <hstd_cpp_diagram_lib/stdlib/graph_visual_types.hpp>
 #include <hstd_cpp_lib/graph/graph_common.hpp>
 #include <hstd_cpp_lib/proto_serde/hstd_serde_dispatch.hpp>
 #include <hstd_cpp_lib/stdlib/formatting/specializations/MapFormatter.hpp>
@@ -8,9 +12,6 @@
 #include <hstd_cpp_lib/stdlib/formatting/specializations/VariantFormatter.hpp>
 #include <hstd_cpp_lib/stdlib/formatting/specializations/VecFormatter.hpp>
 
-#include <hstd_cpp_diagram_lib/graph_avoid.pb.h>
-#include <hstd_cpp_diagram_lib/graph_graphviz.pb.h>
-#include <hstd_cpp_diagram_lib/graph_kiwi.pb.h>
 #include <hstd_cpp_lib/geometry/geometry_test_serde.hpp>
 #include <hstd_cpp_lib/proto_serde/hstd_serde_dispatch.hpp>
 
@@ -30,27 +31,27 @@ namespace hstd::ext::graph {
 
 using EdgeLayoutAttributePayloadTypes = boost::mp11::mp_list<
     // graphviz
-    hstd::ext::graph::layout::proto::IEdgeLayoutAttributePayload,
+    hstd::ext::graph::layout::IEdgeLayoutAttributePayload,
     // kiwi, top-level unbound edges
-    hstd::ext::graph::avoid::proto::EdgeLayoutAttributePayload
+    hstd::ext::graph::avoid::EdgeLayoutAttributePayloadBase
     //
     >;
 
 using NodeVisualAttributePayloadTypes = boost::mp11::mp_list<
-    hstd::ext::graph::gv::proto::NodeAttributePayload,
-    hstd::ext::graph::kw::proto::KiwiVertexVisualAttributePayloadBase
+    hstd::ext::graph::gv::NodeAttributePayload,
+    hstd::ext::graph::kw::KiwiVertexVisualAttributePayloadBase
     //
     >;
 
 using EdgeVisualAttributePayloadTypes = boost::mp11::mp_list<
-    hstd::ext::graph::gv::proto::EdgeAttributePayload,
-    hstd::ext::graph::kw::proto::KiwiEdgeVisualAttributePayloadBase
+    hstd::ext::graph::gv::EdgeAttributePayload,
+    hstd::ext::graph::kw::KiwiEdgeVisualAttributePayloadBase
     //
     >;
 
 using GroupVisualAttributePayloadTypes = boost::mp11::mp_list<
-    hstd::ext::graph::gv::proto::GroupAttributePayload,
-    hstd::ext::graph::kw::proto::KiwiGroupVisualAttributePayloadBase
+    hstd::ext::graph::gv::GroupAttributePayload,
+    hstd::ext::graph::kw::KiwiGroupVisualAttributePayloadBase
     //
     >;
 
@@ -63,12 +64,12 @@ using VisualAttributePayloadTypes = boost::mp11::mp_append<
 
 
 using ConstraintPayloadTypes = boost::mp11::mp_list<
-    kw::proto::KiwiAlignConstraintPayloadBase,
-    kw::proto::KiwiSeparateConstraintPayloadBase,
-    kw::proto::KiwiMultiSeparateConstraintPayloadBase,
-    kw::proto::KiwiRelativeConstraintPayloadBase,
-    kw::proto::KiwiLinearConstraintPayloadBase,
-    kw::proto::KiwiEvenGapConstraintPayloadBase
+    kw::KiwiAlignConstraintPayloadBase,
+    kw::KiwiSeparateConstraintPayloadBase,
+    kw::KiwiMultiSeparateConstraintPayloadBase,
+    kw::KiwiRelativeConstraintPayloadBase,
+    kw::KiwiLinearConstraintPayloadBase,
+    kw::KiwiEvenGapConstraintPayloadBase
     //
     >;
 

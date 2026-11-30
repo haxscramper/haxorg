@@ -5,6 +5,7 @@
 
 #include <hstd_cpp_lib/stdlib/algorithms/Enumerate.hpp>
 #include <hstd_cpp_lib/stdlib/formatting/ColText.hpp>
+#include <hstd_cpp_lib/stdlib/formatting/specializations/OptFormatter.hpp>
 
 namespace hstd::ext::kiwi_ir {
 namespace {
@@ -197,19 +198,19 @@ static LinearForm to_linear(Expr::NodeBase const& n) {
     switch (n.kind) {
         case Kind::Constant: {
             LinearForm out;
-            out.constant = n.constant;
+            out.constant = n.constant.value();
             return out;
         }
         case Kind::Variable: {
             LinearForm out;
-            out.terms[n.variable] = 1.0;
+            out.terms[n.variable.value()] = 1.0;
             return out;
         }
         case Kind::KiwiExpression: {
             LinearForm out;
             out.constant = n.kiwi_expr->constant;
-            for (auto const& t : n.kiwi_expr->terms()) {
-                out.terms[t.variable().name()] += t.coefficient();
+            for (auto const& t : n.kiwi_expr->terms) {
+                out.terms[t.variable] += t.coefficient;
             }
             return out;
         }

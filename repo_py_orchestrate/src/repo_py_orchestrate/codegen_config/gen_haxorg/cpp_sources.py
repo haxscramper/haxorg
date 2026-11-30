@@ -158,7 +158,11 @@ def _gen_sem_org_serde(
 ) -> GenUnit:
 
     wrapped = groups.get_protobuf_target_entires()
-    config = OrgProtoBuilderConfig(wrapped, log_config=log_config)
+    config = OrgProtoBuilderConfig(
+        wrapped,
+        log_config=log_config,
+        context_types=[],
+    )
     proto = pb.ProtoBuilder(
         wrapped=wrapped,
         ast=ast,

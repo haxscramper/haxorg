@@ -77,22 +77,18 @@ class AvoidPortLayoutAttribute
 
     void writeSerial(IAttributeBase* out, IGraph const* graph) const override {
         avoid::PortLayoutAttributePayloadBase load = *this;
-
-        hstd::serde::write_serde(
-            &load.base.group,
-            getVisual(
-                // FIXME: using port ID Nil as a temporary replacement. Not
-                // clear if attribute serialization has any reason to know
-                // the parent element ID in the first place. Additionally,
-                // this will mess up the signature of the writeSerial
-                // method for the attribute: I either need to pass a
-                // Variant of different ID types, or erase types, or do
-                // something similar. It is a mess. The port ID in the
-                // visualization is primarily intended to be used for
-                // debugging purposes, to know which ID is being shown.
-                // <<nil-visual-id-for-serialization>>
-                PortID::Nil()));
-        out->payload = (load);
+        // FIXME: using port ID Nil as a temporary replacement. Not
+        // clear if attribute serialization has any reason to know
+        // the parent element ID in the first place. Additionally,
+        // this will mess up the signature of the writeSerial
+        // method for the attribute: I either need to pass a
+        // Variant of different ID types, or erase types, or do
+        // something similar. It is a mess. The port ID in the
+        // visualization is primarily intended to be used for
+        // debugging purposes, to know which ID is being shown.
+        // <<nil-visual-id-for-serialization>>
+        load.base.group = getVisual(PortID::Nil());
+        out->payload    = load;
     }
 
     void readSerial(

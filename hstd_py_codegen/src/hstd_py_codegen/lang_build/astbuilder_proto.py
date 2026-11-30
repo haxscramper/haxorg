@@ -78,6 +78,7 @@ class ProtoBuilderConfig(IndentLogger):
         self,
         wrapped: Sequence[codegen_ir.GenTuUnion],
         *,
+        context_types: Sequence[codegen_ir.GenTuUnion],
         namespace_mapping: dict[tuple[str, ...], tuple[str, ...]] = dict(),
         code_config: ProtobufCodeWriteConfig = ProtobufCodeWriteConfig(),
         log_config: IndentedConfigInit = None,
@@ -100,6 +101,7 @@ class ProtoBuilderConfig(IndentLogger):
                     self.variant_type_list[tuple(obj.Name.flatQualName())] = obj
 
         iterate_object_tree(wrapped, context, pre_visit=find_enums)
+        iterate_object_tree(context_types, context, pre_visit=find_enums)
 
     def get_enum_field_name(
         self, parent: codegen_ir.GenTuEnum, field: codegen_ir.GenTuEnumField
