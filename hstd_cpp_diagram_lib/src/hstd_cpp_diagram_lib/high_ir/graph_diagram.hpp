@@ -1,14 +1,15 @@
 #pragma once
 
-#include <hstd_cpp_diagram_lib/graph_diagram.pb.h>
+#include <hstd_cpp_diagram_lib/stdlib/graph_diagram_types.hpp>
+#include <hstd_cpp_diagram_lib/stdlib/graph_visual_types.hpp>
 
 namespace hstd::ext::graph::diagram {
 
-hstd::ext::graph::diagram::proto::DiaCluster graphToDiaCluster(
-    hstd::ext::graph::proto::IGraph const& graph,
-    bool                                   preserveOrigin = false);
+hstd::ext::graph::diagram::DiaCluster graphToDiaCluster(
+    hstd::ext::graph::IGraphBase const& graph,
+    bool                                preserveOrigin = false);
 
-hstd::ext::graph::proto::IGraph diaClusterToGraph(
-    hstd::ext::graph::diagram::proto::DiaCluster const& root);
+hstd::ext::graph::IGraphBase diaClusterToGraph(
+    hstd::ext::graph::diagram::DiaCluster const& root);
 
 } // namespace hstd::ext::graph::diagram

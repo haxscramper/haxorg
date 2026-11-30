@@ -35,9 +35,9 @@ class GraphUtils_Test : public ::testing::Test {
             getDebugFile("result.svg"),
             hstd::ext::visual::toSvg(visual, /*debug=*/false).to_string());
 
-        hstd::ext::graph::proto::IGraph out;
+        hstd::ext::graph::IGraphBase out;
         state.graph->writeSerial(&out);
-        hstd::writeFile(getDebugFile("serial.json"), hstd::serde::getJString(out));
+        hstd::writeFile(getDebugFile("serial.json"), hstd::to_json_eval(out));
     }
 
     hstd::SPtr<TrivialGraph>     getGraph() const { return state.graph; }

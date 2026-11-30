@@ -91,7 +91,7 @@ void setNativeAttribute(Agraph_t* graph, void* object, Str const& key, Str const
         status = agsafeset(
             object, const_cast<char*>(key.c_str()), html, const_cast<char*>(""));
 
-        agstrfree(graph, html);
+        agstrfree(graph, html, true);
     } else {
         status = agsafeset(
             object,
@@ -341,11 +341,11 @@ geometry::Rect graphRectangle(boxf const& value, boxf const& root) {
 }
 
 geometry::Rect nodeRectangle(Agnode_t* node, boxf const& root) {
-    auto const* info   = static_cast<Agnodeinfo_t*>(AGDATA(node));
-    auto const  center = toPoint(info->coord, root);
+    auto const center = toPoint(ND_coord(node), root);
 
-    double const width  = info->width * gv::scaling;
-    double const height = info->height * gv::scaling;
+    double const width  = ND_width(node) * gv::scaling;
+    double const height = ND_height(node) * gv::scaling;
+
 
     return geometry::Rect{
         center.x() - width / 2.0,
@@ -473,7 +473,7 @@ void appendLabel(
 }
 
 visual::VisGroup materializeNode(Agnode_t* node, Str const& name, boxf const& root) {
-    auto const* info      = static_cast<Agnodeinfo_t*>(AGDATA(node));
+    auto const* info      = reinterpret_cast<Agnodeinfo_t const*>(AGDATA(node));
     auto const  rectangle = nodeRectangle(node, root);
 
     visual::VisGroup result;
@@ -581,7 +581,7 @@ visual::VisGroup materializeNode(Agnode_t* node, Str const& name, boxf const& ro
 }
 
 visual::VisGroup materializeGroup(Agraph_t* graph, Str const& name, boxf const& root) {
-    auto const* info      = static_cast<Agraphinfo_t*>(AGDATA(graph));
+    auto const* info      = reinterpret_cast<Agraphinfo_t const*>(AGDATA(graph));
     auto const  rectangle = graphRectangle(info->bb, root);
 
     visual::VisGroup result;
@@ -627,7 +627,7 @@ gv::GvPointPath materializeSpline(
     boxf const&            root,
     geometry::Point const& origin) {
     gv::GvPointPath result;
-    auto const*     info   = static_cast<Agedgeinfo_t*>(AGDATA(edge));
+    auto const*     info   = reinterpret_cast<Agedgeinfo_t const*>(AGDATA(edge));
     splines const*  spline = info->spl;
 
     if (spline == nullptr || spline->list == nullptr) { return result; }
@@ -726,7 +726,7 @@ MaterializedEdge materializeEdge(
         result.visual.elements.push_back(std::move(element));
     }
 
-    auto const* info = static_cast<Agedgeinfo_t*>(AGDATA(edge));
+    auto const* info = reinterpret_cast<Agedgeinfo_t const*>(AGDATA(edge));
 
     if (info->spl != nullptr && info->spl->list != nullptr) {
         for (int index = 0; index < info->spl->size; ++index) {
@@ -1226,14 +1226,16 @@ struct RunDescription {
     layout::IPlacementAlgorithm::Result materialize() const {
         layout::IPlacementAlgorithm::Result result;
 
-        auto const* rootInfo = static_cast<Agraphinfo_t*>(AGDATA(session.graph));
-        boxf const  rootBox  = rootInfo->bb;
+        auto const* rootInfo = reinterpret_cast<Agraphinfo_t const*>(
+            AGDATA(session.graph));
+        boxf const rootBox = rootInfo->bb;
 
         UnorderedMap<VertexID, geometry::Point> origins;
 
         // First collect root-relative origins for every native subgroup.
         for (auto const& group : groups) {
-            auto const* info = static_cast<Agraphinfo_t*>(AGDATA(group.native));
+            auto const* info = reinterpret_cast<Agraphinfo_t const*>(
+                AGDATA(group.native));
 
             auto const rectangle = graphRectangle(info->bb, rootBox);
             origins.insert_or_assign(group.id, rectangle.upper_left());
@@ -1241,7 +1243,8 @@ struct RunDescription {
 
         // Store group boxes relative to their immediate parent.
         for (auto const& group : groups) {
-            auto const* info = static_cast<Agraphinfo_t*>(AGDATA(group.native));
+            auto const* info = reinterpret_cast<Agraphinfo_t const*>(
+                AGDATA(group.native));
 
             auto rectangle = graphRectangle(info->bb, rootBox);
 

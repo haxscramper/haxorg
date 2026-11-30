@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Annotated, Optional
 
+from hstd_py_text_layout.astbuilder.astbuilder_utils import snake_to_pascal
 from hstd_py_unidata.model_dsl import (
     DslModel,
     get_dsl_model,
@@ -16,6 +17,7 @@ from hstd_py_unidata.model_dsl import (
 from hstd_py_unidata.model_frontend import Variant
 from hstd_py_unidata.model_ir import (
     CppTypeConfig,
+    KindEnumFieldConfig,
     ProtoTypeConfig,
     TypeAnnotation,
     TypeConfig,
@@ -52,6 +54,9 @@ def _oo_field(
             ),
             cpp=CppTypeConfig(
                 gen_type=type_name_override[0] if type_name_override else None
+            ),
+            kind_enum_field=KindEnumFieldConfig(
+                name=snake_to_pascal(name),
             ),
         )
     )

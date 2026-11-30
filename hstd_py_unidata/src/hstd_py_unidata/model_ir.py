@@ -135,9 +135,28 @@ class ProtoTypeConfig(FrozenModel):
 
 
 @beartype
+class CppEnumFieldConfig(FrozenModel):
+    pass
+
+
+@beartype
+class EnumFieldConfig(FrozenModel):
+    cpp: CppEnumFieldConfig = Field(default_factory=CppEnumFieldConfig)
+
+
+@beartype
+class KindEnumFieldConfig(FrozenModel):
+    field_config: EnumFieldConfig = Field(default_factory=EnumFieldConfig)
+    "Configure the enum field generated for the type"
+    name: Optional[str] = None
+    "Override the name of the generated enum field for the kind"
+
+
+@beartype
 class TypeConfig(FrozenModel):
     cpp: CppTypeConfig = Field(default_factory=CppTypeConfig)
     proto: ProtoTypeConfig = Field(default_factory=ProtoTypeConfig)
+    kind_enum_field: KindEnumFieldConfig = Field(default_factory=KindEnumFieldConfig)
 
 
 @beartype
@@ -560,16 +579,6 @@ class ProtoFieldConfig(FrozenModel):
 class FieldConfig(FrozenModel):
     cpp: CppFieldConfig = Field(default_factory=CppFieldConfig)
     proto: ProtoFieldConfig = Field(default_factory=ProtoFieldConfig)
-
-
-@beartype
-class CppEnumFieldConfig(FrozenModel):
-    pass
-
-
-@beartype
-class EnumFieldConfig(FrozenModel):
-    cpp: CppEnumFieldConfig = Field(default_factory=CppEnumFieldConfig)
 
 
 @beartype

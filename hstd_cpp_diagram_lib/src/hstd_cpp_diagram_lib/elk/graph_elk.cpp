@@ -1,703 +1,529 @@
 #include "graph_elk.hpp"
 
-#include <hstd_cpp_diagram_lib/elk/graph_elk_serde.hpp>
-#include <hstd_cpp_diagram_lib/graph_elk.pb.h>
-#include <hstd_cpp_lib/geometry/hstd_geometry_serde.hpp>
-#include <hstd_cpp_lib/geometry/hstd_visual_serde.hpp>
-#include <hstd_cpp_lib/logger/logger.hpp>
-#include <hstd_cpp_lib/proto_serde/hstd_unidata_base.hpp>
-#include <hstd_cpp_lib/stdlib/Ranges.hpp>
 #include <hstd_cpp_lib/stdlib/containers/bimap_wrap.hpp>
-#include <hstd_cpp_lib/stdlib/serde/JsonSerde.hpp>
-#include <unordered_set>
 
+#include <atomic>
+#include <map>
+#include <string>
+#include <utility>
 
-using namespace hstd;
-using namespace hstd::ext;
-using namespace hstd::ext::graph;
-
-void elk::validate(elk::GraphElkLayoutData const& graph) {
-    std::unordered_set<hstd::Str> node_ids;
-    std::unordered_set<hstd::Str> port_ids;
-    std::unordered_set<hstd::Str> edge_ids;
-
-    std::function<void(NodeElkLayoutDataBase const&)> collect_node_ids =
-        [&](NodeElkLayoutDataBase const& node) {
-            if (node.id.empty()) { throw hstd::runtime_error::init("Empty node ID"); }
-
-            if (node_ids.contains(node.id)) {
-                throw hstd::runtime_error::init(
-                    fmt::format("Duplicate node id: '{}'", node.id));
-            }
-            node_ids.insert(node.id);
-
-            for (const auto& port : node.ports) {
-                if (port_ids.contains(port.id)) {
-                    throw hstd::runtime_error::init(
-                        fmt::format("Duplicate port id: '{}'", node.id));
-                }
-                port_ids.insert(port.id);
-            }
-
-            for (const auto& child : node.children) { collect_node_ids(child); }
-        };
-
-    for (const auto& node : graph.children) { collect_node_ids(node); }
-
-    for (const auto& port : graph.ports) {
-        if (port_ids.contains(port.id)) {
-            throw hstd::runtime_error::init(
-                fmt::format("Duplicate port id: '{}'", port.id));
-        }
-        port_ids.insert(port.id);
-    }
-
-    std::function<void(std::optional<std::vector<ElkEdgeDataBase>> const&)>
-        validate_edges = [&](std::optional<std::vector<ElkEdgeDataBase>> const& edges) {
-            if (!edges) { return; }
-
-            for (const auto& edge : *edges) {
-                if (edge.id.empty()) { throw hstd::runtime_error::init("Empty edge ID"); }
-                if (edge_ids.contains(edge.id)) {
-                    throw hstd::runtime_error::init(
-                        fmt::format("Duplicate edge id: '{}'", edge.id));
-                }
-                edge_ids.insert(edge.id);
-
-                if (edge.source && !node_ids.contains(*edge.source)
-                    && !port_ids.contains(*edge.source)) {
-                    throw hstd::runtime_error::init(
-                        fmt::format(
-                            "Edge '{}' references unknown source: '{}'",
-                            edge.id,
-                            *edge.source));
-                }
-
-                if (edge.target && !node_ids.contains(*edge.target)
-                    && !port_ids.contains(*edge.target)) {
-                    throw hstd::runtime_error::init(
-                        fmt::format(
-                            "Edge '{}' references unknown target: '{}'",
-                            edge.id,
-                            *edge.target));
-                }
-
-                if (edge.sourcePort && !port_ids.contains(*edge.sourcePort)) {
-                    throw hstd::runtime_error::init(
-                        fmt::format(
-                            "Edge '{}' references unknown source port: "
-                            "'{}'",
-                            edge.id,
-                            *edge.sourcePort));
-                }
-
-                if (edge.targetPort && !port_ids.contains(*edge.targetPort)) {
-                    throw hstd::runtime_error::init(
-                        fmt::format(
-                            "Edge '{}' references unknown target port: "
-                            "'{}'",
-                            edge.id,
-                            *edge.targetPort));
-                }
-
-                for (const auto& source : edge.sources) {
-                    if (!node_ids.contains(source) && !port_ids.contains(source)) {
-                        throw hstd::runtime_error::init(
-                            fmt::format(
-                                "Edge '{}' references unknown source: "
-                                "'{}'",
-                                edge.id,
-                                source));
-                    }
-                }
-
-                for (const auto& target : edge.targets) {
-                    if (!node_ids.contains(target) && !port_ids.contains(target)) {
-                        throw hstd::runtime_error::init(
-                            fmt::format(
-                                "Edge '{}' references unknown target: "
-                                "'{}'",
-                                edge.id,
-                                target));
-                    }
-                }
-            }
-        };
-
-    validate_edges(graph.edges);
-
-    std::function<void(NodeElkLayoutDataBase const&)> validate_node_edges =
-        [&](NodeElkLayoutDataBase const& node) {
-            validate_edges(node.edges);
-            for (const auto& child : node.children) { validate_node_edges(child); }
-        };
-
-    for (const auto& node : graph.children) { validate_node_edges(node); }
-}
-
-
-std::string elk::ElkLayoutAlgorithm::Manager::layoutDiagram(
-    std::string const& graphJson) {
-    LOGIC_ASSERTION_CHECK(
-        elkEngine->isInitialized(),
-        "Initialization failed earlier, cannot execute layout");
-
-    return elkEngine->performLayout(graphJson);
-}
-
-elk::GraphElkLayoutData elk::ElkLayoutAlgorithm::Manager::layoutDiagram(
-    elk::GraphElkLayoutData const&       graph,
-    hstd::SPtr<layout::LayoutRun> const& run) {
-    json       serial  = hstd::to_json_eval(graph);
-    static int counter = 0;
-    run->writeAdjacentToTraceFile(
-        hstd::fmt("pre_validate_dump_{}.json", counter), serial.dump(2));
-    elk::validate(graph);
-    std::string tmp    = serial.dump();
-    auto        layout = layoutDiagram(tmp);
-    auto        parsed = json::parse(layout);
-    run->writeAdjacentToTraceFile(
-        hstd::fmt("post_layout_dump_{}.json", counter), parsed.dump(2));
-    return hstd::from_json_eval<elk::GraphElkLayoutData>(parsed);
-}
+namespace hstd::ext::graph::elk {
 
 namespace {
 
-struct State {
-    hstd::SPtr<layout::LayoutRun>                      run;
-    hstd::ext::Unordered1to1Bimap<hstd::Str, VertexID> v_id_map;
-    hstd::ext::Unordered1to1Bimap<hstd::Str, EdgeID>   e_id_map;
-    hstd::ext::Unordered1to1Bimap<hstd::Str, PortID>   p_id_map;
-    layout::LayoutRun::EdgeIteration                   iter;
-
-    State(hstd::SPtr<layout::LayoutRun> const& run) : run{run}, iter{run.get()} {}
-
-    PortID get_port_id(hstd::Str const& id) const { return p_id_map.at_right(id); }
-
-    VertexID get_vertex_id(hstd::Str const& id) const { return v_id_map.at_right(id); }
-
-    EdgeID get_edge_id(hstd::Str const& id) const { return e_id_map.at_right(id); }
-
-    PortIDSet get_ports(VertexID const& vert) const {
-        return run->getPorts()->getPortsForVertex(vert);
-    }
-
-    /// \brief return the ID of the entry the edge will connect to: port or
-    /// vertex directly.
-    hstd::Str get_connecting_id(VertexID const& v, EdgeID const& e, bool is_start) {
-        if (run->getPorts()->hasPortConnection(v, e, is_start)) {
-            return get_id(run->getPorts()->getPortForConnection(v, e, is_start));
-        } else {
-            return get_id(v);
-        }
-    }
-
-    hstd::Str get_id(PortID const& id) {
-        if (!p_id_map.contains_right(id)) {
-            auto id_text = run->getGraph()->getPort(id)->getStableId();
-            p_id_map.add_unique(id_text, id);
-        }
-        return p_id_map.at_left(id);
-    }
-
-    hstd::Str get_id(VertexID const& id) {
-        if (!v_id_map.contains_right(id)) {
-            auto id_text = run->getGraph()->getVertex(id)->getStableId();
-            v_id_map.add_unique(id_text, id);
-        }
-        return v_id_map.at_left(id);
-    }
-
-    hstd::Str get_id(EdgeID const& id) {
-        if (!e_id_map.contains_right(id)) {
-            auto id_text = run->getGraph()->getEdge(id)->getStableId();
-            e_id_map.add_unique(id_text, id);
-        }
-        return e_id_map.at_left(id);
-    }
+struct ShapeLocation {
+    std::string description;
 };
 
-elk::ElkEdgeData gen_edge_structure(
-    hstd::SPtr<layout::LayoutRun> const& run,
-    EdgeID const&                        edge,
-    State&                               id_map) {
-    auto res    = *run->getEdgeVisualAttribute<elk::ElkEdgeVisualAttribute>(edge);
-    res.id      = id_map.get_id(edge);
-    res.sources = {
-        id_map.get_connecting_id(run->getGraph()->getSource(edge), edge, true)};
-    res.targets = {
-        id_map.get_connecting_id(run->getGraph()->getTarget(edge), edge, false)};
-    run->message(hstd::fmt("add edge {}", run->getDebug(edge)));
-    return res;
-}
+OptionsBase merge_options(OptionsBase const& initial, OptionsBase const& overrides) {
+    OptionsBase result = initial;
 
-elk::ElkPortData gen_port_structure(
-    hstd::SPtr<layout::LayoutRun> const& run,
-    PortID const&                        port,
-    State&                               id_map) {
-    auto res = *run->getPortVisualAttribute<elk::ElkPortVisualAttribute>(port);
-    res.id   = id_map.get_id(port);
-    run->message(hstd::fmt("add port {}", run->getDebug(port)));
-    return res;
-}
+    if (!overrides.data.is_null()) {
+        Options::init(result);
 
-elk::NodeElkLayoutData gen_node_structure(
-    hstd::SPtr<layout::LayoutRun> const& run,
-    State&                               id_map,
-    VertexID const&                      id,
-    hstd::Opt<VertexID> const&           parent);
-
-elk::NodeElkLayoutData gen_subgroup_node_structure(
-    hstd::SPtr<layout::LayoutRun> const& run,
-    State&                               id_map,
-    VertexID const&                      id,
-    hstd::Opt<VertexID> const&           parent) {
-    auto __scope  = run->begin_scope(hstd::fmt("node structure for {}", id));
-    auto group    = run->getGroup(id);
-    auto gv_group = hstd::validated_dynamic_cast<elk::ElkGroupVisualAttribute>(group);
-    LOGIC_ASSERTION_CHECK(
-        gv_group != nullptr,
-        "Nested subgroup without layout algorithm must be an "
-        "instance of gv::GroupVisual");
-
-    elk::NodeElkLayoutData res;
-    res.id = id_map.get_id(id);
-    for (auto const& sub : run->getSubGroups(id)) {
-        res.children.push_back(gen_node_structure(run, id_map, sub, id));
-    }
-
-    for (auto const& node : run->getDirectVertices(id)) {
-        res.children.push_back(gen_node_structure(run, id_map, node, id));
-    }
-
-    for (auto const& edge : id_map.iter.getEdgesForGroup(id)) {
-        res.edges.push_back(gen_edge_structure(run, edge, id_map));
-    }
-
-    return res;
-}
-
-elk::NodeElkLayoutData gen_node_structure(
-    hstd::SPtr<layout::LayoutRun> const& run,
-    State&                               id_map,
-    VertexID const&                      id,
-    hstd::Opt<VertexID> const&           parent) {
-    elk::NodeElkLayoutData res;
-    if (run->isGroupVertex(id)) {
-        auto group = run->getGroup(id);
-
-        if (group->hasAlgorithm()) {
-            run->message(
-                hstd::fmt("group '{}' has layout algorithm set", group->getStableId()));
-            auto recursiveBBox = run->getLayout(id)->getBBox();
-
-
-            res.id = id_map.get_id(id);
-            res.setSize(recursiveBBox.width(), recursiveBBox.height());
-        } else {
-            res = gen_subgroup_node_structure(run, id_map, id, parent);
+        if (!overrides.data.is_object()) {
+            throw std::invalid_argument{fmt::format(
+                "Cannot merge ELK layout options: the overriding value "
+                "is {}, but an object or null is required",
+                overrides.data.type_name())};
         }
-    } else {
-        res    = *run->getVertexVisualAttribute<elk::ElkNodeVisualAttribute>(id);
-        res.id = id_map.get_id(id);
-    }
 
-    for (auto const& port : id_map.get_ports(id)) {
-        res.ports.push_back(gen_port_structure(run, port, id_map));
-    }
-
-    return res;
-};
-} // namespace
-
-hstd::ext::graph::layout::IPlacementAlgorithm::Result hstd::ext::graph::elk::
-    ElkLayoutAlgorithm::runSingleLayout(VertexID const& root_id) {
-    GraphElkLayoutData full_graph;
-    full_graph.x             = this->x;
-    full_graph.y             = this->y;
-    full_graph.width         = this->width;
-    full_graph.height        = this->height;
-    full_graph.layoutOptions = this->layoutOptions;
-
-    State id_map{run};
-
-    {
-        run->message("collecting nodes for the ELK layout");
-        auto sub_group = gen_subgroup_node_structure(run, id_map, root_id, std::nullopt);
-        full_graph.edges    = sub_group.edges;
-        full_graph.children = sub_group.children;
-        id_map.iter.validateLeftoverEdges();
-    }
-
-    Result res;
-
-    GraphElkLayoutData post_layout = manager->layoutDiagram(full_graph, run);
-
-    auto aux_edge = [&](ElkEdgeDataBase const& node) {
-        EdgeID id = id_map.get_edge_id(node.id);
-        run->message(hstd::fmt("aux edge {}", run->getDebug(id)));
-        auto lyt                            = std::make_shared<ElkEdgeLayoutAttribute>();
-        static_cast<ElkEdgeDataBase&>(*lyt) = node;
-        lyt->validate();
-        res.edges.insert_or_assign(id, lyt);
-    };
-
-    auto aux_port = [&](ElkPortDataBase const& port) {
-        PortID id = id_map.get_port_id(port.id);
-        run->message(hstd::fmt("aux port {} using {}", run->getDebug(id), port));
-        auto lyt                            = std::make_shared<ElkPortLayoutAttribute>();
-        static_cast<ElkPortDataBase&>(*lyt) = port;
-        res.ports.insert_or_assign(id, lyt);
-    };
-
-    auto aux_node = [&](this auto&& self, NodeElkLayoutDataBase const& node) -> void {
-        VertexID id = id_map.get_vertex_id(node.id);
-
-        if (run->isGroupVertex(id)) {
-            auto lyt = std::make_shared<ElkGroupLayoutAttribute>();
-            static_cast<NodeElkLayoutDataBase&>(*lyt) = node;
-            lyt->validate();
-            res.vertices.insert_or_assign(id, lyt);
-
-            rs::for_each(node.children, self);
-            rs::for_each(node.edges, aux_edge);
-            rs::for_each(node.ports, aux_port);
-        } else {
-            auto lyt = std::make_shared<ElkNodeLayoutAttribute>(run);
-            static_cast<NodeElkLayoutDataBase&>(*lyt) = node;
-            lyt->validate();
-            res.vertices.insert_or_assign(id, lyt);
-            rs::for_each(node.ports, aux_port);
+        for (auto const& [key, value] : overrides.data.items()) {
+            result.data.get_ref<json::object_t&>().insert_or_assign(key, value);
         }
-    };
-
-    rs::for_each(post_layout.children, aux_node);
-    rs::for_each(post_layout.edges, aux_edge);
-    rs::for_each(post_layout.ports, aux_port);
-
-    auto lyt    = std::make_shared<ElkGroupLayoutAttribute>();
-    lyt->x      = post_layout.x.value_or(0);
-    lyt->y      = post_layout.x.value_or(0);
-    lyt->width  = post_layout.width.value();
-    lyt->height = post_layout.height.value();
-    res.vertices.insert_or_assign(root_id, lyt);
-
-    return res;
-}
-
-hstd::SPtr<elk::ElkGroupVisualAttribute> hstd::ext::graph::elk::ElkGroupVisualAttribute::
-    newRootGraph(hstd::SPtr<layout::LayoutRun> run, hstd::Str const& name) {
-
-    auto result = std::make_shared<elk::ElkGroupVisualAttribute>(
-        std::make_shared<elk::ElkGroupVisualAttribute::SharedCtx>(run), name);
-
-    auto algo = std::make_shared<elk::ElkLayoutAlgorithm>(
-        run, std::make_shared<ElkLayoutAlgorithm::Manager>());
-
-    Options::set(
-        algo->layoutOptions, "org.eclipse.elk.hierarchyHandling", "INCLUDE_CHILDREN");
-
-    result->algorithm = algo;
-
+    }
 
     return result;
 }
 
-hstd::ext::visual::VisGroup hstd::ext::graph::elk::ElkGroupLayoutAttribute::getVisual(
-    VertexID const& id) const {
-    visual::VisGroup res;
+struct State {
+    SPtr<layout::LayoutRun> run;
 
-    res.offset = geometry::Point{x.value(), y.value()};
+    hstd::ext::Unordered1to1Bimap<Str, VertexID> vertex_ids;
+    hstd::ext::Unordered1to1Bimap<Str, EdgeID>   edge_ids;
+    hstd::ext::Unordered1to1Bimap<Str, PortID>   port_ids;
 
-    res.custom.setAttr("inkscape:label", hstd::fmt("ELK GROUP:{}", id));
+    layout::LayoutRun::EdgeIteration iteration;
 
-    {
-        visual::VisElement::RectShape rect;
-        rect.geometry = geometry::Rect(0, 0, width.value(), height.value());
-        rect.pen      = visual::VisPen{
-            .color = visual::VisColor{128, 128, 128, 255},
-            .width = 1.0f,
-            .style = visual::VisPen::LineStyle::Dash,
+    explicit State(SPtr<layout::LayoutRun> run)
+        : run{std::move(run)}, iteration{this->run.get()} {}
+
+    PortID portId(Str const& id) const { return port_ids.at_right(id); }
+
+    VertexID vertexId(Str const& id) const { return vertex_ids.at_right(id); }
+
+    EdgeID edgeId(Str const& id) const { return edge_ids.at_right(id); }
+
+    Str stableId(PortID const& id) {
+        if (!port_ids.contains_right(id)) {
+            port_ids.add_unique(run->getGraph()->getPort(id)->getStableId(), id);
+        }
+
+        return port_ids.at_left(id);
+    }
+
+    Str stableId(VertexID const& id) {
+        if (!vertex_ids.contains_right(id)) {
+            vertex_ids.add_unique(run->getGraph()->getVertex(id)->getStableId(), id);
+        }
+
+        return vertex_ids.at_left(id);
+    }
+
+    Str stableId(EdgeID const& id) {
+        if (!edge_ids.contains_right(id)) {
+            edge_ids.add_unique(run->getGraph()->getEdge(id)->getStableId(), id);
+        }
+
+        return edge_ids.at_left(id);
+    }
+
+    /// Returns the stable ID of the connected port or the vertex itself.
+    Str connectingId(VertexID const& vertex, EdgeID const& edge, bool is_start) {
+        if (run->getPorts()->hasPortConnection(vertex, edge, is_start)) {
+            return stableId(
+                run->getPorts()->getPortForConnection(vertex, edge, is_start));
+        } else {
+            return stableId(vertex);
+        }
+    }
+
+    ElkEdgeDataBase collectEdge(EdgeID const& edge) {
+        auto const attribute = run->getEdgeVisualAttribute<ElkEdgeVisualAttribute>(edge);
+
+        ElkEdgeDataBase result = attribute->data;
+        result.id              = stableId(edge);
+
+        result.source     = std::nullopt;
+        result.sourcePort = std::nullopt;
+        result.target     = std::nullopt;
+        result.targetPort = std::nullopt;
+
+        result.sources = {
+            connectingId(run->getGraph()->getSource(edge), edge, true),
+        };
+        result.targets = {
+            connectingId(run->getGraph()->getTarget(edge), edge, false),
         };
 
-        visual::VisElement rectElem;
-        rectElem.data = rect;
-        res.elements.push_back(rectElem);
+        run->message(fmt::format("add edge {}", run->getDebug(edge)));
+
+        return result;
     }
 
-    return res;
-}
+    ElkPortDataBase collectPort(PortID const& port) {
+        auto const attribute = run->getPortVisualAttribute<ElkPortVisualAttribute>(port);
 
+        ElkPortDataBase result = attribute->data;
+        result.id              = stableId(port);
 
-namespace hstd::serde {
+        run->message(fmt::format("add port {}", run->getDebug(port)));
 
-template <typename Proto, typename BaseCpp, typename DerivedCpp>
-struct proto_serde_from_derived {
-    static void write(Proto* out, BaseCpp const& in) {
-        proto_serde<Proto, DerivedCpp>::write(out, in);
+        return result;
     }
 
-    static void read_fields(Proto const& out, proto_write_accessor<BaseCpp> in) {
-        proto_serde<Proto, DerivedCpp>::read_fields(out, in.template as<DerivedCpp>());
+    NodeElkLayoutDataBase collectGroup(VertexID const& id) {
+        auto scope = run->begin_scope(fmt::format("node structure for {}", id));
+
+        auto const group = std::dynamic_pointer_cast<ElkGroupVisualAttribute>(
+            run->getGroup(id));
+
+        if (group == nullptr) {
+            throw std::invalid_argument{fmt::format(
+                "Cannot collect native ELK group {}: a group without "
+                "an independent layout algorithm must have an "
+                "ElkGroupVisualAttribute",
+                run->getDebug(id))};
+        }
+
+        NodeElkLayoutDataBase result = group->data;
+        result.id                    = stableId(id);
+        result.children.clear();
+        result.edges.clear();
+        result.ports.clear();
+
+        for (auto const& subgroup : run->getSubGroups(id)) {
+            result.children.push_back(collectNode(subgroup));
+        }
+
+        for (auto const& vertex : run->getDirectVertices(id)) {
+            if (!run->isGroupVertex(vertex)) {
+                result.children.push_back(collectNode(vertex));
+            }
+        }
+
+        for (auto const& edge : iteration.getEdgesForGroup(id)) {
+            result.edges.push_back(collectEdge(edge));
+        }
+
+        for (auto const& port : run->getPorts()->getPortsForVertex(id)) {
+            result.ports.push_back(collectPort(port));
+        }
+
+        return result;
     }
 
-    static void read(Proto const& out, proto_write_accessor<BaseCpp> in) {
-        proto_serde<Proto, DerivedCpp>::read(out, in.template as<DerivedCpp>());
+    NodeElkLayoutDataBase collectNode(VertexID const& id) {
+        NodeElkLayoutDataBase result{};
+
+        if (run->isGroupVertex(id)) {
+            auto const group = run->getGroup(id);
+
+            if (group->hasAlgorithm()) {
+                run->message(
+                    fmt::format(
+                        "group {:?} has a layout algorithm", group->getStableId()));
+
+                auto bounds = run->getLayout(id)->getBBox();
+
+                if (auto const padding = group->getOuterPadding()) {
+                    bounds = bounds.withOuterPadding(padding.value());
+                }
+
+                if (auto const
+                        elk_group = std::dynamic_pointer_cast<ElkGroupVisualAttribute>(
+                            group)) {
+                    result = elk_group->data;
+                }
+
+                result.id = stableId(id);
+                result.children.clear();
+                result.edges.clear();
+                result.ports.clear();
+                result.x = std::nullopt;
+                result.y = std::nullopt;
+
+                NodeElkLayoutData::setSize(result, bounds.width(), bounds.height());
+            } else {
+                return collectGroup(id);
+            }
+        } else {
+            auto const attribute = run->getVertexVisualAttribute<ElkNodeVisualAttribute>(
+                id);
+
+            result    = attribute->data;
+            result.id = stableId(id);
+            result.children.clear();
+            result.edges.clear();
+            result.ports.clear();
+        }
+
+        for (auto const& port : run->getPorts()->getPortsForVertex(id)) {
+            result.ports.push_back(collectPort(port));
+        }
+
+        return result;
     }
 };
 
-
-template <>
-struct proto_serde<
-    hstd::ext::graph::elk::proto::OptionsBase,
-    hstd::ext::graph::elk::Options>
-    : public proto_serde_from_derived<
-          hstd::ext::graph::elk::proto::OptionsBase,
-          hstd::ext::graph::elk::Options,
-          hstd::ext::graph::elk::OptionsBase> {};
-
-template <>
-struct proto_serde<
-    hstd::ext::graph::elk::proto::PortPropertiesBase,
-    hstd::ext::graph::elk::PortProperties>
-    : public proto_serde_from_derived<
-          hstd::ext::graph::elk::proto::PortPropertiesBase,
-          hstd::ext::graph::elk::PortProperties,
-          hstd::ext::graph::elk::PortPropertiesBase> {};
-
-template <>
-struct proto_serde<
-    hstd::ext::graph::elk::proto::NodePropertiesBase,
-    hstd::ext::graph::elk::NodeProperties>
-    : public proto_serde_from_derived<
-          hstd::ext::graph::elk::proto::NodePropertiesBase,
-          hstd::ext::graph::elk::NodeProperties,
-          hstd::ext::graph::elk::NodePropertiesBase> {};
-
-template <>
-struct proto_serde<hstd::ext::graph::elk::proto::LabelBase, hstd::ext::graph::elk::Label>
-    : public proto_serde_from_derived<
-          hstd::ext::graph::elk::proto::LabelBase,
-          hstd::ext::graph::elk::Label,
-          hstd::ext::graph::elk::LabelBase> {};
-
-template <>
-struct proto_serde<
-    hstd::ext::graph::elk::proto::ElkPortDataBase,
-    hstd::ext::graph::elk::ElkPortData>
-    : public proto_serde_from_derived<
-          hstd::ext::graph::elk::proto::ElkPortDataBase,
-          hstd::ext::graph::elk::ElkPortData,
-          hstd::ext::graph::elk::ElkPortDataBase> {};
-
-template <>
-struct proto_serde<
-    hstd::ext::graph::elk::proto::EdgeSectionBase,
-    hstd::ext::graph::elk::EdgeSection>
-    : public proto_serde_from_derived<
-          hstd::ext::graph::elk::proto::EdgeSectionBase,
-          hstd::ext::graph::elk::EdgeSection,
-          hstd::ext::graph::elk::EdgeSectionBase> {};
-
-template <>
-struct proto_serde<
-    hstd::ext::graph::elk::proto::ElkEdgeDataBase,
-    hstd::ext::graph::elk::ElkEdgeData>
-    : public proto_serde_from_derived<
-          hstd::ext::graph::elk::proto::ElkEdgeDataBase,
-          hstd::ext::graph::elk::ElkEdgeData,
-          hstd::ext::graph::elk::ElkEdgeDataBase> {};
-
-template <>
-struct proto_serde<
-    hstd::ext::graph::elk::proto::NodeElkLayoutDataBase,
-    hstd::ext::graph::elk::NodeElkLayoutData>
-    : public proto_serde_from_derived<
-          hstd::ext::graph::elk::proto::NodeElkLayoutDataBase,
-          hstd::ext::graph::elk::NodeElkLayoutData,
-          hstd::ext::graph::elk::NodeElkLayoutDataBase> {};
-
-template <>
-struct proto_serde<
-    hstd::ext::graph::elk::proto::GraphElkLayoutDataBase,
-    hstd::ext::graph::elk::GraphElkLayoutData>
-    : public proto_serde_from_derived<
-          hstd::ext::graph::elk::proto::GraphElkLayoutDataBase,
-          hstd::ext::graph::elk::GraphElkLayoutData,
-          hstd::ext::graph::elk::GraphElkLayoutDataBase> {};
-
-} // namespace hstd::serde
-
-
-namespace hstd::ext::graph::elk {
-namespace {
-
-template <typename Payload>
-Payload unpack_attr_payload(::IAttributeBase const* in) {
-    Payload payload;
-    if (!in->payload.UnpackTo(&payload)) {
-        throw std::logic_error("Failed to unpack attribute payload");
-    }
-    return payload;
-}
-
 } // namespace
 
-void ElkPortVisualAttribute::writeSerial(::IAttributeBase* out, IGraph const*) const {
-    hstd::ext::graph::elk::proto::ElkPortVisualAttributePayloadBase load;
-    load.mutable_base();
-    hstd::serde::write_serde(load.mutable_data(), static_cast<ElkPortData const&>(*this));
-    out->payload = (load);
+void validate(GraphElkLayoutDataBase const& graph) {
+    std::map<Str, ShapeLocation> shapes;
+    std::map<Str, Str>           ports;
+    std::map<Str, std::string>   edges;
+
+    auto register_shape = [&](Str const& id, std::string description) {
+        if (id.empty()) {
+            throw std::invalid_argument{fmt::format(
+                "{} has an empty ID; ELK nodes and ports require "
+                "nonempty stable IDs",
+                description)};
+        }
+
+        if (shapes.contains(id)) {
+            throw std::invalid_argument{fmt::format(
+                "ELK shape ID {:?} is used by both {} and {}; "
+                "node and port IDs must be globally unique",
+                id,
+                shapes.at(id).description,
+                description)};
+        }
+
+        shapes.insert_or_assign(id, ShapeLocation{.description = std::move(description)});
+    };
+
+    auto register_port = [&](ElkPortDataBase const& port, Str const& owner) {
+        register_shape(port.id, fmt::format("port {:?} on node {:?}", port.id, owner));
+
+        ports.insert_or_assign(port.id, owner);
+    };
+
+    register_shape(graph.id, fmt::format("root graph {:?}", graph.id));
+
+    for (auto const& port : graph.ports) { register_port(port, graph.id); }
+
+    auto collect_nodes = [&](this auto&&                  self,
+                             NodeElkLayoutDataBase const& node,
+                             Str const&                   parent) -> void {
+        register_shape(node.id, fmt::format("node {:?} nested in {:?}", node.id, parent));
+
+        for (auto const& port : node.ports) { register_port(port, node.id); }
+
+        for (auto const& nested : node.children) { self(nested, node.id); }
+    };
+
+    for (auto const& node : graph.children) { collect_nodes(node, graph.id); }
+
+    auto require_shape =
+        [&](ElkEdgeDataBase const& edge, Str const& endpoint, char const* role) {
+            if (!shapes.contains(endpoint)) {
+                throw std::invalid_argument{fmt::format(
+                    "ELK edge {:?} references unknown {} {:?}; "
+                    "the endpoint is not a declared node or port",
+                    edge.id,
+                    role,
+                    endpoint)};
+            }
+        };
+
+    auto require_port =
+        [&](ElkEdgeDataBase const& edge, Str const& port, char const* role) {
+            if (!ports.contains(port)) {
+                throw std::invalid_argument{fmt::format(
+                    "ELK edge {:?} references unknown {} {:?}; "
+                    "the ID is not a declared port",
+                    edge.id,
+                    role,
+                    port)};
+            }
+        };
+
+    auto validate_edges = [&](Vec<ElkEdgeDataBase> const& collection, Str const& owner) {
+        for (auto const& edge : collection) {
+            if (edge.id.empty()) {
+                throw std::invalid_argument{fmt::format(
+                    "An ELK edge in node {:?} has an empty ID; "
+                    "each edge requires a stable ID",
+                    owner)};
+            }
+
+            if (edges.contains(edge.id)) {
+                throw std::invalid_argument{fmt::format(
+                    "ELK edge ID {:?} occurs in both {} and node {:?}; "
+                    "edge IDs must be globally unique",
+                    edge.id,
+                    edges.at(edge.id),
+                    owner)};
+            }
+
+            edges.insert_or_assign(edge.id, fmt::format("node {:?}", owner));
+
+            if (!edge.source.has_value() && edge.sources.empty()) {
+                throw std::invalid_argument{fmt::format(
+                    "ELK edge {:?} in node {:?} has no source; "
+                    "set source or provide at least one entry in sources",
+                    edge.id,
+                    owner)};
+            }
+
+            if (!edge.target.has_value() && edge.targets.empty()) {
+                throw std::invalid_argument{fmt::format(
+                    "ELK edge {:?} in node {:?} has no target; "
+                    "set target or provide at least one entry in targets",
+                    edge.id,
+                    owner)};
+            }
+
+            if (edge.source.has_value()) {
+                require_shape(edge, edge.source.value(), "source");
+            }
+
+            if (edge.target.has_value()) {
+                require_shape(edge, edge.target.value(), "target");
+            }
+
+            if (edge.sourcePort.has_value()) {
+                require_port(edge, edge.sourcePort.value(), "source port");
+            }
+
+            if (edge.targetPort.has_value()) {
+                require_port(edge, edge.targetPort.value(), "target port");
+            }
+
+            for (auto const& source : edge.sources) {
+                require_shape(edge, source, "source");
+            }
+
+            for (auto const& target : edge.targets) {
+                require_shape(edge, target, "target");
+            }
+        }
+    };
+
+    validate_edges(graph.edges, graph.id);
+
+    auto validate_node_edges = [&](this auto&&                  self,
+                                   NodeElkLayoutDataBase const& node) -> void {
+        validate_edges(node.edges, node.id);
+
+        for (auto const& nested : node.children) { self(nested); }
+    };
+
+    for (auto const& node : graph.children) { validate_node_edges(node); }
 }
 
-void ElkPortVisualAttribute::readSerial(
-    IAttributeBase const* in,
-    IGraph const*,
-    IGraphSerialReaderFactory*,
-    IAttributeObject const*) {
-    auto load = unpack_attr_payload<
-        hstd::ext::graph::elk::proto::ElkPortVisualAttributePayloadBase>(in);
-    hstd::serde::read_serde(load.data(), static_cast<ElkPortData*>(this));
+namespace detail {
+
+GraphElkLayoutData layout_diagram(
+    ElkLayoutManager&              manager,
+    GraphElkLayoutData const&      graph,
+    SPtr<layout::LayoutRun> const& run) {
+    static std::atomic<int> counter{0};
+    int const               index = counter.fetch_add(1, std::memory_order_relaxed);
+
+    json const input = hstd::to_json_eval(graph);
+
+    if (run->canTrace()) {
+        run->writeAdjacentToTraceFile(
+            fmt::format("pre_validate_dump_{}.json", index), input.dump(2));
+    }
+
+    validate(graph);
+
+    auto const output = manager.layoutDiagram(input.dump());
+    auto const parsed = json::parse(output);
+
+    if (run->canTrace()) {
+        run->writeAdjacentToTraceFile(
+            fmt::format("post_layout_dump_{}.json", index), parsed.dump(2));
+    }
+
+    return hstd::from_json_eval<GraphElkLayoutData>(parsed);
 }
 
-void ElkPortLayoutAttribute::writeSerial(IAttributeBase* out, IGraph const*) const {
-    hstd::ext::graph::elk::proto::ElkPortLayoutAttributePayloadBase load;
-    hstd::serde::write_serde(load.mutable_base()->mutable_bbox(), getBBox());
-    hstd::serde::write_serde(
-        load.mutable_base()->mutable_group(), getVisual(PortID::Nil()));
-    hstd::serde::write_serde(load.mutable_data(), static_cast<ElkPortData const&>(*this));
-    out->payload = (load);
+layout::IPlacementAlgorithm::Result run_single_layout(
+    SPtr<layout::LayoutRun> const&       run,
+    SPtr<ElkLayoutManager> const&        manager,
+    ElkLayoutAlgorithmPayloadBase const& configuration,
+    VertexID const&                      root_id) {
+    if (manager == nullptr) {
+        throw std::invalid_argument{fmt::format(
+            "Cannot execute ELK layout for group {}: "
+            "the layout manager is null",
+            run->getDebug(root_id))};
+    }
+
+    State state{run};
+
+    run->message("collecting nodes for the ELK layout");
+
+    auto const root = state.collectGroup(root_id);
+    state.iteration.validateLeftoverEdges();
+
+    GraphElkLayoutData input;
+    input.id     = root.id;
+    input.x      = configuration.x.has_value() ? configuration.x : root.x;
+    input.y      = configuration.y.has_value() ? configuration.y : root.y;
+    input.width  = configuration.width.has_value() ? configuration.width : root.width;
+    input.height = configuration.height.has_value() ? configuration.height : root.height;
+    input.layoutOptions = merge_options(root.layoutOptions, configuration.layoutOptions);
+    input.children      = root.children;
+    input.edges         = root.edges;
+    input.ports         = root.ports;
+    input.labels        = root.labels;
+
+    auto const output = manager->layoutDiagram(input, run);
+
+    layout::IPlacementAlgorithm::Result result;
+
+    auto collect_edge = [&](ElkEdgeDataBase const& edge) {
+        EdgeID const id = state.edgeId(edge.id);
+
+        run->message(fmt::format("aux edge {}", run->getDebug(id)));
+
+        auto attribute  = std::make_shared<ElkEdgeLayoutAttribute>();
+        attribute->data = edge;
+        attribute->validate();
+
+        result.edges.insert_or_assign(id, std::move(attribute));
+    };
+
+    auto collect_port = [&](ElkPortDataBase const& port) {
+        PortID const id = state.portId(port.id);
+
+        run->message(fmt::format("aux port {}", run->getDebug(id)));
+
+        auto attribute  = std::make_shared<ElkPortLayoutAttribute>();
+        attribute->data = port;
+
+        result.ports.insert_or_assign(id, std::move(attribute));
+    };
+
+    auto collect_node = [&](this auto&& self, NodeElkLayoutDataBase const& node) -> void {
+        VertexID const id = state.vertexId(node.id);
+        NodeElkLayoutData::validate(node);
+
+        if (run->isGroupVertex(id)) {
+            auto const group = run->getGroup(id);
+
+            if (group->hasAlgorithm()) {
+                auto bounds = node_bounds(node);
+
+                if (auto const padding = group->getOuterPadding()) {
+                    bounds = bounds.withInnerPadding(padding.value());
+                }
+
+                auto previous = run->getLayout<layout::IGroupLayoutAttribute>(id);
+
+                previous->setBBox(bounds);
+                result.vertices.insert_or_assign(id, previous);
+            } else {
+                auto attribute  = std::make_shared<ElkGroupLayoutAttribute>();
+                attribute->data = node;
+                result.vertices.insert_or_assign(id, std::move(attribute));
+
+                for (auto const& nested : node.children) { self(nested); }
+
+                for (auto const& edge : node.edges) { collect_edge(edge); }
+            }
+        } else {
+            auto attribute  = std::make_shared<ElkNodeLayoutAttribute>();
+            attribute->data = node;
+            result.vertices.insert_or_assign(id, std::move(attribute));
+        }
+
+        for (auto const& port : node.ports) { collect_port(port); }
+    };
+
+    for (auto const& node : output.children) { collect_node(node); }
+
+    for (auto const& edge : output.edges) { collect_edge(edge); }
+
+    for (auto const& port : output.ports) { collect_port(port); }
+
+    auto root_layout                = std::make_shared<ElkGroupLayoutAttribute>();
+    root_layout->data.id            = output.id;
+    root_layout->data.x             = output.x.value_or(0.0);
+    root_layout->data.y             = output.y.value_or(0.0);
+    root_layout->data.width         = output.width;
+    root_layout->data.height        = output.height;
+    root_layout->data.layoutOptions = output.layoutOptions;
+    root_layout->data.children      = output.children;
+    root_layout->data.edges         = output.edges;
+    root_layout->data.ports         = output.ports;
+    root_layout->data.labels        = output.labels;
+    root_layout->validate();
+
+    result.vertices.insert_or_assign(root_id, std::move(root_layout));
+
+    return result;
 }
 
-void ElkPortLayoutAttribute::readSerial(
-    ::IAttributeBase const* in,
-    IGraph const*,
-    IGraphSerialReaderFactory*,
-    IAttributeObject const*) {
-    auto load = unpack_attr_payload<
-        hstd::ext::graph::elk::proto::ElkPortLayoutAttributePayloadBase>(in);
-    hstd::serde::read_serde(load.data(), static_cast<ElkPortData*>(this));
+SPtr<ElkGroupVisualAttribute> new_root_graph(
+    SPtr<layout::LayoutRun> run,
+    Str const&              name) {
+    auto group     = std::make_shared<ElkGroupVisualAttribute>(run, name);
+    auto algorithm = std::make_shared<ElkLayoutAlgorithm>(std::move(run));
+
+    Options::set(
+        algorithm->layoutOptions,
+        "org.eclipse.elk.hierarchyHandling",
+        "INCLUDE_CHILDREN");
+
+    group->algorithm = std::move(algorithm);
+    return group;
 }
 
-void ElkEdgeVisualAttribute::writeSerial(::IAttributeBase* out, IGraph const*) const {
-    hstd::ext::graph::elk::proto::ElkEdgeVisualAttributePayloadBase load;
-    load.mutable_base();
-    hstd::serde::write_serde(load.mutable_data(), static_cast<ElkEdgeData const&>(*this));
-    out->payload = (load);
-}
-
-void ElkEdgeVisualAttribute::readSerial(
-    ::IAttributeBase const* in,
-    IGraph const*,
-    IGraphSerialReaderFactory*,
-    IAttributeObject const*) {
-    auto load = unpack_attr_payload<
-        hstd::ext::graph::elk::proto::ElkEdgeVisualAttributePayloadBase>(in);
-    hstd::serde::read_serde(load.data(), static_cast<ElkEdgeData*>(this));
-}
-
-void ElkEdgeLayoutAttribute::writeSerial(::IAttributeBase* out, IGraph const*) const {
-    hstd::ext::graph::elk::proto::ElkEdgeLayoutAttributePayloadBase load;
-    hstd::serde::write_serde(
-        load.mutable_base()->mutable_group(), getVisual(EdgeID::Nil()));
-    hstd::serde::write_serde(load.mutable_base()->mutable_path(), getPath());
-    hstd::serde::write_serde(load.mutable_data(), static_cast<ElkEdgeData const&>(*this));
-    out->payload = (load);
-}
-
-void ElkEdgeLayoutAttribute::readSerial(
-    ::IAttributeBase const* in,
-    IGraph const*,
-    IGraphSerialReaderFactory*,
-    IAttributeObject const*) {
-    auto load = unpack_attr_payload<
-        hstd::ext::graph::elk::proto::ElkEdgeLayoutAttributePayloadBase>(in);
-    hstd::serde::read_serde(load.data(), static_cast<ElkEdgeData*>(this));
-}
-
-void ElkNodeVisualAttribute::writeSerial(::IAttributeBase* out, IGraph const*) const {
-    hstd::ext::graph::elk::proto::ElkNodeVisualAttributePayloadBase load;
-    load.mutable_base();
-    hstd::serde::write_serde(
-        load.mutable_data(), static_cast<NodeElkLayoutData const&>(*this));
-    out->payload = (load);
-}
-
-void ElkNodeVisualAttribute::readSerial(
-    ::IAttributeBase const* in,
-    IGraph const*,
-    IGraphSerialReaderFactory*,
-    IAttributeObject const*) {
-    auto load = unpack_attr_payload<
-        hstd::ext::graph::elk::proto::ElkNodeVisualAttributePayloadBase>(in);
-    hstd::serde::read_serde(load.data(), static_cast<NodeElkLayoutData*>(this));
-}
-
-void ElkGroupVisualAttribute::writeSerial(::IAttributeBase* out, IGraph const*) const {
-    hstd::ext::graph::elk::proto::ElkGroupVisualAttributePayloadBase load;
-    hstd::serde::write_serde(
-        load.mutable_data(), static_cast<NodeElkLayoutData const&>(*this));
-
-    hstd::ext::graph::elk::proto::NodeElkLayoutDataBase algorithm;
-    hstd::serde::write_serde(&algorithm, static_cast<NodeElkLayoutData const&>(*this));
-    load.mutable_base()->mutable_algorithm_payload()->PackFrom(algorithm);
-
-    out->payload = (load);
-}
-
-void ElkGroupVisualAttribute::readSerial(
-    ::IAttributeBase const* in,
-    IGraph const*,
-    IGraphSerialReaderFactory*,
-    IAttributeObject const*) {
-    auto load = unpack_attr_payload<
-        hstd::ext::graph::elk::proto::ElkGroupVisualAttributePayloadBase>(in);
-    hstd::serde::read_serde(load.data(), static_cast<NodeElkLayoutData*>(this));
-}
-
-void ElkNodeLayoutAttribute::writeSerial(::IAttributeBase* out, IGraph const*) const {
-    hstd::ext::graph::elk::proto::ElkNodeLayoutAttributePayloadBase load;
-    hstd::serde::write_serde(load.mutable_base()->mutable_bbox(), getBBox());
-    hstd::serde::write_serde(
-        load.mutable_base()->mutable_group(), getVisual(VertexID::Nil()));
-    hstd::serde::write_serde(
-        load.mutable_data(), static_cast<NodeElkLayoutData const&>(*this));
-    out->payload = (load);
-}
-
-void ElkNodeLayoutAttribute::readSerial(
-    ::IAttributeBase const* in,
-    IGraph const*,
-    IGraphSerialReaderFactory*,
-    IAttributeObject const*) {
-    auto load = unpack_attr_payload<
-        hstd::ext::graph::elk::proto::ElkNodeLayoutAttributePayloadBase>(in);
-    hstd::serde::read_serde(load.data(), static_cast<NodeElkLayoutData*>(this));
-}
-
-void ElkGroupLayoutAttribute::writeSerial(::IAttributeBase* out, IGraph const*) const {
-    hstd::ext::graph::elk::proto::ElkGroupLayoutAttributePayloadBase load;
-    hstd::serde::write_serde(load.mutable_base()->mutable_bbox(), getBBox());
-    hstd::serde::write_serde(
-        load.mutable_base()->mutable_group(), getVisual(VertexID::Nil()));
-    hstd::serde::write_serde(
-        load.mutable_data(), static_cast<NodeElkLayoutData const&>(*this));
-    out->payload = (load);
-}
-
-void ElkGroupLayoutAttribute::readSerial(
-    ::IAttributeBase const* in,
-    IGraph const*,
-    IGraphSerialReaderFactory*,
-    IAttributeObject const*) {
-    auto load = unpack_attr_payload<
-        hstd::ext::graph::elk::proto::ElkGroupLayoutAttributePayloadBase>(in);
-    hstd::serde::read_serde(load.data(), static_cast<NodeElkLayoutData*>(this));
-
-    geometry::Rect bbox_value;
-    hstd::serde::read_serde(load.base().bbox(), &bbox_value);
-    bbox = bbox_value;
-}
-
-
+} // namespace detail
 } // namespace hstd::ext::graph::elk

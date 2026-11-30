@@ -556,6 +556,7 @@ def main(root_dir: Path, log_dir: Path) -> None:
                 name="graph_diagram_test",
                 **_dia_args,  # type: ignore
                 subdirectory="stdlib",
+                gen_cpp=True,
             ),
             _model_files(
                 model=graph_base_typed,

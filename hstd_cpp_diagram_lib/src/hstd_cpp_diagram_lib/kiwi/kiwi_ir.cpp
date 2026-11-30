@@ -1283,7 +1283,7 @@ void graphviz_layout(
     }
 
     auto graph = graph::gv::GraphGroup::newStandaloneRootGraph("G");
-    graph->setRankDirection(graph::gv::RankDirection::LR);
+    graph->setRankdir(graph::gv::RankDirection::LR);
 
     auto cluster_x           = graph->newSubgraph("x_constraint");
     auto cluster_y           = graph->newSubgraph("y_constraint");

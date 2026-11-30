@@ -771,9 +771,8 @@ Opt<MapLink> org::graph::MapGraphState::getUnresolvedLink(
     }
 }
 
-#if HAXORG_CPP_BUILD_WITH_PROTOBUF
 void org::graph::MapNode::writeSerial(
-    hgraph::proto::IVertex* out,
+    hgraph::IVertex*        out,
     hgraph::IGraph const*   graph,
     hgraph::VertexID const& self_id) const {
     IVertex::writeSerial(out, graph, self_id);
@@ -788,7 +787,6 @@ void org::graph::MapNode::writeSerial(
 
     out->payload = (payload);
 }
-#endif
 
 
 std::shared_ptr<MapGraphState> org::graph::initMapGraphState(
@@ -796,9 +794,8 @@ std::shared_ptr<MapGraphState> org::graph::initMapGraphState(
     return MapGraphState::FromAstContext(ast);
 }
 
-#if HAXORG_CPP_BUILD_WITH_PROTOBUF
 void org::graph::MapEdge::readSerial(
-    hstd::ext::graph::proto::IEdge const*        in,
+    hstd::ext::graph::IEdgeBase const*           in,
     hstd::ext::graph::IGraph const*              graph,
     hstd::ext::graph::IGraphSerialReaderFactory* factory) {
     throw hstd::ext::graph::serde_error::init(
@@ -807,15 +804,14 @@ void org::graph::MapEdge::readSerial(
 }
 
 void org::graph::MapEdge::writeSerial(
-    hstd::ext::graph::proto::IEdge* out,
+    hstd::ext::graph::IEdgeBase*    out,
     hstd::ext::graph::IGraph const* graph,
     hstd::ext::graph::EdgeID const& self_id) const {
     IEdge::writeSerial(out, graph, self_id);
-    proto::MapEdgePayload payload;
-    payload.set_kind(static_cast<proto::MapEdgePayload::EdgeKind>(kind));
+    MapEdgePayload payload;
+    payload.set_kind(static_cast<MapEdgePayload::EdgeKind>(kind));
     out->payload = (payload);
 }
-#endif
 
 Vec<MapLinkResolveResult> org::graph::getResolveTarget(
     MapGraphState::Ptr const&  state,
@@ -946,20 +942,17 @@ Vec<MapLinkResolveResult> org::graph::getResolveTarget(
     return result;
 }
 
-#if HAXORG_CPP_BUILD_WITH_PROTOBUF
 void org::graph::MapEdgeCollection::writeSerial(
-    hstd::ext::graph::proto::IEdgeCollection* out,
-    hstd::ext::graph::IGraph const*           graph) const {
+    hstd::ext::graph::IEdgeCollectionBase* out,
+    hstd::ext::graph::IGraph const*        graph) const {
     IEdgeCollection::writeSerial(out, graph);
     proto::MapEdgeCollectionPayload tag;
     out->payload = (tag);
 }
 
 void org::graph::MapEdgeCollection::readSerial(
-    hstd::ext::graph::proto::IEdgeCollection const* in,
-    hstd::ext::graph::IGraph const*                 graph,
-    hstd::ext::graph::IGraphSerialReaderFactory*    factory) {
+    hstd::ext::graph::IEdgeCollectionBase const* in,
+    hstd::ext::graph::IGraph const*              graph,
+    hstd::ext::graph::IGraphSerialReaderFactory* factory) {
     IEdgeCollection::readSerial(in, graph, factory);
 }
-
-#endif

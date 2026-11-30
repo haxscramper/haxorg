@@ -281,7 +281,7 @@ struct EdgeAttribute
 struct Layout;
 
 struct GraphGroup
-    : GroupAttributePayload
+    : public GroupAttributePayload
     , layout::IGroupVisualAttribute {
     struct GroupContext {
         SPtr<layout::LayoutRun> run;

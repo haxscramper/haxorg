@@ -120,14 +120,14 @@ TEST(KiwiIr, LinearAndEqualSize) {
     auto ctx = std::make_shared<KiwiCtx>();
     ctx->use_rect("a", 10, 10, 40, 25);
     ctx->use_rect("b", std::nullopt, 50, std::nullopt, std::nullopt);
-    Rect::Ptr                       a           = ctx->rects.at("a");
-    Rect::Ptr                       b           = ctx->rects.at("b");
+    Rect                            a           = ctx->rects.at("a");
+    Rect                            b           = ctx->rects.at("b");
     Vec<hstd::SPtr<ConstraintBase>> constraints = {
         std::make_shared<EqualSizeConstraint>("a", "b", false, true),
         std::make_shared<LinearConstraint>(
-            b->expr(RectAttr::X), Relation::EQ, a->expr(RectAttr::RIGHT) + 30),
+            b.expr(RectAttr::X), Relation::EQ, a.expr(RectAttr::RIGHT) + 30),
         std::make_shared<LinearConstraint>(
-            b->expr(RectAttr::WIDTH), Relation::EQ, a->expr(RectAttr::WIDTH) + 20),
+            b.expr(RectAttr::WIDTH), Relation::EQ, a.expr(RectAttr::WIDTH) + 20),
     };
     Layout layout(ctx, constraints);
     layout.verify_constraints();

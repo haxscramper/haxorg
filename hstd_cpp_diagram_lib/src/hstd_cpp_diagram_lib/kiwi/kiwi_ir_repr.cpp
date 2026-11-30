@@ -51,8 +51,10 @@ void repr_impl(hstd::ColStream& os, Expr::NodeBase const& n, int indent) {
 
     using Kind = Expr::Node::Kind;
     switch (n.kind) {
-        case Kind::Constant: write_head(hstd::fmt("Const({})", n.constant)); break;
-        case Kind::Variable: write_head(hstd::fmt("Var({})", n.variable)); break;
+        case Kind::Constant:
+            write_head(hstd::fmt("Const({})", n.constant.value()));
+            break;
+        case Kind::Variable: write_head(hstd::fmt("Var({})", n.variable.value())); break;
 
         case Kind::KiwiExpression: {
             write_head("KiwiExpr");
@@ -73,31 +75,31 @@ void repr_impl(hstd::ColStream& os, Expr::NodeBase const& n, int indent) {
 
             os.newline();
             os.indent(indent + 1);
-            os << hstd::fmt("const {}", n.kiwi_expr->constant());
+            os << hstd::fmt("const {}", n.kiwi_expr->constant);
             break;
         }
 
         case Kind::Add:
             write_head("Add");
-            repr_impl(os, *n.lhs, indent + 1);
-            repr_impl(os, *n.rhs, indent + 1);
+            repr_impl(os, n.lhs->get(), indent + 1);
+            repr_impl(os, n.rhs->get(), indent + 1);
             break;
 
         case Kind::Sub:
             write_head("Sub");
-            repr_impl(os, *n.lhs, indent + 1);
-            repr_impl(os, *n.rhs, indent + 1);
+            repr_impl(os, n.lhs->get(), indent + 1);
+            repr_impl(os, n.rhs->get(), indent + 1);
             break;
 
         case Kind::Mul:
             write_head("Mul");
-            repr_impl(os, *n.lhs, indent + 1);
-            repr_impl(os, *n.rhs, indent + 1);
+            repr_impl(os, n.lhs->get(), indent + 1);
+            repr_impl(os, n.rhs->get(), indent + 1);
             break;
 
         case Kind::Neg:
             write_head("Neg");
-            repr_impl(os, *n.lhs, indent + 1);
+            repr_impl(os, n.lhs->get(), indent + 1);
             break;
     }
 }
@@ -107,17 +109,17 @@ void repr_impl(hstd::ColStream& os, Constraint const& c, int indent) {
     os.indent(indent);
 
     switch (c.op) {
-        case kiwi::RelationalOperator::OP_EQ: os << "Constraint(EQ)"; break;
-        case kiwi::RelationalOperator::OP_LE: os << "Constraint(LE)"; break;
-        case kiwi::RelationalOperator::OP_GE: os << "Constraint(GE)"; break;
+        case kiwi_ir::Relation::EQ: os << "Constraint(EQ)"; break;
+        case kiwi_ir::Relation::LE: os << "Constraint(LE)"; break;
+        case kiwi_ir::Relation::GE: os << "Constraint(GE)"; break;
     }
 
     if (c.origin_line != -1) {
         os << hstd::fmt(" {}:{}", c.origin_function, c.origin_line);
     }
 
-    repr_impl(os, *c.lhs.node, indent + 1);
-    repr_impl(os, *c.rhs.node, indent + 1);
+    repr_impl(os, c.lhs.node, indent + 1);
+    repr_impl(os, c.rhs.node, indent + 1);
 }
 
 
@@ -190,7 +192,7 @@ static std::string render_affine(LinearForm const& f) {
     return out;
 }
 
-static LinearForm to_linear(Expr::Node const& n) {
+static LinearForm to_linear(Expr::NodeBase const& n) {
     using Kind = Expr::Node::Kind;
     switch (n.kind) {
         case Kind::Constant: {
@@ -200,35 +202,35 @@ static LinearForm to_linear(Expr::Node const& n) {
         }
         case Kind::Variable: {
             LinearForm out;
-            out.terms[n.variable->name()] = 1.0;
+            out.terms[n.variable] = 1.0;
             return out;
         }
         case Kind::KiwiExpression: {
             LinearForm out;
-            out.constant = n.kiwi_expr->constant();
+            out.constant = n.kiwi_expr->constant;
             for (auto const& t : n.kiwi_expr->terms()) {
                 out.terms[t.variable().name()] += t.coefficient();
             }
             return out;
         }
         case Kind::Add: {
-            LinearForm l = to_linear(*n.lhs);
-            LinearForm r = to_linear(*n.rhs);
+            LinearForm l = to_linear(n.lhs->get());
+            LinearForm r = to_linear(n.rhs->get());
             add_scaled(l, r, 1.0);
             return l;
         }
         case Kind::Sub: {
-            LinearForm l = to_linear(*n.lhs);
-            LinearForm r = to_linear(*n.rhs);
+            LinearForm l = to_linear(n.lhs->get());
+            LinearForm r = to_linear(n.rhs->get());
             add_scaled(l, r, -1.0);
             return l;
         }
         case Kind::Neg: {
-            return scale(to_linear(*n.lhs), -1.0);
+            return scale(to_linear(n.lhs->get()), -1.0);
         }
         case Kind::Mul: {
-            LinearForm l = to_linear(*n.lhs);
-            LinearForm r = to_linear(*n.rhs);
+            LinearForm l = to_linear(n.lhs->get());
+            LinearForm r = to_linear(n.rhs->get());
 
             if (has_vars(l) && has_vars(r)) {
                 throw std::runtime_error(
@@ -269,14 +271,14 @@ static void collect_add_terms(
     using Kind = Expr::Node::Kind;
     switch (n.kind) {
         case Kind::Add:
-            collect_add_terms(*n.lhs, sign, out);
-            collect_add_terms(*n.rhs, sign, out);
+            collect_add_terms(n.lhs->get(), sign, out);
+            collect_add_terms(n.rhs->get(), sign, out);
             break;
         case Kind::Sub:
-            collect_add_terms(*n.lhs, sign, out);
-            collect_add_terms(*n.rhs, -sign, out);
+            collect_add_terms(n.lhs->get(), sign, out);
+            collect_add_terms(n.rhs->get(), -sign, out);
             break;
-        case Kind::Neg: collect_add_terms(*n.lhs, -sign, out); break;
+        case Kind::Neg: collect_add_terms(n.lhs->get(), -sign, out); break;
         default: out.push_back({sign, &n}); break;
     }
 }
@@ -288,10 +290,8 @@ static std::string flat_repr_impl(
 
 static std::string render_kiwi_expr(Expr::Node const& n) {
     LinearForm f;
-    f.constant = n.kiwi_expr->constant();
-    for (auto const& t : n.kiwi_expr->terms()) {
-        f.terms[t.variable().name()] += t.coefficient();
-    }
+    f.constant = n.kiwi_expr->constant;
+    for (auto const& t : n.kiwi_expr->terms) { f.terms[t.variable] += t.coefficient; }
     return render_affine(f);
 }
 
@@ -309,22 +309,23 @@ static std::string flat_repr_impl(
 
     switch (n.kind) {
         case Kind::Constant: return hstd::fmt("{}", n.constant);
-        case Kind::Variable: return hstd::escape_literal(n.variable->name());
+        case Kind::Variable: return hstd::escape_literal(n.variable.value());
         case Kind::KiwiExpression: return render_kiwi_expr(n);
 
         case Kind::Neg: {
-            auto inner = flat_repr_impl(*n.lhs, static_cast<int>(Prec::Unary), false);
-            bool need_paren = precedence(*n.lhs) < static_cast<int>(Prec::Unary);
+            auto inner = flat_repr_impl(
+                n.lhs->get(), static_cast<int>(Prec::Unary), false);
+            bool need_paren = precedence(n.lhs->get()) < static_cast<int>(Prec::Unary);
             auto out        = "-" + wrap_if(wrap_all || need_paren, inner);
             return wrap_if(wrap_all || static_cast<int>(Prec::Unary) < parent_prec, out);
         }
 
         case Kind::Mul: {
-            auto l = flat_repr_impl(*n.lhs, static_cast<int>(Prec::Mul), false);
-            auto r = flat_repr_impl(*n.rhs, static_cast<int>(Prec::Mul), false);
+            auto l = flat_repr_impl(n.lhs->get(), static_cast<int>(Prec::Mul), false);
+            auto r = flat_repr_impl(n.rhs->get(), static_cast<int>(Prec::Mul), false);
 
-            bool lp = precedence(*n.lhs) < static_cast<int>(Prec::Mul);
-            bool rp = precedence(*n.rhs) < static_cast<int>(Prec::Mul);
+            bool lp = precedence(n.lhs->get()) < static_cast<int>(Prec::Mul);
+            bool rp = precedence(n.rhs->get()) < static_cast<int>(Prec::Mul);
 
             auto out = wrap_if(wrap_all || lp, l) + " * " + wrap_if(wrap_all || rp, r);
             return wrap_if(wrap_all || static_cast<int>(Prec::Mul) < parent_prec, out);
@@ -340,7 +341,7 @@ static std::string flat_repr_impl(
 
             for (auto const& [sign, ptr] : terms) {
                 if (ptr->kind == Kind::Constant) {
-                    double v = sign * ptr->constant;
+                    double v = sign * ptr->constant.value();
                     if (first) {
                         out += hstd::fmt("{}", v);
                         first = false;
@@ -405,7 +406,7 @@ Anchor get_anchor(Axis axis, AnchorAxisRelative rel) {
 
 Str tree_repr(Expr const& c, int indent) {
     hstd::ColStream os;
-    repr_impl(os, *c.node, indent);
+    repr_impl(os, c.node, indent);
     return os.toString(false);
 }
 
@@ -421,16 +422,16 @@ Str tree_repr(Vec<Constraint> const& c, int indent) {
     return os.toString(false);
 }
 
-Str flat_repr(Expr const& n, bool full_flatten) {
-    return flat_repr_impl(*n.node, 0, full_flatten);
+Str flat_repr(ExprBase const& n, bool full_flatten) {
+    return flat_repr_impl(n.node, 0, full_flatten);
 }
 
 Str flat_repr(Constraint const& c, bool full_flatten) {
     Str op;
     switch (c.op) {
-        case kiwi::RelationalOperator::OP_EQ: op = "=="; break;
-        case kiwi::RelationalOperator::OP_LE: op = "<="; break;
-        case kiwi::RelationalOperator::OP_GE: op = ">="; break;
+        case kiwi_ir::Relation::EQ: op = "=="; break;
+        case kiwi_ir::Relation::LE: op = "<="; break;
+        case kiwi_ir::Relation::GE: op = ">="; break;
     }
 
     std::string result = hstd::fmt(

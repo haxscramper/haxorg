@@ -132,7 +132,8 @@ class ExprBase(M.Class):
                             gen_type="boost::recursive_wrapper[hstd::ext::kiwi_ir::ExprBase::NodeBase]"
                         ),
                         proto=ProtoTypeConfig(
-                            proto_grammar_type="hstd.ext.kiwi_ir.proto.ExprBase.NodeBase"
+                            proto_grammar_type="hstd.ext.kiwi_ir.proto.ExprBase.NodeBase",
+                            proto_cpp_type="hstd::ext::kiwi_ir::proto::ExprBase::NodeBase",
                         ),
                     ),
                 ),
@@ -147,7 +148,8 @@ class ExprBase(M.Class):
                             gen_type="boost::recursive_wrapper[hstd::ext::kiwi_ir::ExprBase::NodeBase]"
                         ),
                         proto=ProtoTypeConfig(
-                            proto_grammar_type="hstd.ext.kiwi_ir.proto.ExprBase.NodeBase"
+                            proto_grammar_type="hstd.ext.kiwi_ir.proto.ExprBase.NodeBase",
+                            proto_cpp_type="hstd::ext::kiwi_ir::proto::ExprBase::NodeBase",
                         ),
                     )
                 ),
@@ -164,6 +166,8 @@ class ConstraintBaseData(M.Class):
     rhs: ExprBase
     op: Relation
     strength: Optional[Float64]
+    origin_function: Optional[str]
+    origin_line: Optional[int]
 
 
 class RectBase(M.Class):

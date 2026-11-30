@@ -62,7 +62,6 @@ from hstd_py_unidata.model_ir import (
     CheckDef,
     DynT,
     EnumDef,
-    EnumFieldConfig,
     EnumValueDef,
     ExplicitDefault,
     ExprNode,
@@ -838,12 +837,11 @@ class ModelFinalizer(IndentLogger):
 
                 result[kind.qname] = [
                     EnumValueDef(
-                        name=cast(ExternalT, case).qname.name,
+                        name=case.annotation.config.kind_enum_field.name
+                        or cast(ExternalT, case).qname.name,
                         value=index,
                         loc=rf.loc,
-                        # TODO: Allow individual declared enum field to define override
-                        # information
-                        config=EnumFieldConfig(),
+                        config=case.annotation.config.kind_enum_field.field_config,
                     )
                     for index, case in enumerate(ftype.cases)
                 ]

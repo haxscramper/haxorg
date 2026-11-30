@@ -3,6 +3,7 @@
 #include <any>
 #include <concepts>
 #include <hstd_cpp_lib/stdlib/formatting/Formatter.hpp>
+#include <hstd_cpp_lib/stdlib/serde/JsonSerde.hpp>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -134,3 +135,9 @@ struct UniAny {
 };
 
 } // namespace hstd::ext::unidata
+
+template <>
+struct hstd::JsonSerde<hstd::ext::unidata::UniAny> {
+    static json to_json(hstd::ext::unidata::UniAny const& it) { return json(); }
+    static hstd::ext::unidata::UniAny from_json(json const& j) {}
+};

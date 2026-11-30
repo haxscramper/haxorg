@@ -55,12 +55,12 @@ struct MapNodeProp
 
     std::string getRepr() const override { return "MapNodeProp"; }
 
-#if HAXORG_CPP_BUILD_WITH_PROTOBUF
-    void writeSerial(IAttributeBase* out, hstd::ext::graph::IGraph const* graph)
-        const override {}
+    void writeSerial(
+        hstd::ext::graph::IAttributeBase* out,
+        hstd::ext::graph::IGraph const*   graph) const override {}
 
     void readSerial(
-        IAttributeBase const*                        in,
+        hstd::ext::graph::IAttributeBase const*      in,
         hstd::ext::graph::IGraph const*              graph,
         hstd::ext::graph::IGraphSerialReaderFactory* factory,
         hstd::ext::graph::IAttributeObject const*    vertex) override {
@@ -69,7 +69,6 @@ struct MapNodeProp
             "Construct immutable AST context and rebuild the graph from "
             "it");
     }
-#endif
 };
 
 struct MapEdgeProp
@@ -81,22 +80,21 @@ struct MapEdgeProp
     std::string getRepr() const override { return "MapEdgeProp"; }
 
 
-#if HAXORG_CPP_BUILD_WITH_PROTOBUF
-    void writeSerial(IAttributeBase* out, hstd::ext::graph::IGraph const* graph)
-        const override {
+    void writeSerial(
+        hstd::ext::graph::IAttributeBase* out,
+        hstd::ext::graph::IGraph const*   graph) const override {
         // TODO: Implement mapping of the map link data to the final payload.
-        org::graph::proto::MapEdgePropPayload load;
-        *out->mutable_payload() = hstd::serde::packMessage(load);
+        org::graph::MapEdgePropPayload load;
+        out->payload = load;
     }
 
     void readSerial(
-        IAttributeBase const*                        in,
+        hstd::ext::graph::IAttributeBase const*      in,
         hstd::ext::graph::IGraph const*              graph,
         hstd::ext::graph::IGraphSerialReaderFactory* factory,
         hstd::ext::graph::IAttributeObject const*    vertex) override {
         logic_todo_impl();
     }
-#endif
 };
 
 
@@ -148,9 +146,8 @@ struct MapNode
 
 
   public:
-#if HAXORG_CPP_BUILD_WITH_PROTOBUF
     void readSerial(
-        hstd::ext::graph::proto::IVertex const*      in,
+        hstd::ext::graph::IVertexBase const*         in,
         hstd::ext::graph::IGraph const*              graph,
         hstd::ext::graph::IGraphSerialReaderFactory* factory) override {
         logic_todo_impl();
@@ -158,10 +155,9 @@ struct MapNode
 
 
     void writeSerial(
-        hgraph::proto::IVertex* out,
+        hgraph::IVertexBase*    out,
         hgraph::IGraph const*   graph,
         hgraph::VertexID const& self_id) const override;
-#endif
 };
 
 struct MapEdge
@@ -180,17 +176,15 @@ struct MapEdge
 
     EdgeKind kind = EdgeKind::Default;
 
-#if HAXORG_CPP_BUILD_WITH_PROTOBUF
     void readSerial(
-        hstd::ext::graph::proto::IEdge const*        in,
+        hstd::ext::graph::IEdgeBase const*           in,
         hstd::ext::graph::IGraph const*              graph,
         hstd::ext::graph::IGraphSerialReaderFactory* factory) override;
 
     void writeSerial(
-        hstd::ext::graph::proto::IEdge* out,
+        hstd::ext::graph::IEdgeBase*    out,
         hstd::ext::graph::IGraph const* graph,
         hstd::ext::graph::EdgeID const& self_id) const override;
-#endif
 };
 
 
@@ -217,16 +211,14 @@ class MapEdgeCollection : public hgraph::IEdgeCollection {
     DESC_FIELDS(MapEdgeCollection, ());
 
 
-#if HAXORG_CPP_BUILD_WITH_PROTOBUF
     void writeSerial(
-        hstd::ext::graph::proto::IEdgeCollection* out,
-        hstd::ext::graph::IGraph const*           graph) const override;
+        hstd::ext::graph::IEdgeCollectionBase* out,
+        hstd::ext::graph::IGraph const*        graph) const override;
 
     void readSerial(
-        hstd::ext::graph::proto::IEdgeCollection const* in,
-        hstd::ext::graph::IGraph const*                 graph,
-        hstd::ext::graph::IGraphSerialReaderFactory*    factory) override;
-#endif
+        hstd::ext::graph::IEdgeCollectionBase const* in,
+        hstd::ext::graph::IGraph const*              graph,
+        hstd::ext::graph::IGraphSerialReaderFactory* factory) override;
 };
 
 } // namespace org::graph

@@ -110,6 +110,14 @@ class GraphElkLayoutDataBase(M.Class):
     labels: list[LabelBase]
 
 
+class ElkLayoutAlgorithmPayloadBase(M.Class):
+    x: Optional[Float64]
+    y: Optional[Float64]
+    width: Optional[Float64]
+    height: Optional[Float64]
+    layoutOptions: OptionsBase
+
+
 class ElkPortVisualAttributePayloadBase(M.Class):
     base: Annotated[object, VisualModel._T["IPortVisualAttributePayload"]]
     data: ElkPortDataBase
