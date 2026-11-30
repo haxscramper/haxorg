@@ -35,9 +35,29 @@ enum struct LayoutKind
     Kiwi,
 };
 
+using ConstraintPayloads = boost::mp11::mp_list<
+    kw::KiwiAlignConstraintPayloadBase,
+    kw::KiwiSeparateConstraintPayloadBase,
+    kw::KiwiMultiSeparateConstraintPayloadBase,
+    kw::KiwiRelativeConstraintPayloadBase,
+    kw::KiwiLinearConstraintPayloadBase,
+    kw::KiwiEvenGapConstraintPayloadBase>;
+
+using NodeVisualPayloads = boost::mp11::
+    mp_list<gv::NodeAttributePayload, kw::KiwiVertexVisualAttributePayloadBase>;
+
+using EdgeVisualPayloads = boost::mp11::
+    mp_list<gv::EdgeAttributePayload, kw::KiwiEdgeVisualAttributePayloadBase>;
+
+using GroupVisualPayloads = boost::mp11::
+    mp_list<gv::GroupAttributePayload, kw::KiwiGroupVisualAttributePayloadBase>;
+
+using EdgeLayoutPayloads = boost::mp11::
+    mp_list<layout::IEdgeLayoutAttributePayload, avoid::EdgeLayoutAttributePayloadBase>;
+
 template <typename Message>
 void appendAttribute(hstd::Vec<IAttributeBase>& attributes, Message const& message) {
-    attributes->emplace_back().payload = message;
+    attributes.emplace_back().payload = message;
 }
 
 void appendConstraint(
@@ -63,41 +83,19 @@ void appendDiaConstraint(
     hstd::Vec<diagram::DiaConstraint>* constraints,
     IConstraintBase const&             source,
     std::string const&                 clusterId) {
-    diagram::DiaConstraint*      result  = constraints->Add();
-    google::protobuf::Any const& payload = source.payload();
-
-    auto res = result->mutable_data();
+    diagram::DiaConstraint* result = &constraints->emplace_back();
 
     std::visit(
-        hstd::overloaded{
-            [&](kw::proto::KiwiAlignConstraintPayload const& pl) {
-                *res->mutable_kw_align() = pl;
-            },
-            [&](kw::proto::KiwiSeparateConstraintPayload const& pl) {
-                *res->mutable_kw_separate() = pl;
-            },
-            [&](kw::proto::KiwiMultiSeparateConstraintPayload const& pl) {
-                *res->mutable_kw_multi_separate() = pl;
-            },
-            [&](kw::proto::KiwiRelativeConstraintPayload const& pl) {
-                *res->mutable_kw_relative() = pl;
-            },
-            [&](kw::proto::KiwiLinearConstraintPayload const& pl) {
-                *res->mutable_kw_linear() = pl;
-            },
-            [&](kw::proto::KiwiEvenGapConstraintPayload const& pl) {
-                *res->mutable_kw_even_gap() = pl;
-            },
-        },
-        hstd::serde::unpackVariant<ConstraintPayloadTypes>(payload, clusterId));
+        [&](auto const& pl) { result->data = pl; },
+        hstd::serde::unpackVariant<ConstraintPayloads>(source.payload, clusterId));
 }
 
 diagram::DiaCluster* findMutableCluster(
     diagram::DiaCluster* cluster,
     std::string const&   id) {
-    if (cluster->id() == id) { return cluster; }
+    if (cluster->id == id) { return cluster; }
 
-    for (diagram::DiaCluster& nested : *cluster->mutable_nested()) {
+    for (diagram::DiaCluster& nested : cluster->nested) {
         if (diagram::DiaCluster* result = findMutableCluster(&nested, id)) {
             return result;
         }
@@ -107,12 +105,12 @@ diagram::DiaCluster* findMutableCluster(
 }
 
 std::optional<std::string> graphvizEdgeParent(IEdgeBase const& edge) {
-    std::optional<gv::proto::EdgeAttributePayload>
-        payload = hstd::serde::findOne<gv::proto::EdgeAttributePayload>(
+    std::optional<gv::EdgeAttributePayload>
+        payload = hstd::serde::findOne<gv::EdgeAttributePayload>(
             edge.attributes, hstd::fmt("edge '{}'", edge.stable_id));
 
-    if (payload.has_value() && !payload->parent_stable_id().empty()) {
-        return payload->parent_stable_id();
+    if (payload.has_value() && !payload->parent_stable_id.empty()) {
+        return payload->parent_stable_id;
     }
 
     return std::nullopt;
@@ -182,8 +180,8 @@ namespace {
 
 template <typename T>
 void store_outer_padding(T& payload, diagram::DiaCluster const& cluster) {
-    if (cluster.has_outer_padding()) {
-        *payload.mutable_base()->mutable_outer_padding() = cluster.outer_padding();
+    if (cluster.outer_padding.has_value()) {
+        payload.base.outer_padding = cluster.outer_padding;
     }
 }
 
@@ -193,28 +191,28 @@ void appendNoAlgorithmCluster(
     LayoutKind                 kind,
     IVertexBase*               vertex,
     diagram::DiaGraphMetadata* metadata) {
-    metadata->mutable_no_algorithm_cluster_ids()->insert({cluster.id(), true});
+    metadata->no_algorithm_cluster_ids.insert_or_assign(cluster.id, true);
 
     switch (kind) {
         case LayoutKind::Graphviz: {
-            if (!cluster.constraints().empty()) {
+            if (!cluster.constraints.empty()) {
                 throw hstd::invalid_argument::init(
                     hstd::fmt(
                         "Graphviz-inheriting cluster '{}' cannot contain Kiwi "
                         "constraints",
-                        cluster.id()));
+                        cluster.id));
             }
 
-            gv::proto::GroupAttributePayload payload{};
-            payload.set_parent_stable_id(parentId);
+            gv::GroupAttributePayload payload{};
+            payload.parent_stable_id = parentId;
             store_outer_padding(payload, cluster);
             appendAttribute(vertex->attributes, payload);
             break;
         }
 
         case LayoutKind::Kiwi: {
-            kw::proto::KiwiGroupVisualAttributePayload payload{};
-            payload.set_parent_stable_id(parentId);
+            kw::KiwiGroupVisualAttributePayloadBase payload{};
+            payload.parent_stable_id = parentId;
             store_outer_padding(payload, cluster);
             appendAttribute(vertex->attributes, payload);
             break;
@@ -234,42 +232,38 @@ void appendClusterKind(
     bool&                             inherited) {
 
     for (auto const& c : cluster.constraints) {
-        appendConstraint(vertex->constraints, c, cluster.id);
+        appendConstraint(&vertex->constraints, c, cluster.id);
     }
 
-    using Data = diagram::DiaCluster::Data::KindCase;
-    auto data  = cluster.data();
-
-    switch (data.kind_case()) {
+    switch (cluster.getKind()) {
         // TODO: Support ELK cluster conversions.
-        case Data::kGraphviz: {
-            kind                                     = LayoutKind::Graphviz;
-            gv::proto::GroupAttributePayload payload = data.graphviz();
-            payload.clear_parent_stable_id();
+        case diagram::DiaCluster::Kind::Graphviz: {
+            kind                              = LayoutKind::Graphviz;
+            gv::GroupAttributePayload payload = cluster.getGraphviz();
+            payload.parent_stable_id          = std::nullopt;
             store_outer_padding(payload, cluster);
             appendAttribute(vertex->attributes, payload);
             break;
         }
 
-        case Data::kKiwi: {
-            kind                                               = LayoutKind::Kiwi;
-            kw::proto::KiwiGroupVisualAttributePayload payload = data.kiwi();
-            payload.clear_parent_stable_id();
+        case diagram::DiaCluster::Kind::Kiwi: {
+            kind                                            = LayoutKind::Kiwi;
+            kw::KiwiGroupVisualAttributePayloadBase payload = cluster.getKiwi();
+            payload.parent_stable_id                        = std::nullopt;
             store_outer_padding(payload, cluster);
             appendAttribute(vertex->attributes, payload);
             break;
         }
 
-        case Data::kElk: {
+        case diagram::DiaCluster::Kind::Elk: {
             logic_todo_impl();
         }
 
-        case Data::kNoAlgorithm: {
+        case diagram::DiaCluster::Kind::NoAlgorithm: {
             if (!parentId.has_value() || !parentKind.has_value()) {
                 throw hstd::invalid_argument::init(
                     hstd::fmt(
-                        "Root cluster '{}' must specify a layout algorithm",
-                        cluster.id()));
+                        "Root cluster '{}' must specify a layout algorithm", cluster.id));
             }
 
             inherited = true;
@@ -278,8 +272,6 @@ void appendClusterKind(
             appendNoAlgorithmCluster(cluster, *parentId, kind, vertex, metadata);
             break;
         }
-
-        case Data::KIND_NOT_SET: break; // guaranteed by protovalidate
     }
 }
 
@@ -288,30 +280,30 @@ void appendClusterNode(
     diagram::DiaCluster const&       cluster,
     LayoutKind                       kind,
     IGraphBase*                      graph,
-    proto::VertexIDVec*              nestedIds,
+    VertexIDVecBase*                 nestedIds,
     std::unordered_set<std::string>* vertexIds) {
-    if (!vertexIds->insert(node.id()).second) {
+    if (!vertexIds->insert(node.id).second) {
         throw hstd::invalid_argument::init(
-            hstd::fmt("Diagram contains duplicate vertex ID '{}'", node.id()));
+            hstd::fmt("Diagram contains duplicate vertex ID '{}'", node.id));
     }
 
-    nestedIds->add_vertices(node.id());
+    nestedIds->vertices.push_back(node.id);
 
-    proto::IVertex* nodeVertex = graph->add_vertices();
-    nodeVertex->stable_id      = (node.id());
-    *nodeVertex->payload       = hstd::serde::packMessage(proto::TrivialVertexPayload{});
+    IVertexBase* nodeVertex = &graph->vertices.emplace_back();
+    nodeVertex->stable_id   = node.id;
+    nodeVertex->payload     = TrivialVertexPayloadBase{};
 
     switch (kind) {
         case LayoutKind::Graphviz: {
-            gv::proto::NodeAttributePayload payload = node.data().graphviz();
-            payload.set_parent_stable_id(cluster.id());
+            gv::NodeAttributePayload payload = node.getGraphviz();
+            payload.parent_stable_id         = cluster.id;
             appendAttribute(nodeVertex->attributes, payload);
             break;
         }
 
         case LayoutKind::Kiwi: {
-            kw::proto::KiwiVertexVisualAttributePayload payload = node.data().kiwi();
-            payload.set_parent_stable_id(cluster.id());
+            kw::KiwiVertexVisualAttributePayloadBase payload{};
+            payload.parent_stable_id = cluster.id;
             appendAttribute(nodeVertex->attributes, payload);
             break;
         }
@@ -326,51 +318,51 @@ void appendClusterEdge(
     diagram::DiaGraphMetadata*             metadata,
     std::unordered_set<std::string> const& vertexIds,
     std::unordered_set<std::string>*       edgeIds) {
-    if (!edgeIds->insert(edge.id()).second) {
+    if (!edgeIds->insert(edge.id).second) {
         throw hstd::invalid_argument::init(
-            hstd::fmt("Diagram contains duplicate edge ID '{}'", edge.id()));
+            hstd::fmt("Diagram contains duplicate edge ID '{}'", edge.id));
     }
 
 
     // FIXME: The vertex presence validation must not be eager, it is possible to create a
     // link to nested vertex from a top-level cluster that is processed earlier.
     if (false) {
-        if (!vertexIds.contains(edge.source())) {
+        if (!vertexIds.contains(edge.source)) {
             throw hstd::invalid_argument::init(
                 hstd::fmt(
                     "Edge '{}' references source vertex '{}' before it is defined",
-                    edge.id(),
-                    edge.source()));
+                    edge.id,
+                    edge.source));
         }
 
-        if (!vertexIds.contains(edge.target())) {
+        if (!vertexIds.contains(edge.target)) {
             throw hstd::invalid_argument::init(
                 hstd::fmt(
                     "Edge '{}' references target vertex '{}' before it is defined",
-                    edge.id(),
-                    edge.target()));
+                    edge.id,
+                    edge.target));
         }
     }
 
-    metadata->edge_parent_cluster_ids.insert_or_assign(edge.id(), cluster.id());
+    metadata->edge_parent_cluster_ids.insert_or_assign(edge.id, cluster.id);
 
-    IEdgeBase* graphEdge = &collection->edges.emplace_back();
-    graphEdge->stable_id = (edge.id());
-    graphEdge->set_source_vertex_id(edge.source());
-    graphEdge->set_target_vertex_id(edge.target());
-    *graphEdge->payload = hstd::serde::packMessage(proto::TrivialEdgePayload{});
+    IEdgeBase* graphEdge        = &collection->edges.emplace_back();
+    graphEdge->stable_id        = edge.id;
+    graphEdge->source_vertex_id = edge.source;
+    graphEdge->target_vertex_id = edge.target;
+    graphEdge->payload          = TrivialEdgePayloadBase{};
 
     switch (kind) {
         case LayoutKind::Graphviz: {
-            gv::proto::EdgeAttributePayload payload = edge.data().graphviz();
-            payload.set_parent_stable_id(cluster.id());
+            gv::EdgeAttributePayload payload = edge.getGraphviz();
+            payload.parent_stable_id         = cluster.id;
             appendAttribute(graphEdge->attributes, payload);
             break;
         }
 
         case LayoutKind::Kiwi: {
-            kw::proto::KiwiEdgeVisualAttributePayload payload = edge.data().kiwi();
-            payload.set_parent_stable_id(cluster.id());
+            kw::KiwiEdgeVisualAttributePayloadBase payload = edge.getKiwi();
+            payload.parent_stable_id                       = cluster.id;
             appendAttribute(graphEdge->attributes, payload);
             break;
         }
@@ -381,57 +373,57 @@ void appendCluster(
     diagram::DiaCluster const&        cluster,
     std::optional<std::string> const& parentId,
     std::optional<LayoutKind>         parentKind,
-    proto::IGraph*                    graph,
-    proto::IEdgeCollection*           collection,
+    IGraphBase*                       graph,
+    IEdgeCollectionBase*              collection,
     IVertexHierarchyBase*             hierarchy,
     diagram::DiaGraphMetadata*        metadata,
     std::unordered_set<std::string>*  vertexIds,
     std::unordered_set<std::string>*  edgeIds) {
-    if (!vertexIds->insert(cluster.id()).second) {
+    if (!vertexIds->insert(cluster.id).second) {
         throw hstd::invalid_argument::init(
-            hstd::fmt("Diagram contains duplicate vertex ID '{}'", cluster.id()));
+            hstd::fmt("Diagram contains duplicate vertex ID '{}'", cluster.id));
     }
 
-    LayoutKind      kind{};
-    bool            inherited = false;
-    proto::IVertex* vertex    = graph->add_vertices();
-    vertex->stable_id         = (cluster.id());
-    *vertex->payload          = hstd::serde::packMessage(proto::TrivialVertexPayload{});
+    LayoutKind   kind{};
+    bool         inherited = false;
+    IVertexBase* vertex    = &graph->vertices.emplace_back();
+    vertex->stable_id      = cluster.id;
+    vertex->payload        = TrivialVertexPayloadBase{};
 
     appendClusterKind(cluster, parentId, parentKind, vertex, metadata, kind, inherited);
 
-    proto::VertexIDVec nestedIds{};
+    VertexIDVecBase nestedIds{};
 
 
-    for (diagram::DiaCluster const& nested : cluster.nested()) {
-        nestedIds.add_vertices(nested.id());
+    for (diagram::DiaCluster const& nested : cluster.nested) {
+        nestedIds.vertices.push_back(nested.id);
     }
 
 
-    for (diagram::DiaNode const& node : cluster.nodes()) {
+    for (diagram::DiaNode const& node : cluster.nodes) {
         appendClusterNode(node, cluster, kind, graph, &nestedIds, vertexIds);
     }
 
     // edges: same — kind mismatch and empty-ID checks removed, endpoint
     // reference and duplicate-ID checks kept.
-    for (diagram::DiaEdge const& edge : cluster.edges()) {
+    for (diagram::DiaEdge const& edge : cluster.edges) {
         appendClusterEdge(edge, cluster, kind, collection, metadata, *vertexIds, edgeIds);
     }
 
-    hierarchy->mutable_nested_in_map()->insert({cluster.id(), nestedIds});
+    hierarchy->nested_in_map.insert_or_assign(cluster.id, nestedIds);
 
-    for (auto const& aux_edge : nestedIds.vertices()) {
-        auto edge = hierarchy->add_edges();
-        edge->set_source_vertex_id(cluster.id());
-        edge->set_target_vertex_id(aux_edge);
-        edge->stable_id = (hstd::fmt("__nesting_cluster_{}_{}", cluster.id(), aux_edge));
-        *edge->payload  = hstd::serde::packMessage(proto::TrivialEdgePayload{});
+    for (auto const& aux_edge : nestedIds.vertices) {
+        IEdgeBase* edge        = &hierarchy->edges.emplace_back();
+        edge->source_vertex_id = cluster.id;
+        edge->target_vertex_id = aux_edge;
+        edge->stable_id = hstd::fmt("__nesting_cluster_{}_{}", cluster.id, aux_edge);
+        edge->payload   = TrivialEdgePayloadBase{};
     }
 
-    for (diagram::DiaCluster const& nested : cluster.nested()) {
+    for (diagram::DiaCluster const& nested : cluster.nested) {
         appendCluster(
             nested,
-            cluster.id(),
+            cluster.id,
             inherited ? parentKind : std::optional<LayoutKind>{kind},
             graph,
             collection,
@@ -443,13 +435,13 @@ void appendCluster(
 }
 
 diagram::DiaCluster buildCluster(
-    std::string const&                                     clusterId,
-    IVertexHierarchyBase const&                            hierarchy,
-    diagram::DiaGraphMetadata const&                       metadata,
-    std::unordered_map<std::string, IVertex const*> const& vertices,
-    std::unordered_set<std::string> const&                 clusterIds,
-    std::unordered_set<std::string>*                       visited,
-    bool                                                   preserveOrigin);
+    std::string const&                                         clusterId,
+    IVertexHierarchyBase const&                                hierarchy,
+    diagram::DiaGraphMetadata const&                           metadata,
+    std::unordered_map<std::string, IVertexBase const*> const& vertices,
+    std::unordered_set<std::string> const&                     clusterIds,
+    std::unordered_set<std::string>*                           visited,
+    bool                                                       preserveOrigin);
 
 
 void appendNestedVertex(
@@ -460,32 +452,33 @@ void appendNestedVertex(
 
 
     IVertexBase const& nodeVertex = *vertices.at(nestedId);
-    diagram::DiaNode*  node       = result->add_nodes();
-    node->set_id(nestedId);
+    diagram::DiaNode*  node       = &result->nodes.emplace_back();
+    node->id                      = nestedId;
 
     std::string owner = hstd::fmt("node '{}'", nestedId);
 
-    auto visual = hstd::serde::findUniqueRequired<NodeVisualAttributePayloadTypes>(
+    auto visual = hstd::serde::findUniqueRequired<NodeVisualPayloads>(
         nodeVertex.attributes, owner);
 
     std::visit(
         hstd::overloaded{
-            [&](gv::proto::NodeAttributePayload const& pl) {
-                if (preserveOrigin) { *node->mutable_data()->mutable_graphviz() = pl; }
-                *node->mutable_bbox() = //
+            [&](gv::NodeAttributePayload const& pl) {
+                if (preserveOrigin) { node->data = pl; }
+                node->bbox = //
                     hstd::serde::findOneRequired<
-                        hstd::ext::graph::layout::proto::IVertexLayoutAttributePayload>(
+                        hstd::ext::graph::layout::IVertexLayoutAttributePayload>(
                         nodeVertex.attributes, owner)
-                        .bbox();
+                        .bbox;
             },
-            [&](kw::proto::KiwiVertexVisualAttributePayload const& pl) {
-                if (preserveOrigin) { *node->mutable_data()->mutable_kiwi() = pl; }
-                *node->mutable_bbox() = //
+            [&](kw::KiwiVertexVisualAttributePayloadBase const&) {
+                // DiaNode::Data stores KiwiLinearConstraintPayloadBase for the
+                // kiwi alternative, so the vertex visual payload cannot be
+                // preserved here.
+                node->bbox = //
                     hstd::serde::findOneRequired<
-                        hstd::ext::graph::kw::proto::KiwiVertexLayoutAttributePayload>(
+                        hstd::ext::graph::kw::KiwiVertexLayoutAttributePayloadBase>(
                         nodeVertex.attributes, owner)
-                        .base()
-                        .bbox();
+                        .base.bbox;
             },
         },
         visual);
@@ -513,24 +506,17 @@ diagram::DiaCluster buildCluster(
 
     IVertexBase const&  vertex = *vertices.at(clusterId);
     diagram::DiaCluster result{};
-    result.id = (clusterId);
+    result.id = clusterId;
 
     std::string owner = hstd::fmt("cluster '{}'", clusterId);
 
-    auto visual = hstd::serde::findUnique<GroupVisualAttributePayloadTypes>(
-        vertex.attributes, owner);
+    auto visual = hstd::serde::findUnique<GroupVisualPayloads>(vertex.attributes, owner);
 
-    bool noAlgorithm = metadata.no_algorithm_cluster_ids.find(clusterId)
-                    != metadata.no_algorithm_cluster_ids.end();
+    bool noAlgorithm = metadata.no_algorithm_cluster_ids.contains(clusterId);
 
     if (!noAlgorithm && visual.has_value()) {
-        if (auto const* graphviz = std::get_if<gv::proto::GroupAttributePayload>(
-                &*visual)) {
-            if (graphviz->layout().kind_case()
-                    == gv::proto::GroupAttributePayload::Data::KIND_NOT_SET
-                && !graphviz->parent_stable_id().empty()) {
-                noAlgorithm = true;
-            }
+        if (auto const* graphviz = std::get_if<gv::GroupAttributePayload>(&*visual)) {
+            if (graphviz->parent_stable_id.has_value()) { noAlgorithm = true; }
         }
     }
 
@@ -538,22 +524,21 @@ diagram::DiaCluster buildCluster(
         result.data = diagram::DiaCluster::NoAlgorithm{};
     } else {
         auto overload = hstd::overloaded{
-            [&](gv::proto::GroupAttributePayload const& pl) {
-                if (preserveOrigin) { *result.data->mutable_graphviz() = pl; }
+            [&](gv::GroupAttributePayload const& pl) {
+                if (preserveOrigin) { result.data = pl; }
                 result.bbox = //
                     hstd::serde::findOneRequired<
                         hstd::ext::graph::layout::IGroupLayoutAttributePayload>(
                         vertex.attributes, owner)
                         .bbox;
             },
-            [&](kw::proto::KiwiGroupVisualAttributePayload const& pl) {
-                if (preserveOrigin) { *result.data->mutable_kiwi() = pl; }
+            [&](kw::KiwiGroupVisualAttributePayloadBase const& pl) {
+                if (preserveOrigin) { result.data = pl; }
                 result.bbox = //
                     hstd::serde::findOneRequired<
-                        hstd::ext::graph::kw::proto::KiwiGroupLayoutAttributePayload>(
+                        hstd::ext::graph::kw::KiwiGroupLayoutAttributePayloadBase>(
                         vertex.attributes, owner)
-                        .base()
-                        .bbox();
+                        .base.bbox;
             },
         };
         std::visit(overload, *visual);
@@ -563,7 +548,7 @@ diagram::DiaCluster buildCluster(
     auto nestedPosition = hierarchy.nested_in_map.find(clusterId);
 
     if (nestedPosition != hierarchy.nested_in_map.end()) {
-        for (std::string const& nestedId : nestedPosition->second.vertices()) {
+        for (std::string const& nestedId : nestedPosition->second.vertices) {
             if (clusterIds.contains(nestedId)) {
                 result.nested.push_back(buildCluster(
                     nestedId,
@@ -592,16 +577,16 @@ void appendDiaEdge(
     bool                                                preserveOrigin) {
     std::string parentId{};
 
-    auto metadataParent = metadata.edge_parent_cluster_ids().find(source.stable_id);
+    auto metadataParent = metadata.edge_parent_cluster_ids.find(source.stable_id);
 
-    if (metadataParent != metadata.edge_parent_cluster_ids().end()) {
+    if (metadataParent != metadata.edge_parent_cluster_ids.end()) {
         parentId = metadataParent->second;
     } else if (std::optional<std::string> graphvizParent = graphvizEdgeParent(source)) {
         parentId = *graphvizParent;
     } else {
         parentId = commonCluster(
-            source.source_vertex_id(),
-            source.target_vertex_id(),
+            source.source_vertex_id,
+            source.target_vertex_id,
             nodeParents,
             clusterParents,
             source.stable_id);
@@ -617,82 +602,73 @@ void appendDiaEdge(
                 parentId));
     }
 
-    diagram::DiaEdge* edge = parent->add_edges();
-    edge->set_id(source.stable_id);
-    edge->set_source(source.source_vertex_id());
-    edge->set_target(source.target_vertex_id());
+    diagram::DiaEdge* edge = &parent->edges.emplace_back();
+    edge->id               = source.stable_id;
+    edge->source           = source.source_vertex_id;
+    edge->target           = source.target_vertex_id;
 
     std::string owner = hstd::fmt("edge '{}'", source.stable_id);
 
 
     if (preserveOrigin) {
-        auto visual = hstd::serde::findUnique<EdgeVisualAttributePayloadTypes>(
+        auto visual = hstd::serde::findUnique<EdgeVisualPayloads>(
             source.attributes, owner);
         if (visual) {
             std::visit(
                 hstd::overloaded{
-                    [&](gv::proto::EdgeAttributePayload const& pl) {
-                        *edge->mutable_data()->mutable_graphviz() = pl;
-                    },
-                    [&](kw::proto::KiwiEdgeVisualAttributePayload const& pl) {
-                        *edge->mutable_data()->mutable_kiwi() = pl;
+                    [&](gv::EdgeAttributePayload const& pl) { edge->data = pl; },
+                    [&](kw::KiwiEdgeVisualAttributePayloadBase const& pl) {
+                        edge->data = pl;
                     },
                 },
                 *visual);
         }
     }
 
-    auto layout = hstd::serde::findUniqueRequired<
-        hstd::ext::graph::EdgeLayoutAttributePayloadTypes>(source.attributes, owner);
+    auto layout = hstd::serde::findUniqueRequired<EdgeLayoutPayloads>(
+        source.attributes, owner);
 
     std::visit(
         hstd::overloaded{
-            [&](avoid::proto::EdgeLayoutAttributePayload const& pl) {
-                *edge->mutable_path() = pl.base().path();
+            [&](avoid::EdgeLayoutAttributePayloadBase const& pl) {
+                edge->path = pl.base.path;
             },
-            [&](layout::proto::IEdgeLayoutAttributePayload const& pl) {
-                *edge->mutable_path() = pl.path();
-            },
+            [&](layout::IEdgeLayoutAttributePayload const& pl) { edge->path = pl.path; },
         },
         layout);
 }
 
 } // namespace
 
-hstd::ext::graph::proto::IGraph hstd::ext::graph::diagram::diaClusterToGraph(
+hstd::ext::graph::IGraphBase hstd::ext::graph::diagram::diaClusterToGraph(
     hstd::ext::graph::diagram::DiaCluster const& root) {
     // TODO: re-enable
 
 
-    hstd::ext::unidata::verify_throw_all(
-        hstd::serde::read_serde<hstd::ext::graph::diagram::DiaCluster>(root));
+    hstd::ext::unidata::verify_throw_all(root);
 
 
     LOGIC_ASSERTION_CHECK_FMT(
-        !root.data().has_no_algorithm()
-            && root.data().kind_case() != proto::DiaCluster::Data::KIND_NOT_SET,
+        !root.isNoAlgorithm(),
         "Root cluster must specify the layout algorith, {} has no algorithm",
-        root.id());
+        root.id);
 
-    graph::proto::IGraph            graph{};
+    IGraphBase                      graph{};
     diagram::DiaGraphMetadata       metadata{};
     std::unordered_set<std::string> vertexIds{};
     std::unordered_set<std::string> edgeIds{};
 
-    auto* collection      = graph.add_collections();
-    collection->stable_id = ("diagram-edges");
-    collection->set_collection_id(0);
-    *collection->payload = hstd::serde::packMessage(
-        graph::proto::TrivialEdgeCollectionPayload{});
+    IEdgeCollectionBase* collection = &graph.collections.emplace_back();
+    collection->stable_id           = "diagram-edges";
+    collection->collection_id       = 0;
+    collection->payload             = TrivialEdgeCollectionPayloadBase{};
 
-    auto* hierarchy      = graph.add_hierarchies();
-    hierarchy->stable_id = ("diagram-hierarchy");
-    *hierarchy->payload  = hstd::serde::packMessage(
-        graph::proto::TrivialVertexHierarchyPayload{});
+    IVertexHierarchyBase* hierarchy = &graph.hierarchies.emplace_back();
+    hierarchy->stable_id            = "diagram-hierarchy";
+    hierarchy->payload              = TrivialVertexHierarchyPayloadBase{};
 
-    auto* ports     = graph.add_ports();
-    *ports->payload = hstd::serde::packMessage(
-        graph::proto::TrivialPortCollectionPayload{});
+    IPortCollectionBase* ports = &graph.ports.emplace_back();
+    ports->payload             = TrivialPortCollectionPayloadBase{};
 
 
     appendCluster(
@@ -706,43 +682,42 @@ hstd::ext::graph::proto::IGraph hstd::ext::graph::diagram::diaClusterToGraph(
         &vertexIds,
         &edgeIds);
 
-    *graph.mutable_payload() = hstd::serde::packMessage(metadata);
+    graph.payload = metadata;
     return graph;
 }
 
 hstd::ext::graph::diagram::DiaCluster hstd::ext::graph::diagram::graphToDiaCluster(
-    hstd::ext::graph::proto::IGraph const& graph,
-    bool                                   preserveOrigin) {
-    if (graph.hierarchies_size() != 1) {
+    hstd::ext::graph::IGraphBase const& graph,
+    bool                                preserveOrigin) {
+    if (graph.hierarchies.size() != 1) {
         throw hstd::invalid_argument::init(
             hstd::fmt(
                 "Diagram conversion requires exactly one vertex hierarchy, but the graph "
                 "contains {}",
-                graph.hierarchies_size()));
+                graph.hierarchies.size()));
     }
 
-    graph::IVertexHierarchyBase const& hierarchy = graph.hierarchies(0);
+    graph::IVertexHierarchyBase const& hierarchy = graph.hierarchies.at(0);
 
-    if (hierarchy.root_vertex_ids_size() != 1) {
+    if (hierarchy.root_vertex_ids.size() != 1) {
         throw hstd::invalid_argument::init(
             hstd::fmt(
                 "Diagram conversion requires exactly one root vertex, but hierarchy '{}' "
                 "contains {}",
                 hierarchy.stable_id,
-                hierarchy.root_vertex_ids_size()));
+                hierarchy.root_vertex_ids.size()));
     }
 
     diagram::DiaGraphMetadata metadata{};
 
-    if (graph.payload().Is<diagram::DiaGraphMetadata>()) {
-        metadata = hstd::serde::unpackMessage<diagram::DiaGraphMetadata>(
-            graph.payload(), "graph");
+    if (graph.payload.Is<diagram::DiaGraphMetadata>()) {
+        metadata = graph.payload.Get<diagram::DiaGraphMetadata>();
     }
 
     std::unordered_map<std::string, graph::IVertexBase const*> vertices{};
     std::unordered_map<std::string, graph::IEdgeBase const*>   edges{};
 
-    for (graph::IVertexBase const& vertex : graph.vertices()) {
+    for (graph::IVertexBase const& vertex : graph.vertices) {
         if (vertex.stable_id.empty()) {
             throw hstd::invalid_argument::init(
                 "Graph contains a vertex with an empty stable ID");
@@ -756,8 +731,8 @@ hstd::ext::graph::diagram::DiaCluster hstd::ext::graph::diagram::graphToDiaClust
         vertices.insert_or_assign(vertex.stable_id, &vertex);
     }
 
-    for (auto const& collection : graph.collections()) {
-        for (graph::IEdgeBase const& edge : collection.edges()) {
+    for (auto const& collection : graph.collections) {
+        for (graph::IEdgeBase const& edge : collection.edges) {
             if (edge.stable_id.empty()) {
                 throw hstd::invalid_argument::init(
                     hstd::fmt(
@@ -778,21 +753,21 @@ hstd::ext::graph::diagram::DiaCluster hstd::ext::graph::diagram::graphToDiaClust
     std::unordered_map<std::string, std::string> clusterParents{};
     std::unordered_map<std::string, std::string> nodeParents{};
 
-    clusterIds.insert(hierarchy.root_vertex_ids(0));
+    clusterIds.insert(hierarchy.root_vertex_ids.at(0));
 
     for (auto const& entry : hierarchy.nested_in_map) { clusterIds.insert(entry.first); }
 
-    for (graph::IVertexBase const& vertex : graph.vertices()) {
-        auto visual = hstd::serde::findUnique<GroupVisualAttributePayloadTypes>(
+    for (graph::IVertexBase const& vertex : graph.vertices) {
+        auto visual = hstd::serde::findUnique<GroupVisualPayloads>(
             vertex.attributes, hstd::fmt("vertex '{}'", vertex.stable_id));
 
         if (visual) {
             std::visit(
                 hstd::overloaded{
-                    [&](gv::proto::GroupAttributePayload const& pl) {
+                    [&](gv::GroupAttributePayload const&) {
                         clusterIds.insert(vertex.stable_id);
                     },
-                    [&](kw::proto::KiwiGroupVisualAttributePayload const& pl) {
+                    [&](kw::KiwiGroupVisualAttributePayloadBase const&) {
                         clusterIds.insert(vertex.stable_id);
                     },
                 },
@@ -811,7 +786,7 @@ hstd::ext::graph::diagram::DiaCluster hstd::ext::graph::diagram::graphToDiaClust
                     parentId));
         }
 
-        for (std::string const& nestedId : entry.second.vertices()) {
+        for (std::string const& nestedId : entry.second.vertices) {
             if (!vertices.contains(nestedId)) {
                 throw hstd::invalid_argument::init(
                     hstd::fmt(
@@ -849,7 +824,7 @@ hstd::ext::graph::diagram::DiaCluster hstd::ext::graph::diagram::graphToDiaClust
     std::unordered_set<std::string> visited{};
 
     diagram::DiaCluster result = buildCluster(
-        hierarchy.root_vertex_ids(0),
+        hierarchy.root_vertex_ids.at(0),
         hierarchy,
         metadata,
         vertices,
@@ -863,7 +838,7 @@ hstd::ext::graph::diagram::DiaCluster hstd::ext::graph::diagram::graphToDiaClust
                 hstd::fmt(
                     "Vertex '{}' is not reachable from root cluster '{}'",
                     entry.first,
-                    result.id()));
+                    result.id));
         }
     }
 

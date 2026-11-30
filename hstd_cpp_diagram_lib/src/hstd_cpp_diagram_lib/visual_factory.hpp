@@ -18,9 +18,9 @@ namespace hstd::serde {
 
 template <>
 struct DispatchProtoPayload<ext::graph::IAttributeBase> {
-    static google::protobuf::Any const& getPayload(
+    static hstd::ext::unidata::UniAny const& getPayload(
         ext::graph::IAttributeBase const& value) {
-        return value.payload();
+        return value.payload;
     }
 };
 
