@@ -73,7 +73,7 @@
           {
             "data": {
               "kw_align": {
-                "dimension": "AXIS_X",
+                "dimension": "X",
                 "vertices" : [ {"id": "g1"}, {"id": "g2"}, {"id": "g3"}, {"id": "g4"} ]
               }
             }
@@ -81,7 +81,7 @@
           {
             "data": {
               "kw_align": {
-                "dimension": "AXIS_X",
+                "dimension": "X",
                 "vertices" : [ {"id": "g5"}, {"id": "g6"}, {"id": "g7"}, {"id": "g8"} ]
               }
             }
@@ -89,7 +89,7 @@
           {
             "data": {
               "kw_multi_separate": {
-                "dimension": "AXIS_X",
+                "dimension": "X",
                 "lines"    : [
                   { "vertices": [ {"id": "g1"}, {"id": "g5"} ] },
                   { "vertices": [ {"id": "g2"}, {"id": "g6"} ] },
@@ -139,7 +139,7 @@
           { "id": "l5-l6", "source": "l5", "target": "l6", "data": {"graphviz": {}} },
           { "id": "l6-l7", "source": "l6", "target": "l7", "data": {"graphviz": {}} }
         ],
-        "data" : { "graphviz": { "layout": { "dot": {"rankdir": "RANKDIRECTION_TB"} } } }
+        "data" : { "graphviz": { "layout": { "dot": {"rankdir": "RankDirection_TB_f"} } } }
       }
     ]
   }

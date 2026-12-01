@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <hstd_cpp_lib/stdlib/containers/Ptrs.hpp>
 #include <hstd_cpp_lib/stdlib/formatting/Formatter.hpp>
+#include <hstd_cpp_lib/stdlib/serde/Json.hpp>
 #include <hstd_cpp_lib/system/exceptions.hpp>
 #include <iostream>
 #include <string>
@@ -31,6 +32,7 @@ void writeFile(
     fs::path const&    target,
     std::string const& content,
     bool               createParentDir = false);
+void writeFile(fs::path const& target, json const& content, bool createParentDir = false);
 void createDirectory(fs::path const& target, bool parents = true, bool existsOk = true);
 
 void writeDebugFile(

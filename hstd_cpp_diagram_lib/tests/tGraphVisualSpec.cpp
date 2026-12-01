@@ -6,6 +6,7 @@
 #include <hstd_cpp_diagram_lib/high_ir/graph_diagram.hpp>
 #include <hstd_cpp_diagram_lib/high_ir/graph_diagram_validate_extra.hpp>
 #include <hstd_cpp_diagram_lib/stdlib/graph_diagram_test_serde.hpp>
+#include <hstd_cpp_lib/proto_serde/hstd_unidata_register.hpp>
 #include <string>
 #include <vector>
 
@@ -45,7 +46,10 @@ std::string diagramTestName(testing::TestParamInfo<fs::path> const& info) {
     return result;
 }
 
-class GraphDiagramSpecTest : public testing::TestWithParam<fs::path> {};
+class GraphDiagramSpecTest : public testing::TestWithParam<fs::path> {
+  protected:
+    void SetUp() override { hstd::ext::unidata::initialize_unidata_meta(); }
+};
 
 TEST_P(GraphDiagramSpecTest, HasValidGeometry) {
     fs::path const& path = GetParam();

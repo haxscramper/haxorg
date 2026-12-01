@@ -1,6 +1,7 @@
 #include <fstream>
 #include <hstd_cpp_lib/stdlib/Filesystem.hpp>
 #include <hstd_cpp_lib/stdlib/formatting/Formatter.hpp>
+#include <nlohmann/json.hpp>
 #include <sstream>
 
 using namespace hstd;
@@ -17,6 +18,10 @@ void hstd::writeFile(
     } else {
         throw FilesystemError::init("Could not write to file '" + target.native() + "'");
     }
+}
+
+void hstd::writeFile(fs::path const& target, json const& content, bool createParentDir) {
+    writeFile(target, content.dump(2), createParentDir);
 }
 
 std::string hstd::readFile(fs::path const& target) {

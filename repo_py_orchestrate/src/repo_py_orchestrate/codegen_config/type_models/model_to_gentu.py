@@ -760,6 +760,22 @@ class ModelToGenTu(IndentLogger):
                             )
                         ),
                         *[
+                            self.ast.XCallRef(
+                                self.ast.string("factory"),
+                                "base",
+                                Params=[
+                                    self.type_map.get_cpp_type(
+                                        ExternalT(
+                                            package=rec.qname.package,
+                                            qname=base,
+                                        )
+                                    )
+                                ],
+                                Stmt=True,
+                            )
+                            for base in rec.bases
+                        ],
+                        *[
                             self.ast.CallStatic(
                                 _UD_SPACE,
                                 "describe_field",
@@ -779,11 +795,7 @@ class ModelToGenTu(IndentLogger):
                                 ],
                                 Stmt=True,
                             )
-                            for index, field in enumerate(
-                                self._get_index(rec.qname).effective_fields(
-                                    rec.qname.qname
-                                )
-                            )
+                            for index, field in enumerate(rec.fields)
                         ],
                     ],
                 )

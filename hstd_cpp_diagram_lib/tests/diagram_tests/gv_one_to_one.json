@@ -7,7 +7,7 @@
     "edges": [
       { "id": "edge", "source": "one", "target": "two", "data": {"graphviz": {}} }
     ],
-    "data" : { "graphviz": { "layout": { "dot": {"rankdir": "RANKDIRECTION_LR"} } } },
+    "data" : { "graphviz": { "layout": { "dot": {"rankdir": "RankDirection_LR_f"} } } },
     "id": "root"
   },
   "checks" : [

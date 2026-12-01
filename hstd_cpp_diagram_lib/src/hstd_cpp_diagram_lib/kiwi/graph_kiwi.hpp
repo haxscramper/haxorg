@@ -328,27 +328,19 @@ struct KiwiGroup
 
     Opt<geometry::Padding> getOuterPadding() const override { return base.outer_padding; }
 
-    void writeSerial(IAttributeBase* out, IGraph const* graph) const override {
-        IAttributeBase generic;
-        layout::IGroupVisualAttribute::writeSerial(&generic, graph);
-
+    void writeSerial(IAttributeBase* out, IGraph const*) const override {
         auto payload = static_cast<KiwiGroupVisualAttributePayloadBase const&>(*this);
-        payload.base = generic.payload.Get<layout::IGroupVisualAttributePayload>();
-
+        payload.base.algorithm_payload.Clear();
         out->payload = std::move(payload);
     }
 
     void readSerial(
-        IAttributeBase const*      in,
-        IGraph const*              graph,
-        IGraphSerialReaderFactory* factory,
-        IAttributeObject const*    vertex) override {
-        auto const payload = in->payload.Get<KiwiGroupVisualAttributePayloadBase>();
-
-        static_cast<KiwiGroupVisualAttributePayloadBase&>(*this) = payload;
-
-        IAttributeBase generic{.payload = payload.base};
-        layout::IGroupVisualAttribute::readSerial(&generic, graph, factory, vertex);
+        IAttributeBase const* in,
+        IGraph const*,
+        IGraphSerialReaderFactory*,
+        IAttributeObject const*) override {
+        static_cast<KiwiGroupVisualAttributePayloadBase&>(
+            *this) = in->payload.Get<KiwiGroupVisualAttributePayloadBase>();
     }
 
     /// Adds a vertex without fixing its position or dimensions.
