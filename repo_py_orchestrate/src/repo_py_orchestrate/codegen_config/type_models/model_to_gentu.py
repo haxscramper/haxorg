@@ -17,6 +17,7 @@ from hstd_py_codegen.gen_cpp.codegen_ir import (
     QualType,
     format_macro,
     format_macro_call,
+    parse_qual_type,
 )
 from hstd_py_lib.algorithm import maybe_splice_opt
 from hstd_py_lib.indent_logging import (
@@ -25,27 +26,37 @@ from hstd_py_lib.indent_logging import (
     read_logging_config,
     trace_indented,
 )
+from hstd_py_lib.pydantic_utils import model_update
 from hstd_py_lib.script_logging import exception_note
 from hstd_py_text_layout.astbuilder.astbuilder_utils import pascal_case
+from hstd_py_text_layout.base.wrap import BlockId
 from hstd_py_unidata.model_index import ModelIndex
 from hstd_py_unidata.model_ir import (
     CppArgConfig,
     CppModelIterationMacroSet,
+    DynT,
     EnumDef,
     ExternalT,
     FieldConfig,
     FieldDef,
+    ListT,
+    MapT,
     MethodDef,
     ModelDef,
+    OptT,
     PrimKind,
     PrimT,
     RecordDef,
+    TupleT,
+    TypeAnnotation,
     TypeParamT,
     TypeRef,
     VariantT,
+    walk_types,
 )
 from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import (
     DSL_CONFIG_ATTR,
+    DSL_DEF_ATTR,
     TypeTranslation,
     cpp_config,
     enum_member_name,
@@ -104,6 +115,9 @@ class ModelToGenTu(IndentLogger):
             log_config=self,
         )
 
+    def _field_name(self, item: FieldDef) -> str:
+        return item.config.cpp.name or item.name
+
     @trace_indented(
         lambda logger, args: logger.info(
             f"Converting field {args['item'].name} at {args['item'].loc.render()}"
@@ -139,7 +153,7 @@ class ModelToGenTu(IndentLogger):
 
         return GenTuField(
             Type=field_type,
-            Name=field_options.name or item.name,
+            Name=self._field_name(item),
             Doc=GenTuDoc(item.doc),
             Value=value,
             Getter=field_options.getter,
@@ -241,7 +255,10 @@ class ModelToGenTu(IndentLogger):
         return GenTuEnum(
             Name=self.type_map.get_cpp_type(item.qname),
             Doc=GenTuDoc(item.doc),
-            Meta={DSL_CONFIG_ATTR: item.config},
+            Meta={
+                DSL_CONFIG_ATTR: item.config,
+                DSL_DEF_ATTR: item,
+            },
             Fields=[
                 GenTuEnumField(
                     Name=names.get(value.name, enum_member_name(value.name)),
@@ -252,7 +269,7 @@ class ModelToGenTu(IndentLogger):
             ],
         )
 
-    def get_record(self, name: ExternalT) -> RecordDef:
+    def _get_index(self, name: ExternalT) -> ModelIndex:
         if name.package not in self.indexes:
             raise KeyError(
                 f"Missing package index: type {name.qname.to_id()} "
@@ -260,10 +277,13 @@ class ModelToGenTu(IndentLogger):
                 f"known items are: {[i.model.package for i in self.indexes.values()]}."
             )
 
-        return self.indexes[name.package].record(name.qname)
+        return self.indexes[name.package]
+
+    def get_record(self, name: ExternalT) -> RecordDef:
+        return self._get_index(name).record(name.qname)
 
     def get_enum(self, name: ExternalT) -> EnumDef:
-        return self.indexes[name.package].enum_by_id(name.qname.to_id())
+        return self._get_index(name).enum_by_id(name.qname.to_id())
 
     def variant(self, owner: RecordDef, item: FieldDef) -> GenTuTypeGroup:
         variant_type = cast(VariantT, item.type)
@@ -395,7 +415,10 @@ class ModelToGenTu(IndentLogger):
             Nested=nested,
             IsAbstract=options.abstract,
             IsDescribedRecord=True,
-            Meta={DSL_CONFIG_ATTR: item.config},
+            Meta={
+                DSL_CONFIG_ATTR: item.config,
+                DSL_DEF_ATTR: item,
+            },
         )
 
         assert result.Name.Meta
@@ -606,6 +629,161 @@ class ModelToGenTu(IndentLogger):
 
         return result
 
+    def _gen_unitata_registration(self) -> list[GenTuEntry]:
+        body: list[BlockId] = list()
+
+        register_function = GenTuFunction(
+            Name=f"__unidata_register_{self.model.get_safe_ident()}",
+            Args=[
+                GenTuIdent(
+                    Type=parse_qual_type(
+                        "hstd::ext::unidata::UnidataRegistrationGuard"
+                    ).asRef(),
+                    Name="guard",
+                )
+            ],
+            ExposeHeaderDeclaration=False,
+        )
+
+        _UD_SPACE = QualType(
+            Spaces=[
+                QualType(Name="hstd", IsNamespace=True),
+                QualType(Name="ext", IsNamespace=True),
+            ],
+            Name="unidata",
+            IsNamespace=True,
+        )
+
+        visited = set()
+
+        for t in walk_types(self.model):
+            no_model = model_update(t, annotation=TypeAnnotation())
+            if no_model in visited:
+                continue
+
+            visited.add(no_model)
+
+            match t:
+                case ExternalT() | PrimT() | DynT():
+                    continue
+
+                case ListT():
+                    desc = "describe_vec"
+                    types = [t.elem]
+
+                case MapT():
+                    desc = "describe_map"
+                    types = [t.key, t.value]
+
+                case TupleT():
+                    desc = "describe_tuple"
+                    types = t.elems
+
+                case OptT():
+                    desc = "describe_opt"
+                    types = [t.elem]
+
+                case VariantT():
+                    # TODO: Generate mapping for variants
+                    continue
+
+                case _:
+                    assert False, type(t)
+
+            body.append(
+                self.ast.CallStatic(
+                    _UD_SPACE,
+                    desc,
+                    Args=[self.ast.string("guard")],
+                    Params=[self.type_map.get_cpp_type(t) for t in types],
+                    Stmt=True,
+                )
+            )
+
+        for rec in self.model.records:
+            _T = QualType(Name="T")
+            body.append(
+                self.ast.block(
+                    None,
+                    [
+                        self.ast.Using(
+                            cpp.UsingParams(
+                                baseType=self.type_map.get_cpp_type(rec.qname),
+                                newName="T",
+                            )
+                        ),
+                        self.ast.IfStmt(
+                            cpp.IfStmtParams(
+                                [
+                                    cpp.IfStmtBranch(
+                                        Cond=self.ast.VarDecl(
+                                            cpp.ParmVarParams(
+                                                type=QualType(Name="auto"),
+                                                name="f",
+                                                defArg=self.ast.CallStatic(
+                                                    _UD_SPACE,
+                                                    "describe_named_type",
+                                                    Params=[_T],
+                                                    Args=[self.ast.string("guard")],
+                                                ),
+                                                Stmt=False,
+                                            )
+                                        ),
+                                        Then=self.ast.stack(
+                                            [
+                                                self.ast.CallStatic(
+                                                    _UD_SPACE,
+                                                    "describe_field",
+                                                    Params=[
+                                                        _T,
+                                                        self.ast.Addr(
+                                                            self.ast.Scoped(
+                                                                _T,
+                                                                self.ast.string(
+                                                                    self._field_name(f)
+                                                                ),
+                                                            )
+                                                        ),
+                                                    ],
+                                                    Args=[
+                                                        self.ast.Deref(
+                                                            self.ast.string("f")
+                                                        ),
+                                                        self.ast.StringLiteral(
+                                                            self._field_name(f)
+                                                        ),
+                                                        self.ast.Literal(idx),
+                                                    ],
+                                                    Stmt=True,
+                                                )
+                                                for idx, f in enumerate(
+                                                    self._get_index(
+                                                        rec.qname
+                                                    ).effective_fields(rec.qname.qname)
+                                                )
+                                            ]
+                                        ),
+                                    )
+                                ]
+                            )
+                        ),
+                    ],
+                )
+            )
+
+        register_function.Body = body
+
+        return [
+            register_function,
+            GenTuPass(
+                self.ast.XCall(
+                    "HSTD_REGISTER_UNIDATA_INIT",
+                    [self.ast.string(register_function.Name)],
+                ),
+                IsHeader=False,
+            ),
+        ]
+
     @trace_indented(
         lambda logger, args: logger.info(
             f"Converting package {args['self'].model.package}"
@@ -623,6 +801,8 @@ class ModelToGenTu(IndentLogger):
         for item in self.model.get_top_level_records():
             result.append(self._gen_unidata_record(item))
             result.extend(self._gen_unidata_record_iteration(item))
+
+        result.extend(self._gen_unitata_registration())
 
         for key, spec in self.model.config.cpp.iteration_macro_specs.items():
             lines = []

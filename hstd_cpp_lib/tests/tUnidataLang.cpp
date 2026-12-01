@@ -79,57 +79,56 @@ ud::UniValue execute(ud::Runtime const& runtime, ud::Expr expression) {
     return ud::evaluate(expression, context(runtime));
 }
 
-void register_test_metadata() {
+void register_test_metadata(hstd::ext::unidata::UnidataRegistrationGuard& g) {
     ud::initialize_unidata_meta();
 
     {
-        using T      = Graph;
-        auto factory = ud::describe_type<T>(ud::TypeKind::Named, "Graph");
-        ud::describe_field<T, &T::nodes>(factory, "nodes", 0);
-        ud::describe_field<T, &T::edges>(factory, "edges", 1);
+        using T = Graph;
+        auto f  = ud::describe_type<T>(g, ud::TypeKind::Named, "Graph");
+        ud::describe_field<T, &T::nodes>(*f, "nodes", 0);
+        ud::describe_field<T, &T::edges>(*f, "edges", 1);
     }
     {
-        using T      = Edge;
-        auto factory = ud::describe_type<T>(ud::TypeKind::Named, "Edge");
-        ud::describe_field<T, &T::source>(factory, "source", 0);
-        ud::describe_field<T, &T::target>(factory, "target", 1);
+        using T = Edge;
+        auto f  = ud::describe_type<T>(g, ud::TypeKind::Named, "Edge");
+        ud::describe_field<T, &T::source>(*f, "source", 0);
+        ud::describe_field<T, &T::target>(*f, "target", 1);
     }
     {
-        using T      = Node;
-        auto factory = ud::describe_type<T>(ud::TypeKind::Named, "Node");
-        ud::describe_field<T, &T::id>(factory, "id", 0);
+        using T = Node;
+        auto f  = ud::describe_type<T>(g, ud::TypeKind::Named, "Node");
+        ud::describe_field<T, &T::id>(*f, "id", 0);
     }
     {
-        using T      = Base;
-        auto factory = ud::describe_type<T>(ud::TypeKind::Named, "Base");
-        ud::describe_field<T, &T::id>(factory, "id", 0);
+        using T = Base;
+        auto f  = ud::describe_type<T>(g, ud::TypeKind::Named, "Base");
+        ud::describe_field<T, &T::id>(*f, "id", 0);
     }
     {
-        using T      = Derived;
-        auto factory = ud::describe_type<T>(ud::TypeKind::Named, "Derived");
-        factory.base<Base>();
-        ud::describe_field<T, &T::label>(factory, "label", 0);
+        using T = Derived;
+        auto f  = ud::describe_type<T>(g, ud::TypeKind::Named, "Derived");
+        f->base<Base>();
+        ud::describe_field<T, &T::label>(*f, "label", 0);
     }
 
-    ud::describe_vec<Node>();
-    ud::describe_vec<Edge>();
-    ud::describe_vec<Derived>();
-    ud::describe_vec<int>();
-    ud::describe_vec<std::int64_t>();
-    ud::describe_opt<int>();
-    ud::describe_vec<ud::UniOpt<int>>();
-    ud::describe_tuple<int, std::string>();
-    ud::describe_enum<Color>("Color");
-    ud::describe_variant<int, std::string>();
+    ud::describe_vec<Node>(g);
+    ud::describe_vec<Edge>(g);
+    ud::describe_vec<Derived>(g);
+    ud::describe_vec<int>(g);
+    ud::describe_vec<std::int64_t>(g);
+    ud::describe_opt<int>(g);
+    ud::describe_vec<ud::UniOpt<int>>(g);
+    ud::describe_tuple<int, std::string>(g);
+    ud::describe_enum<Color>(g, "Color");
+    ud::describe_variant<int, std::string>(g);
 }
 
 } // namespace
 
+HSTD_REGISTER_UNIDATA_INIT(register_test_metadata);
+
 class UnidataLang : public ::testing::Test {
-    void SetUp() override {
-        static std::once_flag once;
-        std::call_once(once, register_test_metadata);
-    }
+    void SetUp() override { hstd::ext::unidata::initialize_unidata_meta(); }
 };
 
 TEST_F(UnidataLang, ArithmeticAndComparisons) {

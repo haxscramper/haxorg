@@ -428,11 +428,10 @@ def main(root_dir: Path, log_dir: Path) -> None:
                 model=error_write_typed,
                 name="error_write",
                 **_std_args,  # type: ignore
-                subdirectory="extra_error_format",
+                subdirectory="extra/error_format",
                 serde_header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
                 serde_source_includes=[
-                    "hstd_cpp_lib/extra/error_format/error_write_proto.hpp",
-                    "hstd_cpp_lib/stdlib/common_serde.hpp",
+                    "hstd_cpp_lib/extra/error_format/error_write.hpp",
                 ],
             ),
             TranslateMapping(model=hstd_ext_typed),

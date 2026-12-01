@@ -37,6 +37,7 @@ class ParmVarParams:
     defArg: Optional[BlockId] = None
     defWithAssign: bool = True
     IsLine: bool = True
+    Stmt: bool = True
 
 
 @beartype
@@ -137,16 +138,18 @@ class EnumParams:
 
 @beartype
 @dataclass
-class IfStmtParams:
-    @dataclass
-    class Branch:
-        Then: BlockId
-        Cond: Optional[BlockId] = None
-        Var: Optional[BlockId] = None
-        Init: Optional[BlockId] = None
-        OneLine: bool = False
+class IfStmtBranch:
+    Then: BlockId
+    Cond: Optional[BlockId] = None
+    Var: Optional[BlockId] = None
+    Init: Optional[BlockId] = None
+    OneLine: bool = False
 
-    Branches: List[Branch]
+
+@beartype
+@dataclass
+class IfStmtParams:
+    Branches: List[IfStmtBranch]
     LookupIfStructure: bool = False
 
 
@@ -243,16 +246,6 @@ class MacroParam:
 
 @beartype
 @dataclass
-class IfStmtBranch:
-    Then: BlockId
-    Cond: Optional[BlockId] = None
-    Var: Optional[BlockId] = None
-    Init: Optional[BlockId] = None
-    OneLine: bool = False
-
-
-@beartype
-@dataclass
 class CaseStmtParams:
     Expr: Optional[BlockId] = None
     Body: List[BlockId] = field(default_factory=list)
@@ -317,7 +310,7 @@ class ASTBuilder(base.AstbuilderBase):
         self,
         func: BlockId,
         Args: List[BlockId] = [],
-        Params: Optional[List[QualType]] = None,
+        Params: Optional[List[QualType | BlockId]] = None,
         Stmt: bool = False,
         Line: bool = True,
         LineParameters: bool = True,
@@ -329,7 +322,7 @@ class ASTBuilder(base.AstbuilderBase):
             head_call.append(self.string("<"))
             head_call.append(
                 self.csv(
-                    [self.Type(t) for t in Params],
+                    [self.Type(t) if isinstance(t, QualType) else t for t in Params],
                     isLine=LineParameters,
                 ),
             )
@@ -358,7 +351,7 @@ class ASTBuilder(base.AstbuilderBase):
         Args: List[BlockId] = [],
         Stmt: bool = False,
         Line: bool = True,
-        Params: Optional[List[QualType]] = None,
+        Params: Optional[List[QualType | BlockId]] = None,
     ) -> BlockId:
         return self.Call(
             self.line([self.Type(typ), self.string("::"), self.string(opc)]),
@@ -800,10 +793,12 @@ class ASTBuilder(base.AstbuilderBase):
             default.append(p.defArg)
 
         if p.IsLine:
-            return self.line([decl, *default, self.string(";")])
+            return self.line([decl, *default, self.string(";" if p.Stmt else "")])
 
         else:
-            return self.stack(decl, self.line([*default, self.string(";")]))
+            return self.stack(
+                decl, self.line([*default, self.string(";" if p.Stmt else "")])
+            )
 
     def block(
         self,

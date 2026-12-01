@@ -47,6 +47,8 @@ class GenConverter:
         if func.Body is not None and inline_impl:
             if isinstance(func.Body, str):
                 decl.Body = [self.ast.string(s) for s in func.Body.split("\n")]
+            elif isinstance(func.Body, list):
+                decl.Body = func.Body
             else:
                 decl.Body = [func.Body]
 
@@ -459,14 +461,18 @@ class GenConverter:
                 decls.append(self.convertEnum(entry))
 
             case codegen_ir.GenTuFunction():
-                inline = (self.isHeader and not self.isSplitHeaderSource) or (
-                    not self.isHeader
-                )
-                decls.append(
-                    self.convertFunctionBlock(
-                        self.convertFunction(entry, inline_impl=inline)
+                if not entry.ExposeHeaderDeclaration and self.isHeader:
+                    pass
+
+                else:
+                    inline = (self.isHeader and not self.isSplitHeaderSource) or (
+                        not self.isHeader
                     )
-                )
+                    decls.append(
+                        self.convertFunctionBlock(
+                            self.convertFunction(entry, inline_impl=inline)
+                        )
+                    )
 
             case codegen_ir.GenTuStruct():
                 decls.append(self.convertStruct(entry))
@@ -475,10 +481,11 @@ class GenConverter:
                 decls.extend(self.convertTypeGroup(entry))
 
             case codegen_ir.GenTuPass():
-                if isinstance(entry.what, str):
-                    decls.append(self.ast.string(entry.what))
-                else:
-                    decls.append(entry.what)
+                if entry.IsHeader is None or self.isHeader == entry.IsHeader:
+                    if isinstance(entry.what, str):
+                        decls.append(self.ast.string(entry.what))
+                    else:
+                        decls.append(entry.what)
 
             case codegen_ir.GenTuTypedef():
                 if (

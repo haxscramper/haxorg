@@ -11,7 +11,7 @@ from beartype.typing import Dict, Iterator, List, Optional, Tuple, Union
 from frozendict import deepfreeze, frozendict
 from hstd_py_lib.external_packages.rich_utils import IndentedTree
 from hstd_py_lib.pydantic_utils import FrozenModel
-from pydantic import Field, PlainSerializer, ValidateAs
+from pydantic import BaseModel, Field, PlainSerializer, ValidateAs
 from rich.text import Text
 from rich.tree import Tree
 
@@ -930,6 +930,48 @@ def expr_tree_repr(
     tree = IndentedTree(label(expr))
     populate(expr, tree)
     return tree
+
+
+@beartype
+def walk_types(value: object) -> Iterator[TypeRef]:
+    """Inspect DSL objects without depending on generated C++ types."""
+    match value:
+        case BaseType():
+            yield value
+
+            match value:
+                case ListT() | ArrayT() | OptT():
+                    yield from walk_types(value.elem)
+                case MapT():
+                    yield from walk_types(value.key)
+                    yield from walk_types(value.value)
+                case TupleT():
+                    for elem in value.elems:
+                        yield from walk_types(elem)
+                case VariantT():
+                    for case in value.cases:
+                        yield from walk_types(case)
+                case DynT():
+                    yield from walk_types(value.root)
+                case ExternalT() | PrimT() | TypeParamT():
+                    pass
+                case UnresolvedT():
+                    raise ValueError(
+                        f"Cannot infer file dependencies for unresolved DSL type "
+                        f"{value.text!r}: file translation requires finalized models."
+                    )
+
+        case BaseModel():
+            for name in type(value).model_fields:
+                yield from walk_types(getattr(value, name))
+
+        case tuple() | list():
+            for item in value:
+                yield from walk_types(item)
+
+        case dict():
+            for item in value.values():
+                yield from walk_types(item)
 
 
 @beartype

@@ -1,15 +1,43 @@
+#pragma once
+
 #include "hstd_cpp_lib/system/basic_templates.hpp"
 #include <hstd_cpp_lib/proto_serde/hstd_unidata_validate.hpp>
+
+#include <concepts>
+#include <cstdint>
+#include <entt/meta/factory.hpp>
+#include <entt/meta/meta.hpp>
+#include <entt/meta/resolve.hpp>
+#include <mutex>
+#include <optional>
 #include <string>
+#include <string_view>
+#include <tuple>
+#include <type_traits>
+#include <typeindex>
+#include <unordered_set>
+#include <utility>
+#include <variant>
+#include <vector>
 
 namespace hstd::ext::unidata {
 
+/// Shared by all registration callbacks to register each C++ type once.
+struct UnidataRegistrationGuard {
+    std::unordered_set<std::type_index> registered_types;
+};
+
 template <typename T>
-entt::meta_factory<T> describe_type(
-    TypeKind             kind,
-    std::string_view     name,
-    std::vector<UniType> params = {},
-    int                  extent = -1) {
+std::optional<entt::meta_factory<T>> describe_type(
+    UnidataRegistrationGuard& guard,
+    TypeKind                  kind,
+    std::string_view          name,
+    std::vector<UniType>      params = {},
+    int                       extent = -1) {
+    auto const cpp_type = std::type_index{typeid(T)};
+
+    if (guard.registered_types.contains(cpp_type)) { return std::nullopt; }
+
     entt::id_type identity = 0;
 
     if (kind == TypeKind::Named || kind == TypeKind::Enum || kind == TypeKind::External
@@ -22,16 +50,23 @@ entt::meta_factory<T> describe_type(
     factory.template custom<UniTypeMeta>(UniTypeMeta{
         .type = UniType{
             .kind     = kind,
-            .name     = std::string(name),
+            .name     = std::string{name},
             .params   = std::move(params),
             .extent   = extent,
             .identity = identity,
         },
-        .cpp_type  = std::type_index{typeid(T)},
+        .cpp_type  = cpp_type,
         .has_equal = std::is_enum_v<T>,
     });
 
+    guard.registered_types.insert(cpp_type);
     return factory;
+}
+
+template <typename T>
+std::optional<entt::meta_factory<T>> describe_named_type(
+    UnidataRegistrationGuard& guard) {
+    return describe_type<T>(guard, TypeKind::Named, T::unidata_id);
 }
 
 template <typename Object, auto Member>
@@ -65,9 +100,13 @@ std::int64_t checked_integer(UniValue const& value) {
 }
 
 template <typename T>
-void describe_integer() {
-    auto factory = describe_type<T>(TypeKind::Int, "int");
-    factory.template func<&checked_integer<T>>(meta_ids::integer);
+bool describe_integer(UnidataRegistrationGuard& guard) {
+    if (auto factory = describe_type<T>(guard, TypeKind::Int, "int")) {
+        factory->template func<&checked_integer<T>>(meta_ids::integer);
+        return true;
+    } else {
+        return false;
+    }
 }
 
 template <typename T>
@@ -76,9 +115,13 @@ double native_real(UniValue const& value) {
 }
 
 template <typename T>
-void describe_real() {
-    auto factory = describe_type<T>(TypeKind::Float, "float");
-    factory.template func<&native_real<T>>(meta_ids::real);
+bool describe_real(UnidataRegistrationGuard& guard) {
+    if (auto factory = describe_type<T>(guard, TypeKind::Float, "float")) {
+        factory->template func<&native_real<T>>(meta_ids::real);
+        return true;
+    } else {
+        return false;
+    }
 }
 
 template <typename T>
@@ -92,9 +135,13 @@ std::string native_string(UniValue const& value) {
 }
 
 template <typename T>
-void describe_string() {
-    auto factory = describe_type<T>(TypeKind::String, "string");
-    factory.template func<&native_string<T>>(meta_ids::string);
+bool describe_string(UnidataRegistrationGuard& guard) {
+    if (auto factory = describe_type<T>(guard, TypeKind::String, "string")) {
+        factory->template func<&native_string<T>>(meta_ids::string);
+        return true;
+    } else {
+        return false;
+    }
 }
 
 template <typename T>
@@ -108,12 +155,15 @@ bool enum_less(UniValue const& lhs, UniValue const& rhs) {
 }
 
 template <typename T>
-void describe_enum(std::string name) {
-    auto factory = describe_type<T>(TypeKind::Enum, std::move(name));
-    factory.template ctor<&enum_from_integer<T>>();
-    factory.template func<&enum_less<T>>(meta_ids::less);
+bool describe_enum(UnidataRegistrationGuard& guard, std::string_view name) {
+    if (auto factory = describe_type<T>(guard, TypeKind::Enum, name)) {
+        factory->template ctor<&enum_from_integer<T>>();
+        factory->template func<&enum_less<T>>(meta_ids::less);
+        return true;
+    } else {
+        return false;
+    }
 }
-
 
 template <typename T>
 UniType registered_type() {
@@ -146,11 +196,16 @@ Entries native_map(Runtime const& runtime, UniValue const& value) {
 }
 
 template <typename K, typename V>
-void describe_map() {
-    using T      = UniMap<K, V>;
-    auto factory = describe_type<T>(
-        TypeKind::Map, "map", {registered_type<K>(), registered_type<V>()});
-    factory.template func<&native_map<T>>(meta_ids::map);
+bool describe_map(UnidataRegistrationGuard& guard) {
+    using T = UniMap<K, V>;
+
+    if (auto factory = describe_type<T>(
+            guard, TypeKind::Map, "map", {registered_type<K>(), registered_type<V>()})) {
+        factory->template func<&native_map<T>>(meta_ids::map);
+        return true;
+    } else {
+        return false;
+    }
 }
 
 template <typename T>
@@ -168,10 +223,16 @@ Values native_sequence(Runtime const& runtime, UniValue const& value) {
 }
 
 template <typename V>
-void describe_vec() {
-    using T      = UniVec<V>;
-    auto factory = describe_type<T>(TypeKind::List, "list", {registered_type<V>()});
-    factory.template func<&native_sequence<T>>(meta_ids::sequence);
+bool describe_vec(UnidataRegistrationGuard& guard) {
+    using T = UniVec<V>;
+
+    if (auto factory = describe_type<T>(
+            guard, TypeKind::List, "list", {registered_type<V>()})) {
+        factory->template func<&native_sequence<T>>(meta_ids::sequence);
+        return true;
+    } else {
+        return false;
+    }
 }
 
 template <typename T>
@@ -183,13 +244,17 @@ std::optional<UniValue> native_optional(Runtime const& runtime, UniValue const& 
 }
 
 template <typename V>
-void describe_opt() {
-    using T      = UniOpt<V>;
-    auto factory = describe_type<T>(
-        TypeKind::Optional, "optional", {registered_type<V>()});
-    factory.template func<&native_optional<T>>(meta_ids::optional);
-}
+bool describe_opt(UnidataRegistrationGuard& guard) {
+    using T = UniOpt<V>;
 
+    if (auto factory = describe_type<T>(
+            guard, TypeKind::Optional, "optional", {registered_type<V>()})) {
+        factory->template func<&native_optional<T>>(meta_ids::optional);
+        return true;
+    } else {
+        return false;
+    }
+}
 
 template <typename... Args>
 inline Values tuple_get(Runtime const& runtime, UniValue const& value) {
@@ -207,15 +272,18 @@ inline Values tuple_get(Runtime const& runtime, UniValue const& value) {
     return result;
 }
 
-
 template <typename... Args>
-void describe_tuple() {
-    using T      = UniTuple<Args...>;
-    auto factory = describe_type<T>(
-        TypeKind::Tuple, "tuple", {registered_type<Args>()...});
-    factory.template func<&tuple_get<Args...>>(meta_ids::tuple);
-}
+bool describe_tuple(UnidataRegistrationGuard& guard) {
+    using T = UniTuple<Args...>;
 
+    if (auto factory = describe_type<T>(
+            guard, TypeKind::Tuple, "tuple", {registered_type<Args>()...})) {
+        factory->template func<&tuple_get<Args...>>(meta_ids::tuple);
+        return true;
+    } else {
+        return false;
+    }
+}
 
 template <typename Dat>
 VariantValue variant_getter(Runtime const& runtime, UniValue const& value) {
@@ -231,28 +299,71 @@ VariantValue variant_getter(Runtime const& runtime, UniValue const& value) {
         data);
 }
 
-
-/// \brief Callback for accessing the stored value in the variant object
-/// wraps around the variant getter to access the specific `.Member`
-/// active value.
+/// Accesses the active variant value stored in `.Member`.
 template <typename BaseClass, typename DataTypedef, auto Member>
 VariantValue choice_value(Runtime const& runtime, UniValue const& value) {
     using Item = std::remove_cvref_t<decltype(std::declval<BaseClass const&>().*Member)>;
+
     auto const& choice = value.get_as<BaseClass>();
     auto        data   = runtime.Ref(choice.*Member, &value, value.path);
     return variant_getter<DataTypedef>(runtime, data);
 }
 
-
 template <typename DataTypedef>
-void describe_named_variant(char const* name, std::vector<UniType> const& alternatives) {
-    auto factory = describe_type<DataTypedef>(TypeKind::Variant, name, alternatives);
-    factory.template func<&variant_getter<DataTypedef>>(meta_ids::variant);
+bool describe_named_variant(
+    UnidataRegistrationGuard&   guard,
+    std::string_view            name,
+    std::vector<UniType> const& alternatives) {
+    if (auto factory = describe_type<DataTypedef>(
+            guard, TypeKind::Variant, name, alternatives)) {
+        factory->template func<&variant_getter<DataTypedef>>(meta_ids::variant);
+        return true;
+    } else {
+        return false;
+    }
 }
 
 template <typename... Args>
-void describe_variant() {
-    describe_named_variant<UniVariant<Args...>>("variant", {registered_type<Args>()...});
+bool describe_variant(UnidataRegistrationGuard& guard) {
+    return describe_named_variant<UniVariant<Args...>>(
+        guard, "variant", {registered_type<Args>()...});
 }
 
+void register_unidata_builtins(UnidataRegistrationGuard& guard);
+
+/// Register callbacks before initialization; registration must not overlap execution.
+struct unidata_meta_registry_init {
+    using InitFunction = void (*)(UnidataRegistrationGuard&);
+
+    static void add(InitFunction function) { instance().functions.push_back(function); }
+    static void initialize();
+    static void assert_init_ok() {
+        LOGIC_ASSERTION_CHECK(
+            instance().is_initialized, "must init, call initialize_unidata_meta");
+    }
+
+  private:
+    std::vector<InitFunction> functions{&register_unidata_builtins};
+    UnidataRegistrationGuard  guard;
+    std::once_flag            once;
+    int                       next{0};
+    std::atomic<bool>         is_initialized{false};
+
+    static unidata_meta_registry_init& instance() {
+        static unidata_meta_registry_init registry;
+        return registry;
+    }
+};
+
+void initialize_unidata_meta();
+
+
 } // namespace hstd::ext::unidata
+
+#define HSTD_REGISTER_UNIDATA_INIT(function)                                             \
+    namespace {                                                                          \
+    [[maybe_unused]] const bool CONCAT(unidataInitRegistered, __COUNTER__) = []() {      \
+        ::hstd::ext::unidata::unidata_meta_registry_init::add(&function);                \
+        return true;                                                                     \
+    }();                                                                                 \
+    }

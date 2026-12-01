@@ -59,6 +59,7 @@ CPP_SPACE_T = QualType(
 
 DSL_CONFIG_ATTR = "__dsl_config__"
 DSL_TYPE_ATTR = "__dsl_type__"
+DSL_DEF_ATTR = "__dsl_def__"
 
 
 def CPP_RESULT_T(space: QualType = CPP_SPACE_T) -> QualType:
@@ -358,7 +359,7 @@ class TypeTranslation(IndentLogger, icontract.DBC):
                     result = named_cpp_type("hstd::Tuple")
 
             case DynT():
-                result = named_cpp_type("UniDynamic").withChangedSpace(space)
+                result = named_cpp_type("UniValue").withChangedSpace(space)
 
             case VariantT():
                 result = named_cpp_type("std::variant")

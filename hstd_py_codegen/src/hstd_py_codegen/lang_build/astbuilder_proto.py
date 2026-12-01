@@ -363,7 +363,7 @@ class ProtoBuilder(IndentLogger):
                     ],
                 )
 
-            case codegen_ir.GenTuPass():
+            case codegen_ir.GenTuPass() | codegen_ir.GenTuFunction():
                 return None
 
             case codegen_ir.GenTuTypedef():
@@ -622,7 +622,7 @@ class ProtoBuilder(IndentLogger):
             write_op = self.ast.IfStmt(
                 cpp.IfStmtParams(
                     [
-                        cpp.IfStmtParams.Branch(
+                        cpp.IfStmtBranch(
                             Cond=dot_field,
                             Then=write_op,
                         )
@@ -634,7 +634,7 @@ class ProtoBuilder(IndentLogger):
             write_op = self.ast.IfStmt(
                 cpp.IfStmtParams(
                     [
-                        cpp.IfStmtParams.Branch(
+                        cpp.IfStmtBranch(
                             Cond=self.t.line(
                                 [
                                     self.t.text("!"),

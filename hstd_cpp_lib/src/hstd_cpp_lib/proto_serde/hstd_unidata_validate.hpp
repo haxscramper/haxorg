@@ -24,6 +24,8 @@
 #include <entt/meta/meta.hpp>
 #include <entt/meta/resolve.hpp>
 #include <immer/map.hpp>
+#include <mutex>
+#include <vector>
 
 #include <algorithm>
 #include <array>
@@ -465,13 +467,6 @@ inline constexpr entt::id_type variant  = entt::hashed_string::value("__variant"
 
 } // namespace meta_ids
 
-/// Implemented by generated code; registers built-ins and all model types.
-void register_unidata_meta();
-
-inline void initialize_unidata_meta() {
-    static std::once_flag once;
-    std::call_once(once, register_unidata_meta);
-}
 
 UniTypeMeta const& type_metadata(entt::meta_type type);
 
@@ -836,11 +831,13 @@ struct VerifyContext : OperationsTracer {
     }
 };
 
+void check_unidata_init_ok();
+
 template <typename T>
 VerifyResultCollection verify_all(
     T const&                      data,
     hstd::Opt<std::string> const& debug_path = std::nullopt) {
-    initialize_unidata_meta();
+    check_unidata_init_ok();
 
     VerifyResultCollection    result;
     ReflRecursiveVisitContext visit_context;

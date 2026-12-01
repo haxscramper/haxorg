@@ -190,8 +190,12 @@ def iterate_object_tree(
                     value = getattr(tree, slot_name)
                     aux(value, context, depth + 2)
 
+            elif isinstance(tree, type):
+                pass
+
             else:
-                print(f"??? {type(tree)}")
+                pass
+                # print(f"??? {type(tree)}")
 
         # Walk over every item in list
         # Otherwise, print the value -- if something is missing it will be added later

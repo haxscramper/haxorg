@@ -1184,7 +1184,7 @@ class GenTuFunction:
     "Function template parameters"
     Args: List[GenTuIdent] = field(default_factory=list)
     "Runtime function arguments"
-    Body: Optional[Union[str, BlockId]] = None
+    Body: Optional[Union[str, BlockId, list[BlockId]]] = None
     """
     Implementation body for the function -- might be set up for the codegen,
     is not set up by the reflection tool.
@@ -1229,6 +1229,8 @@ class GenTuFunction:
     When generating header source files, the function would be exposed for public API.
     For methods the behavior is inherited from the parent structure
     """
+
+    Meta: Dict[str, Any] = field(default_factory=dict)
 
     def get_full_qualified_name(self) -> QualType:
         "Get a single type with the fully qualified spaces and function name"
@@ -1279,6 +1281,11 @@ class GenTuInclude:
 @dataclass
 class GenTuPass:
     what: Union[str, BlockId]
+    # FIXME: The "is header", "is only header", "is for both header and source,
+    # only if generating split files" and other nonsense that I currently have
+    # in a billion separate bool fields must be somehow moved to a single central
+    # enum to handle all of this crap.
+    IsHeader: Optional[bool] = None
 
 
 @beartype

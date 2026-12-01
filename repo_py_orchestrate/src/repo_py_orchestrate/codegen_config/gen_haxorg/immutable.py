@@ -513,7 +513,7 @@ def get_imm_serde(
                             return ast.IfStmt(
                                 cpp.IfStmtParams(
                                     Branches=[
-                                        cpp.IfStmtParams.Branch(
+                                        cpp.IfStmtBranch(
                                             Cond=ast.XCall(cond_method, **xcall_kwargs),
                                             Then=then,
                                         )

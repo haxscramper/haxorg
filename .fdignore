@@ -69,8 +69,8 @@ hstd_cpp_lib/proto/hstd_cpp_lib/graph_base.proto
 hstd_cpp_lib/proto/hstd_cpp_lib/hstd_common.proto
 hstd_cpp_lib/proto/hstd_cpp_lib/hstd_geometry.proto
 hstd_cpp_lib/proto/hstd_cpp_lib/hstd_visual.proto
-hstd_cpp_lib/src/hstd_cpp_lib/extra_error_format/error_write_serde.cpp
-hstd_cpp_lib/src/hstd_cpp_lib/extra_error_format/error_write_serde.hpp
+hstd_cpp_lib/src/hstd_cpp_lib/extra/error_format/error_write_serde.cpp
+hstd_cpp_lib/src/hstd_cpp_lib/extra/error_format/error_write_serde.hpp
 hstd_cpp_lib/src/hstd_cpp_lib/geometry/geometry_test_serde.cpp
 hstd_cpp_lib/src/hstd_cpp_lib/geometry/geometry_test_serde.hpp
 hstd_cpp_lib/src/hstd_cpp_lib/geometry/geometry_test_types.cpp

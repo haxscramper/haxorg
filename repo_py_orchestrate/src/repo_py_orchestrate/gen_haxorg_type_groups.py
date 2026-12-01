@@ -12,6 +12,7 @@ from hstd_py_codegen.gen_cpp.codegen_ir import (
     GenTuPass,
     GenTuStruct,
     GenTuTypeApiTraits,
+    GenTuTypeGroup,
     QualType,
 )
 from hstd_py_codegen.gen_cpp.codegen_type_order import (
@@ -29,6 +30,7 @@ from hstd_py_lib.indent_logging import (
 from hstd_py_unidata.model_index import ModelIndex
 from hstd_py_unidata.model_ir import (
     EnumConfig,
+    EnumDef,
     ExternalT,
     ModelDef,
     QName,
@@ -49,6 +51,7 @@ from repo_py_orchestrate.codegen_config.type_models.model_to_gentu import (
 )
 from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import (
     DSL_CONFIG_ATTR,
+    DSL_DEF_ATTR,
     TypeTranslation,
     cpp_config,
     cpp_type_text,
@@ -308,33 +311,32 @@ def get_pyhaxorg_type_groups_via_dsl(ast: cpp.ASTBuilder) -> PyhaxorgTypeGroups:
     enums: list[GenTuEnum] = []
 
     for converter in converters:
-        declarations = [
-            item
-            for item in (*converter.model.enums, *converter.model.records)
-            if item.qname.qname.scope is None
-        ]
-        entries = converter.convert()
-        for declaration, entry in zip(declarations, entries, strict=True):
-            group = cpp_config(declaration).extra.get("org_groups")
-            assert group is not None, (
-                f"{converter.model.package}.{declaration.qname.qname.to_id()} does not specify group, "
-                f"extra field provided {cpp_config(declaration).extra}"
-            )
-            match (group, entry):
-                case (OrgTypeGroup.SHARED_TYPES, GenTuStruct()):
-                    shared_types.append(entry)
-                case (OrgTypeGroup.SEM_NODE_DEFINITIONS, GenTuStruct()):
-                    sem_types.append(entry)
-                case (OrgTypeGroup.FULL_ENUMS, GenTuEnum()):
-                    enums.append(entry)
-                case (OrgTypeGroup.AST_ROOT, GenTuStruct()):
-                    pass
-                case _:
-                    raise ValueError(
-                        f"Cannot assign {converter.model.package}.{declaration.qname.qname.to_id()} "
-                        f"to an Org type group: got {group!r} for {type(entry).__name__}; "
-                        "expected a group compatible with the declaration kind"
-                    )
+        for entry in converter.convert():
+            # FIXME:  deliberately skipping the unidata registration functions
+            # for now, the org-mode API is not designed to be properly integrated
+            # into the entt system yet.
+            if isinstance(entry, (GenTuStruct, GenTuEnum, GenTuTypeGroup)):
+                declaration: RecordDef | EnumDef = entry.Meta[DSL_DEF_ATTR]
+                group = cpp_config(declaration).extra.get("org_groups")
+                assert group is not None, (
+                    f"{converter.model.package}.{declaration.qname.qname.to_id()} does not specify group, "
+                    f"extra field provided {cpp_config(declaration).extra}"
+                )
+                match (group, entry):
+                    case (OrgTypeGroup.SHARED_TYPES, GenTuStruct()):
+                        shared_types.append(entry)
+                    case (OrgTypeGroup.SEM_NODE_DEFINITIONS, GenTuStruct()):
+                        sem_types.append(entry)
+                    case (OrgTypeGroup.FULL_ENUMS, GenTuEnum()):
+                        enums.append(entry)
+                    case (OrgTypeGroup.AST_ROOT, GenTuStruct()):
+                        pass
+                    case _:
+                        raise ValueError(
+                            f"Cannot assign {converter.model.package}.{declaration.qname.qname.to_id()} "
+                            f"to an Org type group: got {group!r} for {type(entry).__name__}; "
+                            "expected a group compatible with the declaration kind"
+                        )
 
     logger.info("Collected type groups from the model")
     result = PyhaxorgTypeGroups()

@@ -17,22 +17,12 @@ from hstd_py_lib.script_logging import exception_note
 from hstd_py_lib.type_utils import filter_type
 from hstd_py_unidata.model_index import ModelIndex
 from hstd_py_unidata.model_ir import (
-    ArrayT,
     BaseType,
-    DynT,
     ExternalT,
-    ListT,
-    MapT,
     ModelDef,
-    OptT,
-    PrimT,
-    TupleT,
-    TypeParamT,
     TypeRef,
-    UnresolvedT,
-    VariantT,
+    walk_types,
 )
-from pydantic import BaseModel
 
 from repo_py_orchestrate.codegen_config.type_models.model_to_cpp_validate import (
     UnidataValidationGenerator,
@@ -111,53 +101,11 @@ def _unique(values: Sequence[str]) -> list[str]:
 
 
 @beartype
-def _walk_types(value: object) -> Iterator[TypeRef]:
-    """Inspect DSL objects without depending on generated C++ types."""
-    match value:
-        case BaseType():
-            yield value
-
-            match value:
-                case ListT() | ArrayT() | OptT():
-                    yield from _walk_types(value.elem)
-                case MapT():
-                    yield from _walk_types(value.key)
-                    yield from _walk_types(value.value)
-                case TupleT():
-                    for elem in value.elems:
-                        yield from _walk_types(elem)
-                case VariantT():
-                    for case in value.cases:
-                        yield from _walk_types(case)
-                case DynT():
-                    yield from _walk_types(value.root)
-                case ExternalT() | PrimT() | TypeParamT():
-                    pass
-                case UnresolvedT():
-                    raise ValueError(
-                        f"Cannot infer file dependencies for unresolved DSL type "
-                        f"{value.text!r}: file translation requires finalized models."
-                    )
-
-        case BaseModel():
-            for name in type(value).model_fields:
-                yield from _walk_types(getattr(value, name))
-
-        case tuple() | list():
-            for item in value:
-                yield from _walk_types(item)
-
-        case dict():
-            for item in value.values():
-                yield from _walk_types(item)
-
-
-@beartype
 def _field_types(model: ModelDef) -> Iterator[TypeRef]:
     """Protobuf and serde dependencies come from fields, not methods or checks."""
     for record in model.records:
         for model_field in record.fields:
-            yield from _walk_types(model_field.type)
+            yield from walk_types(model_field.type)
 
 
 @beartype
@@ -266,7 +214,7 @@ class Translator:
             self.dependencies[package] = list(
                 dict.fromkeys(
                     ref.package
-                    for ref in _walk_types(mapping.model)
+                    for ref in walk_types(mapping.model)
                     if isinstance(ref, ExternalT)
                     and ref.package != package
                     and ref.package in self.by_package
@@ -322,10 +270,18 @@ class Translator:
             if header:
                 items.append(codegen_ir.GenTuPass("#pragma once"))
 
+            else:
+                items.append(
+                    codegen_ir.GenTuInclude(
+                        "hstd_cpp_lib/proto_serde/hstd_unidata_register.hpp"
+                    )
+                )
+
             items.extend(
                 codegen_ir.GenTuInclude(what=include, isSystem=True)
                 for include in spec.includes
             )
+
             items.extend(
                 codegen_ir.GenTuPass(statement) for statement in spec.post_include
             )
@@ -602,7 +558,7 @@ class Translator:
         """Combine DSL support headers, generated declarations and irregular bindings."""
         includes: list[str] = []
 
-        for current in _walk_types(ref):
+        for current in walk_types(ref):
             includes.extend(current.annotation.config.cpp.needs_headers)
             includes.extend(self.type_includes.get(type(current), ()))
 
@@ -648,7 +604,7 @@ class Translator:
         return _unique(
             [
                 include
-                for ref in _walk_types(model)
+                for ref in walk_types(model)
                 for include in self.getIncludesForType(ref)
             ]
         )
@@ -668,7 +624,7 @@ class Translator:
         role: str,
         fields_only: bool,
     ) -> list[str]:
-        refs = _field_types(model) if fields_only else _walk_types(model)
+        refs = _field_types(model) if fields_only else walk_types(model)
         includes: list[str] = []
 
         for ref in refs:
