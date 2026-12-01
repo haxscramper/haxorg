@@ -147,7 +147,7 @@ class QualType(BaseModel, extra="forbid"):
         else:
             raise IndexError("Type does not have parameters")
 
-    def par1(self) -> Optional["QualType"]:
+    def par1(self) -> "QualType":
         if 1 < len(self.Params):
             return self.Params[1]
 

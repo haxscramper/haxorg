@@ -818,7 +818,7 @@ class ASTBuilder(base.AstbuilderBase):
                 [
                     head or self.string(""),
                     self.string(" { " if head else "{"),
-                    self.line(content),
+                    self.b.join(content, self.string(" ")),
                     self.string(" }"),
                 ]
             )

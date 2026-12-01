@@ -1282,13 +1282,14 @@ void graphviz_layout(
         std::filesystem::create_directories(path.parent_path());
     }
 
-    auto graph = graph::gv::GraphGroup::newStandaloneRootGraph("G");
-    graph->setRankdir(graph::gv::RankDirection::LR);
+    auto graph    = graph::gv::GraphGroup::newStandaloneRootGraph("G");
+    graph->layout = graph::gv::GraphGroup::Dot{}.setRankdir(graph::gv::RankDirection::LR);
 
-    auto cluster_x           = graph->newSubgraph("x_constraint");
-    auto cluster_y           = graph->newSubgraph("y_constraint");
-    auto cluster_constraints = graph->newSubgraph("center_constraint");
-    cluster_constraints->setRank(graph::gv::Rank::same);
+    auto cluster_x              = graph->newSubgraph("x_constraint");
+    auto cluster_y              = graph->newSubgraph("y_constraint");
+    auto cluster_constraints    = graph->newSubgraph("center_constraint");
+    cluster_constraints->layout = graph::gv::GraphGroup::Dot{}.setRank(
+        graph::gv::Rank::same);
 
     using NodePointer = SPtr<graph::gv::NodeAttribute>;
     std::map<std::pair<Str, Axis>, NodePointer> rectangle_nodes;

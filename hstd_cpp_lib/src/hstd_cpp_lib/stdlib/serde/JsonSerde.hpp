@@ -7,6 +7,7 @@
 #include <hstd_cpp_lib/stdlib/containers/Vec.hpp>
 #include <hstd_cpp_lib/stdlib/serde/Json.hpp>
 #include <hstd_cpp_lib/stdlib/serde/JsonSerde.hpp>
+#include <variant>
 
 
 namespace hstd {
@@ -82,6 +83,20 @@ struct JsonSerde<unsigned int> {
     static json         to_json(unsigned int const& it) { return json(it); }
     static unsigned int from_json(json const& j) { return j.get<unsigned int>(); }
 };
+
+template <>
+struct JsonSerde<long> {
+    static json to_json(long const& it) { return json(it); }
+    static long from_json(json const& j) { return j.get<long>(); }
+};
+
+
+template <>
+struct JsonSerde<std::monostate> {
+    static json           to_json(std::monostate const& it) { return json(); }
+    static std::monostate from_json(json const& j) { return std::monostate{}; }
+};
+
 
 template <>
 struct JsonSerde<unsigned long> {

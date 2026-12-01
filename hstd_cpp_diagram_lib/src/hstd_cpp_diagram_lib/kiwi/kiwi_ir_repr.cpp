@@ -22,7 +22,7 @@ void repr_impl(hstd::ColStream& os, kiwi::Expression const& e, int indent) {
         os.indent(indent);
         os << hstd::fmt(
             "{:<{}} {}",
-            hstd::fmt1(t.value().variable()),
+            hstd::fmt1(t.value().variable().name()),
             var_size,
             t.value().coefficient());
     }

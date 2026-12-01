@@ -297,6 +297,10 @@ class GroupAttributePayload(M.Class):
     class Common(M.Class):
         __config__(config=_CC)
 
+        # TODO: Some common options are applicable only to a subset of the
+        # layout algorithms; these dependencies cannot be properly
+        # expressed using field/types/inheritance only, but they can be
+        # validated at the serde stage, using unidata checks.
         URL: Optional[str] = M.Field(config=_gs_field("URL"))
         bgcolor: Optional[str] = M.Field(config=_gs_field("bgcolor"))
         defaultNodeColor: Optional[str] = M.Field(config=_gs_field("defaultNodeColor"))

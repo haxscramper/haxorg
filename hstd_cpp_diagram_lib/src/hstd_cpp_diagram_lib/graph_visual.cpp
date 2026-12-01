@@ -1,5 +1,6 @@
 #include "graph_visual.hpp"
 
+#include <hstd_cpp_diagram_lib/stdlib/graph_visual_serde.hpp>
 #include <hstd_cpp_diagram_lib/stdlib/graph_visual_types.hpp>
 #include <hstd_cpp_lib/geometry/hstd_geometry_serde.hpp>
 #include <hstd_cpp_lib/geometry/hstd_geometry_test.hpp>

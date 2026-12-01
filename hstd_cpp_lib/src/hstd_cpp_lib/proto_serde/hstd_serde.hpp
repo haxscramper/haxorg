@@ -1,11 +1,13 @@
 #pragma once
 
 
+#include <mutex>
 #ifndef HSTD_CPP_BUILD_WITH_PROTOBUF
 #    error HSTD_CPP_BUILD_WITH_PROTOBUF must be explicitly defined as 0 or 1 for the hstd::hstd_cpp_lib serde header.
 #endif
 
 #if HSTD_CPP_BUILD_WITH_PROTOBUF
+#    include <any>
 #    include <boost/ref.hpp>
 #    include <boost/variant/recursive_wrapper_fwd.hpp>
 #    include <fstream>
@@ -22,6 +24,7 @@
 #    include <hstd_cpp_lib/stdlib/containers/Vec.hpp>
 #    include <hstd_cpp_lib/stdlib/serde/Json.hpp>
 #    include <hstd_cpp_lib/system/basic_templates.hpp>
+#    include <typeindex>
 
 
 namespace google::protobuf {
@@ -69,6 +72,28 @@ template <typename Proto, typename T>
 struct proto_serde {
     HSTD_BASE_TEMPLATE_CLASS_ERR();
 };
+
+/// \brief Type mapping for compile-time programming, must declare `cpp_type` using.
+template <typename Proto>
+struct proto_serde_get_cpp_type {
+    HSTD_BASE_TEMPLATE_CLASS_ERR();
+};
+
+/// \brief Must declare `proto_type` using.
+template <typename T>
+struct proto_serde_get_proto_type {
+    HSTD_BASE_TEMPLATE_CLASS_ERR();
+};
+
+
+template <typename Proto>
+concept HasCppMapping = requires { typename proto_serde_get_cpp_type<Proto>::cpp_type; };
+
+template <typename T>
+concept HasProtoMapping = requires {
+    typename proto_serde_get_proto_type<T>::proto_type;
+};
+
 
 void json_to_value(json const& in, ::google::protobuf::Value* out);
 void json_to_struct(json const& in, ::google::protobuf::Struct* out);
@@ -287,6 +312,7 @@ struct proto_serde<Proto, T> {
         in.set(static_cast<T>(out));
     }
 };
+
 
 template <typename Proto, typename T>
 struct proto_serde<hstd::Opt<Proto>, hstd::Opt<T>> {
@@ -559,6 +585,129 @@ Proto write_serde(T const& value) {
     hstd::serde::proto_serde<Proto, T>::write(&result, value);
     return result;
 }
+
+
+struct AnyProtoRegistry {
+    struct Entry {
+        std::type_index cpp_type;
+        std::string     proto_name;
+
+        std::any (*read)(google::protobuf::Any const&);
+        void (*write)(google::protobuf::Any&, std::any const&);
+    };
+
+    static AnyProtoRegistry& instance() {
+        static AnyProtoRegistry registry;
+        return registry;
+    }
+
+    void add(Entry entry);
+
+    Entry entry_for(std::type_index type) const;
+
+    Entry entry_for(std::string const& name) const;
+
+    void write(google::protobuf::Any& output, std::any const& input) const {
+        if (!input.has_value()) {
+            output.Clear();
+        } else {
+            auto const entry = entry_for(std::type_index{input.type()});
+            entry.write(output, input);
+        }
+    }
+
+    std::any read(google::protobuf::Any const& input) const;
+
+  private:
+    mutable std::mutex mutex;
+
+    std::unordered_map<std::type_index, std::string> cpp_to_proto;
+    std::unordered_map<std::string, Entry>           proto_entries;
+};
+
+
+template <typename Proto, typename T>
+bool register_any_mapping() {
+    if constexpr (
+        std::derived_from<Proto, google::protobuf::Message>
+        && std::is_copy_constructible_v<T>) {
+        static bool const registered = []() {
+            AnyProtoRegistry::instance().add(
+                AnyProtoRegistry::Entry{
+                                        .cpp_type   = std::type_index{typeid(T)},
+                                        .proto_name = Proto::descriptor()->full_name(),
+                                        .read       = +[](google::protobuf::Any const& input) -> std::any {
+                                            Proto message{};
+
+                                            if (!input.UnpackTo(&message)) {
+                                                throw std::invalid_argument{fmt::format(
+                                                    "Cannot unpack Any with type URL '{}' as '{}': "
+                                                    "the message type does not match or its payload "
+                                                    "is malformed",
+                                                    input.type_url(),
+                                                    Proto::descriptor()->full_name())};
+                                            }
+
+                                            return std::any{hstd::serde::read_serde<T, Proto>(message)};
+                                        },
+                                        .write = +[](
+                                                      google::protobuf::Any& output,
+                                                      std::any const&        input) {
+                                            auto const message =
+                                                hstd::serde::write_serde<Proto, T>(std::any_cast<T const&>(input));
+
+                                            if (!output.PackFrom(message)) {
+                                                throw std::runtime_error{fmt::format(
+                                                    "Cannot pack protobuf message '{}' into Any: "
+                                                    "message serialization failed",
+                                                    Proto::descriptor()->full_name())};
+                                            }
+                                        },
+                                        });
+            return true;
+        }();
+
+        return registered;
+    } else {
+        return false;
+    }
+}
+
+
+#    define HSTD_PROTO_REGISTRATION_JOIN_IMPL(left, right) left##right
+#    define HSTD_PROTO_REGISTRATION_JOIN(left, right)                                    \
+        HSTD_PROTO_REGISTRATION_JOIN_IMPL(left, right)
+
+#    define DECL_PROTO_TYPE_CONVERSION_PAIR(ProtoType, CppType)                          \
+        template <>                                                                      \
+        struct hstd::serde::proto_serde_get_cpp_type<ProtoType> {                        \
+            using cpp_type = CppType;                                                    \
+        };                                                                               \
+        template <>                                                                      \
+        struct hstd::serde::proto_serde_get_proto_type<CppType> {                        \
+            using proto_type = ProtoType;                                                \
+        };                                                                               \
+        namespace {                                                                      \
+        [[maybe_unused]] bool const HSTD_PROTO_REGISTRATION_JOIN(                        \
+            hstdProtoRegistration,                                                       \
+            __COUNTER__) = hstd::serde::register_any_mapping<ProtoType, CppType>();      \
+        }
+
+
+template <>
+struct proto_serde<google::protobuf::Any, std::any> {
+    static void write(google::protobuf::Any* output, std::any const& input) {
+        hstd::serde::AnyProtoRegistry::instance().write(*output, input);
+    }
+
+    static void read(
+        google::protobuf::Any const&                input,
+        hstd::serde::proto_write_accessor<std::any> output) {
+        output.modify([&input](std::any& value) {
+            value = hstd::serde::AnyProtoRegistry::instance().read(input);
+        });
+    }
+};
 
 
 } // namespace hstd::serde

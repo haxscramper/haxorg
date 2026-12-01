@@ -6,6 +6,7 @@
 #include <hstd_cpp_lib/stdlib/serde/JsonSerde.hpp>
 #include <hstd_cpp_lib/stdlib/serde/JsonUse.hpp>
 
+#include <hstd_cpp_diagram_lib/elk/graph_elk_serde.hpp>
 #include <hstd_cpp_diagram_lib/elk/graph_elk_types.hpp>
 #include <hstd_cpp_diagram_lib/graph_visual.hpp>
 #include <hstd_cpp_lib/graph/graph_base.hpp>

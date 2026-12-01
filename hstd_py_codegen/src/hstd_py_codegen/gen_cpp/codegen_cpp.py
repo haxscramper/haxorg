@@ -167,7 +167,7 @@ class GenConverter:
                         cpp.MethodDeclParams(
                             Params=cpp.FunctionParams(
                                 Name=member.Setter,
-                                ResultTy=record.declarationQualName().asPtr(),
+                                ResultTy=record.declarationQualName().asRef(),
                                 Args=[
                                     cpp.ParmVarParams(
                                         type=member.Type.asConstRef(),
@@ -180,7 +180,9 @@ class GenConverter:
                                         self.ast.string(member.Name),
                                         self.ast.string(f"{member.Name}_in"),
                                     ),
-                                    self.ast.Return(self.ast.string("this")),
+                                    self.ast.Return(
+                                        self.ast.Deref(self.ast.string("this"))
+                                    ),
                                 ],
                             ),
                         )

@@ -109,6 +109,80 @@ void proto_serde<google::protobuf::Value, json>::read(
     in.modify([&out](json& value) { value = value_to_json(out); });
 }
 
+void AnyProtoRegistry::add(Entry entry) {
+    std::lock_guard lock{mutex};
+
+    if (cpp_to_proto.contains(entry.cpp_type)) {
+        auto const& existing = cpp_to_proto.at(entry.cpp_type);
+
+        if (existing != entry.proto_name) {
+            throw std::logic_error{fmt::format(
+                "Cannot register native type '{}' as protobuf '{}': "
+                "it is already registered as '{}'",
+                entry.cpp_type.name(),
+                entry.proto_name,
+                existing)};
+        }
+
+        return;
+    }
+
+    if (proto_entries.contains(entry.proto_name)) {
+        auto const& existing = proto_entries.at(entry.proto_name);
+
+        throw std::logic_error{fmt::format(
+            "Cannot register protobuf '{}' for native type '{}': "
+            "it is already registered for native type '{}'",
+            entry.proto_name,
+            entry.cpp_type.name(),
+            existing.cpp_type.name())};
+    }
+
+    cpp_to_proto.emplace(entry.cpp_type, entry.proto_name);
+    proto_entries.emplace(entry.proto_name, std::move(entry));
+}
+
+std::any AnyProtoRegistry::read(google::protobuf::Any const& input) const {
+    if (input.type_url().empty() && input.value().empty()) { return {}; }
+
+    auto const separator = input.type_url().rfind('/');
+    if (separator == std::string::npos) {
+        throw std::invalid_argument{fmt::format(
+            "Cannot deserialize Any with type URL '{}': "
+            "the URL must contain '/' before the protobuf message name",
+            input.type_url())};
+    }
+
+    auto const entry = entry_for(input.type_url().substr(separator + 1));
+    return entry.read(input);
+}
+
+AnyProtoRegistry::Entry AnyProtoRegistry::entry_for(std::string const& name) const {
+    std::lock_guard lock{mutex};
+
+    if (!proto_entries.contains(name)) {
+        throw std::invalid_argument{fmt::format(
+            "Cannot deserialize protobuf type '{}': "
+            "no std::any mapping is registered",
+            name)};
+    }
+
+    return proto_entries.at(name);
+}
+
+AnyProtoRegistry::Entry AnyProtoRegistry::entry_for(std::type_index type) const {
+    std::lock_guard lock{mutex};
+
+    if (!cpp_to_proto.contains(type)) {
+        throw std::invalid_argument{fmt::format(
+            "Cannot serialize std::any containing native type '{}': "
+            "no protobuf mapping is registered",
+            type.name())};
+    }
+
+    return proto_entries.at(cpp_to_proto.at(type));
+}
+
 } // namespace hstd::serde
 
 #endif

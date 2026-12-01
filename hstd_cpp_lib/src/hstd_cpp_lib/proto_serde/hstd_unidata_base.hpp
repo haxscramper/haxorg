@@ -2,6 +2,10 @@
 
 #include <any>
 #include <concepts>
+#if HSTD_CPP_BUILD_WITH_PROTOBUF
+#    include <google/protobuf/any.pb.h>
+#endif
+#include <hstd_cpp_lib/proto_serde/hstd_serde.hpp>
 #include <hstd_cpp_lib/stdlib/formatting/Formatter.hpp>
 #include <hstd_cpp_lib/stdlib/serde/JsonSerde.hpp>
 #include <stdexcept>
@@ -23,15 +27,13 @@ concept IsUnidataClass = requires {
 /// Type URLs use the stored native type's unidata_id.
 struct UniAny {
   private:
-    std::any storage;
-    std::string_view (*identifier)() = nullptr;
-
     template <typename T>
     static std::string_view typeName() {
         return T::unidata_id;
     }
 
   public:
+    std::any storage;
     UniAny() = default;
 
     UniAny(UniAny const&)     = default;
@@ -62,8 +64,7 @@ struct UniAny {
         using Value = std::remove_cvref_t<T>;
 
         // Construct before assignment so failed copies preserve the old payload.
-        storage    = std::any{std::forward<T>(value)};
-        identifier = &typeName<Value>;
+        storage = std::any{std::forward<T>(value)};
     }
 
     template <typename T>
@@ -118,28 +119,64 @@ struct UniAny {
 
     std::string type_url() const {
         if (storage.has_value()) {
-            return hstd::fmt("type.googleapis.com/{}", identifier());
+            auto const entry = hstd::serde::AnyProtoRegistry::instance().entry_for(
+                std::type_index{storage.type()});
+
+            return fmt::format("type.googleapis.com/{}", entry.proto_name);
         } else {
             return {};
         }
     }
 
+
     bool empty() const noexcept { return !storage.has_value(); }
 
     bool has_value() const noexcept { return storage.has_value(); }
 
-    void Clear() noexcept {
-        storage.reset();
-        identifier = nullptr;
-    }
+    void Clear() noexcept { storage.reset(); }
 };
 
 } // namespace hstd::ext::unidata
 
+
+#if HSTD_CPP_BUILD_WITH_PROTOBUF
+
+template <>
+struct hstd::serde::proto_serde<google::protobuf::Any, hstd::ext::unidata::UniAny> {
+    static void write(
+        google::protobuf::Any*            output,
+        hstd::ext::unidata::UniAny const& input) {
+        hstd::serde::AnyProtoRegistry::instance().write(*output, input.storage);
+    }
+
+    static void read(
+        google::protobuf::Any const&                                  input,
+        hstd::serde::proto_write_accessor<hstd::ext::unidata::UniAny> output) {
+        output.modify([&input](hstd::ext::unidata::UniAny& value) {
+            value.storage = hstd::serde::AnyProtoRegistry::instance().read(input);
+        });
+    }
+};
+
+#endif
+
 template <>
 struct hstd::JsonSerde<hstd::ext::unidata::UniAny> {
-    static json to_json(hstd::ext::unidata::UniAny const& it) { return json(); }
     static hstd::ext::unidata::UniAny from_json(json const& j) {
-        throw std::runtime_error(":");
+        return hstd::ext::unidata::UniAny();
+    }
+
+    static json to_json(hstd::ext::unidata::UniAny const& value) {
+        return json::object();
+    }
+};
+
+template <>
+struct fmt::formatter<hstd::ext::unidata::UniAny> {
+    constexpr auto parse(fmt::format_parse_context& ctx) { return ctx.begin(); }
+    auto format(hstd::ext::unidata::UniAny const& p, fmt::format_context& ctx) const {
+        ::hstd::fmt_ctx("UniAny{", ctx);
+        ::hstd::fmt_ctx(p.storage.type().name(), ctx);
+        return ::hstd::fmt_ctx("}", ctx);
     }
 };

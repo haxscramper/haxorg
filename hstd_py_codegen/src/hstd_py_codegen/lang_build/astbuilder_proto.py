@@ -1090,21 +1090,34 @@ class ProtoBuilder(IndentLogger):
         return result
 
     @beartype
+    @dataclass
+    class _RecordMappingRes:
+        record: cpp.RecordParams
+        cpp_type: QualType
+        proto_type: QualType
+
+    @beartype
     def build_protobuf_writer(
         self,
-    ) -> Tuple[Iterable[cpp.RecordParams], Iterable[cpp.MethodDefParams]]:
+    ) -> Tuple[Iterable[_RecordMappingRes], Iterable[cpp.MethodDefParams]]:
 
         item: cpp.RecordParams
-        name: QualType
-        writer_types: List[cpp.RecordParams] = []
+        specialization_type: QualType
+        writer_types: List[ProtoBuilder._RecordMappingRes] = []
         writer_methods: List[cpp.MethodDefParams] = []
-        for item, name in itertools.chain(
+        for item, specialization_type in itertools.chain(
             *(self.build_protobuf_serde_object(it) for it in self.types_list)
         ):
-            writer_types.append(item)
+            writer_types.append(
+                ProtoBuilder._RecordMappingRes(
+                    record=item,
+                    proto_type=specialization_type.par0(),
+                    cpp_type=specialization_type.par1(),
+                )
+            )
 
             for meth in item.methods():
-                writer_methods.append(meth.asMethodDef(name))  # type: ignore
+                writer_methods.append(meth.asMethodDef(specialization_type))  # type: ignore
                 meth.Params.Body = None
 
         return (writer_types, writer_methods)
@@ -1191,7 +1204,14 @@ def build_protobuf_all(
                     codegen_ir.GenTuPass(
                         ast.stack(
                             [
-                                ast.Any(rec),
+                                ast.Call(
+                                    ast.string("DECL_PROTO_TYPE_CONVERSION_PAIR"),
+                                    Args=[
+                                        ast.Type(rec.proto_type),
+                                        ast.Type(rec.cpp_type),
+                                    ],
+                                ),
+                                ast.Any(rec.record),
                                 ast.b.text(""),
                             ]
                         )

@@ -2,6 +2,7 @@
 
 #include "graph_attribute.hpp"
 #include "graph_common.hpp"
+#include <hstd_cpp_lib/graph/graph_base_serde.hpp>
 
 namespace hstd::ext::graph {
 
