@@ -125,7 +125,7 @@ struct UniAny {
 
             return fmt::format("type.googleapis.com/{}", entry.proto_name);
         } else {
-            return {};
+            return {"<no data>"};
         }
     }
 

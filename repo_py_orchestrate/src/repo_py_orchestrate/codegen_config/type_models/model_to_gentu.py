@@ -1,3 +1,5 @@
+from graphlib import TopologicalSorter
+
 import hstd_py_codegen.lang_build.astbuilder_cpp as cpp
 from beartype import beartype
 from beartype.typing import Sequence, cast
@@ -653,27 +655,41 @@ class ModelToGenTu(IndentLogger):
             Name="unidata",
             IsNamespace=True,
         )
+        for rec in self.model.records:
+            body.append(
+                self.ast.CallStatic(
+                    _UD_SPACE,
+                    "describe_named_type",
+                    Params=[self.type_map.get_cpp_type(rec.qname)],
+                    Args=[self.ast.string("guard")],
+                    Stmt=True,
+                )
+            )
 
-        visited = set()
+        dependencies: dict[TypeRef, tuple[TypeRef, ...]] = {}
+        registrations: dict[TypeRef, tuple[str, tuple[TypeRef, ...]]] = {}
+        external_uses: set[str] = set()
 
         for t in walk_types(self.model):
             no_model = model_update(t, annotation=TypeAnnotation())
-            if no_model in visited:
+            if no_model in dependencies:
                 continue
 
-            visited.add(no_model)
+            if isinstance(t, ExternalT) and t.package != self.model.package:
+                external_uses.add(t.package)
 
             match t:
                 case ExternalT() | PrimT() | DynT():
+                    dependencies[no_model] = ()
                     continue
 
                 case ListT():
                     desc = "describe_vec"
-                    types = [t.elem]
+                    types = (t.elem,)
 
                 case MapT():
                     desc = "describe_map"
-                    types = [t.key, t.value]
+                    types = (t.key, t.value)
 
                 case TupleT():
                     desc = "describe_tuple"
@@ -681,27 +697,44 @@ class ModelToGenTu(IndentLogger):
 
                 case OptT():
                     desc = "describe_opt"
-                    types = [t.elem]
+                    types = (t.elem,)
 
                 case VariantT():
-                    # TODO: Generate mapping for variants
-                    continue
+                    desc = "describe_variant"
+                    types = t.cases
 
                 case _:
-                    assert False, type(t)
+                    raise ValueError(
+                        f"Cannot generate unidata registration for {t!r}: "
+                        f"no registration handler is defined for "
+                        f"{type(t).__name__}"
+                    )
 
+            dependencies[no_model] = tuple(
+                model_update(dependency, annotation=TypeAnnotation())
+                for dependency in types
+            )
+            registrations[no_model] = (desc, types)
+
+        for t in TopologicalSorter(dependencies).static_order():
+            if t not in registrations:
+                continue
+
+            desc, types = registrations[t]
             body.append(
                 self.ast.CallStatic(
                     _UD_SPACE,
                     desc,
                     Args=[self.ast.string("guard")],
-                    Params=[self.type_map.get_cpp_type(t) for t in types],
+                    Params=[
+                        self.type_map.get_cpp_type(dependency) for dependency in types
+                    ],
                     Stmt=True,
                 )
             )
 
         for rec in self.model.records:
-            _T = QualType(Name="T")
+            cpp_type = QualType(Name="T")
             body.append(
                 self.ast.block(
                     None,
@@ -712,61 +745,46 @@ class ModelToGenTu(IndentLogger):
                                 newName="T",
                             )
                         ),
-                        self.ast.IfStmt(
-                            cpp.IfStmtParams(
-                                [
-                                    cpp.IfStmtBranch(
-                                        Cond=self.ast.VarDecl(
-                                            cpp.ParmVarParams(
-                                                type=QualType(Name="auto"),
-                                                name="f",
-                                                defArg=self.ast.CallStatic(
-                                                    _UD_SPACE,
-                                                    "describe_named_type",
-                                                    Params=[_T],
-                                                    Args=[self.ast.string("guard")],
-                                                ),
-                                                Stmt=False,
-                                            )
-                                        ),
-                                        Then=self.ast.stack(
-                                            [
-                                                self.ast.CallStatic(
-                                                    _UD_SPACE,
-                                                    "describe_field",
-                                                    Params=[
-                                                        _T,
-                                                        self.ast.Addr(
-                                                            self.ast.Scoped(
-                                                                _T,
-                                                                self.ast.string(
-                                                                    self._field_name(f)
-                                                                ),
-                                                            )
-                                                        ),
-                                                    ],
-                                                    Args=[
-                                                        self.ast.Deref(
-                                                            self.ast.string("f")
-                                                        ),
-                                                        self.ast.StringLiteral(
-                                                            self._field_name(f)
-                                                        ),
-                                                        self.ast.Literal(idx),
-                                                    ],
-                                                    Stmt=True,
-                                                )
-                                                for idx, f in enumerate(
-                                                    self._get_index(
-                                                        rec.qname
-                                                    ).effective_fields(rec.qname.qname)
-                                                )
-                                            ]
-                                        ),
-                                    )
-                                ]
+                        self.ast.VarDecl(
+                            cpp.ParmVarParams(
+                                type=QualType(Name="auto"),
+                                name="factory",
+                                defArg=self.ast.CallStatic(
+                                    _UD_SPACE,
+                                    "describe_named_type",
+                                    Params=[cpp_type],
+                                    Args=[self.ast.string("guard")],
+                                    Stmt=False,
+                                ),
+                                Stmt=True,
                             )
                         ),
+                        *[
+                            self.ast.CallStatic(
+                                _UD_SPACE,
+                                "describe_field",
+                                Params=[
+                                    cpp_type,
+                                    self.ast.Addr(
+                                        self.ast.Scoped(
+                                            cpp_type,
+                                            self.ast.string(self._field_name(field)),
+                                        )
+                                    ),
+                                ],
+                                Args=[
+                                    self.ast.string("factory"),
+                                    self.ast.StringLiteral(self._field_name(field)),
+                                    self.ast.Literal(index),
+                                ],
+                                Stmt=True,
+                            )
+                            for index, field in enumerate(
+                                self._get_index(rec.qname).effective_fields(
+                                    rec.qname.qname
+                                )
+                            )
+                        ],
                     ],
                 )
             )
@@ -778,7 +796,14 @@ class ModelToGenTu(IndentLogger):
             GenTuPass(
                 self.ast.XCall(
                     "HSTD_REGISTER_UNIDATA_INIT",
-                    [self.ast.string(register_function.Name)],
+                    [
+                        self.ast.string(register_function.Name),
+                        self.ast.StringLiteral(self.model.package),
+                        self.ast.init_list(
+                            [self.ast.StringLiteral("builtins")]
+                            + [self.ast.StringLiteral(d) for d in external_uses]
+                        ),
+                    ],
                 ),
                 IsHeader=False,
             ),

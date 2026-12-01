@@ -20,47 +20,41 @@ void describe_enums(UnidataRegistrationGuard& guard) {
 
 void describe_records(UnidataRegistrationGuard& guard) {
     {
-        using T = model::Base;
-        if (auto factory = describe_named_type<T>(guard)) {
-            describe_field<T, &T::id>(*factory, "id", 0);
-        }
+        using T      = model::Base;
+        auto factory = describe_named_type<T>(guard);
+        describe_field<T, &T::id>(factory, "id", 0);
     }
 
     {
-        using T = model::Derived;
-        if (auto factory = describe_named_type<T>(guard)) {
-            factory->base<model::Base>();
-            describe_field<T, &T::weight>(*factory, "weight", 0);
-        }
+        using T      = model::Derived;
+        auto factory = describe_named_type<T>(guard);
+        factory.base<model::Base>();
+        describe_field<T, &T::weight>(factory, "weight", 0);
     }
 
     {
-        using T = model::Node;
-        if (auto factory = describe_named_type<T>(guard)) {
-            describe_field<T, &T::id>(*factory, "id", 0);
-        }
+        using T      = model::Node;
+        auto factory = describe_named_type<T>(guard);
+        describe_field<T, &T::id>(factory, "id", 0);
     }
 
     {
-        using T = model::Edge;
-        if (auto factory = describe_named_type<T>(guard)) {
-            describe_field<T, &T::source>(*factory, "source", 0);
-            describe_field<T, &T::target>(*factory, "target", 1);
-        }
+        using T      = model::Edge;
+        auto factory = describe_named_type<T>(guard);
+        describe_field<T, &T::source>(factory, "source", 0);
+        describe_field<T, &T::target>(factory, "target", 1);
     }
 
     {
-        using T = model::Choice::First;
-        if (auto factory = describe_named_type<T>(guard)) {
-            describe_field<T, &T::value>(*factory, "value", 0);
-        }
+        using T      = model::Choice::First;
+        auto factory = describe_named_type<T>(guard);
+        describe_field<T, &T::value>(factory, "value", 0);
     }
 
     {
-        using T = model::Choice::Second;
-        if (auto factory = describe_named_type<T>(guard)) {
-            describe_field<T, &T::label>(*factory, "label", 0);
-        }
+        using T      = model::Choice::Second;
+        auto factory = describe_named_type<T>(guard);
+        describe_field<T, &T::label>(factory, "label", 0);
     }
 }
 
@@ -103,71 +97,65 @@ void register_unidata_dsl_meta(UnidataRegistrationGuard& guard) {
     describe_variants(guard);
 
     {
-        using T = model::TrivialText;
-        if (auto factory = describe_named_type<T>(guard)) {
-            describe_field<T, &T::text>(*factory, "text", 0);
-        }
+        using T      = model::TrivialText;
+        auto factory = describe_named_type<T>(guard);
+        describe_field<T, &T::text>(factory, "text", 0);
     }
 
     {
-        using T = model::OperationChecks;
-        if (auto factory = describe_named_type<T>(guard)) {
-            describe_field<T, &T::operation>(*factory, "operation", 0);
-            describe_field<T, &T::number>(*factory, "number", 1);
-            describe_field<T, &T::real>(*factory, "real", 2);
-            describe_field<T, &T::flag>(*factory, "flag", 3);
-            describe_field<T, &T::text>(*factory, "text", 4);
-            describe_field<T, &T::numbers>(*factory, "numbers", 5);
-            describe_field<T, &T::optionals>(*factory, "optionals", 6);
-            describe_field<T, &T::mapping>(*factory, "mapping", 7);
-            describe_field<T, &T::optional>(*factory, "optional", 8);
-            describe_field<T, &T::coords>(*factory, "coords", 9);
-            describe_field<T, &T::status>(*factory, "status", 10);
-            describe_field<T, &T::base>(*factory, "base", 11);
-            describe_field<T, &T::derived>(*factory, "derived", 12);
-            describe_field<T, &T::choice>(*factory, "choice", 13);
-        }
+        using T      = model::OperationChecks;
+        auto factory = describe_named_type<T>(guard);
+        describe_field<T, &T::operation>(factory, "operation", 0);
+        describe_field<T, &T::number>(factory, "number", 1);
+        describe_field<T, &T::real>(factory, "real", 2);
+        describe_field<T, &T::flag>(factory, "flag", 3);
+        describe_field<T, &T::text>(factory, "text", 4);
+        describe_field<T, &T::numbers>(factory, "numbers", 5);
+        describe_field<T, &T::optionals>(factory, "optionals", 6);
+        describe_field<T, &T::mapping>(factory, "mapping", 7);
+        describe_field<T, &T::optional>(factory, "optional", 8);
+        describe_field<T, &T::coords>(factory, "coords", 9);
+        describe_field<T, &T::status>(factory, "status", 10);
+        describe_field<T, &T::base>(factory, "base", 11);
+        describe_field<T, &T::derived>(factory, "derived", 12);
+        describe_field<T, &T::choice>(factory, "choice", 13);
     }
 
     {
-        using T = model::FieldChecks;
-        if (auto factory = describe_named_type<T>(guard)) {
-            describe_field<T, &T::padding>(*factory, "padding", 0);
-            describe_field<T, &T::text>(*factory, "text", 1);
-            describe_field<T, &T::numbers>(*factory, "numbers", 2);
-        }
+        using T      = model::FieldChecks;
+        auto factory = describe_named_type<T>(guard);
+        describe_field<T, &T::padding>(factory, "padding", 0);
+        describe_field<T, &T::text>(factory, "text", 1);
+        describe_field<T, &T::numbers>(factory, "numbers", 2);
     }
 
     {
-        using T = model::Graph;
-        if (auto factory = describe_named_type<T>(guard)) {
-            describe_field<T, &T::nodes>(*factory, "nodes", 0);
-            describe_field<T, &T::edges>(*factory, "edges", 1);
-        }
+        using T      = model::Graph;
+        auto factory = describe_named_type<T>(guard);
+        describe_field<T, &T::nodes>(factory, "nodes", 0);
+        describe_field<T, &T::edges>(factory, "edges", 1);
     }
 
     {
-        using T = model::MultiValueCond;
-        if (auto factory = describe_named_type<T>(guard)) {
-            describe_field<T, &T::field>(*factory, "field", 0);
-        }
+        using T      = model::MultiValueCond;
+        auto factory = describe_named_type<T>(guard);
+        describe_field<T, &T::field>(factory, "field", 0);
     }
 
     {
-        using T = model::MessageChecks;
-        if (auto factory = describe_named_type<T>(guard)) {
-            describe_field<T, &T::number>(*factory, "number", 0);
-            describe_field<T, &T::real>(*factory, "real", 1);
-            describe_field<T, &T::flag>(*factory, "flag", 2);
-            describe_field<T, &T::text>(*factory, "text", 3);
-            describe_field<T, &T::numbers>(*factory, "numbers", 4);
-            describe_field<T, &T::details>(*factory, "details", 5);
-        }
+        using T      = model::MessageChecks;
+        auto factory = describe_named_type<T>(guard);
+        describe_field<T, &T::number>(factory, "number", 0);
+        describe_field<T, &T::real>(factory, "real", 1);
+        describe_field<T, &T::flag>(factory, "flag", 2);
+        describe_field<T, &T::text>(factory, "text", 3);
+        describe_field<T, &T::numbers>(factory, "numbers", 4);
+        describe_field<T, &T::details>(factory, "details", 5);
     }
 }
 
 } // namespace
 
-HSTD_REGISTER_UNIDATA_INIT(register_unidata_dsl_meta);
+HSTD_REGISTER_UNIDATA_INIT(register_unidata_dsl_meta, "unidata_test", {"builtins"});
 
 } // namespace hstd::ext::unidata

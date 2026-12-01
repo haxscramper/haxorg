@@ -13,6 +13,7 @@
 #include <hstd_cpp_lib/extra/error_format/gtest_utils.hpp>
 #include <hstd_cpp_lib/proto_serde/hstd_unidata_validate.hpp>
 
+#include "hstd_cpp_lib/proto_serde/hstd_unidata_register.hpp"
 #include "tUnidataDSLModel.hpp"
 #include "tUnidataDSLModelValidate.hpp"
 
@@ -243,12 +244,18 @@ M::Graph make_graph() {
 
 } // namespace
 
-TEST(UnidataDSL, TrivialStringField) {
+class UnidataDSL : public ::testing::Test {
+    void SetUp() override { hstd::ext::unidata::initialize_unidata_meta(); }
+};
+
+TEST_F(UnidataDSL, TrivialStringField) {
     expect_messages(M::TrivialText{.text = "non-empty"}, {});
     expect_messages(M::TrivialText{.text = ""}, {"text must not be empty"});
 }
 
-class UnidataDSLOperationTest : public ::testing::TestWithParam<OperationCase> {};
+class UnidataDSLOperationTest : public ::testing::TestWithParam<OperationCase> {
+    void SetUp() override { hstd::ext::unidata::initialize_unidata_meta(); }
+};
 
 TEST_P(UnidataDSLOperationTest, AcceptsValidInput) {
     auto const& entry = GetParam();
@@ -275,7 +282,7 @@ INSTANTIATE_TEST_SUITE_P(
     [](auto const& info) { return info.param.name; });
 
 
-TEST(UnidataDSL, AndDoesNotEvaluateLaterOperandsAfterFalse) {
+TEST_F(UnidataDSL, AndDoesNotEvaluateLaterOperandsAfterFalse) {
     auto value = make_checks(M::CheckKind::And);
 
     value.flag = false;
@@ -284,7 +291,7 @@ TEST(UnidataDSL, AndDoesNotEvaluateLaterOperandsAfterFalse) {
     expect_messages(value, {"poc.And"});
 }
 
-TEST(UnidataDSL, OrDoesNotEvaluateLaterOperandsAfterTrue) {
+TEST_F(UnidataDSL, OrDoesNotEvaluateLaterOperandsAfterTrue) {
     auto value = make_checks(M::CheckKind::Or);
 
     value.mapping.clear();
@@ -292,14 +299,14 @@ TEST(UnidataDSL, OrDoesNotEvaluateLaterOperandsAfterTrue) {
     expect_messages(value, {});
 }
 
-TEST(UnidataDSL, CondDoesNotEvaluateItsUnselectedDefault) {
+TEST_F(UnidataDSL, CondDoesNotEvaluateItsUnselectedDefault) {
     auto value = make_checks(M::CheckKind::CondLazy);
 
     EXPECT_FALSE(value.mapping.contains(hstd::Str{"absent"}));
     expect_messages(value, {});
 }
 
-TEST(UnidataDSL, CondEvaluatesItsSelectedDefault) {
+TEST_F(UnidataDSL, CondEvaluatesItsSelectedDefault) {
     auto value = make_checks(M::CheckKind::CondLazy);
 
     value.flag = false;
@@ -312,7 +319,7 @@ TEST(UnidataDSL, CondEvaluatesItsSelectedDefault) {
     expect_messages(value, {"poc.CondLazy"});
 }
 
-TEST(UnidataDSL, CondPropagatesErrorsFromItsSelectedBranch) {
+TEST_F(UnidataDSL, CondPropagatesErrorsFromItsSelectedBranch) {
     auto value = make_checks(M::CheckKind::CondLazy);
 
     value.flag = false;
@@ -320,7 +327,7 @@ TEST(UnidataDSL, CondPropagatesErrorsFromItsSelectedBranch) {
     EXPECT_ANY_THROW(hstd::ext::unidata::verify_all(value));
 }
 
-TEST(UnidataDSL, ExistsOneRejectsZeroMatches) {
+TEST_F(UnidataDSL, ExistsOneRejectsZeroMatches) {
     auto value = make_checks(M::CheckKind::ExistsOne);
 
     value.numbers = {1, 2, 4};
@@ -328,7 +335,7 @@ TEST(UnidataDSL, ExistsOneRejectsZeroMatches) {
     expect_messages(value, {"poc.ExistsOne"});
 }
 
-TEST(UnidataDSL, ExistsOneRejectsMultipleMatches) {
+TEST_F(UnidataDSL, ExistsOneRejectsMultipleMatches) {
     auto value = make_checks(M::CheckKind::ExistsOne);
 
     value.numbers = {3, 2, 3};
@@ -336,7 +343,7 @@ TEST(UnidataDSL, ExistsOneRejectsMultipleMatches) {
     expect_messages(value, {"poc.ExistsOne"});
 }
 
-TEST(UnidataDSL, TakeWhileStopsAtTheFirstRejectedElement) {
+TEST_F(UnidataDSL, TakeWhileStopsAtTheFirstRejectedElement) {
     auto value = make_checks(M::CheckKind::TakeWhile);
 
     value.numbers = {1, 3, 2};
@@ -344,7 +351,7 @@ TEST(UnidataDSL, TakeWhileStopsAtTheFirstRejectedElement) {
     expect_messages(value, {"poc.TakeWhile"});
 }
 
-TEST(UnidataDSL, GroupByPreservesFirstOccurrenceOrder) {
+TEST_F(UnidataDSL, GroupByPreservesFirstOccurrenceOrder) {
     auto value = make_checks(M::CheckKind::GroupBy);
 
     value.numbers = {3, 1, 2};
@@ -352,7 +359,7 @@ TEST(UnidataDSL, GroupByPreservesFirstOccurrenceOrder) {
     expect_messages(value, {});
 }
 
-TEST(UnidataDSL, MapInsertionDoesNotMutateTheInput) {
+TEST_F(UnidataDSL, MapInsertionDoesNotMutateTheInput) {
     auto value = make_checks(M::CheckKind::MapInsert);
 
     expect_messages(value, {});
@@ -363,7 +370,7 @@ TEST(UnidataDSL, MapInsertionDoesNotMutateTheInput) {
     EXPECT_EQ(value.mapping.at(hstd::Str{"b"}), 2);
 }
 
-TEST(UnidataDSL, MapReplacementDoesNotMutateTheInput) {
+TEST_F(UnidataDSL, MapReplacementDoesNotMutateTheInput) {
     auto value = make_checks(M::CheckKind::MapReplace);
 
     expect_messages(value, {});
@@ -372,7 +379,7 @@ TEST(UnidataDSL, MapReplacementDoesNotMutateTheInput) {
     EXPECT_EQ(static_cast<int>(value.mapping.size()), 2);
 }
 
-TEST(UnidataDSL, OptionalValueIsNotEvaluatedWhenMissing) {
+TEST_F(UnidataDSL, OptionalValueIsNotEvaluatedWhenMissing) {
     auto value = make_checks(M::CheckKind::OptValue);
 
     value.optional = std::nullopt;
@@ -380,7 +387,7 @@ TEST(UnidataDSL, OptionalValueIsNotEvaluatedWhenMissing) {
     expect_messages(value, {"poc.OptValue"});
 }
 
-TEST(UnidataDSL, VariantFieldIsNotAccessedForAnotherCase) {
+TEST_F(UnidataDSL, VariantFieldIsNotAccessedForAnotherCase) {
     auto value = make_checks(M::CheckKind::CaseField);
 
     value.choice.data = M::Choice::Second{.label = "second"};
@@ -388,7 +395,7 @@ TEST(UnidataDSL, VariantFieldIsNotAccessedForAnotherCase) {
     expect_messages(value, {"poc.CaseField"});
 }
 
-TEST(UnidataDSL, TupleStringElementIsChecked) {
+TEST_F(UnidataDSL, TupleStringElementIsChecked) {
     auto value = make_checks(M::CheckKind::NthGet);
 
     std::get<1>(value.coords) = "other";
@@ -396,25 +403,25 @@ TEST(UnidataDSL, TupleStringElementIsChecked) {
     expect_messages(value, {"poc.NthGet"});
 }
 
-TEST(UnidataDSL, TypeCondUsesTheFirstMatchingCase) {
+TEST_F(UnidataDSL, TypeCondUsesTheFirstMatchingCase) {
     auto value = make_checks(M::CheckKind::TypeCond);
 
     expect_messages(value, {});
 }
 
-TEST(UnidataDSL, TypeOfRetainsTheConcreteTypeAfterBaseNarrowing) {
+TEST_F(UnidataDSL, TypeOfRetainsTheConcreteTypeAfterBaseNarrowing) {
     auto value = make_checks(M::CheckKind::TypeOf);
 
     expect_messages(value, {});
 }
 
-TEST(UnidataDSL, PathsSurviveMappingAndTypeNarrowing) {
+TEST_F(UnidataDSL, PathsSurviveMappingAndTypeNarrowing) {
     auto value = make_checks(M::CheckKind::PathOf);
 
     expect_messages(value, {});
 }
 
-TEST(UnidataDSL, EmptyCollectionsDoNotEvaluateTheirBodies) {
+TEST_F(UnidataDSL, EmptyCollectionsDoNotEvaluateTheirBodies) {
     auto value = make_checks(M::CheckKind::EmptyCollections);
 
     value.numbers.clear();
@@ -425,7 +432,7 @@ TEST(UnidataDSL, EmptyCollectionsDoNotEvaluateTheirBodies) {
     expect_messages(value, {});
 }
 
-TEST(UnidataDSL, ListAtPropagatesOutOfRange) {
+TEST_F(UnidataDSL, ListAtPropagatesOutOfRange) {
     auto value = make_checks(M::CheckKind::ListAt);
 
     value.numbers.clear();
@@ -433,7 +440,7 @@ TEST(UnidataDSL, ListAtPropagatesOutOfRange) {
     EXPECT_ANY_THROW(hstd::ext::unidata::verify_all(value));
 }
 
-TEST(UnidataDSL, MapGetPropagatesMissingKey) {
+TEST_F(UnidataDSL, MapGetPropagatesMissingKey) {
     auto value = make_checks(M::CheckKind::MapGet);
 
     value.mapping.clear();
@@ -441,7 +448,7 @@ TEST(UnidataDSL, MapGetPropagatesMissingKey) {
     EXPECT_ANY_THROW(hstd::ext::unidata::verify_all(value));
 }
 
-TEST(UnidataDSL, MinRejectsAnEmptyCollection) {
+TEST_F(UnidataDSL, MinRejectsAnEmptyCollection) {
     auto value = make_checks(M::CheckKind::Min);
 
     value.numbers.clear();
@@ -449,7 +456,7 @@ TEST(UnidataDSL, MinRejectsAnEmptyCollection) {
     EXPECT_ANY_THROW(hstd::ext::unidata::verify_all(value));
 }
 
-TEST(UnidataDSL, MaxRejectsAnEmptyCollection) {
+TEST_F(UnidataDSL, MaxRejectsAnEmptyCollection) {
     auto value = make_checks(M::CheckKind::Max);
 
     value.numbers.clear();
@@ -457,7 +464,7 @@ TEST(UnidataDSL, MaxRejectsAnEmptyCollection) {
     EXPECT_ANY_THROW(hstd::ext::unidata::verify_all(value));
 }
 
-TEST(UnidataDSL, FieldChecksUseTheContainingObjectPointer) {
+TEST_F(UnidataDSL, FieldChecksUseTheContainingObjectPointer) {
     M::FieldChecks value{
         .padding = 123,
         .text    = "non-empty",
@@ -471,7 +478,7 @@ TEST(UnidataDSL, FieldChecksUseTheContainingObjectPointer) {
     expect_messages(value, {"text length is 0"});
 }
 
-TEST(UnidataDSL, MultipleFieldFailuresHaveIndependentMessages) {
+TEST_F(UnidataDSL, MultipleFieldFailuresHaveIndependentMessages) {
     M::FieldChecks value{
         .padding = 123,
         .text    = "",
@@ -486,21 +493,21 @@ TEST(UnidataDSL, MultipleFieldFailuresHaveIndependentMessages) {
         });
 }
 
-TEST(UnidataDSL, BaseChecksRunForDerivedObjectsValid) {
+TEST_F(UnidataDSL, BaseChecksRunForDerivedObjectsValid) {
     M::Derived value{};
     value.id     = 6;
     value.weight = 3;
     expect_messages(value, {});
 }
 
-TEST(UnidataDSL, BaseChecksRunForDerivedObjectsInvalid) {
+TEST_F(UnidataDSL, BaseChecksRunForDerivedObjectsInvalid) {
     M::Derived value{};
     value.weight = 3;
     value.id     = 0;
     expect_messages(value, {"base id must be positive"});
 }
 
-TEST(UnidataDSL, DerivedChecksRunAlongsideBaseChecks) {
+TEST_F(UnidataDSL, DerivedChecksRunAlongsideBaseChecks) {
     M::Derived value{};
 
     value.id     = 0;
@@ -514,14 +521,14 @@ TEST(UnidataDSL, DerivedChecksRunAlongsideBaseChecks) {
         });
 }
 
-TEST(UnidataDSL, SuccessfulChecksDoNotEvaluateTheirMessage) {
+TEST_F(UnidataDSL, SuccessfulChecksDoNotEvaluateTheirMessage) {
     auto value = make_message_checks();
 
     EXPECT_TRUE(value.details.empty());
     expect_messages(value, {});
 }
 
-TEST(UnidataDSL, FailureMessagesFormatAllSupportedConversions) {
+TEST_F(UnidataDSL, FailureMessagesFormatAllSupportedConversions) {
     auto value = make_message_checks();
 
     value.number = 8;
@@ -533,7 +540,7 @@ TEST(UnidataDSL, FailureMessagesFormatAllSupportedConversions) {
          "lookup=17"});
 }
 
-TEST(UnidataDSL, FailureMessagesFormatFalseBooleans) {
+TEST_F(UnidataDSL, FailureMessagesFormatFalseBooleans) {
     auto value = make_message_checks();
 
     value.number = 8;
@@ -546,7 +553,7 @@ TEST(UnidataDSL, FailureMessagesFormatFalseBooleans) {
          "lookup=17"});
 }
 
-TEST(UnidataDSL, FailureMessagesPropagateExpressionErrors) {
+TEST_F(UnidataDSL, FailureMessagesPropagateExpressionErrors) {
     auto value = make_message_checks();
 
     value.number = 8;
@@ -554,13 +561,13 @@ TEST(UnidataDSL, FailureMessagesPropagateExpressionErrors) {
     EXPECT_ANY_THROW(hstd::ext::unidata::verify_all(value));
 }
 
-TEST(UnidataDSL, CompositeGraphAcceptsValidReferences) {
+TEST_F(UnidataDSL, CompositeGraphAcceptsValidReferences) {
     auto value = make_graph();
 
     expect_messages(value, {});
 }
 
-TEST(UnidataDSL, CompositeGraphReportsDuplicateObjectPaths) {
+TEST_F(UnidataDSL, CompositeGraphReportsDuplicateObjectPaths) {
     auto value = make_graph();
 
     value.nodes.push_back(M::Node{.id = "a"});
@@ -568,7 +575,7 @@ TEST(UnidataDSL, CompositeGraphReportsDuplicateObjectPaths) {
     expect_messages(value, {"duplicate node ids at [[/nodes/0, /nodes/2]]"});
 }
 
-TEST(UnidataDSL, CompositeGraphReportsDanglingEdgePaths) {
+TEST_F(UnidataDSL, CompositeGraphReportsDanglingEdgePaths) {
     auto value = make_graph();
 
     value.edges.push_back(M::Edge{.source = "a", .target = "missing"});
@@ -576,7 +583,7 @@ TEST(UnidataDSL, CompositeGraphReportsDanglingEdgePaths) {
     expect_messages(value, {"dangling edges at [/edges/1]"});
 }
 
-TEST(UnidataDSL, CompositeGraphReportsMultipleDanglingEdges) {
+TEST_F(UnidataDSL, CompositeGraphReportsMultipleDanglingEdges) {
     auto value = make_graph();
 
     value.edges.at(0).source = "missing-source";
@@ -585,7 +592,7 @@ TEST(UnidataDSL, CompositeGraphReportsMultipleDanglingEdges) {
     expect_messages(value, {"dangling edges at [/edges/0, /edges/1]"});
 }
 
-TEST(UnidataDSL, CompositeGraphReportsIndependentFailures) {
+TEST_F(UnidataDSL, CompositeGraphReportsIndependentFailures) {
     auto value = make_graph();
 
     value.nodes.push_back(M::Node{.id = "a"});
@@ -599,13 +606,13 @@ TEST(UnidataDSL, CompositeGraphReportsIndependentFailures) {
         });
 }
 
-TEST(UnidataDSL, CompositeGraphAcceptsEmptyCollections) {
+TEST_F(UnidataDSL, CompositeGraphAcceptsEmptyCollections) {
     M::Graph value{};
 
     expect_messages(value, {});
 }
 
-TEST(UnidataDSL, CompositeGraphRejectsReferencesWithoutNodes) {
+TEST_F(UnidataDSL, CompositeGraphRejectsReferencesWithoutNodes) {
     M::Graph value{
         .nodes = {},
         .edges = {
@@ -616,7 +623,7 @@ TEST(UnidataDSL, CompositeGraphRejectsReferencesWithoutNodes) {
     expect_messages(value, {"dangling edges at [/edges/0]"});
 }
 
-TEST(UnidataDSL, MultiValueCondCheck) {
+TEST_F(UnidataDSL, MultiValueCondCheck) {
     using C = M::MultiValueCond;
     expect_messages(C{.field = 1}, {});
     expect_messages(C{.field = 2}, {"field bad: value two"});

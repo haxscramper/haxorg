@@ -80,8 +80,6 @@ ud::UniValue execute(ud::Runtime const& runtime, ud::Expr expression) {
 }
 
 void register_test_metadata(hstd::ext::unidata::UnidataRegistrationGuard& g) {
-    ud::initialize_unidata_meta();
-
     {
         using T = Graph;
         auto f  = ud::describe_type<T>(g, ud::TypeKind::Named, "Graph");
@@ -125,7 +123,7 @@ void register_test_metadata(hstd::ext::unidata::UnidataRegistrationGuard& g) {
 
 } // namespace
 
-HSTD_REGISTER_UNIDATA_INIT(register_test_metadata);
+HSTD_REGISTER_UNIDATA_INIT(register_test_metadata, "unidata_tests", {"builtins"});
 
 class UnidataLang : public ::testing::Test {
     void SetUp() override { hstd::ext::unidata::initialize_unidata_meta(); }

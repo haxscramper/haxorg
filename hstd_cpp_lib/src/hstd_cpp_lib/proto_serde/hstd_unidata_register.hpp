@@ -64,9 +64,13 @@ std::optional<entt::meta_factory<T>> describe_type(
 }
 
 template <typename T>
-std::optional<entt::meta_factory<T>> describe_named_type(
-    UnidataRegistrationGuard& guard) {
-    return describe_type<T>(guard, TypeKind::Named, T::unidata_id);
+entt::meta_factory<T> describe_named_type(UnidataRegistrationGuard& guard) {
+    describe_type<T>(guard, TypeKind::Named, T::unidata_id);
+    // Creating the new meta factory will give access to the same wrapped class
+    // This allows to break cycles and mutual dependencies between the types
+    // inside of the package -- first the types are declared, then all inner
+    // instantiations, and then the fields are registered.
+    return entt::meta_factory<T>{};
 }
 
 template <typename Object, auto Member>
@@ -335,7 +339,18 @@ void register_unidata_builtins(UnidataRegistrationGuard& guard);
 struct unidata_meta_registry_init {
     using InitFunction = void (*)(UnidataRegistrationGuard&);
 
-    static void add(InitFunction function) { instance().functions.push_back(function); }
+    static void add(
+        InitFunction                    function,
+        std::string const&              package_name,
+        std::vector<std::string> const& dependencies) {
+        instance().functions.push_back(
+            InitSpec{
+                .function     = function,
+                .package_name = package_name,
+                .dependencies = dependencies,
+            });
+    }
+
     static void initialize();
     static void assert_init_ok() {
         LOGIC_ASSERTION_CHECK(
@@ -343,11 +358,17 @@ struct unidata_meta_registry_init {
     }
 
   private:
-    std::vector<InitFunction> functions{&register_unidata_builtins};
-    UnidataRegistrationGuard  guard;
-    std::once_flag            once;
-    int                       next{0};
-    std::atomic<bool>         is_initialized{false};
+    struct InitSpec {
+        InitFunction             function;
+        std::string              package_name;
+        std::vector<std::string> dependencies;
+    };
+
+    std::vector<InitSpec>    functions{};
+    UnidataRegistrationGuard guard;
+    std::once_flag           once;
+    int                      next{0};
+    std::atomic<bool>        is_initialized{false};
 
     static unidata_meta_registry_init& instance() {
         static unidata_meta_registry_init registry;
@@ -357,13 +378,14 @@ struct unidata_meta_registry_init {
 
 void initialize_unidata_meta();
 
+#define HSTD_REGISTER_UNIDATA_INIT(function, packageName, ...)                           \
+    namespace {                                                                          \
+    [[maybe_unused]] const bool CONCAT(unidataInitRegistered, __COUNTER__){[]() {        \
+        ::hstd::ext::unidata::unidata_meta_registry_init::add(                           \
+            &function, packageName, __VA_ARGS__);                                        \
+        return true;                                                                     \
+    }()};                                                                                \
+    }
+
 
 } // namespace hstd::ext::unidata
-
-#define HSTD_REGISTER_UNIDATA_INIT(function)                                             \
-    namespace {                                                                          \
-    [[maybe_unused]] const bool CONCAT(unidataInitRegistered, __COUNTER__) = []() {      \
-        ::hstd::ext::unidata::unidata_meta_registry_init::add(&function);                \
-        return true;                                                                     \
-    }();                                                                                 \
-    }

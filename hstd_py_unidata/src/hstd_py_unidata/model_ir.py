@@ -222,22 +222,6 @@ class ExternalT(BaseType):
     package: str
     qname: QName
 
-    # def model_post_init(self, context):
-    #     if "NoAlgorithm" in type_text(self):
-    #         assert self.annotation.config.proto.oneof_field_name, (
-    #             f"{type_text(self, True)} {self.annotation}"
-    #         )
-    #         print(f"annotation [[{self.annotation}]]")
-
-    # def model_copy(
-    #     self, *, update: Mapping[str, Any] | None = None, deep: bool = False
-    # ) -> Self:
-    #     if update:
-    #         print(f"Updating {type_text(self, annotation=True)} with {update}")
-
-    #     copied = super().model_copy(update=update, deep=deep)
-    #     return copied
-
     def to_id(self) -> str:
         return f"{self.package}.{self.qname.to_id()}"
 
