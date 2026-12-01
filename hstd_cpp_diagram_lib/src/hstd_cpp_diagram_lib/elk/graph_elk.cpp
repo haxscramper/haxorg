@@ -521,7 +521,7 @@ SPtr<ElkGroupVisualAttribute> new_root_graph(
         "org.eclipse.elk.hierarchyHandling",
         "INCLUDE_CHILDREN");
 
-    group->algorithm = std::move(algorithm);
+    group->setAlgorithm(std::move(algorithm));
     return group;
 }
 

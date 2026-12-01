@@ -135,13 +135,7 @@ class DiaConstraint(M.Class):
         Annotated[
             object,
             NoConstraint,
-            _oo_field(
-                "no_constraint",
-                (
-                    "std::monostate",
-                    "hstd.ext.graph.diagram.proto.DiaConstraint.NoConstraint",
-                ),
-            ),
+            _oo_field("no_constraint"),
         ],
         Annotated[
             object,

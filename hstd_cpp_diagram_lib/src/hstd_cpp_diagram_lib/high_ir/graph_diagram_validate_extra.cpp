@@ -84,19 +84,13 @@ hstd::ext::geometry::Path translatePath(
 geometry::GeometryElement makeRectElement(
     std::string const&               id,
     hstd::ext::geometry::Rect const& rect) {
-    return geometry::GeometryElement{
-        .id    = id,
-        .shape = hstd::serde::read_serde<geometry::Rect>(rect),
-    };
+    return geometry::GeometryElement{.id = id, .shape = rect};
 }
 
 geometry::GeometryElement makePathElement(
     std::string const&               id,
     hstd::ext::geometry::Path const& path) {
-    return geometry::GeometryElement{
-        .id    = id,
-        .shape = hstd::serde::read_serde<geometry::Path>(path),
-    };
+    return geometry::GeometryElement{.id = id, .shape = path};
 }
 
 boost::outcome_v2::result<void, geometry::GeometryError> appendCluster(
@@ -259,10 +253,7 @@ hstd::ext::geometry::GeometryValidationErrors hstd::ext::graph::diagram::runSpec
             hstd::to_json_eval(elements).dump(2));
     }
 
-    auto validated = validateGeometry(
-        elements,
-        hstd::serde::read_serde<hstd::Vec<hstd::ext::geometry_test::GeometryCheck>>(
-            test.checks));
+    auto validated = validateGeometry(elements, test.checks);
 
     if (debug_dir) {
         hstd::writeFile(

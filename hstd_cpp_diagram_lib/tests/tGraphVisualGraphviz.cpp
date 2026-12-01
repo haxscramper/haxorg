@@ -126,7 +126,6 @@ TEST_F(GraphVisualGraphviz_Test, GraphvizSameLayoutClusters) {
 
     auto root = gv::GraphGroup::newRootGraph(run);
     run->setRootGroupAttribute(rg_id, root);
-    auto ctx = root->context();
 
     EXPECT_EQ(run->getRootGroups().size(), 1);
     EXPECT_EQ(run->getSubGroups(rg_id).size(), 0);
@@ -153,9 +152,9 @@ TEST_F(GraphVisualGraphviz_Test, GraphvizSameLayoutClusters) {
 
     root->render(getDebugFile("result-1.png"));
 
-    hstd::ext::graph::proto::IGraph ig;
+    hstd::ext::graph::IGraphBase ig;
     run->getGraph()->writeSerial(&ig);
-    writeFile(getDebugFile("result.json"), hstd::serde::getJString(ig));
+    writeFile(getDebugFile("result.json"), hstd::to_json_eval(ig));
 
     EXPECT_EQ(run->getDirectlyNestedEdges(rg_id).size(), 0);
     EXPECT_EQ(run->getDirectVertices(sg_id1).size(), 3);
@@ -229,15 +228,14 @@ TEST_F(GraphVisualGraphviz_Test, GraphvizDifferentLayoutClusters) {
 
     auto root = gv::GraphGroup::newRootGraph(run);
     run->setRootGroupAttribute(rg_id, root);
-    auto ctx = root->context();
 
     auto sg2 = root->addNewNativeSubgroup(
         addNesting(rg_id, sg_id2), /*with_algorithm=*/true);
-    sg2->getAlgorithm<gv::Layout>()->layout = gv::LayoutType::dot;
+    sg2->setLayout(gv::LayoutType::dot);
 
     auto sg1 = root->addNewNativeSubgroup(
         addNesting(rg_id, sg_id1), /*with_algorithm=*/true);
-    sg1->getAlgorithm<gv::Layout>()->layout = gv::LayoutType::circo;
+    sg1->setLayout(gv::LayoutType::circo);
 
     as<gv::NodeAttribute>(sg1->addVertex(addNesting(sg_id1, vs.at(0))))
         ->setWH(gv::GvPointSize::FromValue(60, 60))

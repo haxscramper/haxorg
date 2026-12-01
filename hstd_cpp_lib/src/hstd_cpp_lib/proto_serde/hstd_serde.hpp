@@ -2,6 +2,7 @@
 
 
 #include <mutex>
+#include <variant>
 #ifndef HSTD_CPP_BUILD_WITH_PROTOBUF
 #    error HSTD_CPP_BUILD_WITH_PROTOBUF must be explicitly defined as 0 or 1 for the hstd::hstd_cpp_lib serde header.
 #endif
@@ -310,6 +311,16 @@ struct proto_serde<Proto, T> {
 
     static void read(Proto const& out, proto_write_accessor<T> in) {
         in.set(static_cast<T>(out));
+    }
+};
+
+template <>
+struct proto_serde<std::monostate, std::monostate> {
+    static void write(std::monostate* out, std::monostate const& in) {}
+
+    static void read(std::monostate const& out, std::monostate* in) {}
+
+    static void read(std::monostate const& out, proto_write_accessor<std::monostate> in) {
     }
 };
 

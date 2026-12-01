@@ -2,6 +2,7 @@
 
 #include <any>
 #include <boost/preprocessor.hpp>
+#include <boost/variant/recursive_wrapper.hpp>
 #include <hstd_cpp_lib/stdlib/Exception.hpp>
 #include <hstd_cpp_lib/stdlib/algorithms/Enumerate.hpp>
 #include <hstd_cpp_lib/stdlib/containers/Map.hpp>
@@ -599,6 +600,17 @@ struct ReflVisitor<Opt<T>, Tag> {
         if (value.has_value()) { cb(ReflAccessStep<Tag>::FromDeref(), value.value()); }
     }
 };
+
+template <typename T, typename Tag>
+struct ReflVisitor<boost::recursive_wrapper<T>, Tag> {
+    /// \brief Enumerate the single contained value of an optional when it
+    /// is engaged, using a deref step. Empty optionals yield no elements.
+    template <typename Func>
+    static void visitEach(boost::recursive_wrapper<T> const& value, Func const& cb) {
+        cb(ReflAccessStep<Tag>::FromDeref(), value.get());
+    }
+};
+
 
 template <typename T, typename Tag>
 struct ReflVisitor<std::reference_wrapper<T>, Tag> {

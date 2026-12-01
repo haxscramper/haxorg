@@ -5,6 +5,8 @@
 #include <hstd_cpp_diagram_lib/graph_visual.pb.h>
 #include <hstd_cpp_lib/graph/graph_base.hpp>
 
+#include <utility>
+
 namespace hstd::ext::graph {
 
 /// \brief Generic interface to perform mixed-layout graph visualization
@@ -211,6 +213,12 @@ class IGroupVisualAttribute : public IVertexVisualAttribute {
         auto result = std::dynamic_pointer_cast<T>(algorithm.value());
         hstd::logic_assertion_check_not_nil(result);
         return result;
+    }
+
+    /// \brief Assign the placement algorithm used by this group. Factories and
+    /// deserialization use this to attach the runtime algorithm to the group.
+    void setAlgorithm(hstd::SPtr<IPlacementAlgorithm> value) {
+        algorithm = std::move(value);
     }
 
 

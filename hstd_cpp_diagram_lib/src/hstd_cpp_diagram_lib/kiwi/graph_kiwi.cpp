@@ -260,8 +260,8 @@ struct SingleLayoutRunState {
 namespace detail {
 
 SPtr<KiwiGroup> new_root_graph(SPtr<layout::LayoutRun> run, Str const& name) {
-    auto group       = std::make_shared<KiwiGroup>(run, name);
-    group->algorithm = std::make_shared<KiwiLayoutAlgorithm>(std::move(run));
+    auto group = std::make_shared<KiwiGroup>(run, name);
+    group->setAlgorithm(std::make_shared<KiwiLayoutAlgorithm>(std::move(run)));
     return group;
 }
 

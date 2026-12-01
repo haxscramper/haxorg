@@ -13,7 +13,7 @@
 
 namespace {
 
-using DiagramTest      = hstd::ext::graph::diagram::proto::DiagramTest;
+using DiagramTest      = hstd::ext::graph::diagram_test::DiagramTest;
 namespace fs           = std::filesystem;
 fs::path const testDir = __CURRENT_FILE_DIR__ / "diagram_tests";
 
