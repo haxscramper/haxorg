@@ -136,9 +136,9 @@ void org::cli::ExportCommandContext::exportMap(
 
     HSLOG_INFO("Writing graph to protobuf data");
 
-    org::graph::proto::GraphResult result;
     __perf_trace_begin("cli", "Convert graph to protobuf");
-    result.set_allocated_graph(state->graph->get_serial().release());
+    org::graph::proto::GraphResult result;
+    *result.mutable_graph() = hstd::serde::write_mapped_type(*state->graph->get_serial());
     __perf_trace_end("cli");
 
     hstd::serde::write_serde(result.mutable_sources(), *shared.parseContext->source);

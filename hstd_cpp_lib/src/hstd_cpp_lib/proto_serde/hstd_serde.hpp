@@ -1,6 +1,7 @@
 #pragma once
 
 
+#include <google/protobuf/struct.pb.h>
 #include <mutex>
 #include <variant>
 #ifndef HSTD_CPP_BUILD_WITH_PROTOBUF
@@ -40,7 +41,14 @@ namespace hstd::serde {
 struct write_error : public hstd::CRTP_hexception<write_error> {};
 struct read_error : public hstd::CRTP_hexception<read_error> {};
 
-template <typename Message>
+template <typename T>
+concept IsProtobufMessage = std::
+    derived_from<std::remove_cvref_t<T>, google::protobuf::MessageLite>;
+
+template <typename T>
+concept IsCppType = !IsProtobufMessage<T>;
+
+template <IsProtobufMessage Message>
 google::protobuf::Any packMessage(Message const& message) {
     google::protobuf::Any result{};
     if (result.PackFrom(message)) {
@@ -50,7 +58,7 @@ google::protobuf::Any packMessage(Message const& message) {
     }
 }
 
-template <typename Message>
+template <IsProtobufMessage Message>
 Message unpackMessage(
     google::protobuf::Any const& payload,
     std::string const&           owner = "value") {
@@ -71,20 +79,16 @@ Message unpackMessage(
 
 template <typename Proto, typename T>
 struct proto_serde {
-    HSTD_BASE_TEMPLATE_CLASS_ERR();
+    HSTD_BASE_TEMPLATE_CLASS_ERR(proto_serde);
 };
 
 /// \brief Type mapping for compile-time programming, must declare `cpp_type` using.
-template <typename Proto>
-struct proto_serde_get_cpp_type {
-    HSTD_BASE_TEMPLATE_CLASS_ERR();
-};
+template <IsProtobufMessage Proto>
+struct proto_serde_get_cpp_type {};
 
 /// \brief Must declare `proto_type` using.
-template <typename T>
-struct proto_serde_get_proto_type {
-    HSTD_BASE_TEMPLATE_CLASS_ERR();
-};
+template <IsCppType T>
+struct proto_serde_get_proto_type {};
 
 
 template <typename Proto>
@@ -95,6 +99,20 @@ concept HasProtoMapping = requires {
     typename proto_serde_get_proto_type<T>::proto_type;
 };
 
+template <typename T>
+struct to_protobuf_type_t {
+    HSTD_BASE_TEMPLATE_CLASS_ERR(to_protobuf_type_t);
+};
+
+template <IsProtobufMessage T>
+struct to_protobuf_type_t<T> {
+    using type = T;
+};
+
+template <HasProtoMapping T>
+struct to_protobuf_type_t<T> {
+    using type = proto_serde_get_proto_type<T>::proto_type;
+};
 
 void json_to_value(json const& in, ::google::protobuf::Value* out);
 void json_to_struct(json const& in, ::google::protobuf::Struct* out);
@@ -524,7 +542,7 @@ T read_message_from_binary_file(std::string const& file_path) {
     return result;
 }
 
-template <typename T>
+template <IsProtobufMessage T>
 T read_message_from_json_file(std::string const& file_path) {
     T    result;
     auto status = google::protobuf::util::JsonStringToMessage(
@@ -539,7 +557,7 @@ T read_message_from_json_file(std::string const& file_path) {
     return result;
 }
 
-template <typename T>
+template <IsProtobufMessage T>
 T read_message_from_textproto_file(std::string const& file_path) {
     T result;
 
@@ -552,16 +570,6 @@ T read_message_from_textproto_file(std::string const& file_path) {
     return result;
 }
 
-template <typename T>
-T read_message_from_file(std::string const& file_path, ProtobufFileFormat format) {
-    switch (format) {
-        case ProtobufFileFormat::Binary:
-            return read_message_from_binary_file<T>(file_path);
-        case ProtobufFileFormat::Json: return read_message_from_json_file<T>(file_path);
-        case ProtobufFileFormat::Textproto:
-            return read_message_from_textproto_file<T>(file_path);
-    }
-}
 
 template <typename T>
 hstd::serde::proto_write_accessor<T> accessor_for_ref(T& value) {
@@ -585,7 +593,7 @@ void read_serde(Proto const& in, T& out) {
 
 template <typename T, typename Proto>
 T read_serde(Proto const& value) {
-    T result;
+    T result = hstd::SerdeDefaultProvider<T>::get();
     hstd::serde::proto_serde<Proto, T>::read(value, accessor_for_ref(result));
     return result;
 }
@@ -595,6 +603,39 @@ Proto write_serde(T const& value) {
     Proto result;
     hstd::serde::proto_serde<Proto, T>::write(&result, value);
     return result;
+}
+
+template <HasProtoMapping T, typename Proto = proto_serde_get_proto_type<T>::proto_type>
+Proto write_mapped_type(T const& value) {
+    return write_serde<Proto, T>(value);
+}
+
+template <HasCppMapping Proto, typename Cpp = proto_serde_get_cpp_type<Proto>::cpp_type>
+Cpp read_mapped_serde(Proto const& value) {
+    return read_serde<Cpp, Proto>(value);
+}
+
+template <typename T>
+T read_message_from_file(std::string const& file_path, ProtobufFileFormat format) {
+    using ProtoTarget = to_protobuf_type_t<std::remove_cvref_t<T>>::type;
+    ProtoTarget result;
+    switch (format) {
+        case ProtobufFileFormat::Binary:
+            result = read_message_from_binary_file<ProtoTarget>(file_path);
+            break;
+        case ProtobufFileFormat::Json:
+            result = read_message_from_json_file<ProtoTarget>(file_path);
+            break;
+        case ProtobufFileFormat::Textproto:
+            result = read_message_from_textproto_file<ProtoTarget>(file_path);
+            break;
+    }
+
+    if constexpr (std::is_same_v<std::remove_cvref_t<T>, ProtoTarget>) {
+        return result;
+    } else {
+        return read_serde<T>(result);
+    }
 }
 
 

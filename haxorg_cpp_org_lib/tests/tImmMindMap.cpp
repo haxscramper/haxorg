@@ -2,12 +2,11 @@
 
 
 #include "tOrgTestCommon.hpp"
+#include <hstd_cpp_lib/stdlib/containers/MapSerde.hpp>
 #include <hstd_cpp_lib/stdlib/formatting/specializations/MapFormatter.hpp>
 #include <hstd_cpp_lib/stdlib/formatting/specializations/OptFormatter.hpp>
 #include <hstd_cpp_lib/stdlib/formatting/specializations/VariantFormatter.hpp>
 #include <hstd_cpp_lib/stdlib/formatting/specializations/VecFormatter.hpp>
-
-#include "haxorg_cpp_org_lib/ImmOrgGraph.pb.h"
 
 using namespace hstd::ext::graph;
 
@@ -121,7 +120,7 @@ struct ImmMapApi : ImmOrgApiTestBase {
 
     void writeRepresentation() {
         auto serial = state->graph->get_serial();
-        writeFile(getDebugFile("serial.json"), hstd::serde::getJString(*serial));
+        writeFile(getDebugFile("serial.json"), hstd::to_json_eval(serial).dump(2));
     }
 
 

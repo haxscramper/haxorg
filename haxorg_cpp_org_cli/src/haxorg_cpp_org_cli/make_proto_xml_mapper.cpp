@@ -133,9 +133,9 @@ hstd::ProtoXmlMapper make_proto_xml_mapper() {
                 if (loc.has_zone()) { node.set_attr("zone", loc.zone()); }
                 node.set_attr("align", loc.align());
             }),
-            make_map(+[](hstd::ext::graph::proto::IEdge const& loc,
-                         Xml&                                  node,
-                         hstd::ProtoXmlMapper const&           mapper) {
+            make_map(+[](hstd::ext::graph::proto::IEdgeBase const& loc,
+                         Xml&                                      node,
+                         hstd::ProtoXmlMapper const&               mapper) {
                 node.set_attr("line", loc.stable_id());
                 node.set_attr("source_vertex_id", loc.source_vertex_id());
                 node.set_attr("target_vertex_id", loc.target_vertex_id());

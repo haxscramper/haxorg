@@ -23,10 +23,6 @@ template <>
 struct JsonSerde<ext::geometry::GeometryError>
     : public JsonSerdeHexception<ext::geometry::GeometryError> {};
 
-
-template <>
-struct JsonSerde<ext::geometry_test::GeometryCheck>
-    : public JsonSerdeProtobufValue<ext::geometry_test::GeometryCheck> {};
 } // namespace hstd
 
 namespace hstd::ext::graph::diagram {

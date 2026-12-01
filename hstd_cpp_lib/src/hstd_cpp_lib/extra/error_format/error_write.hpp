@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "hstd_cpp_lib/system/basic_templates.hpp"
 #include <functional>
 #include <hstd_cpp_lib/stdlib/containers/Slice.hpp>
 #include <iostream>
@@ -540,11 +541,48 @@ struct fmt::formatter<hstd::ext::ReportSource*>
 };
 
 template <>
+struct hstd::SerdeDefaultProvider<hstd::ext::ReportSource> {
+    static hstd::ext::ReportSource get() { return hstd::ext::ReportSource(""); }
+};
+
+template <>
+struct hstd::SerdeDefaultProvider<hstd::ext::Report> {
+    static hstd::ext::Report get() {
+        return hstd::ext::Report(
+            hstd::ext::ReportKind::Warning, hstd::ext::ReportSourceId::Nil(), 0);
+    }
+};
+
+template <>
+struct hstd::SerdeDefaultProvider<hstd::ext::SourceGroup> {
+    static hstd::ext::SourceGroup get() {
+        return hstd::ext::SourceGroup(hstd::ext::ReportSourceId::Nil());
+    }
+};
+
+template <>
+struct hstd::SerdeDefaultProvider<hstd::ext::ReportSource::OffsetLine> {
+    static hstd::ext::ReportSource::OffsetLine get() {
+        // Default init is only used to create a temporary object
+        // that will be immediately overwritten for the serialization.
+        static hstd::ext::ReportSourceLine ref_temporary{};
+        return hstd::ext::ReportSource::OffsetLine(ref_temporary);
+    }
+};
+
+template <>
+struct hstd::SerdeDefaultProvider<hstd::ext::CodeSpan> {
+    static hstd::ext::CodeSpan get() {
+        return hstd::ext::CodeSpan(hstd::ext::ReportSourceId::Nil(), Slice<int>{0, 0});
+    }
+};
+
+template <>
 struct hstd::SerdeDefaultProvider<hstd::ext::ReportLabel> {
     static hstd::ext::ReportLabel get() {
         return hstd::ext::ReportLabel{
             hstd::ext::ReportLabelId::Nil(),
-            hstd::ext::CodeSpan(hstd::ext::ReportSourceId::Nil(), Slice<int>{0, 0}),
+            hstd::SerdeDefaultProvider<hstd::ext::CodeSpan>::get(),
         };
     }
 };

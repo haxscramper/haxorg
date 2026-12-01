@@ -14,6 +14,7 @@
 #include <haxorg_cpp_org_lib/test_utils/corpusrunner.hpp>
 #include <hstd_cpp_lib/extra/error_format/gtest_utils.hpp>
 #include <hstd_cpp_lib/logger/logger.hpp>
+#include <hstd_cpp_lib/stdlib/containers/MapSerde.hpp>
 #include <hstd_cpp_lib/stdlib/formatting/specializations/MapFormatter.hpp>
 #include <hstd_cpp_lib/stdlib/formatting/specializations/OptFormatter.hpp>
 #include <hstd_cpp_lib/stdlib/formatting/specializations/SliceFormatter.hpp>
@@ -205,10 +206,7 @@ void test_dir_parsing(fs::path const& dir, bool trace) {
 
     std::string                          json;
     google::protobuf::json::PrintOptions j_opts;
-    j_opts.add_whitespace = true;
-    auto status = google::protobuf::util::MessageToJsonString(*serial, &json, j_opts);
-    EXPECT_TRUE(status.ok());
-    writeFile(getDebugFile("serial.json"), json);
+    writeFile(getDebugFile("serial.json"), hstd::to_json_eval(*serial));
 }
 
 TEST(ManualFileRun, TestDirCorpus) {

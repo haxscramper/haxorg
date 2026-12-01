@@ -53,32 +53,3 @@ void hstd::serde::proto_serde<orgproto::ParseReport, org::cli::ParseReports>::re
     out->formatted = in.formatted();
     hstd::serde::read_serde(in.report(), &out->report);
 }
-
-#if HAXORG_CPP_BUILD_WITH_PROTOBUF
-void org::cli::SharedContext::writeProtoJson(
-    std::string const&               output_path,
-    google::protobuf::Message const& result) const {
-    std::string jsonOutput;
-
-    google::protobuf::json::PrintOptions options;
-    options.add_whitespace = true;
-
-    auto status = google::protobuf::util::MessageToJsonString(
-        result, &jsonOutput, options);
-
-    hstd::writeFile(output_path, jsonOutput, true);
-}
-
-void org::cli::SharedContext::writeProtoResult(
-    std::string const&               output_path,
-    google::protobuf::Message const& result,
-    CliOpts::ProtoFormat             format) const {
-    __perf_trace("cli", "write proto result");
-    switch (format) {
-        case CliOpts::ProtoFormat::Json: writeProtoJson(output_path, result); break;
-        case CliOpts::ProtoFormat::Binary: writeProtoBinary(output_path, result); break;
-        case CliOpts::ProtoFormat::Xml: writeProtoXml(output_path, result); break;
-    }
-}
-
-#endif

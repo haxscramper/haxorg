@@ -506,6 +506,14 @@ struct hash<Id> {
 }; // namespace std
 
 
+namespace hstd {
+template <hstd::dod::IsIdType Id>
+    requires(!DefaultConstructible<Id>)
+struct SerdeDefaultProvider<Id> {
+    static Id get() { return Id::Nil(); }
+};
+} // namespace hstd
+
 template <typename Id>
     requires hstd::dod::IsIdType<Id> && hstd::DescribedRecord<Id>
 struct fmt::formatter<Id> {

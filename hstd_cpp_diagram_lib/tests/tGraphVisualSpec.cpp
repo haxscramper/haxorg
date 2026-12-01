@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <hstd_cpp_diagram_lib/high_ir/graph_diagram.hpp>
 #include <hstd_cpp_diagram_lib/high_ir/graph_diagram_validate_extra.hpp>
+#include <hstd_cpp_diagram_lib/stdlib/graph_diagram_test_serde.hpp>
 #include <string>
 #include <vector>
 
@@ -48,8 +49,9 @@ class GraphDiagramSpecTest : public testing::TestWithParam<fs::path> {};
 
 TEST_P(GraphDiagramSpecTest, HasValidGeometry) {
     fs::path const& path = GetParam();
-    auto            test = hstd::serde::read_message_from_json_file<DiagramTest>(path);
-    auto            debug_dir = getDebugFile(
+    auto            test = hstd::serde::read_message_from_file<DiagramTest>(
+        path, serde::ProtobufFileFormat::Json);
+    auto debug_dir = getDebugFile(
         "", false, hstd::normalize(hstd::fs::relative(path, testDir).native()));
 
     auto const errors = hstd::ext::graph::diagram::runSpec(test, debug_dir);

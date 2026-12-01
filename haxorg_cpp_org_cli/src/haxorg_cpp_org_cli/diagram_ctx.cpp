@@ -1,6 +1,7 @@
 #include <google/protobuf/util/json_util.h>
 #include <haxorg_cpp_org_cli/diagram_ctx.hpp>
 #include <hstd_cpp_diagram_lib/high_ir/graph_diagram.hpp>
+#include <hstd_cpp_diagram_lib/stdlib/graph_diagram_serde.hpp>
 #include <hstd_cpp_diagram_lib/visual_factory.hpp>
 #include <hstd_cpp_lib/stdlib/containers/MapSerde.hpp>
 #include <hstd_cpp_lib/stdlib/containers/VariantSerde.hpp>
@@ -64,20 +65,23 @@ void org::cli::DiagramCommandContext::run(SharedContext& shared) {
     auto graph = std::make_shared<hstd::ext::graph::TrivialGraphBase>();
     hstd::ext::graph::VisualFactory factory{graph};
 
-    hstd::ext::graph::proto::IGraph proto_layout;
+    hstd::ext::graph::IGraphBase proto_layout;
 
     if (cmd.use_diagram_input) {
         auto diagram = hstd::serde::read_message_from_file<
-            hstd::ext::graph::diagram::proto::DiaCluster>(cmd.input, cmd.input_format);
+            hstd::ext::graph::diagram::DiaCluster>(cmd.input, cmd.input_format);
         proto_layout = hstd::ext::graph::diagram::diaClusterToGraph(diagram);
 
         if (cmd.diagram_intermediate_dump) {
-            shared.writeProtoJson(cmd.diagram_intermediate_dump.value(), proto_layout);
+            shared.writeProtoResult(
+                cmd.diagram_intermediate_dump.value(),
+                proto_layout,
+                CliOpts::ProtoFormat::Json);
         }
 
     } else {
-        proto_layout = hstd::serde::read_message_from_file<
-            hstd::ext::graph::proto::IGraph>(cmd.input, cmd.input_format);
+        proto_layout = hstd::serde::read_message_from_file<hstd::ext::graph::IGraphBase>(
+            cmd.input, cmd.input_format);
     }
 
     if (cmd.serial_read_log) { factory.setTraceFile(cmd.serial_read_log.value()); }
@@ -104,7 +108,7 @@ void org::cli::DiagramCommandContext::run(SharedContext& shared) {
         }
     }
 
-    auto result = std::make_unique<hstd::ext::graph::proto::IGraph>();
+    auto result = std::make_unique<hstd::ext::graph::IGraphBase>();
     graph->writeSerial(result.get());
 
     if (cmd.use_diagram_output) {

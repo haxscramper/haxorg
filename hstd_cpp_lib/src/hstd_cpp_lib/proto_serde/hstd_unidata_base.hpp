@@ -6,6 +6,7 @@
 #    include <google/protobuf/any.pb.h>
 #endif
 #include <hstd_cpp_lib/proto_serde/hstd_serde.hpp>
+#include <hstd_cpp_lib/stdlib/algorithms/reflection/reflection_visitor.hpp>
 #include <hstd_cpp_lib/stdlib/formatting/Formatter.hpp>
 #include <hstd_cpp_lib/stdlib/serde/JsonSerde.hpp>
 #include <stdexcept>
@@ -179,4 +180,11 @@ struct fmt::formatter<hstd::ext::unidata::UniAny> {
         ::hstd::fmt_ctx(p.storage.type().name(), ctx);
         return ::hstd::fmt_ctx("}", ctx);
     }
+};
+
+
+template <typename Tag>
+struct hstd::ReflVisitor<hstd::ext::unidata::UniAny, Tag> {
+    template <typename Func>
+    static void visitEach(hstd::ext::unidata::UniAny const& value, Func const& cb) {}
 };
