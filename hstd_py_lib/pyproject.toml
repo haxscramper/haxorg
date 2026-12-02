@@ -44,4 +44,5 @@ dev = [
   "pytest",
   "pytest-xdist",
   "pytest-reportlog",
+  "pillow",
 ]

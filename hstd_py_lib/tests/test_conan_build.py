@@ -392,17 +392,22 @@ class Sandbox:
 
         for package_name, filename in report.packages.items():
             name = ExPackage(package_name)
-            installed = Path(filename).resolve()
-            source = (root / name.value / "src").resolve()
+            installed = Path(filename).absolute()
+            source = root.joinpath(name.value, "src").resolve()
 
-            assert installed.is_relative_to(source) is editable, (
+            assert installed.resolve().is_relative_to(source) is editable, (
                 name,
                 installed,
+                installed.resolve(),
                 source,
             )
 
             if not editable:
-                assert installed.is_relative_to(environment_path.resolve())
+                assert installed.is_relative_to(environment_path.absolute()), (
+                    f"{name.value}: imported {installed}, expected an installation "
+                    f"under {environment_path.absolute()}; "
+                    f"symlink target is {installed.resolve()}"
+                )
 
         artifacts = [
             (report.executable_file, None),
@@ -415,13 +420,21 @@ class Sandbox:
             if filename is None:
                 continue
 
-            artifact = Path(filename).resolve()
-            assert artifact.is_file()
+            artifact = Path(filename).absolute()
+            assert artifact.is_file(), f"Reported artifact does not exist: {artifact}"
 
             if package is None or not editable:
-                assert artifact.is_relative_to(environment_path.resolve())
+                assert artifact.is_relative_to(environment_path.absolute()), (
+                    f"Artifact {artifact} must be installed under "
+                    f"{environment_path.absolute()}; "
+                    f"symlink target is {artifact.resolve()}"
+                )
             else:
-                assert artifact.is_relative_to((root / package.value / "src").resolve())
+                source = root.joinpath(package.value, "src").resolve()
+                assert artifact.resolve().is_relative_to(source), (
+                    f"Editable artifact {artifact} resolves to {artifact.resolve()}, "
+                    f"expected a file under {source}"
+                )
 
         return report
 

@@ -57,10 +57,10 @@ def verify(expected_version: int) -> dict:
     return {
         "version": expected_version,
         "packages": {
-            __name__: str(Path(__file__).resolve()),
+            __name__: str(Path(__file__).absolute()),
         },
-        "executable_file": str(Path(executable).resolve()),
-        "binary_protobuf_file": str(Path(binary.__file__).resolve()),
+        "executable_file": str(Path(executable).absolute()),
+        "binary_protobuf_file": str(Path(binary.__file__).absolute()),
         "binary_shared_label": restored.shared.label,
         "binary_revision_field": has_revision,
     }

@@ -11,6 +11,7 @@ import pytest
 from beartype import beartype
 from beartype.typing import Any, ClassVar, Optional, Union
 from hstd_py_lib.pydantic_utils import (
+    _DUMPERS,
     from_json_safe,
     model_to_json_data,
     to_json_safe,
@@ -262,7 +263,7 @@ def test_roundtrip_discriminated_union_ignores_runtime_model_hint() -> None:
     serialized["__pydantic_type__"] = (
         f"{ChunkDocument.__module__}:{ChunkDocument.__qualname__}"
     )
-    restored = from_json_safe(serialized, FullTextResultType)
+    restored = from_json_safe(serialized, FullTextChunk)
 
     failures: list[str] = []
     compare_values(value, restored, "$", failures)

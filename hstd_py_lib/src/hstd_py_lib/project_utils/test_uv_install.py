@@ -449,7 +449,11 @@ def validate_package(
                 shutil.rmtree(environment_path)
 
             environment_path.mkdir(parents=True)
-            stack.callback(shutil.rmtree, environment_path)
+            # FIXME: Adding this line breaks the test uv install
+            # validation checks that rely on the environment being
+            # present tafter the test call is done.
+            #
+            # stack.callback(shutil.rmtree, environment_path)
         else:
             temporary = stack.enter_context(
                 tempfile.TemporaryDirectory(

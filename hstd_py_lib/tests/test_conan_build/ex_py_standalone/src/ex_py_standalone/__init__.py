@@ -13,6 +13,6 @@ def verify(expected_version: int) -> dict:
     return {
         "version": expected_version,
         "packages": {
-            __name__: str(Path(__file__).resolve()),
+            __name__: str(Path(__file__).absolute()),
         },
     }

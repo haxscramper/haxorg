@@ -26,10 +26,10 @@ def verify(expected_version: int) -> dict:
     return {
         "version": expected_version,
         "packages": {
-            __name__: str(Path(__file__).resolve()),
+            __name__: str(Path(__file__).absolute()),
         },
-        "nanobind_file": str(Path(extension.__file__).resolve()),
-        "nanobind_protobuf_file": str(Path(definitions.__file__).resolve()),
+        "nanobind_file": str(Path(extension.__file__).absolute()),
+        "nanobind_protobuf_file": str(Path(definitions.__file__).absolute()),
         "nanobind_shared_label": restored.label,
         "nanobind_revision_field": has_revision,
     }
