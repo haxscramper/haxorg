@@ -1,13 +1,13 @@
 import inspect
 import os
 from collections.abc import Sequence
-from copy import copy
 from dataclasses import dataclass, field, replace
 from enum import Enum
 
 import hstd_py_text_layout.astbuilder.astbuilder_base as base
 from beartype import beartype
 from beartype.typing import Any, Iterable, List, Optional, Tuple, Union
+from hstd_py_lib.pydantic_utils import model_update
 from hstd_py_text_layout.base.wrap import BlockId, TextLayout
 
 from hstd_py_codegen.gen_cpp import codegen_ir
@@ -62,6 +62,7 @@ class FunctionParams:
     IsConstructor: bool = False
     Linkage: Optional[str] = None
     Annotations: List[codegen_ir.GenTuAnnotation] = field(default_factory=list)
+    Space: Optional[QualType] = None
 
 
 @beartype
@@ -93,8 +94,9 @@ class AccessSpecifier(Enum):
 @beartype
 @dataclass
 class MethodDefParams:
+    "Parameters to generate method definition in the cpp file"
+
     Params: FunctionParams
-    Class: QualType
     IsConst: bool = False
     IsLine: bool = False
     "Render method definition on line line"
@@ -114,8 +116,7 @@ class MethodDeclParams:
     def asMethodDef(self, Class: QualType) -> MethodDefParams:
         return MethodDefParams(
             IsConst=self.IsConst,
-            Class=Class,
-            Params=copy(self.Params),
+            Params=model_update(self.Params, Space=Class),
         )
 
 
@@ -919,7 +920,7 @@ class ASTBuilder(base.AstbuilderBase):
                     if m.Params.IsConstructor
                     else [self.Type(m.Params.ResultTy), self.string(" ")]
                 ),
-                self.Type(m.Class),
+                self.Type(m.Params.Space),
                 self.string("::"),
                 self.string(m.Params.Name),
                 self.Arguments(m.Params),
@@ -1226,6 +1227,10 @@ class ASTBuilder(base.AstbuilderBase):
         if p.ResultTy is not None:
             head.append(self.Type(p.ResultTy))
             head.append(self.string(" "))
+
+        if p.Space:
+            head.append(self.Type(p.Space))
+            head.append(self.string("::"))
 
         head.append(self.string(p.Name))
         head.append(self.Arguments(p))

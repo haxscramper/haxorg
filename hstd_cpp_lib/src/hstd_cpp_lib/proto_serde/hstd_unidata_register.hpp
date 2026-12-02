@@ -1,13 +1,17 @@
 #pragma once
 
+#include "hstd_cpp_lib/proto_serde/hstd_unidata_base.hpp"
 #include "hstd_cpp_lib/system/basic_templates.hpp"
 #include <hstd_cpp_lib/proto_serde/hstd_unidata_validate.hpp>
 
+#include <boost/variant/recursive_wrapper.hpp>
 #include <concepts>
 #include <cstdint>
 #include <entt/meta/factory.hpp>
 #include <entt/meta/meta.hpp>
 #include <entt/meta/resolve.hpp>
+#include <functional>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -20,6 +24,7 @@
 #include <variant>
 #include <vector>
 
+
 namespace hstd::ext::unidata {
 
 /// Shared by all registration callbacks to register each C++ type once.
@@ -30,31 +35,15 @@ struct UnidataRegistrationGuard {
 template <typename T>
 std::optional<entt::meta_factory<T>> describe_type(
     UnidataRegistrationGuard& guard,
-    TypeKind                  kind,
-    std::string_view          name,
-    std::vector<UniType>      params = {},
-    int                       extent = -1) {
+    UniType                   type) {
     auto const cpp_type = std::type_index{typeid(T)};
 
     if (guard.registered_types.contains(cpp_type)) { return std::nullopt; }
 
-    entt::id_type identity = 0;
-
-    if (kind == TypeKind::Named || kind == TypeKind::Enum || kind == TypeKind::External
-        || kind == TypeKind::Variant) {
-        identity = entt::type_hash<T>::value();
-    }
-
     auto factory = entt::meta_factory<T>{};
     factory.type(entt::type_hash<T>::value());
     factory.template custom<UniTypeMeta>(UniTypeMeta{
-        .type = UniType{
-            .kind     = kind,
-            .name     = std::string{name},
-            .params   = std::move(params),
-            .extent   = extent,
-            .identity = identity,
-        },
+        .type      = std::move(type),
         .cpp_type  = cpp_type,
         .has_equal = std::is_enum_v<T>,
     });
@@ -64,6 +53,31 @@ std::optional<entt::meta_factory<T>> describe_type(
 }
 
 template <typename T>
+std::optional<entt::meta_factory<T>> describe_type(
+    UnidataRegistrationGuard& guard,
+    TypeKind                  kind,
+    std::string_view          name,
+    std::vector<UniType>      params = {},
+    int                       extent = -1) {
+    entt::id_type identity = 0;
+
+    if (kind == TypeKind::Named || kind == TypeKind::Enum || kind == TypeKind::External
+        || kind == TypeKind::Variant) {
+        identity = entt::type_hash<T>::value();
+    }
+
+    return describe_type<T>(
+        guard,
+        UniType{
+            .kind     = kind,
+            .name     = std::string{name},
+            .params   = std::move(params),
+            .extent   = extent,
+            .identity = identity,
+        });
+}
+
+template <IsUnidataClass T>
 entt::meta_factory<T> describe_named_type(UnidataRegistrationGuard& guard) {
     describe_type<T>(guard, TypeKind::Named, T::unidata_id);
     // Creating the new meta factory will give access to the same wrapped class
@@ -239,25 +253,102 @@ bool describe_vec(UnidataRegistrationGuard& guard) {
     }
 }
 
+/// Specializations define logical metadata and native access for supported wrappers.
+template <typename T>
+struct WrapperTypeTraits;
+
 template <typename T>
 std::optional<UniValue> native_optional(Runtime const& runtime, UniValue const& value) {
     auto const& optional = value.get_as<T>();
-    if (!optional.has_value()) { return std::nullopt; }
+    if (!WrapperTypeTraits<T>::has_value(optional)) { return std::nullopt; }
 
     return runtime.Ref(*optional, &value, value.path.add(UniAccessStep::FromDeref()));
 }
 
-template <typename V>
-bool describe_opt(UnidataRegistrationGuard& guard) {
-    using T = UniOpt<V>;
+template <typename Wrapper, typename Value>
+struct TransparentWrapperTypeTraits {
+    using Element = Value;
 
-    if (auto factory = describe_type<T>(
-            guard, TypeKind::Optional, "optional", {registered_type<V>()})) {
-        factory->template func<&native_optional<T>>(meta_ids::optional);
+    static UniType logical_type() {
+        return registered_type<std::remove_cvref_t<Element>>();
+    }
+
+    static UniValue normalize(Runtime const& runtime, UniValue const& value) {
+        auto const& wrapper = value.get_as<Wrapper>();
+        return runtime.Ref(wrapper.get(), &value, value.path);
+    }
+
+    static void attach(entt::meta_factory<Wrapper>& factory) {
+        auto metadata = type_metadata(entt::resolve(entt::type_hash<Wrapper>::value()));
+
+        metadata.normalize = &normalize;
+        factory.template custom<UniTypeMeta>(std::move(metadata));
+    }
+};
+
+template <typename Wrapper, typename Value>
+struct NullableWrapperTypeTraits {
+    using Element = Value;
+
+    static UniType logical_type() {
+        return UniType::Optional(registered_type<std::remove_cvref_t<Element>>());
+    }
+
+    static void attach(entt::meta_factory<Wrapper>& factory) {
+        factory.template func<&native_optional<Wrapper>>(meta_ids::optional);
+    }
+};
+
+template <typename Wrapper, typename Value>
+struct PointerWrapperTypeTraits : NullableWrapperTypeTraits<Wrapper, Value> {
+    static_assert(
+        !std::is_array_v<Value>,
+        "Array-owning pointers require sequence metadata and cannot be registered "
+        "as single-value optional wrappers");
+
+    static bool has_value(Wrapper const& value) { return static_cast<bool>(value); }
+};
+
+template <typename T>
+struct WrapperTypeTraits<boost::recursive_wrapper<T>>
+    : TransparentWrapperTypeTraits<boost::recursive_wrapper<T>, T> {};
+
+template <typename T>
+struct WrapperTypeTraits<std::reference_wrapper<T>>
+    : TransparentWrapperTypeTraits<std::reference_wrapper<T>, T> {};
+
+template <typename T>
+struct WrapperTypeTraits<UniOpt<T>> : NullableWrapperTypeTraits<UniOpt<T>, T> {
+    static bool has_value(UniOpt<T> const& value) { return value.has_value(); }
+};
+
+template <typename T>
+struct WrapperTypeTraits<std::shared_ptr<T>>
+    : PointerWrapperTypeTraits<std::shared_ptr<T>, T> {};
+
+template <typename T, typename Deleter>
+struct WrapperTypeTraits<std::unique_ptr<T, Deleter>>
+    : PointerWrapperTypeTraits<std::unique_ptr<T, Deleter>, T> {};
+
+template <typename T>
+bool describe_wrapper_type(UnidataRegistrationGuard& guard) {
+    using Wrapper = std::remove_cvref_t<T>;
+    using Traits  = WrapperTypeTraits<Wrapper>;
+
+    auto const cpp_type = std::type_index{typeid(Wrapper)};
+    if (guard.registered_types.contains(cpp_type)) { return false; }
+
+    if (auto factory = describe_type<Wrapper>(guard, Traits::logical_type())) {
+        Traits::attach(*factory);
         return true;
     } else {
         return false;
     }
+}
+
+template <typename V>
+bool describe_opt(UnidataRegistrationGuard& guard) {
+    return describe_wrapper_type<UniOpt<V>>(guard);
 }
 
 template <typename... Args>
@@ -342,14 +433,8 @@ struct unidata_meta_registry_init {
     static void add(
         InitFunction                    function,
         std::string const&              package_name,
-        std::vector<std::string> const& dependencies) {
-        instance().functions.push_back(
-            InitSpec{
-                .function     = function,
-                .package_name = package_name,
-                .dependencies = dependencies,
-            });
-    }
+        std::vector<std::string> const& dependencies);
+
 
     static void initialize();
     static void assert_init_ok() {

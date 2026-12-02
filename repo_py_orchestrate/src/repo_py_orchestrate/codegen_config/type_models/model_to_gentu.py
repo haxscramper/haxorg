@@ -644,7 +644,10 @@ class ModelToGenTu(IndentLogger):
                     Name="guard",
                 )
             ],
-            ExposeHeaderDeclaration=False,
+            ExposeHeaderDeclaration=True,
+            ParentClass=QualType.ForNamespace(
+                self.type_map.get_cpp_namespace(self.model.package)
+            ),
         )
 
         _UD_SPACE = QualType(
@@ -666,8 +669,22 @@ class ModelToGenTu(IndentLogger):
                 )
             )
 
+        for en in self.model.enums:
+            body.append(
+                self.ast.CallStatic(
+                    _UD_SPACE,
+                    "describe_enum",
+                    Params=[self.type_map.get_cpp_type(en.qname)],
+                    Args=[
+                        self.ast.string("guard"),
+                        self.ast.StringLiteral(en.qname.qname.name),
+                    ],
+                    Stmt=True,
+                )
+            )
+
         dependencies: dict[TypeRef, tuple[TypeRef, ...]] = {}
-        registrations: dict[TypeRef, tuple[str, tuple[TypeRef, ...]]] = {}
+        register_types: dict[TypeRef, tuple[str, tuple[TypeRef, ...]]] = {}
         external_uses: set[str] = set()
 
         for t in walk_types(self.model):
@@ -678,6 +695,8 @@ class ModelToGenTu(IndentLogger):
             if isinstance(t, ExternalT) and t.package != self.model.package:
                 external_uses.add(t.package)
 
+            register_params = None
+
             match t:
                 case ExternalT() | PrimT() | DynT():
                     dependencies[no_model] = ()
@@ -685,23 +704,24 @@ class ModelToGenTu(IndentLogger):
 
                 case ListT():
                     desc = "describe_vec"
-                    types = (t.elem,)
+                    dependency_types = (t.elem,)
 
                 case MapT():
                     desc = "describe_map"
-                    types = (t.key, t.value)
+                    dependency_types = (t.key, t.value)
 
                 case TupleT():
                     desc = "describe_tuple"
-                    types = t.elems
+                    dependency_types = t.elems
 
                 case OptT():
-                    desc = "describe_opt"
-                    types = (t.elem,)
+                    desc = "describe_wrapper_type"
+                    dependency_types = (t.elem,)
+                    register_params = (t,)
 
                 case VariantT():
                     desc = "describe_variant"
-                    types = t.cases
+                    dependency_types = t.cases
 
                 case _:
                     raise ValueError(
@@ -710,25 +730,59 @@ class ModelToGenTu(IndentLogger):
                         f"{type(t).__name__}"
                     )
 
+            if not register_params:
+                register_params = dependency_types
+
             dependencies[no_model] = tuple(
                 model_update(dependency, annotation=TypeAnnotation())
-                for dependency in types
+                for dependency in dependency_types
             )
-            registrations[no_model] = (desc, types)
 
+            register_types[no_model] = (desc, register_params)
+
+        seen_wrappers = set()
         for t in TopologicalSorter(dependencies).static_order():
-            if t not in registrations:
+            if t not in register_types:
                 continue
 
-            desc, types = registrations[t]
+            desc, register_params = register_types[t]
+            parameters = [
+                self.type_map.get_type_usage(dependency) for dependency in register_params
+            ]
+
+            for p in parameters:
+
+                def wrapper_usage(u: QualType):
+                    if u.Name in [
+                        "recursive_wrapper",
+                        "shared_ptr",
+                        "unique_ptr",
+                    ]:
+                        if u.qual_hash() in seen_wrappers:
+                            return
+
+                        seen_wrappers.add(u.qual_hash())
+
+                        body.append(
+                            self.ast.CallStatic(
+                                _UD_SPACE,
+                                "describe_wrapper_type",
+                                Args=[self.ast.string("guard")],
+                                Params=[u],
+                                Stmt=True,
+                            )
+                        )
+
+                    pass
+
+                p.visit_recursive(wrapper_usage)
+
             body.append(
                 self.ast.CallStatic(
                     _UD_SPACE,
                     desc,
                     Args=[self.ast.string("guard")],
-                    Params=[
-                        self.type_map.get_cpp_type(dependency) for dependency in types
-                    ],
+                    Params=parameters,
                     Stmt=True,
                 )
             )
@@ -817,7 +871,7 @@ class ModelToGenTu(IndentLogger):
                         ),
                     ],
                 ),
-                IsHeader=False,
+                IsHeader=True,
             ),
         ]
 

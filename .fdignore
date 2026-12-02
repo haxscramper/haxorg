@@ -79,8 +79,12 @@ hstd_cpp_lib/src/hstd_cpp_lib/geometry/geometry_test_validate.cpp
 hstd_cpp_lib/src/hstd_cpp_lib/geometry/geometry_test_validate.hpp
 hstd_cpp_lib/src/hstd_cpp_lib/geometry/hstd_geometry_serde.cpp
 hstd_cpp_lib/src/hstd_cpp_lib/geometry/hstd_geometry_serde.hpp
+hstd_cpp_lib/src/hstd_cpp_lib/geometry/hstd_geometry_validate.cpp
+hstd_cpp_lib/src/hstd_cpp_lib/geometry/hstd_geometry_validate.hpp
 hstd_cpp_lib/src/hstd_cpp_lib/geometry/hstd_visual_serde.cpp
 hstd_cpp_lib/src/hstd_cpp_lib/geometry/hstd_visual_serde.hpp
+hstd_cpp_lib/src/hstd_cpp_lib/geometry/hstd_visual_validate.cpp
+hstd_cpp_lib/src/hstd_cpp_lib/geometry/hstd_visual_validate.hpp
 hstd_cpp_lib/src/hstd_cpp_lib/graph/graph_base_serde.cpp
 hstd_cpp_lib/src/hstd_cpp_lib/graph/graph_base_serde.hpp
 hstd_cpp_lib/src/hstd_cpp_lib/graph/graph_base_types.cpp

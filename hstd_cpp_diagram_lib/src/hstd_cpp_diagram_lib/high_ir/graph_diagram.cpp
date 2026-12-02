@@ -23,6 +23,7 @@
 
 #include <hstd_cpp_diagram_lib/visual_factory.hpp>
 #include <hstd_cpp_lib/geometry/hstd_geometry_serde.hpp>
+#include <hstd_cpp_lib/geometry/hstd_geometry_validate.hpp>
 #include <hstd_cpp_lib/proto_serde/hstd_serde.hpp>
 #include <hstd_cpp_lib/proto_serde/hstd_serde_dispatch.hpp>
 #include <hstd_cpp_lib/proto_serde/hstd_unidata_validate.hpp>
@@ -647,9 +648,6 @@ void appendDiaEdge(
 
 hstd::ext::graph::IGraphBase hstd::ext::graph::diagram::diaClusterToGraph(
     hstd::ext::graph::diagram::DiaCluster const& root) {
-    // TODO: re-enable
-
-
     hstd::ext::unidata::verify_throw_all(root);
 
 

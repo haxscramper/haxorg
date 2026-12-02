@@ -56,7 +56,8 @@ def _model_files(
     subdirectory: str,
     *,
     serde: bool = True,
-    gen_cpp: bool = False,
+    gen_cpp_validate: bool = False,
+    gen_cpp_types: bool = False,
     proto_imports: Sequence[str] = (),
     header_includes: Sequence[str] = (),
     source_includes: Sequence[str] = (),
@@ -68,10 +69,46 @@ def _model_files(
     serde_source_includes: Sequence[str] = (),
     serde_header_guard: Optional[str] = None,
     code_write_config: Optional[pb.ProtobufCodeWriteConfig] = None,
-    codegen_override: Optional[CppCodegenForModel] = None,
+    types_header_override: Optional[CppFileSpec] = None,
+    validate_header_override: Optional[CppFileSpec] = None,
 ) -> TranslateMapping:
     """Describe conventional output paths and explicit dependency overrides."""
     directory = cpp_directory / subdirectory
+
+    codegen_model = CppCodegenForModel()
+
+    if types_header_override:
+        codegen_model.header = types_header_override
+        assert not gen_cpp_types
+
+    elif gen_cpp_types:
+        codegen_model.source = CppFileSpec(
+            path=directory / f"{name}_types.cpp",
+            includes=list(source_includes),
+            post_include=list(source_post_include),
+        )
+
+        codegen_model.header = CppFileSpec(
+            path=directory / f"{name}_types.hpp",
+            includes=list(header_includes),
+        )
+
+    if validate_header_override:
+        codegen_model.validate_header = validate_header_override
+        assert not gen_cpp_validate
+
+    elif gen_cpp_validate:
+        codegen_model.validate_header = CppFileSpec(
+            path=directory / f"{name}_validate.hpp",
+            includes=list(validate_header_includes),
+        )
+
+        codegen_model.validate_source = CppFileSpec(
+            path=directory / f"{name}_validate.cpp",
+            includes=list(validate_source_includes),
+            post_include=["namespace ud = hstd::ext::unidata;"]
+            + list(validate_source_post_include),
+        )
 
     return TranslateMapping(
         model=model,
@@ -79,31 +116,7 @@ def _model_files(
             path=proto_directory / f"{name}.proto",
             imports=list(proto_imports),
         ),
-        cpp_codegen=(
-            CppCodegenForModel(
-                header=CppFileSpec(
-                    path=directory / f"{name}_types.hpp",
-                    includes=list(header_includes),
-                ),
-                source=CppFileSpec(
-                    path=directory / f"{name}_types.cpp",
-                    includes=list(source_includes),
-                    post_include=list(source_post_include),
-                ),
-                validate_header=CppFileSpec(
-                    path=directory / f"{name}_validate.hpp",
-                    includes=list(validate_header_includes),
-                ),
-                validate_source=CppFileSpec(
-                    path=directory / f"{name}_validate.cpp",
-                    includes=list(validate_source_includes),
-                    post_include=["namespace ud = hstd::ext::unidata;"]
-                    + list(validate_source_post_include),
-                ),
-            )
-            if gen_cpp
-            else codegen_override
-        ),
+        cpp_codegen=codegen_model,
         serde_header=(
             CppFileSpec(
                 path=directory / f"{name}_serde.hpp",
@@ -262,16 +275,8 @@ def main(root_dir: Path, log_dir: Path) -> None:
     _dia_args = dict(proto_directory=dia_proto, cpp_directory=dia_cpp)
     _std_args = dict(proto_directory=hstd_proto, cpp_directory=hstd_cpp)
 
-    def _use_existing_cpp_code(
-        header_path: Path,
-        validate_path: Optional[Path] = None,
-    ) -> CppCodegenForModel:
-        return CppCodegenForModel(
-            header=CppFileSpec(path=header_path, generate=False),
-            validate_header=CppFileSpec(
-                path=validate_path or header_path, generate=False
-            ),
-        )
+    def _use_file(header_path: Path) -> CppFileSpec:
+        return CppFileSpec(path=header_path, generate=False)
 
     translator = Translator(
         [
@@ -281,7 +286,8 @@ def main(root_dir: Path, log_dir: Path) -> None:
                 **_dia_args,  # type: ignore
                 subdirectory="kiwi",
                 serde=True,
-                gen_cpp=True,
+                gen_cpp_validate=True,
+                gen_cpp_types=True,
                 serde_source_includes=[
                     "hstd_cpp_diagram_lib/kiwi/kiwi_ir_serde.hpp",
                 ],
@@ -291,7 +297,8 @@ def main(root_dir: Path, log_dir: Path) -> None:
                 name="graph_graphviz",
                 **_dia_args,  # type: ignore
                 subdirectory="graphviz",
-                gen_cpp=True,
+                gen_cpp_validate=True,
+                gen_cpp_types=True,
                 proto_imports=[
                     "hstd_cpp_diagram_lib/graph_visual.proto",
                 ],
@@ -304,14 +311,16 @@ def main(root_dir: Path, log_dir: Path) -> None:
                 name="graph_kiwi",
                 **_dia_args,  # type: ignore
                 subdirectory="kiwi",
-                gen_cpp=True,
+                gen_cpp_validate=True,
+                gen_cpp_types=True,
             ),
             _model_files(
                 model=avoid_typed,
                 name="graph_avoid",
                 **_dia_args,  # type: ignore
                 subdirectory="avoid",
-                gen_cpp=True,
+                gen_cpp_validate=True,
+                gen_cpp_types=True,
             ),
             _model_files(
                 model=elk_typed,
@@ -319,7 +328,8 @@ def main(root_dir: Path, log_dir: Path) -> None:
                 **_dia_args,  # type: ignore
                 subdirectory="elk",
                 serde=True,
-                gen_cpp=True,
+                gen_cpp_validate=True,
+                gen_cpp_types=True,
                 proto_imports=[
                     "google/protobuf/struct.proto",
                 ],
@@ -329,7 +339,8 @@ def main(root_dir: Path, log_dir: Path) -> None:
                 name="graph_visual",
                 **_dia_args,  # type: ignore
                 subdirectory="stdlib",
-                gen_cpp=True,
+                gen_cpp_validate=True,
+                gen_cpp_types=True,
                 serde=True,
                 proto_imports=[
                     "google/protobuf/any.proto",
@@ -343,7 +354,8 @@ def main(root_dir: Path, log_dir: Path) -> None:
                 name="graph_diagram",
                 **_dia_args,  # type: ignore
                 subdirectory="stdlib",
-                gen_cpp=True,
+                gen_cpp_validate=True,
+                gen_cpp_types=True,
                 source_includes=[
                     "hstd_cpp_lib/proto_serde/hstd_unidata_ops.hpp",
                     "hstd_cpp_lib/geometry/geometry_test_types.hpp",
@@ -354,7 +366,8 @@ def main(root_dir: Path, log_dir: Path) -> None:
                 name="graph_diagram_test",
                 **_dia_args,  # type: ignore
                 subdirectory="stdlib",
-                gen_cpp=True,
+                gen_cpp_validate=True,
+                gen_cpp_types=True,
             ),
             _model_files(
                 model=graph_base_typed,
@@ -362,7 +375,8 @@ def main(root_dir: Path, log_dir: Path) -> None:
                 **_std_args,  # type: ignore
                 subdirectory="graph",
                 serde=True,
-                gen_cpp=True,
+                gen_cpp_validate=True,
+                gen_cpp_types=True,
                 proto_imports=[
                     "google/protobuf/any.proto",
                 ],
@@ -375,7 +389,8 @@ def main(root_dir: Path, log_dir: Path) -> None:
                 name="geometry_test",
                 **_std_args,  # type: ignore
                 subdirectory="geometry",
-                gen_cpp=True,
+                gen_cpp_validate=True,
+                gen_cpp_types=True,
                 source_includes=[
                     "hstd_cpp_lib/stdlib/containers/Variant.hpp",
                 ],
@@ -394,6 +409,7 @@ def main(root_dir: Path, log_dir: Path) -> None:
                 name="hstd_visual",
                 **_std_args,  # type: ignore
                 subdirectory="geometry",
+                gen_cpp_validate=True,
                 proto_imports=[
                     "google/protobuf/struct.proto",
                 ],
@@ -403,7 +419,7 @@ def main(root_dir: Path, log_dir: Path) -> None:
                     "google/protobuf/wrappers.pb.h",
                     "hstd_cpp_lib/stdlib/serde/Json.hpp",
                 ],
-                codegen_override=_use_existing_cpp_code(
+                types_header_override=_use_file(
                     hstd_cpp / "geometry/hstd_visual.hpp",
                 ),
             ),
@@ -419,8 +435,9 @@ def main(root_dir: Path, log_dir: Path) -> None:
                 name="hstd_geometry",
                 **_std_args,  # type: ignore
                 subdirectory="geometry",
+                gen_cpp_validate=True,
                 serde_header_guard="HSTD_CPP_BUILD_WITH_PROTOBUF",
-                codegen_override=_use_existing_cpp_code(
+                types_header_override=_use_file(
                     hstd_cpp / "geometry/hstd_geometry.hpp",
                 ),
             ),

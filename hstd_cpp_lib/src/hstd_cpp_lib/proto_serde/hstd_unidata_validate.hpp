@@ -435,12 +435,19 @@ std::string kind_name(TypeKind kind);
 std::string format_type(UniType const& type);
 bool        same_type(UniType const& lhs, UniType const& rhs);
 
+struct Runtime;
+struct UniValue;
+
 /// Attached to each registered native type; cpp_type enables polymorphic lookup.
 struct UniTypeMeta {
     UniType         type;
     std::type_index cpp_type{typeid(void)};
     bool            has_equal = false;
+
+    /// Converts transparent native wrappers into borrowed logical values.
+    UniValue (*normalize)(Runtime const&, UniValue const&) = nullptr;
 };
+
 
 /// Attached to direct fields; index preserves declaration order during traversal.
 struct UniFieldMeta {
@@ -567,6 +574,16 @@ struct Runtime {
         return type_metadata(value.get().type());
     }
 
+    UniValue Normalize(UniValue value) const {
+        auto adapter = Info(value).normalize;
+
+        if (adapter != nullptr) {
+            return adapter(*this, value);
+        } else {
+            return value;
+        }
+    }
+
     UniValue View(
         entt::meta_any     value,
         UniValueAccessPath path,
@@ -577,19 +594,21 @@ struct Runtime {
         }
 
         auto type = type_metadata(value.type()).type;
-        return UniValue::Make(
-            std::move(value), std::move(type), std::move(path), enclosing);
+        return Normalize(
+            UniValue::Make(
+                std::move(value), std::move(type), std::move(path), enclosing));
     }
 
     template <typename T>
     UniValue Own(T value, UniValueAccessPath path = {}) const {
-        return UniValue::Make(
-            entt::meta_any{
-                std::in_place_type<T>,
-                std::move(value),
-            },
-            Type<T>(),
-            std::move(path));
+        return Normalize(
+            UniValue::Make(
+                entt::meta_any{
+                    std::in_place_type<T>,
+                    std::move(value),
+                },
+                Type<T>(),
+                std::move(path)));
     }
 
     template <typename T>
@@ -601,7 +620,7 @@ struct Runtime {
 
         if constexpr (std::same_as<Value, UniValue>) {
             // Materialized expression values retain their original paths.
-            return value;
+            return Normalize(value);
         } else {
             auto type = Type<Value>();
 
@@ -611,11 +630,13 @@ struct Runtime {
                     for (auto const& [identity, candidate] : entt::resolve()) {
                         UniTypeMeta const* metadata = candidate.custom();
                         if (metadata != nullptr && metadata->cpp_type == actual) {
-                            return UniValue::Make(
-                                candidate.from_void(dynamic_cast<void const*>(&value)),
-                                metadata->type,
-                                std::move(path),
-                                enclosing);
+                            return Normalize(
+                                UniValue::Make(
+                                    candidate.from_void(
+                                        dynamic_cast<void const*>(&value)),
+                                    metadata->type,
+                                    std::move(path),
+                                    enclosing));
                         }
                     }
 
@@ -627,14 +648,15 @@ struct Runtime {
                 }
             }
 
-            return UniValue::Make(
-                entt::meta_any{
-                    std::in_place_type<Value const&>,
-                    value,
-                },
-                std::move(type),
-                std::move(path),
-                enclosing);
+            return Normalize(
+                UniValue::Make(
+                    entt::meta_any{
+                        std::in_place_type<Value const&>,
+                        value,
+                    },
+                    std::move(type),
+                    std::move(path),
+                    enclosing));
         }
     }
 };

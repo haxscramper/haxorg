@@ -785,6 +785,9 @@ class ModelDef(FrozenModel):
     def get_safe_ident(self) -> str:
         return self.package.replace(".", "_")
 
+    def get_package_tuple(self) -> Tuple[str, ...]:
+        return tuple(self.package.split("."))
+
 
 @beartype
 class FieldSeg(FrozenModel):

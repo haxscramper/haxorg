@@ -54,6 +54,9 @@ def main(root_dir: Path):
                         GenTuInclude("hstd_cpp_lib/stdlib/containers/Map.hpp"),
                         GenTuInclude("hstd_cpp_lib/stdlib/Str.hpp"),
                         GenTuInclude("hstd_cpp_lib/stdlib/containers/Variant.hpp"),
+                        GenTuInclude(
+                            "hstd_cpp_lib/proto_serde/hstd_unidata_register.hpp"
+                        ),
                         GenTuNamespace(
                             QualType(Name="hstd::unidata_dsl::test"),
                             types,
@@ -64,9 +67,6 @@ def main(root_dir: Path):
                     root_dir / "hstd_cpp_lib/tests/tUnidataDSLModel.cpp",
                     [
                         GenTuInclude("tUnidataDSLModel.hpp", isSystem=False),
-                        GenTuInclude(
-                            "hstd_cpp_lib/proto_serde/hstd_unidata_register.hpp"
-                        ),
                         GenTuInclude("hstd_cpp_lib/proto_serde/hstd_unidata_ops.hpp"),
                         GenTuPass("namespace ud = hstd::ext::unidata;"),
                         *types,

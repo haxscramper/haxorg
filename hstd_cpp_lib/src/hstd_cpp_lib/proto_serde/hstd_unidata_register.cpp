@@ -33,6 +33,24 @@ void register_unidata_builtins(UnidataRegistrationGuard& guard) {
 }
 
 // LLM-written topological sorting,
+void unidata_meta_registry_init::add(
+    InitFunction                    function,
+    std::string const&              package_name,
+    std::vector<std::string> const& dependencies) {
+    auto& functions = instance().functions;
+
+    for (auto const& spec : functions) {
+        if (spec.package_name == package_name) { return; }
+    }
+
+    functions.push_back(
+        InitSpec{
+            .function     = function,
+            .package_name = package_name,
+            .dependencies = dependencies,
+        });
+}
+
 void unidata_meta_registry_init::initialize() {
     auto& registry = instance();
 
@@ -56,12 +74,13 @@ void unidata_meta_registry_init::initialize() {
 
             if (auto found = package_indices.find(spec.package_name);
                 found != package_indices.end()) {
-                throw std::logic_error{fmt::format(
-                    "Cannot initialize package '{}': duplicate registrations "
-                    "at indices {} and {}; package names must be unique",
-                    spec.package_name,
-                    found->second,
-                    index)};
+                throw hstd::logic_error::init(
+                    fmt::format(
+                        "Cannot initialize package '{}': duplicate registrations "
+                        "at indices {} and {}; package names must be unique",
+                        spec.package_name,
+                        found->second,
+                        index));
             }
 
             package_indices.insert_or_assign(spec.package_name, index);
@@ -77,21 +96,23 @@ void unidata_meta_registry_init::initialize() {
                 auto const found = package_indices.find(dependency);
 
                 if (found == package_indices.end()) {
-                    throw std::logic_error{fmt::format(
-                        "Cannot initialize package '{}': dependency '{}' "
-                        "has no registered initializer",
-                        spec.package_name,
-                        dependency)};
+                    throw hstd::logic_error::init(
+                        fmt::format(
+                            "Cannot initialize package '{}': dependency '{}' "
+                            "has no registered initializer",
+                            spec.package_name,
+                            dependency));
                 }
 
                 int const dependency_index{found->second};
 
                 if (states.at(dependency_index) == VisitState::Resolving) {
-                    throw std::logic_error{fmt::format(
-                        "Cannot initialize package '{}': dependency '{}' "
-                        "is already being resolved, forming a dependency cycle",
-                        spec.package_name,
-                        dependency)};
+                    throw hstd::logic_error::init(
+                        fmt::format(
+                            "Cannot initialize package '{}': dependency '{}' "
+                            "is already being resolved, forming a dependency cycle",
+                            spec.package_name,
+                            dependency));
                 }
 
                 self(self, dependency_index);

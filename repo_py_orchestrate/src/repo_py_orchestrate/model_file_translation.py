@@ -11,7 +11,7 @@ from beartype.typing import Iterator, Optional, Sequence
 from hstd_py_codegen.gen_cpp import codegen_ir
 from hstd_py_codegen.gen_cpp.codegen_ir import GenFiles, GenTuUnion, GenTypeMap
 from hstd_py_codegen.gen_cpp.codegen_type_order import rec_expand_type_entries
-from hstd_py_lib.indent_logging import LoggingConfig
+from hstd_py_lib.indent_logging import IndentLogger, LoggingConfig
 from hstd_py_lib.pydantic_utils import model_update, model_update_glom
 from hstd_py_lib.script_logging import exception_note
 from hstd_py_lib.type_utils import filter_type
@@ -109,7 +109,7 @@ def _field_types(model: ModelDef) -> Iterator[TypeRef]:
 
 
 @beartype
-class Translator:
+class Translator(IndentLogger):
     """Resolve requested model outputs into complete code-generation configurations."""
 
     def __init__(
@@ -129,6 +129,9 @@ class Translator:
         type_translation_class: type = TypeTranslation,
     ) -> None:
         self.mappings: list[TranslateMapping] = list()
+        super().__init__(
+            log_config=LoggingConfig(log_file=log_dir / "translation_log.log")
+        )
 
         self.translation: TypeTranslation = type_translation_class(
             indexes={m.model.package: ModelIndex(m.model) for m in mappings},
@@ -269,8 +272,6 @@ class Translator:
             items: list[codegen_ir.GenTuEntry] = []
             if header:
                 items.append(codegen_ir.GenTuPass("#pragma once"))
-
-            else:
                 items.append(
                     codegen_ir.GenTuInclude(
                         "hstd_cpp_lib/proto_serde/hstd_unidata_register.hpp"

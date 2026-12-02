@@ -28,7 +28,10 @@ class GenConverter:
         return self.ast.Function(func)
 
     def convertFunction(
-        self, func: codegen_ir.GenTuFunction, inline_impl: bool
+        self,
+        func: codegen_ir.GenTuFunction,
+        inline_impl: bool,
+        Class: QualType | None = None,
     ) -> cpp.FunctionParams:
         """
         Map codegen IR free function to common CPP codegen function parameters.
@@ -42,6 +45,7 @@ class GenConverter:
             Template=func.Params,
             Linkage=func.Linkage,
             Annotations=func.Annotations if self.isHeader else [],
+            Space=Class or (None if self.isHeader else func.ParentClass),
         )
 
         if func.Body is not None and inline_impl:
@@ -106,8 +110,11 @@ class GenConverter:
             )
         else:
             return cpp.MethodDefParams(
-                Params=self.convertFunction(method, inline_impl=True),
-                Class=Class,
+                Params=self.convertFunction(
+                    method,
+                    inline_impl=True,
+                    Class=Class,
+                ),
                 IsConst=method.IsConst,
             )
 

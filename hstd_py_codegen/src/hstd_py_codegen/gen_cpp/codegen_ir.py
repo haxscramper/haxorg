@@ -164,6 +164,17 @@ class QualType(BaseModel, extra="forbid"):
         return self.Meta.get("isOrgType", False)
 
     @staticmethod
+    def ForNamespace(space: Sequence[str], headIsSpace: bool = True) -> "QualType":
+        """
+        Create qualified namespace from flat sequence of the type names.
+        """
+        return QualType(
+            Name=space[-1],
+            IsNamespace=headIsSpace,
+            Spaces=[QualType(Name=s, IsNamespace=True) for s in space[:-1]],
+        )
+
+    @staticmethod
     def ForSpace(name: str, **args: Any) -> "QualType":
         return QualType(Name=name, IsNamespace=True, **args)
 

@@ -410,4 +410,13 @@ XmlNode toSvg(hstd::Vec<VisGroup> const& group, bool debug = false);
 
 Rect computeBounds(hstd::Vec<VisGroup> const& groups);
 
+void __unidata_register_hstd_ext_visual(
+    hstd::ext::unidata::UnidataRegistrationGuard& guard);
+
+HSTD_REGISTER_UNIDATA_INIT(
+    __unidata_register_hstd_ext_visual,
+    "hstd.ext.visual",
+    {"builtins"})
+
+
 } // namespace hstd::ext::visual

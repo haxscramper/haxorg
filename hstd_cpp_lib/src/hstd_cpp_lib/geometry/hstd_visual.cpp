@@ -701,4 +701,10 @@ XmlNode toSvg(hstd::Vec<VisGroup> const& groups, bool debug) {
     return svg;
 }
 
+void __unidata_register_hstd_ext_visual(
+    hstd::ext::unidata::UnidataRegistrationGuard& guard) {
+#warning TODO autogen this
+}
+
+
 } // namespace hstd::ext::visual

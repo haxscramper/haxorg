@@ -5,12 +5,14 @@
 #include <boost/geometry/geometries/linestring.hpp>
 #include <boost/geometry/geometries/point_xy.hpp>
 #include <boost/geometry/geometries/segment.hpp>
+#include <hstd_cpp_lib/proto_serde/hstd_unidata_register.hpp>
 #include <hstd_cpp_lib/stdlib/containers/Vec.hpp>
 #include <hstd_cpp_lib/stdlib/formatting/Formatter.hpp>
 #include <hstd_cpp_lib/stdlib/serde/Json.hpp>
 #include <hstd_cpp_lib/stdlib/serde/JsonUse.hpp>
 #include <hstd_cpp_lib/system/macros.hpp>
 #include <hstd_cpp_lib/system/reflection.hpp>
+#include <string_view>
 #include <vector>
 
 
@@ -21,6 +23,8 @@ struct Padding {
     double bottom = 0;
     double left   = 0;
     double right  = 0;
+
+    static constexpr std::string_view unidata_id = "Padding";
 
     Padding(double top, double bottom, double left, double right)
         : top{top}, bottom{bottom}, left{left}, right{right} {}
@@ -69,6 +73,8 @@ struct Point : public bg::model::d2::point_xy<double> {
     double getY() const { return this->y(); }
     void   setX(double value) { this->x(value); }
     void   setY(double value) { this->y(value); }
+
+    static constexpr std::string_view unidata_id = "Point";
 
     DESC_FIELDS(Point, ());
 
@@ -149,6 +155,8 @@ struct Size : public Point {
     double width() const { return this->x(); }
     double height() const { return this->y(); }
 
+    static constexpr std::string_view unidata_id = "Size";
+
     Size operator/(double other) const { return Size(x() / other, y() / other); }
 
     Size operator*(double other) const { return Size(x() * other, y() * other); }
@@ -213,11 +221,15 @@ namespace hstd::ext::geometry {
 struct Path {
     DECL_DESCRIBED_ENUM(CommandType, MoveTo, LineTo, QuadTo, CubicTo, CloseSubpath);
 
+    static constexpr std::string_view unidata_id = "Path";
+
     struct Command {
         CommandType type;
         Point       p1;
         Point       p2;
         Point       p3;
+
+        static constexpr std::string_view unidata_id = "Path::Command";
 
         DESC_FIELDS(Command, (type, p1, p2, p3));
 
@@ -383,6 +395,9 @@ struct Polygon : public bg::model::polygon<Point> {
     using base_t = bg::model::polygon<Point>;
     using base_t::base_t;
 
+
+    static constexpr std::string_view unidata_id = "Polygon";
+
     hstd::Vec<Point> getPoints() const {
         hstd::Vec<Point> res;
         bg::for_each_point(*this, [&res](Point const& p) { res.push_back(p); });
@@ -520,6 +535,8 @@ namespace hstd::ext::geometry {
 struct Rect : bg::model::box<Point> {
     using box = bg::model::box<Point>;
     using box::box;
+
+    static constexpr std::string_view unidata_id = "Rect";
 
     Rect() : box(Point(0, 0), Point(0, 0)) {}
     Rect(double x, double y, double w, double h)
@@ -1205,5 +1222,14 @@ struct JsonSerde<hstd::ext::geometry::Polygon> {
     static json                         to_json(hstd::ext::geometry::Polygon const& box);
     static hstd::ext::geometry::Polygon from_json(json const& j);
 };
+
+void __unidata_register_hstd_ext_geometry(
+    hstd::ext::unidata::UnidataRegistrationGuard& guard);
+
+HSTD_REGISTER_UNIDATA_INIT(
+    __unidata_register_hstd_ext_geometry,
+    "hstd.ext.geometry",
+    {"builtins"})
+
 
 } // namespace hstd
