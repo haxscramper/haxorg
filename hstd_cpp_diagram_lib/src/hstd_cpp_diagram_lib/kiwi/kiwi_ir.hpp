@@ -154,7 +154,7 @@ struct Expr : PayloadApi<ExprBase> {
 
     explicit Expr(Str variable) {
         node          = makeNode(Node::Kind::Variable);
-        node.variable = std::move(variable);
+        node.variable = std::move(VariableSpec{.data = VariableSpec::Data{variable}});
     }
 
     explicit Expr(KiwiExpressionBase expression) {
@@ -310,7 +310,7 @@ struct Rect : PayloadApi<RectBase> {
     BOOST_DESCRIBE_CLASS(Rect, (PayloadApi<RectBase>), (), (), ());
 };
 
-inline Expr rectangle_attribute(ExprBase::VertexRectAttrBase const& attribute) {
+inline Expr rectangle_attribute(VertexRectAttrBase const& attribute) {
     return detail::rectangle_expression(attribute.vertex_stable_id, attribute.attr);
 }
 

@@ -1,3 +1,4 @@
+#include "hstd_cpp_lib/stdlib/formatting/Debug.hpp"
 #include <hstd_cpp_lib/geometry/hstd_geometry_test_ir.hpp>
 
 #include <boost/describe/enum_to_string.hpp>
@@ -92,6 +93,7 @@ ElementIndex makeElementIndex(GeometryElementList const& elements) {
 
     for (auto const& element : elements) {
         result.emplace(text(element.id), &element.shape);
+        _dfmt(element.id, element.shape);
     }
 
     return result;

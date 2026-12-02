@@ -592,7 +592,7 @@ struct Rect : bg::model::box<Point> {
     double getMinX() const { return min_x(); }
     double getMaxX() const { return max_x(); }
     double getMinY() const { return min_y(); }
-    double getMaxY() const { return min_y(); }
+    double getMaxY() const { return max_y(); }
 
     void setMinX(double value) { bg::set<bg::min_corner, 0>(*this, value); }
     void setMaxX(double value) { bg::set<bg::max_corner, 0>(*this, value); }

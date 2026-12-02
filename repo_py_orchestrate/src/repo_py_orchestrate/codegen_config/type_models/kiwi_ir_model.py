@@ -103,11 +103,35 @@ class KiwiExpressionBase(M.Class):
     constant: Float64
 
 
-class ExprBase(M.Class):
-    class VertexRectAttrBase(M.Class):
-        vertex_stable_id: str = M.Field(**non_empty_string(M))
-        attr: RectAttr
+class VertexRectAttrBase(M.Class):
+    vertex_stable_id: str = M.Field(**non_empty_string(M))
+    attr: RectAttr
 
+
+class VariableSpec(M.Class):
+    class Kind(M.Enum): ...
+
+    data: Variant[
+        Annotated[
+            str,
+            TypeAnnotation(
+                config=TypeConfig(proto=ProtoTypeConfig(oneof_field_name="var_name"))
+            ),
+        ],
+        Annotated[
+            object,
+            VertexRectAttrBase,
+            TypeAnnotation(
+                config=TypeConfig(proto=ProtoTypeConfig(oneof_field_name="vertex"))
+            ),
+        ],
+    ] = M.Field(
+        isVariant=True,
+        kind=Kind,
+    )
+
+
+class ExprBase(M.Class):
     class NodeBase(M.Class):
         class Kind(M.Enum):
             __config__(config=_EC)
@@ -121,7 +145,7 @@ class ExprBase(M.Class):
 
         kind: Kind
         constant: Optional[Float64]
-        variable: Optional[str]
+        variable: Optional[VariableSpec]
         kiwi_expr: Optional[KiwiExpressionBase]
         lhs: Optional[
             Annotated[

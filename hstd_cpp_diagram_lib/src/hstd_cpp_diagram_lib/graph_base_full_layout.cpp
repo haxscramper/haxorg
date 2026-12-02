@@ -82,6 +82,8 @@ void layout_run_full_layout(layout::LayoutRun* run) {
             // layout on the current group might overwrite the positioning
             // of the nested nodes or edges if necessary.
             for (auto const& [id, attr] : sub_res.vertices) {
+                OP_TRACER_MESSAGE(
+                    run, "vertex {}: {}", run->getDebug(id), attr->getBBox());
                 run->result.vertices.insert_or_assign(id, attr);
             }
 

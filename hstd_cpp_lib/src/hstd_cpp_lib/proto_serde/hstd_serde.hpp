@@ -202,21 +202,16 @@ struct proto_write_accessor_base {
             .impl =
                 [impl = this->impl](std::function<void(Value&)> const& operation) {
                     impl([&operation](T& variant) {
-                        if constexpr (
-                            std::is_same_v<
-                                std::remove_cvref_t<T>,
-                                std::remove_cvref_t<Value>>) {
-
-                            if (variant.index() != N) {
-                                proto_variant_init<Value, T, N>::init(variant);
-                            }
-
-                            operation(std::get<N>(variant));
+                        if (variant.index() != N) {
+                            proto_variant_init<Value, T, N>::init(variant);
                         }
+
+                        operation(std::get<N>(variant));
                     });
                 },
         }};
     }
+
 
     template <
         int N,

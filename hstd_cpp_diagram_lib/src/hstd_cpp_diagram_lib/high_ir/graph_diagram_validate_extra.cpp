@@ -46,10 +46,7 @@ bool registerId(ElementIds& ids, std::string const& id) { return ids.insert(id).
 hstd::ext::geometry::Rect translateRect(
     hstd::ext::geometry::Rect const& input,
     Offset                           offset) {
-    hstd::ext::geometry::Rect result = input;
-    result.setMinX(input.min_x() + offset.x);
-    result.setMinY(input.min_y() + offset.y);
-    return result;
+    return input.move(hstd::ext::geometry::Point{offset.x, offset.y});
 }
 
 void translatePoint(hstd::ext::geometry::Point& point, Offset offset) {

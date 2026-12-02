@@ -72,18 +72,12 @@
         "constraints": [
           {
             "data": {
-              "kw_align": {
-                "dimension": "X",
-                "vertices" : [ {"id": "g1"}, {"id": "g2"}, {"id": "g3"}, {"id": "g4"} ]
-              }
+              "kw_align": { "dimension": "X", "vertices": [ {"id": "g1"}, {"id": "g2"}, {"id": "g3"}, {"id": "g4"} ] }
             }
           },
           {
             "data": {
-              "kw_align": {
-                "dimension": "X",
-                "vertices" : [ {"id": "g5"}, {"id": "g6"}, {"id": "g7"}, {"id": "g8"} ]
-              }
+              "kw_align": { "dimension": "X", "vertices": [ {"id": "g5"}, {"id": "g6"}, {"id": "g7"}, {"id": "g8"} ] }
             }
           },
           {

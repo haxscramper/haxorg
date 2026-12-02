@@ -21,10 +21,10 @@ from beartype.typing import (
     Tuple,
     TypeVar,
     Union,
-    cast,
     get_args,
     get_origin,
 )
+from haxorg_py_lib.pyhaxorg_utils import normalize_snake_case
 from hstd_py_lib.indent_logging import (
     IndentedConfigInit,
     IndentLogger,
@@ -835,10 +835,19 @@ class ModelFinalizer(IndentLogger):
                 ):
                     continue
 
+                def get_efield_name(t: TypeRef) -> str:
+                    if orr := t.annotation.config.kind_enum_field.name:
+                        return orr
+
+                    elif isinstance(t, ExternalT):
+                        return t.qname.name
+
+                    else:
+                        return normalize_snake_case(type_text(t))
+
                 result[kind.qname] = [
                     EnumValueDef(
-                        name=case.annotation.config.kind_enum_field.name
-                        or cast(ExternalT, case).qname.name,
+                        name=get_efield_name(case),
                         value=index,
                         loc=rf.loc,
                         config=case.annotation.config.kind_enum_field.field_config,
