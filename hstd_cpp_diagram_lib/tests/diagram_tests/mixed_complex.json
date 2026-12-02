@@ -99,13 +99,15 @@
               "kw_linear": {
                 "lhs": {
                   "node": {
-                    "variable": { "vertex_rect_attr": {"vertex_stable_id": "circo_sub1", "attr": "RECT_ATTR_RIGHT"} }
+                    "kind": "Variable",
+                    "variable": { "data": { "vertex": {"vertex_stable_id": "circo_sub1", "attr": "RectAttr_RIGHT_f"} } }
                   }
                 },
-                "op": "RELATION_LE",
+                "op": "Relation_LE_f",
                 "rhs": {
                   "node": {
-                    "variable": { "vertex_rect_attr": {"vertex_stable_id": "dot_sub2", "attr": "RECT_ATTR_LEFT"} }
+                    "kind": "Variable",
+                    "variable": { "data": { "vertex": {"vertex_stable_id": "dot_sub2", "attr": "RectAttr_LEFT_f"} } }
                   }
                 }
               }

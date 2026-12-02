@@ -198,7 +198,8 @@ hstd::SPtr<hstd::ext::graph::IAttribute> hstd::ext::graph::VisualFactory::newAtt
                 parent_group_id, this_vertex_id);
 
             return group->addVertex(
-                nesting_edge_id, geometry::Size(pl.rect.x0.value(), pl.rect.y0.value()));
+                nesting_edge_id,
+                geometry::Size(pl.rect.x0.value_or(0), pl.rect.y0.value_or(0)));
         },
         // edge payloads
         [&](gv::EdgeAttributePayload const& pl) -> hstd::SPtr<IAttribute> {

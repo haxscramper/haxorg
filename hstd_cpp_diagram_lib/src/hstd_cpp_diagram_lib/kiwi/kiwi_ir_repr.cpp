@@ -202,10 +202,17 @@ static LinearForm to_linear(Expr::NodeBase const& n) {
             return out;
         }
         case Kind::Variable: {
-            LinearForm out;
-            out.terms[n.variable.value()] = 1.0;
-            return out;
+            VariableSpec const& spec = n.variable.value();
+            if (spec.isstring()) {
+                LinearForm out;
+                out.terms[spec.getstring()] = 1.0;
+                return out;
+            } else {
+                Expr const expanded = rectangle_attribute(spec.getVertexRectAttrBase());
+                return to_linear(expanded.node);
+            }
         }
+
         case Kind::KiwiExpression: {
             LinearForm out;
             out.constant = n.kiwi_expr->constant;
@@ -310,7 +317,16 @@ static std::string flat_repr_impl(
 
     switch (n.kind) {
         case Kind::Constant: return hstd::fmt("{}", n.constant);
-        case Kind::Variable: return hstd::escape_literal(n.variable.value());
+        case Kind::Variable: {
+            VariableSpec const& spec = n.variable.value();
+            if (spec.isstring()) {
+                return hstd::escape_literal(spec.getstring());
+            } else {
+                Expr const expanded = rectangle_attribute(spec.getVertexRectAttrBase());
+                return flat_repr_impl(expanded.node, parent_prec, full_flatten);
+            }
+        }
+
         case Kind::KiwiExpression: return render_kiwi_expr(n);
 
         case Kind::Neg: {

@@ -123,9 +123,16 @@ Str flat_node(Node const& node) {
         case Kind::Constant:
             return Str{fmt::format("{}", require_field(node.constant, node, "constant"))};
 
-        case Kind::Variable:
-            return Str{
-                fmt::format("{:?}", require_field(node.variable, node, "variable"))};
+        case Kind::Variable: {
+            VariableSpec const& spec = require_field(node.variable, node, "variable");
+            switch (spec.getKind()) {
+                case VariableSpec::Kind::string:
+                    return Str{fmt::format("{:?}", spec.getstring())};
+                case VariableSpec::Kind::VertexRectAttrBase:
+                    return flat_node(
+                        rectangle_attribute(spec.getVertexRectAttrBase()).node);
+            }
+        }
 
         case Kind::KiwiExpression:
             return linear_repr(require_field(node.kiwi_expr, node, "kiwi_expr"));
@@ -239,17 +246,24 @@ KiwiExpressionBase linearize(Node const& node) {
                 .constant = require_field(node.constant, node, "constant"),
             };
 
-        case Kind::Variable:
-            return KiwiExpressionBase{
-                .terms = {
-                    KiwiTermBase{
-                        .variable = require_field(
-                            node.variable, node, "variable"),
-                        .coefficient = 1.0,
-                    },
-                },
-                .constant = 0.0,
-            };
+        case Kind::Variable: {
+            VariableSpec const& spec = require_field(node.variable, node, "variable");
+            switch (spec.getKind()) {
+                case VariableSpec::Kind::string:
+                    return KiwiExpressionBase{
+                        .terms = {
+                            KiwiTermBase{
+                                .variable    = spec.getstring(),
+                                .coefficient = 1.0,
+                            },
+                        },
+                        .constant = 0.0,
+                    };
+                case VariableSpec::Kind::VertexRectAttrBase:
+                    return linearize(
+                        rectangle_attribute(spec.getVertexRectAttrBase()).node);
+            }
+        }
 
         case Kind::KiwiExpression:
             return normalize(require_field(node.kiwi_expr, node, "kiwi_expr"));

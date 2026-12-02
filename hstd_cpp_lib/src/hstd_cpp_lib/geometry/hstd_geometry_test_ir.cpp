@@ -93,7 +93,6 @@ ElementIndex makeElementIndex(GeometryElementList const& elements) {
 
     for (auto const& element : elements) {
         result.emplace(text(element.id), &element.shape);
-        _dfmt(element.id, element.shape);
     }
 
     return result;

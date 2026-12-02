@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include <hstd_cpp_diagram_lib/avoid/graph_avoid.hpp>
+#include <hstd_cpp_diagram_lib/avoid/graph_avoid_serde.hpp>
 #include <hstd_cpp_diagram_lib/elk/graph_elk.hpp>
 #include <hstd_cpp_diagram_lib/graphviz/graph_graphviz.hpp>
 #include <hstd_cpp_diagram_lib/kiwi/graph_kiwi.hpp>

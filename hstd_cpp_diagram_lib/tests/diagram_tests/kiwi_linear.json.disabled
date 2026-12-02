@@ -11,16 +11,22 @@
         "kw_linear": {
           "lhs": {
             "node": {
+              "kind": "Variable",
               "variable": {
-                "vertex_rect_attr": {"vertex_stable_id": "lhs", "attr": "RECT_ATTR_RIGHT"}
+                "data": {
+                  "vertex": {"vertex_stable_id": "lhs", "attr": "RectAttr_RIGHT_f"}
+                }
               }
             }
           },
-          "op" : "RELATION_LE",
+          "op" : "Relation_LE_f",
           "rhs": {
             "node": {
+              "kind": "Variable",
               "variable": {
-                "vertex_rect_attr": {"vertex_stable_id": "rhs", "attr": "RECT_ATTR_LEFT"}
+                "data": {
+                  "vertex": {"vertex_stable_id": "rhs", "attr": "RectAttr_LEFT_f"}
+                }
               }
             }
           }

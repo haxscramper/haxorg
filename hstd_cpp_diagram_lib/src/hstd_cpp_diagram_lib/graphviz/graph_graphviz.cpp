@@ -211,11 +211,20 @@ void applyAttributes(Payload const& payload, Agraph_t* graph, void* object) {
     visitAttributes(payload, [&](Str const& key, Str const& value) {
         if (key == "lhead" || key == "ltail") {
             setNativeAttribute(graph, object, key, clusterIdentifier(value));
+        } else if (key == "root") {
+            if (value.empty()) {
+                throw std::invalid_argument{fmt::format(
+                    "Cannot set Graphviz 'root' attribute: the value is "
+                    "empty, it must name a node from the group")};
+            }
+
+            setNativeAttribute(graph, object, key, nativeIdentifier(value));
         } else {
             setNativeAttribute(graph, object, key, value);
         }
     });
 }
+
 
 template <typename Payload>
 void applyDefaults(Payload const& payload, Agraph_t* graph, int kind) {
