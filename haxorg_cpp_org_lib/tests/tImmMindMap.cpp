@@ -515,7 +515,7 @@ TEST_F(ImmMapApi, SubtreeBacklinks) {
 }
 
 
-TEST_F(ImmMapApi, DISABLED_RadioTargetsForward) {
+TEST_F(ImmMapApi, RadioTargetsForward) {
     init_with(R"(
 <<<radio>>> target paragraph
 
@@ -547,7 +547,7 @@ radio user paragraph
     writeRepresentation();
 }
 
-TEST_F(ImmMapApi, DISABLED_RadioTargetsInverse) {
+TEST_F(ImmMapApi, RadioTargetsInverse) {
     init_with(R"(
 radio user paragraph
 

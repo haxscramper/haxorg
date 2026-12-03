@@ -744,7 +744,7 @@ void ImmAstEditContext::updateTracking(ImmId const& node, bool add) {
         });
 
     if (auto kind = node.getKind(); kind != org::sem::OrgSemKind::Subtree
-                                    && kind == org::sem::OrgSemKind::Paragraph) {
+                                    && kind != org::sem::OrgSemKind::Paragraph) {
         return;
     }
 

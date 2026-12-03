@@ -19,59 +19,6 @@ EXPECT_EQ({0}->getKind(), org::sem::OrgSemKind::{2});
         it->getKind());
 }
 
-TEST(TestFiles, DISABLED_AllNodeSerdeRoundtrip) {
-#if HAXORG_CPP_BUILD_WITH_PROTOBUF
-    std::string file = (__CURRENT_FILE_DIR__ / "corpus/org/py_validated_all.org");
-    // std::string file = "/home/haxscramper/tmp/doc1.org";
-    MockFull    p{file, false, false};
-    std::string source = readFile(fs::path(file));
-    p.run(source);
-
-    sem::OrgConverter converter{};
-    sem::SemId write_node = converter.convertDocument(OrgAdapter(&p.nodes, OrgId(0)))
-                                .value();
-    orgproto::AnyNode result;
-    hstd::serde::proto_serde<orgproto::AnyNode, sem::SemId<sem::Org>>::write(
-        &result, write_node);
-
-    google::protobuf::util::JsonPrintOptions options;
-    options.add_whitespace = true;
-
-    {
-        std::string proto_write_json;
-        (void)google::protobuf::util::MessageToJsonString(
-            result, &proto_write_json, options);
-
-        writeFile("/tmp/proto_write.json", proto_write_json);
-    }
-
-    sem::SemId read_node = sem::SemId<sem::Org>::Nil();
-    hstd::serde::proto_serde<orgproto::AnyNode, sem::SemId<sem::Org>>::read(
-        result,
-        hstd::serde::proto_write_accessor<sem::SemId<sem::Org>>::for_ref(read_node));
-
-    {
-        orgproto::AnyNode result2;
-        hstd::serde::proto_serde<orgproto::AnyNode, sem::SemId<sem::Org>>::write(
-            &result2, read_node);
-        std::string proto_read_json;
-        (void)google::protobuf::util::MessageToJsonString(
-            result2, &proto_read_json, options);
-
-        writeFile("/tmp/proto_read.json", proto_read_json);
-    }
-
-    writeTreeRepr(write_node, getDebugFile("node_write.yaml"));
-    writeTreeRepr(read_node, getDebugFile("node_read.yaml"));
-
-    Vec<compare_report> out;
-
-    reporting_comparator<sem::SemId<sem::Org>>::compare(write_node, read_node, out, {});
-
-    show_compare_reports(out);
-#endif
-}
-
 TEST(TestFiles, AllNodeCoverage) {
     GTEST_SKIP();
     std::string file = (__CURRENT_FILE_DIR__ / "corpus/org/py_validated_all.org");

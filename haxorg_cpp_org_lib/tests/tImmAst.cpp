@@ -123,16 +123,19 @@ TEST_F(ImmOrgApi, ItearteParentNodes) {
     }
 }
 
-TEST_F(ImmOrgApi, DISABLED_RadioLinkDetection) {
+TEST_F(ImmOrgApi, RadioLinkDetection) {
     setTraceFile(getDebugFile("trace.log"));
-    imm::ImmAstVersion init = getInitialVersion(R"(
+    imm::ImmAstVersion init = getInitialVersion(
+        R"(
 <<<radiotarget>>> Paragraph with radio links
 
 Other paragraph mentions radiotarget
-)");
+)",
+        getDebugFile("debug"));
 
     imm::ImmAdapter root = init.getRootAdapter();
     writeTreeRepr(root, getDebugFile("repr.txt"));
+    writeTreeRepr(root, getDebugFile("repr.json"));
 
     imm::ImmAdapter par1 = root.at(1);
     EXPECT_EQ(par1.getKind(), org::sem::OrgSemKind::Paragraph);

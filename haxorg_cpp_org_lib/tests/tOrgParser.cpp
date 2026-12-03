@@ -777,7 +777,7 @@ SCHEDULED: [2019-11-14 Thu 19:35]
     }
 }
 
-TEST(OrgParseSem, DISABLED_SubtreeTitleParsing) {
+TEST(OrgParseSem, SubtreeTitleParsing) {
     {
         auto t = parseOne<sem::Subtree>(R"(* Title [0/1])");
         auto c = t->completion.value();
@@ -798,13 +798,13 @@ TEST(OrgParseSem, DISABLED_SubtreeTitleParsing) {
         EXPECT_EQ(t->getTodoKeyword().value(), "TODO");
         EXPECT_FALSE(t->isComment);
         EXPECT_FALSE(t->isArchived);
-        EXPECT_EQ(t->getCleanTitle(), "TODO Task name"_ss);
+        EXPECT_EQ(t->getCleanTitle(), "Task name"_ss);
     }
 
     {
         auto t = parseOne<sem::Subtree>(R"(* DONE Completed task)");
         EXPECT_EQ(t->getTodoKeyword().value(), "DONE");
-        EXPECT_EQ(t->getCleanTitle(), "DONE Completed task"_ss);
+        EXPECT_EQ(t->getCleanTitle(), "Completed task"_ss);
     }
 
     {
@@ -1018,7 +1018,7 @@ TEST(OrgParseSem, DISABLED_SubtreeTitleParsing) {
     }
 }
 
-TEST(OrgParseSem, DISABLED_TextParsing) {
+TEST(OrgParseSem, TextParsing) {
     {
         auto w = parseOne<sem::Word>("test");
         EXPECT_EQ(w->text, "test"_ss);
@@ -1871,7 +1871,7 @@ TEST(OrgParseSem, CriticMarkup) {
     { auto n = get(R"({>>is<<})"); }
 }
 
-TEST(OrgParseSem, DISABLED_SubtreeAndCustomBlock) {
+TEST(OrgParseSem, SubtreeAndCustomBlock) {
     auto s = parseOne<sem::Subtree>(
         R"(**** TODO Hypergraph edge bends
      :PROPERTIES:
@@ -1887,7 +1887,7 @@ Include curved bends in hyperedge polygons if the size of the edge allows this.
 #+end_description
 )",
         getDebugFile("init"));
-    EXPECT_EQ(s->getCleanTitle(), "TODO Hypergraph edge bends"_ss);
+    EXPECT_EQ(s->getCleanTitle(), "Hypergraph edge bends"_ss);
     EXPECT_EQ(s->getTodoKeyword().value(), "TODO");
     EXPECT_EQ(s->level, 4);
     EXPECT_TRUE(s->getProperty("created").value().isCreated());

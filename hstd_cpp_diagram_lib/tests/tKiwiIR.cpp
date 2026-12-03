@@ -379,7 +379,7 @@ TEST(KiwiIr, VerifyPassWeakConflict) {
     EXPECT_NO_THROW(layout.verify_constraints());
 }
 
-TEST(KiwiIr, DISABLED_VerifyFailPinConflict) {
+TEST(KiwiIr, VerifyFailPinConflict) {
     Vec<Rect> rects = {
         Rect{"a", 0, std::nullopt, std::nullopt, std::nullopt},
     };
