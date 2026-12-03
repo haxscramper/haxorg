@@ -57,6 +57,7 @@ class HstdConan(HstdBase):
         self.haxorg_requires("boost/[>=1.86.0 <2]", components=("headers", "log"), **th)
         self.haxorg_requires("cpptrace/[>=0.8.0 <2]", components=("cpptrace",), **th)
         self.haxorg_requires("entt/3.16.0", components=("entt",), **th)
+        self.haxorg_requires("immer/[>=0.8 <1]", components=("immer",), **th)
 
         if self.options.with_protobuf:
             self.haxorg_requires("protobuf/[>=5 <6]", components=("libprotobuf",))
@@ -65,7 +66,6 @@ class HstdConan(HstdBase):
         self.haxorg_test_requires("gtest/[>=1.15 <2]")
         self.haxorg_test_requires("benchmark/[>=1.9 <2]")
         self.haxorg_test_requires("abseil/[>=20240722.0 <20260000]")
-        self.haxorg_test_requires("immer/[>=0.8 <1]")
         self.tool_requires("protobuf/[>=5 <6]")
 
     def haxorg_configure_deps(self, deps: CMakeDeps):

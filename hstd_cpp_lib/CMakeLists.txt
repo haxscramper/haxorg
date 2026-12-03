@@ -18,6 +18,15 @@ find_package(fmt CONFIG REQUIRED QUIET)
 find_package(Boost CONFIG REQUIRED QUIET)
 find_package(cpptrace CONFIG REQUIRED QUIET)
 find_package(EnTT CONFIG REQUIRED REQUIRED)
+find_package(immer CONFIG REQUIRED QUIET)
+
+set_property(
+    TARGET
+        immer::immer
+    PROPERTY
+        SYSTEM
+            TRUE
+)
 
 if(HSTD_CPP_BUILD_WITH_PROTOBUF)
     find_package(Protobuf CONFIG REQUIRED QUIET)
@@ -49,15 +58,7 @@ if(BUILD_TESTING)
     find_package(GTest CONFIG REQUIRED QUIET)
     find_package(benchmark CONFIG REQUIRED QUIET)
     find_package(absl CONFIG REQUIRED QUIET)
-    find_package(immer CONFIG REQUIRED QUIET)
 
-    set_property(
-        TARGET
-            immer::immer
-        PROPERTY
-            SYSTEM
-                TRUE
-    )
     set_property(
         TARGET
             GTest::gmock
@@ -129,6 +130,7 @@ target_link_libraries(
         fmt::fmt
         Boost::headers
         EnTT::EnTT
+        immer::immer
 )
 
 if(NOT ORG_BUILD_EMCC)
