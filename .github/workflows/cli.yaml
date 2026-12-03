@@ -35,23 +35,33 @@ jobs:
         run: pipx install "conan==2.34.0"
 
       - name: Export local packages
+        working-directory: ${{ runner.temp }}
         run: |
-          conan export haxorg_conan_base
-          conan export hstd_cpp_lib
-          conan export hstd_cpp_text_layout
-          conan export haxorg_cpp_org_lib
+          conan export "$GITHUB_WORKSPACE/haxorg_conan_base"
+          conan export "$GITHUB_WORKSPACE/repo_conan_wraps/graphviz"
+          conan export "$GITHUB_WORKSPACE/repo_conan_wraps/kiwi"
+          conan export "$GITHUB_WORKSPACE/repo_conan_wraps/adaptagrams"
+          conan export "$GITHUB_WORKSPACE/hstd_cpp_lib"
+          conan export "$GITHUB_WORKSPACE/hstd_cpp_text_layout"
+          conan export "$GITHUB_WORKSPACE/haxorg_cpp_org_lib"
+          conan export "$GITHUB_WORKSPACE/haxorg_cpp_org_cli"
 
-      - name: Build CLI without diagram and Perfetto
+      - name: Build cached CLI without diagram and Perfetto
+        working-directory: ${{ runner.temp }}
         run: |
-          conan build haxorg_cpp_org_cli \
+          conan install \
+            --requires=haxorg_cpp_org_cli/0.1.0 \
             --build=missing \
-            --profile:all=repo_tool_configs/conan/conan_default_profile.ini \
+            --profile:all="$GITHUB_WORKSPACE/repo_tool_configs/conan/conan_default_profile.ini" \
             -s compiler.version=23 \
             -o "haxorg_cpp_org_cli/*:with_diagram=False" \
-            -o "haxorg_cpp_org_cli/*:with_perfetto=False"
+            -o "haxorg_cpp_org_cli/*:with_perfetto=False" \
+            --generator=VirtualRunEnv \
+            --output-folder="$RUNNER_TEMP/cli"
 
       - name: Parse README with the CLI
         run: |
-          haxorg_cpp_org_cli/build/Release/bin/haxorg_cpp_org_cli export \
+          . "$RUNNER_TEMP/cli/conanrun.sh"
+          haxorg_cpp_org_cli export \
             --input README.org --output result.json json
           head -n20 result.json
