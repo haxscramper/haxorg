@@ -1,9 +1,19 @@
+// AUTOGEN FILE DO NOT EDIT MANUALLY
 /* clang-format off */
 /* Auto-generated file for model hstd.ext.visual */
 #if HSTD_CPP_BUILD_WITH_PROTOBUF
 #pragma once
+#include <hstd_cpp_lib/proto_serde/hstd_serde.hpp>
+#include <hstd_cpp_lib/system/basic_templates.hpp>
+#include <hstd_cpp_lib/stdlib/Str.hpp>
 #include <hstd_cpp_lib/geometry/hstd_visual.hpp>
+#include <hstd_cpp_lib/stdlib/containers/Vec.hpp>
+#include <hstd_cpp_lib/stdlib/containers/Opt.hpp>
+#include <hstd_cpp_lib/stdlib/containers/Map.hpp>
+#include <hstd_cpp_lib/geometry/hstd_geometry.hpp>
+#include <hstd_cpp_lib/stdlib/containers/Variant.hpp>
 #include <hstd_cpp_lib/hstd_visual.pb.h>
+DECL_PROTO_TYPE_CONVERSION_PAIR(hstd::ext::visual::proto::VisColor, hstd::ext::visual::VisColor)
 template <>
 struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisColor, hstd::ext::visual::VisColor> {
   static void write(hstd::ext::visual::proto::VisColor* out, hstd::ext::visual::VisColor const& in);
@@ -12,6 +22,7 @@ struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisColor, hstd::ext::v
 };
 
 
+DECL_PROTO_TYPE_CONVERSION_PAIR(hstd::ext::visual::proto::VisPen, hstd::ext::visual::VisPen)
 template <>
 struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisPen, hstd::ext::visual::VisPen> {
   static void write(hstd::ext::visual::proto::VisPen* out, hstd::ext::visual::VisPen const& in);
@@ -20,6 +31,7 @@ struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisPen, hstd::ext::vis
 };
 
 
+DECL_PROTO_TYPE_CONVERSION_PAIR(hstd::ext::visual::proto::VisBrush, hstd::ext::visual::VisBrush)
 template <>
 struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisBrush, hstd::ext::visual::VisBrush> {
   static void write(hstd::ext::visual::proto::VisBrush* out, hstd::ext::visual::VisBrush const& in);
@@ -28,6 +40,7 @@ struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisBrush, hstd::ext::v
 };
 
 
+DECL_PROTO_TYPE_CONVERSION_PAIR(hstd::ext::visual::proto::VisFont, hstd::ext::visual::VisFont)
 template <>
 struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisFont, hstd::ext::visual::VisFont> {
   static void write(hstd::ext::visual::proto::VisFont* out, hstd::ext::visual::VisFont const& in);
@@ -36,6 +49,7 @@ struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisFont, hstd::ext::vi
 };
 
 
+DECL_PROTO_TYPE_CONVERSION_PAIR(hstd::ext::visual::proto::VisTextAlign, hstd::ext::visual::VisTextAlign)
 template <>
 struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisTextAlign, hstd::ext::visual::VisTextAlign> {
   static void write(hstd::ext::visual::proto::VisTextAlign* out, hstd::ext::visual::VisTextAlign const& in);
@@ -44,6 +58,7 @@ struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisTextAlign, hstd::ex
 };
 
 
+DECL_PROTO_TYPE_CONVERSION_PAIR(hstd::ext::visual::proto::VisCustom, hstd::ext::visual::VisCustom)
 template <>
 struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisCustom, hstd::ext::visual::VisCustom> {
   static void write(hstd::ext::visual::proto::VisCustom* out, hstd::ext::visual::VisCustom const& in);
@@ -52,6 +67,7 @@ struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisCustom, hstd::ext::
 };
 
 
+DECL_PROTO_TYPE_CONVERSION_PAIR(hstd::ext::visual::proto::VisElement::RectShape, hstd::ext::visual::VisElement::RectShape)
 template <>
 struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisElement::RectShape, hstd::ext::visual::VisElement::RectShape> {
   static void write(hstd::ext::visual::proto::VisElement::RectShape* out, hstd::ext::visual::VisElement::RectShape const& in);
@@ -60,6 +76,7 @@ struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisElement::RectShape,
 };
 
 
+DECL_PROTO_TYPE_CONVERSION_PAIR(hstd::ext::visual::proto::VisElement::EllipseShape, hstd::ext::visual::VisElement::EllipseShape)
 template <>
 struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisElement::EllipseShape, hstd::ext::visual::VisElement::EllipseShape> {
   static void write(hstd::ext::visual::proto::VisElement::EllipseShape* out, hstd::ext::visual::VisElement::EllipseShape const& in);
@@ -68,6 +85,7 @@ struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisElement::EllipseSha
 };
 
 
+DECL_PROTO_TYPE_CONVERSION_PAIR(hstd::ext::visual::proto::VisElement::LineShape, hstd::ext::visual::VisElement::LineShape)
 template <>
 struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisElement::LineShape, hstd::ext::visual::VisElement::LineShape> {
   static void write(hstd::ext::visual::proto::VisElement::LineShape* out, hstd::ext::visual::VisElement::LineShape const& in);
@@ -76,6 +94,7 @@ struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisElement::LineShape,
 };
 
 
+DECL_PROTO_TYPE_CONVERSION_PAIR(hstd::ext::visual::proto::VisElement::PathShape, hstd::ext::visual::VisElement::PathShape)
 template <>
 struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisElement::PathShape, hstd::ext::visual::VisElement::PathShape> {
   static void write(hstd::ext::visual::proto::VisElement::PathShape* out, hstd::ext::visual::VisElement::PathShape const& in);
@@ -84,6 +103,7 @@ struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisElement::PathShape,
 };
 
 
+DECL_PROTO_TYPE_CONVERSION_PAIR(hstd::ext::visual::proto::VisElement::PolygonShape, hstd::ext::visual::VisElement::PolygonShape)
 template <>
 struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisElement::PolygonShape, hstd::ext::visual::VisElement::PolygonShape> {
   static void write(hstd::ext::visual::proto::VisElement::PolygonShape* out, hstd::ext::visual::VisElement::PolygonShape const& in);
@@ -92,6 +112,7 @@ struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisElement::PolygonSha
 };
 
 
+DECL_PROTO_TYPE_CONVERSION_PAIR(hstd::ext::visual::proto::VisElement::TextShape, hstd::ext::visual::VisElement::TextShape)
 template <>
 struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisElement::TextShape, hstd::ext::visual::VisElement::TextShape> {
   static void write(hstd::ext::visual::proto::VisElement::TextShape* out, hstd::ext::visual::VisElement::TextShape const& in);
@@ -100,6 +121,7 @@ struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisElement::TextShape,
 };
 
 
+DECL_PROTO_TYPE_CONVERSION_PAIR(hstd::ext::visual::proto::VisElement::PixmapShape, hstd::ext::visual::VisElement::PixmapShape)
 template <>
 struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisElement::PixmapShape, hstd::ext::visual::VisElement::PixmapShape> {
   static void write(hstd::ext::visual::proto::VisElement::PixmapShape* out, hstd::ext::visual::VisElement::PixmapShape const& in);
@@ -108,6 +130,7 @@ struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisElement::PixmapShap
 };
 
 
+DECL_PROTO_TYPE_CONVERSION_PAIR(hstd::ext::visual::proto::VisElement::PointShape, hstd::ext::visual::VisElement::PointShape)
 template <>
 struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisElement::PointShape, hstd::ext::visual::VisElement::PointShape> {
   static void write(hstd::ext::visual::proto::VisElement::PointShape* out, hstd::ext::visual::VisElement::PointShape const& in);
@@ -116,6 +139,7 @@ struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisElement::PointShape
 };
 
 
+DECL_PROTO_TYPE_CONVERSION_PAIR(hstd::ext::visual::proto::VisElement, hstd::ext::visual::VisElement)
 template <>
 struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisElement, hstd::ext::visual::VisElement> {
   static void write(hstd::ext::visual::proto::VisElement* out, hstd::ext::visual::VisElement const& in);
@@ -124,6 +148,7 @@ struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisElement, hstd::ext:
 };
 
 
+DECL_PROTO_TYPE_CONVERSION_PAIR(hstd::ext::visual::proto::VisGroup, hstd::ext::visual::VisGroup)
 template <>
 struct hstd::serde::proto_serde<hstd::ext::visual::proto::VisGroup, hstd::ext::visual::VisGroup> {
   static void write(hstd::ext::visual::proto::VisGroup* out, hstd::ext::visual::VisGroup const& in);

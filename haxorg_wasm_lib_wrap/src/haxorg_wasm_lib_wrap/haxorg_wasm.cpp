@@ -1,3 +1,4 @@
+// AUTOGEN FILE DO NOT EDIT MANUALLY
 /* clang-format off */
 #include "node_utils.hpp"
 #include "node_org_include.hpp"
@@ -884,10 +885,6 @@ void subdivide_2(org::bind::js::type_registration_guard& g) {
     .function("__eq__", static_cast<bool(org::sem::DocumentExportConfig::TaskExport::*)(org::sem::DocumentExportConfig::TaskExport const&) const>(&org::sem::DocumentExportConfig::TaskExport::operator==))
     .constructor<>()
     ;
-  org::bind::js::bind_enum<org::sem::DocumentExportConfig::TagExport>("DocumentExportConfigTagExport");
-  org::bind::js::bind_enum<org::sem::DocumentExportConfig::TaskFiltering>("DocumentExportConfigTaskFiltering");
-  org::bind::js::bind_enum<org::sem::DocumentExportConfig::BrokenLinks>("DocumentExportConfigBrokenLinks");
-  org::bind::js::bind_enum<org::sem::DocumentExportConfig::ArchivedTrees>("DocumentExportConfigArchivedTrees");
   emscripten::class_<org::sem::DocumentExportConfig::DoExport>("DocumentExportConfigDoExport")
     .property("exportToc", &org::sem::DocumentExportConfig::DoExport::exportToc)
     .function("__eq__", static_cast<bool(org::sem::DocumentExportConfig::DoExport::*)(org::sem::DocumentExportConfig::DoExport const&) const>(&org::sem::DocumentExportConfig::DoExport::operator==))
@@ -898,6 +895,10 @@ void subdivide_2(org::bind::js::type_registration_guard& g) {
     .function("__eq__", static_cast<bool(org::sem::DocumentExportConfig::ExportFixed::*)(org::sem::DocumentExportConfig::ExportFixed const&) const>(&org::sem::DocumentExportConfig::ExportFixed::operator==))
     .constructor<>()
     ;
+  org::bind::js::bind_enum<org::sem::DocumentExportConfig::TagExport>("DocumentExportConfigTagExport");
+  org::bind::js::bind_enum<org::sem::DocumentExportConfig::TaskFiltering>("DocumentExportConfigTaskFiltering");
+  org::bind::js::bind_enum<org::sem::DocumentExportConfig::BrokenLinks>("DocumentExportConfigBrokenLinks");
+  org::bind::js::bind_enum<org::sem::DocumentExportConfig::ArchivedTrees>("DocumentExportConfigArchivedTrees");
   org::bind::js::bind_enum<org::sem::DocumentExportConfig::TocExportKind>("DocumentExportConfigTocExportKind");
   emscripten::class_<org::sem::SubtreePeriod>("SubtreePeriod")
     .property("kind", &org::sem::SubtreePeriod::kind)
@@ -1498,18 +1499,21 @@ void subdivide_3(org::bind::js::type_registration_guard& g) {
   emscripten::class_<org::sem::NoNode, emscripten::base<org::sem::Org>>("NoNode")
     .smart_ptr<org::sem::SemId<org::sem::NoNode>>("NoNode")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::NoNode::*)() const>(&org::sem::NoNode::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::NoNode::*)() const>(&org::sem::NoNode::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::NoNode>>)
     ;
   emscripten::class_<org::sem::ErrorItem, emscripten::base<org::sem::Org>>("ErrorItem")
     .smart_ptr<org::sem::SemId<org::sem::ErrorItem>>("ErrorItem")
     .property("diag", &org::sem::ErrorItem::diag)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::ErrorItem::*)() const>(&org::sem::ErrorItem::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::ErrorItem::*)() const>(&org::sem::ErrorItem::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::ErrorItem>>)
     ;
   emscripten::class_<org::sem::ErrorGroup, emscripten::base<org::sem::Org>>("ErrorGroup")
     .smart_ptr<org::sem::SemId<org::sem::ErrorGroup>>("ErrorGroup")
     .property("diagnostics", &org::sem::ErrorGroup::diagnostics)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::ErrorGroup::*)() const>(&org::sem::ErrorGroup::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::ErrorGroup::*)() const>(&org::sem::ErrorGroup::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::ErrorGroup>>)
     ;
   emscripten::class_<org::sem::Stmt, emscripten::base<org::sem::Org>>("Stmt")
@@ -1526,24 +1530,29 @@ void subdivide_3(org::bind::js::type_registration_guard& g) {
     .function("getFirstAttrDouble", static_cast<hstd::Opt<double>(org::sem::Stmt::*)(hstd::Str const&) const>(&org::sem::Stmt::getFirstAttrDouble))
     .function("getFirstAttrLisp", static_cast<hstd::Opt<org::sem::AttrValue::LispValue>(org::sem::Stmt::*)(hstd::Str const&) const>(&org::sem::Stmt::getFirstAttrLisp))
     .function("getFirstAttrKind", static_cast<hstd::Opt<org::sem::AttrValue::Kind>(org::sem::Stmt::*)(hstd::Str const&) const>(&org::sem::Stmt::getFirstAttrKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Stmt::*)() const>(&org::sem::Stmt::get_unidata_runtime_type))
     ;
   emscripten::class_<org::sem::Inline, emscripten::base<org::sem::Org>>("Inline")
     .smart_ptr<org::sem::SemId<org::sem::Inline>>("Inline")
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Inline::*)() const>(&org::sem::Inline::get_unidata_runtime_type))
     ;
   emscripten::class_<org::sem::StmtList, emscripten::base<org::sem::Org>>("StmtList")
     .smart_ptr<org::sem::SemId<org::sem::StmtList>>("StmtList")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::StmtList::*)() const>(&org::sem::StmtList::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::StmtList::*)() const>(&org::sem::StmtList::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::StmtList>>)
     ;
   emscripten::class_<org::sem::Empty, emscripten::base<org::sem::Org>>("Empty")
     .smart_ptr<org::sem::SemId<org::sem::Empty>>("Empty")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::Empty::*)() const>(&org::sem::Empty::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Empty::*)() const>(&org::sem::Empty::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::Empty>>)
     ;
   emscripten::class_<org::sem::Leaf, emscripten::base<org::sem::Org>>("Leaf")
     .smart_ptr<org::sem::SemId<org::sem::Leaf>>("Leaf")
     .property("text", &org::sem::Leaf::text)
     .function("getText", static_cast<hstd::Str(org::sem::Leaf::*)() const>(&org::sem::Leaf::getText))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Leaf::*)() const>(&org::sem::Leaf::get_unidata_runtime_type))
     ;
   emscripten::class_<org::sem::Time, emscripten::base<org::sem::Org>>("Time")
     .smart_ptr<org::sem::SemId<org::sem::Time>>("Time")
@@ -1557,6 +1566,7 @@ void subdivide_3(org::bind::js::type_registration_guard& g) {
     .function("getMinute", static_cast<hstd::Opt<int>(org::sem::Time::*)() const>(&org::sem::Time::getMinute))
     .function("getSecond", static_cast<hstd::Opt<int>(org::sem::Time::*)() const>(&org::sem::Time::getSecond))
     .function("getStaticTime", static_cast<hstd::UserTime(org::sem::Time::*)() const>(&org::sem::Time::getStaticTime))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Time::*)() const>(&org::sem::Time::get_unidata_runtime_type))
     .function("isStatic", static_cast<bool(org::sem::Time::*)() const>(&org::sem::Time::isStatic))
     .function("getStaticConst", static_cast<org::sem::Time::Static const&(org::sem::Time::*)() const>(&org::sem::Time::getStatic))
     .function("getStaticMut", static_cast<org::sem::Time::Static&(org::sem::Time::*)()>(&org::sem::Time::getStatic))
@@ -1592,6 +1602,7 @@ void subdivide_3(org::bind::js::type_registration_guard& g) {
     .property("to", &org::sem::TimeRange::to)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::TimeRange::*)() const>(&org::sem::TimeRange::getKind))
     .function("getClockedTimeSeconds", static_cast<hstd::Opt<int64_t>(org::sem::TimeRange::*)() const>(&org::sem::TimeRange::getClockedTimeSeconds))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::TimeRange::*)() const>(&org::sem::TimeRange::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::TimeRange>>)
     ;
   emscripten::class_<org::sem::Macro, emscripten::base<org::sem::Org>>("Macro")
@@ -1599,6 +1610,7 @@ void subdivide_3(org::bind::js::type_registration_guard& g) {
     .property("name", &org::sem::Macro::name)
     .property("attrs", &org::sem::Macro::attrs)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::Macro::*)() const>(&org::sem::Macro::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Macro::*)() const>(&org::sem::Macro::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::Macro>>)
     ;
   emscripten::class_<org::sem::Symbol, emscripten::base<org::sem::Org>>("Symbol")
@@ -1607,6 +1619,7 @@ void subdivide_3(org::bind::js::type_registration_guard& g) {
     .property("parameters", &org::sem::Symbol::parameters)
     .property("positional", &org::sem::Symbol::positional)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::Symbol::*)() const>(&org::sem::Symbol::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Symbol::*)() const>(&org::sem::Symbol::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::Symbol>>)
     ;
   emscripten::class_<org::sem::Symbol::Param>("SymbolParam")
@@ -1618,20 +1631,24 @@ void subdivide_3(org::bind::js::type_registration_guard& g) {
     .smart_ptr<org::sem::SemId<org::sem::ErrorSkipGroup>>("ErrorSkipGroup")
     .property("skipped", &org::sem::ErrorSkipGroup::skipped)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::ErrorSkipGroup::*)() const>(&org::sem::ErrorSkipGroup::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::ErrorSkipGroup::*)() const>(&org::sem::ErrorSkipGroup::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::ErrorSkipGroup>>)
     ;
   emscripten::class_<org::sem::Markup, emscripten::base<org::sem::Org>>("Markup")
     .smart_ptr<org::sem::SemId<org::sem::Markup>>("Markup")
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Markup::*)() const>(&org::sem::Markup::get_unidata_runtime_type))
     ;
   emscripten::class_<org::sem::RadioTarget, emscripten::base<org::sem::Org>>("RadioTarget")
     .smart_ptr<org::sem::SemId<org::sem::RadioTarget>>("RadioTarget")
     .property("words", &org::sem::RadioTarget::words)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::RadioTarget::*)() const>(&org::sem::RadioTarget::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::RadioTarget::*)() const>(&org::sem::RadioTarget::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::RadioTarget>>)
     ;
   emscripten::class_<org::sem::Latex, emscripten::base<org::sem::Org>>("Latex")
     .smart_ptr<org::sem::SemId<org::sem::Latex>>("Latex")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::Latex::*)() const>(&org::sem::Latex::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Latex::*)() const>(&org::sem::Latex::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::Latex>>)
     ;
   emscripten::class_<org::sem::SubtreeLog, emscripten::base<org::sem::Org>>("SubtreeLog")
@@ -1640,6 +1657,7 @@ void subdivide_3(org::bind::js::type_registration_guard& g) {
     .property("desc", &org::sem::SubtreeLog::desc)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::SubtreeLog::*)() const>(&org::sem::SubtreeLog::getKind))
     .function("setDescription", static_cast<void(org::sem::SubtreeLog::*)(org::sem::SemId<org::sem::StmtList>)>(&org::sem::SubtreeLog::setDescription))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::SubtreeLog::*)() const>(&org::sem::SubtreeLog::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::SubtreeLog>>)
     ;
   emscripten::class_<org::sem::Subtree, emscripten::base<org::sem::Org>>("Subtree")
@@ -1668,6 +1686,7 @@ void subdivide_3(org::bind::js::type_registration_guard& g) {
     .function("setPropertyStrValue", static_cast<void(org::sem::Subtree::*)(hstd::Str const&, hstd::Str const&, hstd::Opt<hstd::Str> const&)>(&org::sem::Subtree::setPropertyStrValue))
     .function("getCleanTitle", static_cast<hstd::Str(org::sem::Subtree::*)() const>(&org::sem::Subtree::getCleanTitle))
     .function("getTodoKeyword", static_cast<hstd::Opt<hstd::Str>(org::sem::Subtree::*)() const>(&org::sem::Subtree::getTodoKeyword))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Subtree::*)() const>(&org::sem::Subtree::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::Subtree>>)
     ;
 }
@@ -1676,6 +1695,7 @@ void subdivide_4(org::bind::js::type_registration_guard& g) {
   emscripten::class_<org::sem::ColonExample, emscripten::base<org::sem::Org>>("ColonExample")
     .smart_ptr<org::sem::SemId<org::sem::ColonExample>>("ColonExample")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::ColonExample::*)() const>(&org::sem::ColonExample::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::ColonExample::*)() const>(&org::sem::ColonExample::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::ColonExample>>)
     ;
   emscripten::class_<org::sem::Call, emscripten::base<org::sem::Org>>("Call")
@@ -1684,6 +1704,7 @@ void subdivide_4(org::bind::js::type_registration_guard& g) {
     .property("attrs", &org::sem::Call::attrs)
     .property("isCommand", &org::sem::Call::isCommand)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::Call::*)() const>(&org::sem::Call::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Call::*)() const>(&org::sem::Call::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::Call>>)
     ;
   emscripten::class_<org::sem::ListItem, emscripten::base<org::sem::Org>>("ListItem")
@@ -1694,6 +1715,7 @@ void subdivide_4(org::bind::js::type_registration_guard& g) {
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::ListItem::*)() const>(&org::sem::ListItem::getKind))
     .function("isDescriptionItem", static_cast<bool(org::sem::ListItem::*)() const>(&org::sem::ListItem::isDescriptionItem))
     .function("getCleanHeader", static_cast<hstd::Opt<hstd::Str>(org::sem::ListItem::*)() const>(&org::sem::ListItem::getCleanHeader))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::ListItem::*)() const>(&org::sem::ListItem::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::ListItem>>)
     ;
   emscripten::class_<org::sem::DocumentOptions, emscripten::base<org::sem::Org>>("DocumentOptions")
@@ -1714,6 +1736,7 @@ void subdivide_4(org::bind::js::type_registration_guard& g) {
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::DocumentOptions::*)() const>(&org::sem::DocumentOptions::getKind))
     .function("getProperties", static_cast<hstd::Vec<org::sem::NamedProperty>(org::sem::DocumentOptions::*)(hstd::Str const&, hstd::Opt<hstd::Str> const&) const>(&org::sem::DocumentOptions::getProperties))
     .function("getProperty", static_cast<hstd::Opt<org::sem::NamedProperty>(org::sem::DocumentOptions::*)(hstd::Str const&, hstd::Opt<hstd::Str> const&) const>(&org::sem::DocumentOptions::getProperty))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::DocumentOptions::*)() const>(&org::sem::DocumentOptions::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::DocumentOptions>>)
     ;
   emscripten::class_<org::sem::DocumentFragment, emscripten::base<org::sem::Org>>("DocumentFragment")
@@ -1721,12 +1744,14 @@ void subdivide_4(org::bind::js::type_registration_guard& g) {
     .property("baseLine", &org::sem::DocumentFragment::baseLine)
     .property("baseCol", &org::sem::DocumentFragment::baseCol)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::DocumentFragment::*)() const>(&org::sem::DocumentFragment::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::DocumentFragment::*)() const>(&org::sem::DocumentFragment::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::DocumentFragment>>)
     ;
   emscripten::class_<org::sem::CriticMarkup, emscripten::base<org::sem::Org>>("CriticMarkup")
     .smart_ptr<org::sem::SemId<org::sem::CriticMarkup>>("CriticMarkup")
     .property("kind", &org::sem::CriticMarkup::kind)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::CriticMarkup::*)() const>(&org::sem::CriticMarkup::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::CriticMarkup::*)() const>(&org::sem::CriticMarkup::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::CriticMarkup>>)
     ;
   org::bind::js::bind_enum<org::sem::CriticMarkup::Kind>("CriticMarkupKind");
@@ -1743,6 +1768,7 @@ void subdivide_4(org::bind::js::type_registration_guard& g) {
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::Document::*)() const>(&org::sem::Document::getKind))
     .function("getProperties", static_cast<hstd::Vec<org::sem::NamedProperty>(org::sem::Document::*)(hstd::Str const&, hstd::Opt<hstd::Str> const&) const>(&org::sem::Document::getProperties))
     .function("getProperty", static_cast<hstd::Opt<org::sem::NamedProperty>(org::sem::Document::*)(hstd::Str const&, hstd::Opt<hstd::Str> const&) const>(&org::sem::Document::getProperty))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Document::*)() const>(&org::sem::Document::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::Document>>)
     ;
   emscripten::class_<org::sem::FileTarget, emscripten::base<org::sem::Org>>("FileTarget")
@@ -1754,16 +1780,19 @@ void subdivide_4(org::bind::js::type_registration_guard& g) {
     .property("targetId", &org::sem::FileTarget::targetId)
     .property("regexp", &org::sem::FileTarget::regexp)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::FileTarget::*)() const>(&org::sem::FileTarget::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::FileTarget::*)() const>(&org::sem::FileTarget::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::FileTarget>>)
     ;
   emscripten::class_<org::sem::TextSeparator, emscripten::base<org::sem::Org>>("TextSeparator")
     .smart_ptr<org::sem::SemId<org::sem::TextSeparator>>("TextSeparator")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::TextSeparator::*)() const>(&org::sem::TextSeparator::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::TextSeparator::*)() const>(&org::sem::TextSeparator::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::TextSeparator>>)
     ;
   emscripten::class_<org::sem::DocumentGroup, emscripten::base<org::sem::Org>>("DocumentGroup")
     .smart_ptr<org::sem::SemId<org::sem::DocumentGroup>>("DocumentGroup")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::DocumentGroup::*)() const>(&org::sem::DocumentGroup::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::DocumentGroup::*)() const>(&org::sem::DocumentGroup::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::DocumentGroup>>)
     ;
   emscripten::class_<org::sem::File, emscripten::base<org::sem::Org>>("File")
@@ -1772,6 +1801,7 @@ void subdivide_4(org::bind::js::type_registration_guard& g) {
     .property("absPath", &org::sem::File::absPath)
     .property("data", &org::sem::File::data)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::File::*)() const>(&org::sem::File::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::File::*)() const>(&org::sem::File::get_unidata_runtime_type))
     .function("isDocument", static_cast<bool(org::sem::File::*)() const>(&org::sem::File::isDocument))
     .function("getDocumentConst", static_cast<org::sem::File::Document const&(org::sem::File::*)() const>(&org::sem::File::getDocument))
     .function("getDocumentMut", static_cast<org::sem::File::Document&(org::sem::File::*)()>(&org::sem::File::getDocument))
@@ -1800,6 +1830,7 @@ void subdivide_4(org::bind::js::type_registration_guard& g) {
     .property("relPath", &org::sem::Directory::relPath)
     .property("absPath", &org::sem::Directory::absPath)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::Directory::*)() const>(&org::sem::Directory::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Directory::*)() const>(&org::sem::Directory::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::Directory>>)
     ;
   emscripten::class_<org::sem::Symlink, emscripten::base<org::sem::Org>>("Symlink")
@@ -1807,6 +1838,7 @@ void subdivide_4(org::bind::js::type_registration_guard& g) {
     .property("isDirectory", &org::sem::Symlink::isDirectory)
     .property("absPath", &org::sem::Symlink::absPath)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::Symlink::*)() const>(&org::sem::Symlink::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Symlink::*)() const>(&org::sem::Symlink::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::Symlink>>)
     ;
   emscripten::class_<org::sem::CmdInclude, emscripten::base<org::sem::Org>>("CmdInclude")
@@ -1816,6 +1848,7 @@ void subdivide_4(org::bind::js::type_registration_guard& g) {
     .property("lastLine", &org::sem::CmdInclude::lastLine)
     .property("data", &org::sem::CmdInclude::data)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::CmdInclude::*)() const>(&org::sem::CmdInclude::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::CmdInclude::*)() const>(&org::sem::CmdInclude::get_unidata_runtime_type))
     .function("isExample", static_cast<bool(org::sem::CmdInclude::*)() const>(&org::sem::CmdInclude::isExample))
     .function("getExampleConst", static_cast<org::sem::CmdInclude::Example const&(org::sem::CmdInclude::*)() const>(&org::sem::CmdInclude::getExample))
     .function("getExampleMut", static_cast<org::sem::CmdInclude::Example&(org::sem::CmdInclude::*)()>(&org::sem::CmdInclude::getExample))
@@ -1933,7 +1966,6 @@ void subdivide_4(org::bind::js::type_registration_guard& g) {
     .function("__eq__", static_cast<bool(org::imm::ImmTime::Dynamic::*)(org::imm::ImmTime::Dynamic const&) const>(&org::imm::ImmTime::Dynamic::operator==))
     .constructor<>()
     ;
-  org::bind::js::bind_enum<org::imm::ImmTime::TimeKind>("ImmTimeTimeKind");
   emscripten::class_<org::imm::ImmTimeRange, emscripten::base<org::imm::ImmOrg>>("ImmTimeRange")
     .property("from", &org::imm::ImmTimeRange::from)
     .property("to", &org::imm::ImmTimeRange::to)
@@ -2126,7 +2158,6 @@ void subdivide_4(org::bind::js::type_registration_guard& g) {
     .function("__eq__", static_cast<bool(org::imm::ImmFile::Source::*)(org::imm::ImmFile::Source const&) const>(&org::imm::ImmFile::Source::operator==))
     .constructor<>()
     ;
-  org::bind::js::bind_enum<org::imm::ImmFile::Kind>("ImmFileKind");
   emscripten::class_<org::imm::ImmDirectory, emscripten::base<org::imm::ImmOrg>>("ImmDirectory")
     .property("relPath", &org::imm::ImmDirectory::relPath)
     .property("absPath", &org::imm::ImmDirectory::absPath)
@@ -2198,7 +2229,6 @@ void subdivide_4(org::bind::js::type_registration_guard& g) {
     .function("__eq__", static_cast<bool(org::imm::ImmCmdInclude::OrgDocument::*)(org::imm::ImmCmdInclude::OrgDocument const&) const>(&org::imm::ImmCmdInclude::OrgDocument::operator==))
     .constructor<>()
     ;
-  org::bind::js::bind_enum<org::imm::ImmCmdInclude::Kind>("ImmCmdIncludeKind");
   emscripten::class_<org::imm::ImmIdT<org::imm::ImmNoNode>, emscripten::base<org::imm::ImmId>>("ImmIdTNoNode")
     .constructor<>()
     ;
@@ -2280,9 +2310,6 @@ void subdivide_4(org::bind::js::type_registration_guard& g) {
   emscripten::class_<org::imm::ImmIdT<org::imm::ImmBlockComment>, emscripten::base<org::imm::ImmId>>("ImmIdTBlockComment")
     .constructor<>()
     ;
-}
-
-void subdivide_5(org::bind::js::type_registration_guard& g) {
   emscripten::class_<org::imm::ImmIdT<org::imm::ImmBlockVerse>, emscripten::base<org::imm::ImmId>>("ImmIdTBlockVerse")
     .constructor<>()
     ;
@@ -2292,6 +2319,9 @@ void subdivide_5(org::bind::js::type_registration_guard& g) {
   emscripten::class_<org::imm::ImmIdT<org::imm::ImmBlockExample>, emscripten::base<org::imm::ImmId>>("ImmIdTBlockExample")
     .constructor<>()
     ;
+}
+
+void subdivide_5(org::bind::js::type_registration_guard& g) {
   emscripten::class_<org::imm::ImmIdT<org::imm::ImmBlockExport>, emscripten::base<org::imm::ImmId>>("ImmIdTBlockExport")
     .constructor<>()
     ;
@@ -2476,6 +2506,7 @@ void subdivide_5(org::bind::js::type_registration_guard& g) {
     .property("attrs", &org::sem::Cmd::attrs)
     .function("getAttrs", static_cast<hstd::Vec<org::sem::AttrValue>(org::sem::Cmd::*)(hstd::Opt<hstd::Str> const&) const>(&org::sem::Cmd::getAttrs))
     .function("getFirstAttr", static_cast<hstd::Opt<org::sem::AttrValue>(org::sem::Cmd::*)(hstd::Str const&) const>(&org::sem::Cmd::getFirstAttr))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Cmd::*)() const>(&org::sem::Cmd::get_unidata_runtime_type))
     ;
   emscripten::class_<org::sem::CmdCustomRaw, emscripten::base<org::sem::Stmt>>("CmdCustomRaw")
     .smart_ptr<org::sem::SemId<org::sem::CmdCustomRaw>>("CmdCustomRaw")
@@ -2483,6 +2514,7 @@ void subdivide_5(org::bind::js::type_registration_guard& g) {
     .property("isAttached", &org::sem::CmdCustomRaw::isAttached)
     .property("text", &org::sem::CmdCustomRaw::text)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::CmdCustomRaw::*)() const>(&org::sem::CmdCustomRaw::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::CmdCustomRaw::*)() const>(&org::sem::CmdCustomRaw::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::CmdCustomRaw>>)
     ;
   emscripten::class_<org::sem::CmdCustomText, emscripten::base<org::sem::Stmt>>("CmdCustomText")
@@ -2491,11 +2523,13 @@ void subdivide_5(org::bind::js::type_registration_guard& g) {
     .property("isAttached", &org::sem::CmdCustomText::isAttached)
     .property("text", &org::sem::CmdCustomText::text)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::CmdCustomText::*)() const>(&org::sem::CmdCustomText::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::CmdCustomText::*)() const>(&org::sem::CmdCustomText::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::CmdCustomText>>)
     ;
   emscripten::class_<org::sem::BlockComment, emscripten::base<org::sem::Stmt>>("BlockComment")
     .smart_ptr<org::sem::SemId<org::sem::BlockComment>>("BlockComment")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::BlockComment::*)() const>(&org::sem::BlockComment::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::BlockComment::*)() const>(&org::sem::BlockComment::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::BlockComment>>)
     ;
   emscripten::class_<org::sem::Link, emscripten::base<org::sem::Stmt>>("Link")
@@ -2503,6 +2537,7 @@ void subdivide_5(org::bind::js::type_registration_guard& g) {
     .property("description", &org::sem::Link::description)
     .property("target", &org::sem::Link::target)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::Link::*)() const>(&org::sem::Link::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Link::*)() const>(&org::sem::Link::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::Link>>)
     ;
   emscripten::class_<org::sem::Paragraph, emscripten::base<org::sem::Stmt>>("Paragraph")
@@ -2519,6 +2554,7 @@ void subdivide_5(org::bind::js::type_registration_guard& g) {
     .function("hasLeadHashtags", static_cast<bool(org::sem::Paragraph::*)() const>(&org::sem::Paragraph::hasLeadHashtags))
     .function("getLeadHashtags", static_cast<hstd::Vec<org::sem::SemId<org::sem::HashTag>>(org::sem::Paragraph::*)() const>(&org::sem::Paragraph::getLeadHashtags))
     .function("getBody", static_cast<hstd::Vec<org::sem::SemId<org::sem::Org>>(org::sem::Paragraph::*)() const>(&org::sem::Paragraph::getBody))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Paragraph::*)() const>(&org::sem::Paragraph::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::Paragraph>>)
     ;
   emscripten::class_<org::sem::List, emscripten::base<org::sem::Stmt>>("List")
@@ -2528,12 +2564,14 @@ void subdivide_5(org::bind::js::type_registration_guard& g) {
     .function("getListFormattingMode", static_cast<org::sem::ListFormattingMode(org::sem::List::*)() const>(&org::sem::List::getListFormattingMode))
     .function("isDescriptionList", static_cast<bool(org::sem::List::*)() const>(&org::sem::List::isDescriptionList))
     .function("isNumberedList", static_cast<bool(org::sem::List::*)() const>(&org::sem::List::isNumberedList))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::List::*)() const>(&org::sem::List::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::List>>)
     ;
   emscripten::class_<org::sem::HashTag, emscripten::base<org::sem::Inline>>("HashTag")
     .smart_ptr<org::sem::SemId<org::sem::HashTag>>("HashTag")
     .property("text", &org::sem::HashTag::text)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::HashTag::*)() const>(&org::sem::HashTag::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::HashTag::*)() const>(&org::sem::HashTag::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::HashTag>>)
     ;
   emscripten::class_<org::sem::InlineFootnote, emscripten::base<org::sem::Inline>>("InlineFootnote")
@@ -2541,6 +2579,7 @@ void subdivide_5(org::bind::js::type_registration_guard& g) {
     .property("tag", &org::sem::InlineFootnote::tag)
     .property("definition", &org::sem::InlineFootnote::definition)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::InlineFootnote::*)() const>(&org::sem::InlineFootnote::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::InlineFootnote::*)() const>(&org::sem::InlineFootnote::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::InlineFootnote>>)
     ;
   emscripten::class_<org::sem::InlineExport, emscripten::base<org::sem::Inline>>("InlineExport")
@@ -2548,101 +2587,121 @@ void subdivide_5(org::bind::js::type_registration_guard& g) {
     .property("exporter", &org::sem::InlineExport::exporter)
     .property("content", &org::sem::InlineExport::content)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::InlineExport::*)() const>(&org::sem::InlineExport::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::InlineExport::*)() const>(&org::sem::InlineExport::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::InlineExport>>)
     ;
   emscripten::class_<org::sem::Escaped, emscripten::base<org::sem::Leaf>>("Escaped")
     .smart_ptr<org::sem::SemId<org::sem::Escaped>>("Escaped")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::Escaped::*)() const>(&org::sem::Escaped::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Escaped::*)() const>(&org::sem::Escaped::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::Escaped>>)
     ;
   emscripten::class_<org::sem::Newline, emscripten::base<org::sem::Leaf>>("Newline")
     .smart_ptr<org::sem::SemId<org::sem::Newline>>("Newline")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::Newline::*)() const>(&org::sem::Newline::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Newline::*)() const>(&org::sem::Newline::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::Newline>>)
     ;
   emscripten::class_<org::sem::Space, emscripten::base<org::sem::Leaf>>("Space")
     .smart_ptr<org::sem::SemId<org::sem::Space>>("Space")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::Space::*)() const>(&org::sem::Space::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Space::*)() const>(&org::sem::Space::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::Space>>)
     ;
   emscripten::class_<org::sem::Word, emscripten::base<org::sem::Leaf>>("Word")
     .smart_ptr<org::sem::SemId<org::sem::Word>>("Word")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::Word::*)() const>(&org::sem::Word::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Word::*)() const>(&org::sem::Word::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::Word>>)
     ;
   emscripten::class_<org::sem::AtMention, emscripten::base<org::sem::Leaf>>("AtMention")
     .smart_ptr<org::sem::SemId<org::sem::AtMention>>("AtMention")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::AtMention::*)() const>(&org::sem::AtMention::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::AtMention::*)() const>(&org::sem::AtMention::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::AtMention>>)
     ;
   emscripten::class_<org::sem::RawText, emscripten::base<org::sem::Leaf>>("RawText")
     .smart_ptr<org::sem::SemId<org::sem::RawText>>("RawText")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::RawText::*)() const>(&org::sem::RawText::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::RawText::*)() const>(&org::sem::RawText::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::RawText>>)
     ;
   emscripten::class_<org::sem::Punctuation, emscripten::base<org::sem::Leaf>>("Punctuation")
     .smart_ptr<org::sem::SemId<org::sem::Punctuation>>("Punctuation")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::Punctuation::*)() const>(&org::sem::Punctuation::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Punctuation::*)() const>(&org::sem::Punctuation::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::Punctuation>>)
     ;
   emscripten::class_<org::sem::Placeholder, emscripten::base<org::sem::Leaf>>("Placeholder")
     .smart_ptr<org::sem::SemId<org::sem::Placeholder>>("Placeholder")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::Placeholder::*)() const>(&org::sem::Placeholder::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Placeholder::*)() const>(&org::sem::Placeholder::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::Placeholder>>)
     ;
   emscripten::class_<org::sem::BigIdent, emscripten::base<org::sem::Leaf>>("BigIdent")
     .smart_ptr<org::sem::SemId<org::sem::BigIdent>>("BigIdent")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::BigIdent::*)() const>(&org::sem::BigIdent::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::BigIdent::*)() const>(&org::sem::BigIdent::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::BigIdent>>)
     ;
   emscripten::class_<org::sem::TextTarget, emscripten::base<org::sem::Leaf>>("TextTarget")
     .smart_ptr<org::sem::SemId<org::sem::TextTarget>>("TextTarget")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::TextTarget::*)() const>(&org::sem::TextTarget::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::TextTarget::*)() const>(&org::sem::TextTarget::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::TextTarget>>)
     ;
   emscripten::class_<org::sem::ErrorSkipToken, emscripten::base<org::sem::Leaf>>("ErrorSkipToken")
     .smart_ptr<org::sem::SemId<org::sem::ErrorSkipToken>>("ErrorSkipToken")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::ErrorSkipToken::*)() const>(&org::sem::ErrorSkipToken::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::ErrorSkipToken::*)() const>(&org::sem::ErrorSkipToken::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::ErrorSkipToken>>)
     ;
   emscripten::class_<org::sem::Bold, emscripten::base<org::sem::Markup>>("Bold")
     .smart_ptr<org::sem::SemId<org::sem::Bold>>("Bold")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::Bold::*)() const>(&org::sem::Bold::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Bold::*)() const>(&org::sem::Bold::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::Bold>>)
     ;
   emscripten::class_<org::sem::Underline, emscripten::base<org::sem::Markup>>("Underline")
     .smart_ptr<org::sem::SemId<org::sem::Underline>>("Underline")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::Underline::*)() const>(&org::sem::Underline::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Underline::*)() const>(&org::sem::Underline::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::Underline>>)
     ;
   emscripten::class_<org::sem::Monospace, emscripten::base<org::sem::Markup>>("Monospace")
     .smart_ptr<org::sem::SemId<org::sem::Monospace>>("Monospace")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::Monospace::*)() const>(&org::sem::Monospace::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Monospace::*)() const>(&org::sem::Monospace::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::Monospace>>)
     ;
   emscripten::class_<org::sem::MarkQuote, emscripten::base<org::sem::Markup>>("MarkQuote")
     .smart_ptr<org::sem::SemId<org::sem::MarkQuote>>("MarkQuote")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::MarkQuote::*)() const>(&org::sem::MarkQuote::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::MarkQuote::*)() const>(&org::sem::MarkQuote::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::MarkQuote>>)
     ;
   emscripten::class_<org::sem::Verbatim, emscripten::base<org::sem::Markup>>("Verbatim")
     .smart_ptr<org::sem::SemId<org::sem::Verbatim>>("Verbatim")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::Verbatim::*)() const>(&org::sem::Verbatim::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Verbatim::*)() const>(&org::sem::Verbatim::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::Verbatim>>)
     ;
   emscripten::class_<org::sem::Italic, emscripten::base<org::sem::Markup>>("Italic")
     .smart_ptr<org::sem::SemId<org::sem::Italic>>("Italic")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::Italic::*)() const>(&org::sem::Italic::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Italic::*)() const>(&org::sem::Italic::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::Italic>>)
     ;
   emscripten::class_<org::sem::Strike, emscripten::base<org::sem::Markup>>("Strike")
     .smart_ptr<org::sem::SemId<org::sem::Strike>>("Strike")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::Strike::*)() const>(&org::sem::Strike::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Strike::*)() const>(&org::sem::Strike::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::Strike>>)
     ;
   emscripten::class_<org::sem::Par, emscripten::base<org::sem::Markup>>("Par")
     .smart_ptr<org::sem::SemId<org::sem::Par>>("Par")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::Par::*)() const>(&org::sem::Par::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Par::*)() const>(&org::sem::Par::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::Par>>)
     ;
   emscripten::class_<org::imm::ImmCmd, emscripten::base<org::imm::ImmStmt>>("ImmCmd")
@@ -2700,9 +2759,6 @@ void subdivide_5(org::bind::js::type_registration_guard& g) {
     .function("__eq__", static_cast<bool(org::imm::ImmInlineFootnote::*)(org::imm::ImmInlineFootnote const&) const>(&org::imm::ImmInlineFootnote::operator==))
     .constructor<>()
     ;
-}
-
-void subdivide_6(org::bind::js::type_registration_guard& g) {
   emscripten::class_<org::imm::ImmInlineExport, emscripten::base<org::imm::ImmInline>>("ImmInlineExport")
     .property("exporter", &org::imm::ImmInlineExport::exporter)
     .property("content", &org::imm::ImmInlineExport::content)
@@ -2720,6 +2776,9 @@ void subdivide_6(org::bind::js::type_registration_guard& g) {
     .function("__eq__", static_cast<bool(org::imm::ImmNewline::*)(org::imm::ImmNewline const&) const>(&org::imm::ImmNewline::operator==))
     .constructor<>()
     ;
+}
+
+void subdivide_6(org::bind::js::type_registration_guard& g) {
   emscripten::class_<org::imm::ImmSpace, emscripten::base<org::imm::ImmLeaf>>("ImmSpace")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::imm::ImmSpace::*)() const>(&org::imm::ImmSpace::getKind))
     .function("__eq__", static_cast<bool(org::imm::ImmSpace::*)(org::imm::ImmSpace const&) const>(&org::imm::ImmSpace::operator==))
@@ -2878,32 +2937,38 @@ void subdivide_6(org::bind::js::type_registration_guard& g) {
     ;
   emscripten::class_<org::sem::Block, emscripten::base<org::sem::Cmd>>("Block")
     .smart_ptr<org::sem::SemId<org::sem::Block>>("Block")
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Block::*)() const>(&org::sem::Block::get_unidata_runtime_type))
     ;
   emscripten::class_<org::sem::LineCommand, emscripten::base<org::sem::Cmd>>("LineCommand")
     .smart_ptr<org::sem::SemId<org::sem::LineCommand>>("LineCommand")
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::LineCommand::*)() const>(&org::sem::LineCommand::get_unidata_runtime_type))
     ;
   emscripten::class_<org::sem::CmdCreator, emscripten::base<org::sem::Cmd>>("CmdCreator")
     .smart_ptr<org::sem::SemId<org::sem::CmdCreator>>("CmdCreator")
     .property("text", &org::sem::CmdCreator::text)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::CmdCreator::*)() const>(&org::sem::CmdCreator::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::CmdCreator::*)() const>(&org::sem::CmdCreator::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::CmdCreator>>)
     ;
   emscripten::class_<org::sem::CmdAuthor, emscripten::base<org::sem::Cmd>>("CmdAuthor")
     .smart_ptr<org::sem::SemId<org::sem::CmdAuthor>>("CmdAuthor")
     .property("text", &org::sem::CmdAuthor::text)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::CmdAuthor::*)() const>(&org::sem::CmdAuthor::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::CmdAuthor::*)() const>(&org::sem::CmdAuthor::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::CmdAuthor>>)
     ;
   emscripten::class_<org::sem::CmdEmail, emscripten::base<org::sem::Cmd>>("CmdEmail")
     .smart_ptr<org::sem::SemId<org::sem::CmdEmail>>("CmdEmail")
     .property("text", &org::sem::CmdEmail::text)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::CmdEmail::*)() const>(&org::sem::CmdEmail::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::CmdEmail::*)() const>(&org::sem::CmdEmail::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::CmdEmail>>)
     ;
   emscripten::class_<org::sem::CmdLanguage, emscripten::base<org::sem::Cmd>>("CmdLanguage")
     .smart_ptr<org::sem::SemId<org::sem::CmdLanguage>>("CmdLanguage")
     .property("text", &org::sem::CmdLanguage::text)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::CmdLanguage::*)() const>(&org::sem::CmdLanguage::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::CmdLanguage::*)() const>(&org::sem::CmdLanguage::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::CmdLanguage>>)
     ;
   emscripten::class_<org::sem::CmdCustomArgs, emscripten::base<org::sem::Cmd>>("CmdCustomArgs")
@@ -2911,18 +2976,21 @@ void subdivide_6(org::bind::js::type_registration_guard& g) {
     .property("name", &org::sem::CmdCustomArgs::name)
     .property("isAttached", &org::sem::CmdCustomArgs::isAttached)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::CmdCustomArgs::*)() const>(&org::sem::CmdCustomArgs::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::CmdCustomArgs::*)() const>(&org::sem::CmdCustomArgs::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::CmdCustomArgs>>)
     ;
   emscripten::class_<org::sem::CmdTblfm, emscripten::base<org::sem::Cmd>>("CmdTblfm")
     .smart_ptr<org::sem::SemId<org::sem::CmdTblfm>>("CmdTblfm")
     .property("expr", &org::sem::CmdTblfm::expr)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::CmdTblfm::*)() const>(&org::sem::CmdTblfm::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::CmdTblfm::*)() const>(&org::sem::CmdTblfm::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::CmdTblfm>>)
     ;
   emscripten::class_<org::sem::Cell, emscripten::base<org::sem::Cmd>>("Cell")
     .smart_ptr<org::sem::SemId<org::sem::Cell>>("Cell")
     .property("isBlock", &org::sem::Cell::isBlock)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::Cell::*)() const>(&org::sem::Cell::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Cell::*)() const>(&org::sem::Cell::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::Cell>>)
     ;
   emscripten::class_<org::sem::Row, emscripten::base<org::sem::Cmd>>("Row")
@@ -2930,6 +2998,7 @@ void subdivide_6(org::bind::js::type_registration_guard& g) {
     .property("cells", &org::sem::Row::cells)
     .property("isBlock", &org::sem::Row::isBlock)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::Row::*)() const>(&org::sem::Row::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Row::*)() const>(&org::sem::Row::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::Row>>)
     ;
   emscripten::class_<org::imm::ImmBlock, emscripten::base<org::imm::ImmCmd>>("ImmBlock")
@@ -3069,15 +3138,15 @@ void subdivide_6(org::bind::js::type_registration_guard& g) {
     ;
   emscripten::class_<org::imm::ImmAdapterEscapedAPI, emscripten::base<org::imm::ImmAdapterLeafAPI>>("ImmAdapterEscapedAPI")
     ;
-}
-
-void subdivide_7(org::bind::js::type_registration_guard& g) {
   emscripten::class_<org::imm::ImmAdapterNewlineAPI, emscripten::base<org::imm::ImmAdapterLeafAPI>>("ImmAdapterNewlineAPI")
     ;
   emscripten::class_<org::imm::ImmAdapterSpaceAPI, emscripten::base<org::imm::ImmAdapterLeafAPI>>("ImmAdapterSpaceAPI")
     ;
   emscripten::class_<org::imm::ImmAdapterWordAPI, emscripten::base<org::imm::ImmAdapterLeafAPI>>("ImmAdapterWordAPI")
     ;
+}
+
+void subdivide_7(org::bind::js::type_registration_guard& g) {
   emscripten::class_<org::imm::ImmAdapterAtMentionAPI, emscripten::base<org::imm::ImmAdapterLeafAPI>>("ImmAdapterAtMentionAPI")
     ;
   emscripten::class_<org::imm::ImmAdapterRawTextAPI, emscripten::base<org::imm::ImmAdapterLeafAPI>>("ImmAdapterRawTextAPI")
@@ -3194,27 +3263,32 @@ void subdivide_7(org::bind::js::type_registration_guard& g) {
   emscripten::class_<org::sem::BlockCenter, emscripten::base<org::sem::Block>>("BlockCenter")
     .smart_ptr<org::sem::SemId<org::sem::BlockCenter>>("BlockCenter")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::BlockCenter::*)() const>(&org::sem::BlockCenter::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::BlockCenter::*)() const>(&org::sem::BlockCenter::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::BlockCenter>>)
     ;
   emscripten::class_<org::sem::BlockQuote, emscripten::base<org::sem::Block>>("BlockQuote")
     .smart_ptr<org::sem::SemId<org::sem::BlockQuote>>("BlockQuote")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::BlockQuote::*)() const>(&org::sem::BlockQuote::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::BlockQuote::*)() const>(&org::sem::BlockQuote::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::BlockQuote>>)
     ;
   emscripten::class_<org::sem::BlockVerse, emscripten::base<org::sem::Block>>("BlockVerse")
     .smart_ptr<org::sem::SemId<org::sem::BlockVerse>>("BlockVerse")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::BlockVerse::*)() const>(&org::sem::BlockVerse::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::BlockVerse::*)() const>(&org::sem::BlockVerse::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::BlockVerse>>)
     ;
   emscripten::class_<org::sem::BlockDynamicFallback, emscripten::base<org::sem::Block>>("BlockDynamicFallback")
     .smart_ptr<org::sem::SemId<org::sem::BlockDynamicFallback>>("BlockDynamicFallback")
     .property("name", &org::sem::BlockDynamicFallback::name)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::BlockDynamicFallback::*)() const>(&org::sem::BlockDynamicFallback::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::BlockDynamicFallback::*)() const>(&org::sem::BlockDynamicFallback::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::BlockDynamicFallback>>)
     ;
   emscripten::class_<org::sem::BlockExample, emscripten::base<org::sem::Block>>("BlockExample")
     .smart_ptr<org::sem::SemId<org::sem::BlockExample>>("BlockExample")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::BlockExample::*)() const>(&org::sem::BlockExample::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::BlockExample::*)() const>(&org::sem::BlockExample::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::BlockExample>>)
     ;
   emscripten::class_<org::sem::BlockExport, emscripten::base<org::sem::Block>>("BlockExport")
@@ -3223,11 +3297,13 @@ void subdivide_7(org::bind::js::type_registration_guard& g) {
     .property("content", &org::sem::BlockExport::content)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::BlockExport::*)() const>(&org::sem::BlockExport::getKind))
     .function("getPlacement", static_cast<hstd::Opt<hstd::Str>(org::sem::BlockExport::*)() const>(&org::sem::BlockExport::getPlacement))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::BlockExport::*)() const>(&org::sem::BlockExport::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::BlockExport>>)
     ;
   emscripten::class_<org::sem::BlockAdmonition, emscripten::base<org::sem::Block>>("BlockAdmonition")
     .smart_ptr<org::sem::SemId<org::sem::BlockAdmonition>>("BlockAdmonition")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::BlockAdmonition::*)() const>(&org::sem::BlockAdmonition::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::BlockAdmonition::*)() const>(&org::sem::BlockAdmonition::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::BlockAdmonition>>)
     ;
   emscripten::class_<org::sem::BlockCodeEvalResult, emscripten::base<org::sem::Block>>("BlockCodeEvalResult")
@@ -3235,6 +3311,7 @@ void subdivide_7(org::bind::js::type_registration_guard& g) {
     .property("raw", &org::sem::BlockCodeEvalResult::raw)
     .property("node", &org::sem::BlockCodeEvalResult::node)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::BlockCodeEvalResult::*)() const>(&org::sem::BlockCodeEvalResult::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::BlockCodeEvalResult::*)() const>(&org::sem::BlockCodeEvalResult::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::BlockCodeEvalResult>>)
     ;
   emscripten::class_<org::sem::BlockCode, emscripten::base<org::sem::Block>>("BlockCode")
@@ -3245,6 +3322,7 @@ void subdivide_7(org::bind::js::type_registration_guard& g) {
     .property("switches", &org::sem::BlockCode::switches)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::BlockCode::*)() const>(&org::sem::BlockCode::getKind))
     .function("getVariable", static_cast<hstd::Opt<org::sem::AttrValue>(org::sem::BlockCode::*)(hstd::Str const&) const>(&org::sem::BlockCode::getVariable))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::BlockCode::*)() const>(&org::sem::BlockCode::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::BlockCode>>)
     ;
   emscripten::class_<org::sem::Table, emscripten::base<org::sem::Block>>("Table")
@@ -3252,10 +3330,12 @@ void subdivide_7(org::bind::js::type_registration_guard& g) {
     .property("rows", &org::sem::Table::rows)
     .property("isBlock", &org::sem::Table::isBlock)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::Table::*)() const>(&org::sem::Table::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Table::*)() const>(&org::sem::Table::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::Table>>)
     ;
   emscripten::class_<org::sem::Attached, emscripten::base<org::sem::LineCommand>>("Attached")
     .smart_ptr<org::sem::SemId<org::sem::Attached>>("Attached")
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::Attached::*)() const>(&org::sem::Attached::get_unidata_runtime_type))
     ;
   emscripten::class_<org::imm::ImmBlockCenter, emscripten::base<org::imm::ImmBlock>>("ImmBlockCenter")
     .function("getKind", static_cast<org::sem::OrgSemKind(org::imm::ImmBlockCenter::*)() const>(&org::imm::ImmBlockCenter::getKind))
@@ -3414,18 +3494,21 @@ void subdivide_7(org::bind::js::type_registration_guard& g) {
     .smart_ptr<org::sem::SemId<org::sem::CmdCaption>>("CmdCaption")
     .property("text", &org::sem::CmdCaption::text)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::CmdCaption::*)() const>(&org::sem::CmdCaption::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::CmdCaption::*)() const>(&org::sem::CmdCaption::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::CmdCaption>>)
     ;
   emscripten::class_<org::sem::CmdColumns, emscripten::base<org::sem::Attached>>("CmdColumns")
     .smart_ptr<org::sem::SemId<org::sem::CmdColumns>>("CmdColumns")
     .property("view", &org::sem::CmdColumns::view)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::CmdColumns::*)() const>(&org::sem::CmdColumns::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::CmdColumns::*)() const>(&org::sem::CmdColumns::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::CmdColumns>>)
     ;
   emscripten::class_<org::sem::CmdName, emscripten::base<org::sem::Attached>>("CmdName")
     .smart_ptr<org::sem::SemId<org::sem::CmdName>>("CmdName")
     .property("name", &org::sem::CmdName::name)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::CmdName::*)() const>(&org::sem::CmdName::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::CmdName::*)() const>(&org::sem::CmdName::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::CmdName>>)
     ;
   emscripten::class_<org::sem::CmdCall, emscripten::base<org::sem::Attached>>("CmdCall")
@@ -3437,12 +3520,14 @@ void subdivide_7(org::bind::js::type_registration_guard& g) {
     .property("endHeaderAttrs", &org::sem::CmdCall::endHeaderAttrs)
     .property("result", &org::sem::CmdCall::result)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::CmdCall::*)() const>(&org::sem::CmdCall::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::CmdCall::*)() const>(&org::sem::CmdCall::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::CmdCall>>)
     ;
   emscripten::class_<org::sem::CmdAttr, emscripten::base<org::sem::Attached>>("CmdAttr")
     .smart_ptr<org::sem::SemId<org::sem::CmdAttr>>("CmdAttr")
     .property("target", &org::sem::CmdAttr::target)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::CmdAttr::*)() const>(&org::sem::CmdAttr::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::CmdAttr::*)() const>(&org::sem::CmdAttr::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::CmdAttr>>)
     ;
   emscripten::class_<org::sem::CmdExport, emscripten::base<org::sem::Attached>>("CmdExport")
@@ -3450,11 +3535,9 @@ void subdivide_7(org::bind::js::type_registration_guard& g) {
     .property("exporter", &org::sem::CmdExport::exporter)
     .property("content", &org::sem::CmdExport::content)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::sem::CmdExport::*)() const>(&org::sem::CmdExport::getKind))
+    .function("get_unidata_runtime_type", static_cast<std::string(org::sem::CmdExport::*)() const>(&org::sem::CmdExport::get_unidata_runtime_type))
     .constructor(&org::bind::js::holder_type_constructor<org::sem::SemId<org::sem::CmdExport>>)
     ;
-}
-
-void subdivide_8(org::bind::js::type_registration_guard& g) {
   emscripten::class_<org::imm::ImmCmdCaption, emscripten::base<org::imm::ImmAttached>>("ImmCmdCaption")
     .property("text", &org::imm::ImmCmdCaption::text)
     .function("getKind", static_cast<org::sem::OrgSemKind(org::imm::ImmCmdCaption::*)() const>(&org::imm::ImmCmdCaption::getKind))
@@ -3473,6 +3556,9 @@ void subdivide_8(org::bind::js::type_registration_guard& g) {
     .function("__eq__", static_cast<bool(org::imm::ImmCmdName::*)(org::imm::ImmCmdName const&) const>(&org::imm::ImmCmdName::operator==))
     .constructor<>()
     ;
+}
+
+void subdivide_8(org::bind::js::type_registration_guard& g) {
   emscripten::class_<org::imm::ImmCmdCall, emscripten::base<org::imm::ImmAttached>>("ImmCmdCall")
     .property("name", &org::imm::ImmCmdCall::name)
     .property("fileName", &org::imm::ImmCmdCall::fileName)

@@ -1,0 +1,12 @@
+// AUTOGEN FILE DO NOT EDIT MANUALLY
+/* clang-format off */
+syntax = "proto3";
+package hstd.ext.graph.diagram_test.proto;
+import "hstd_cpp_diagram_lib/graph_diagram.proto";
+import "hstd_cpp_lib/geometry_test.proto";
+message DiagramTest {
+  hstd.ext.graph.diagram.proto.DiaCluster diagram = 1;
+  repeated hstd.ext.geometry_test.proto.GeometryCheck checks = 2;
+}
+
+/* clang-format on */

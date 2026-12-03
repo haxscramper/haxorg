@@ -1,82 +1,100 @@
+// AUTOGEN FILE DO NOT EDIT MANUALLY
 /* clang-format off */
 syntax = "proto3";
 package hstd.ext.kiwi_ir.proto;
-import "hstd_cpp_lib/graph_base.proto";
-import "hstd_cpp_diagram_lib/graph_visual.proto";
 enum Axis {
-  AXIS_X = 0;
-  AXIS_Y = 1;
+  X = 0;
+  Y = 1;
 }
 
 enum Anchor {
-  ANCHOR_LEFT = 0;
-  ANCHOR_HCENTER = 1;
-  ANCHOR_RIGHT = 2;
-  ANCHOR_TOP = 3;
-  ANCHOR_VCENTER = 4;
-  ANCHOR_BOTTOM = 5;
+  Anchor_LEFT_f = 0;
+  Anchor_HCENTER_f = 1;
+  Anchor_RIGHT_f = 2;
+  Anchor_TOP_f = 3;
+  Anchor_VCENTER_f = 4;
+  Anchor_BOTTOM_f = 5;
 }
 
 enum AnchorAxisRelative {
-  ANCHOR_AXIS_RELATIVE_MIN_POS = 0;
-  ANCHOR_AXIS_RELATIVE_MID_POS = 1;
-  ANCHOR_AXIS_RELATIVE_MAX_POS = 2;
+  AnchorAxisRelative_MIN_POS_f = 0;
+  AnchorAxisRelative_MID_POS_f = 1;
+  AnchorAxisRelative_MAX_POS_f = 2;
 }
 
 enum RectAttr {
-  RECT_ATTR_X = 0;
-  RECT_ATTR_Y = 1;
-  RECT_ATTR_WIDTH = 2;
-  RECT_ATTR_HEIGHT = 3;
-  RECT_ATTR_LEFT = 4;
-  RECT_ATTR_HCENTER = 5;
-  RECT_ATTR_RIGHT = 6;
-  RECT_ATTR_TOP = 7;
-  RECT_ATTR_VCENTER = 8;
-  RECT_ATTR_BOTTOM = 9;
+  RectAttr_X_f = 0;
+  RectAttr_Y_f = 1;
+  RectAttr_WIDTH_f = 2;
+  RectAttr_HEIGHT_f = 3;
+  RectAttr_LEFT_f = 4;
+  RectAttr_HCENTER_f = 5;
+  RectAttr_RIGHT_f = 6;
+  RectAttr_TOP_f = 7;
+  RectAttr_VCENTER_f = 8;
+  RectAttr_BOTTOM_f = 9;
 }
 
 enum Relation {
-  RELATION_EQ = 0;
-  RELATION_LE = 1;
-  RELATION_GE = 2;
+  Relation_EQ_f = 0;
+  Relation_LE_f = 1;
+  Relation_GE_f = 2;
 }
 
 enum Strength {
-  STRENGTH_REQUIRED = 0;
-  STRENGTH_STRONG = 1;
-  STRENGTH_MEDIUM = 2;
-  STRENGTH_WEAK = 3;
+  Strength_REQUIRED_f = 0;
+  Strength_STRONG_f = 1;
+  Strength_MEDIUM_f = 2;
+  Strength_WEAK_f = 3;
 }
 
-message AnchorSpec {
+message AnchorSpecBase {
   hstd.ext.kiwi_ir.proto.Anchor x = 1;
   hstd.ext.kiwi_ir.proto.Anchor y = 2;
 }
 
-message RectSpec2Side {
+message RectSpec2SideBase {
   string rect_id = 1;
   hstd.ext.kiwi_ir.proto.Anchor min_anchor = 2;
   hstd.ext.kiwi_ir.proto.Anchor max_anchor = 3;
 }
 
-message RectSpec1Side {
+message RectSpec1SideBase {
   string rect_id = 1;
   hstd.ext.kiwi_ir.proto.Anchor anchor = 2;
 }
 
-message KiwiTerm {
+message KiwiTermBase {
   string variable = 1;
   double coefficient = 2;
 }
 
-message KiwiExpression {
-  repeated hstd.ext.kiwi_ir.proto.KiwiTerm terms = 1;
+message KiwiExpressionBase {
+  repeated hstd.ext.kiwi_ir.proto.KiwiTermBase terms = 1;
   double constant = 2;
 }
 
-message Expr {
-  message Node {
+message VertexRectAttrBase {
+  string vertex_stable_id = 1;
+  hstd.ext.kiwi_ir.proto.RectAttr attr = 2;
+}
+
+message VariableSpec {
+  enum Kind {
+    Kind_string_f = 0;
+    Kind_VertexRectAttrBase_f = 1;
+  }
+  message Data {
+    oneof kind {
+      string var_name = 1;
+      hstd.ext.kiwi_ir.proto.VertexRectAttrBase vertex = 2;
+    }
+  }
+  hstd.ext.kiwi_ir.proto.VariableSpec.Data data = 1;
+}
+
+message ExprBase {
+  message NodeBase {
     enum Kind {
       Constant = 0;
       Variable = 1;
@@ -86,26 +104,28 @@ message Expr {
       Mul = 5;
       Neg = 6;
     }
-    hstd.ext.kiwi_ir.proto.Expr.Node.Kind kind = 1;
+    hstd.ext.kiwi_ir.proto.ExprBase.NodeBase.Kind kind = 1;
     optional double constant = 2;
-    optional string variable = 3;
-    optional string kiwi_expr = 4;
-    optional hstd.ext.kiwi_ir.proto.Expr.Node lhs = 5;
-    optional hstd.ext.kiwi_ir.proto.Expr.Node rhs = 6;
+    optional hstd.ext.kiwi_ir.proto.VariableSpec variable = 3;
+    optional hstd.ext.kiwi_ir.proto.KiwiExpressionBase kiwi_expr = 4;
+    optional hstd.ext.kiwi_ir.proto.ExprBase.NodeBase lhs = 5;
+    optional hstd.ext.kiwi_ir.proto.ExprBase.NodeBase rhs = 6;
     int64 origin_line = 7;
     string origin_function = 8;
   }
-  hstd.ext.kiwi_ir.proto.Expr.Node node = 1;
+  hstd.ext.kiwi_ir.proto.ExprBase.NodeBase node = 1;
 }
 
-message Constraint {
-  hstd.ext.kiwi_ir.proto.Expr lhs = 1;
-  hstd.ext.kiwi_ir.proto.Expr rhs = 2;
+message ConstraintBaseData {
+  hstd.ext.kiwi_ir.proto.ExprBase lhs = 1;
+  hstd.ext.kiwi_ir.proto.ExprBase rhs = 2;
   hstd.ext.kiwi_ir.proto.Relation op = 3;
   optional double strength = 4;
+  optional string origin_function = 5;
+  optional int64 origin_line = 6;
 }
 
-message Rect {
+message RectBase {
   string rect_id = 1;
   optional double x0 = 2;
   optional double y0 = 3;
@@ -113,81 +133,81 @@ message Rect {
   optional double height0 = 5;
 }
 
-message EdgeDesc {
+message EdgeDescBase {
   string rect_id = 1;
   string label = 2;
   hstd.ext.kiwi_ir.proto.Axis axis = 3;
   optional string color = 4;
 }
 
-message Padding {
+message PaddingBase {
   double left = 1;
   double top = 2;
   double right = 3;
   double bottom = 4;
 }
 
-message AlignSpec {
+message AlignSpecBase {
   hstd.ext.kiwi_ir.proto.Anchor anchor = 1;
   double offset = 2;
 }
 
-message AlignItem {
+message AlignItemBase {
   string rect_id = 1;
-  hstd.ext.kiwi_ir.proto.AlignSpec spec = 2;
+  hstd.ext.kiwi_ir.proto.AlignSpecBase spec = 2;
 }
 
-message AlignConstraint {
-  repeated hstd.ext.kiwi_ir.proto.AlignItem items = 1;
+message AlignConstraintBase {
+  repeated hstd.ext.kiwi_ir.proto.AlignItemBase items = 1;
   hstd.ext.kiwi_ir.proto.Strength strength = 2;
 }
 
-message SeparateConstraint {
-  hstd.ext.kiwi_ir.proto.RectSpec1Side rect_a = 1;
-  hstd.ext.kiwi_ir.proto.RectSpec1Side rect_b = 2;
+message SeparateConstraintBase {
+  hstd.ext.kiwi_ir.proto.RectSpec1SideBase rect_a = 1;
+  hstd.ext.kiwi_ir.proto.RectSpec1SideBase rect_b = 2;
   double offset = 3;
   hstd.ext.kiwi_ir.proto.Strength strength = 4;
 }
 
-message RectSpec1SideGroup {
-  repeated hstd.ext.kiwi_ir.proto.RectSpec1Side items = 1;
+message RectSpec1SideGroupBase {
+  repeated hstd.ext.kiwi_ir.proto.RectSpec1SideBase items = 1;
 }
 
-message MultiSeparateConstraint {
-  repeated hstd.ext.kiwi_ir.proto.RectSpec1SideGroup groups = 1;
+message MultiSeparateConstraintBase {
+  repeated hstd.ext.kiwi_ir.proto.RectSpec1SideGroupBase groups = 1;
   double step = 2;
   hstd.ext.kiwi_ir.proto.Strength strength = 3;
 }
 
-message ParentWrapConstraint {
+message ParentWrapConstraintBase {
   string parent_rect_id = 1;
   repeated string nested_rect_ids = 2;
-  hstd.ext.kiwi_ir.proto.Padding pad = 3;
+  hstd.ext.kiwi_ir.proto.PaddingBase pad = 3;
   hstd.ext.kiwi_ir.proto.Strength strength = 4;
 }
 
-message RelDimensionSpec {
+message RelDimensionSpecBase {
   optional double size_factor = 1;
   optional double relative_offset = 2;
   double absolute_offset = 3;
 }
 
-message RelativeConstraint {
+message RelativeConstraintBase {
   string relative_rect_id = 1;
   string fixed_rect_id = 2;
-  hstd.ext.kiwi_ir.proto.RelDimensionSpec x_dim = 3;
-  hstd.ext.kiwi_ir.proto.RelDimensionSpec y_dim = 4;
-  hstd.ext.kiwi_ir.proto.AnchorSpec anchor_fixed = 5;
-  hstd.ext.kiwi_ir.proto.AnchorSpec anchor_relative = 6;
+  hstd.ext.kiwi_ir.proto.RelDimensionSpecBase x_dim = 3;
+  hstd.ext.kiwi_ir.proto.RelDimensionSpecBase y_dim = 4;
+  hstd.ext.kiwi_ir.proto.AnchorSpecBase anchor_fixed = 5;
+  hstd.ext.kiwi_ir.proto.AnchorSpecBase anchor_relative = 6;
   hstd.ext.kiwi_ir.proto.Strength strength = 7;
 }
 
-message EvenGapConstraint {
-  repeated hstd.ext.kiwi_ir.proto.RectSpec2Side rects_spec = 1;
+message EvenGapConstraintBase {
+  repeated hstd.ext.kiwi_ir.proto.RectSpec2SideBase rects_spec = 1;
   hstd.ext.kiwi_ir.proto.Strength strength = 2;
 }
 
-message EqualSizeConstraint {
+message EqualSizeConstraintBase {
   string rect_a_id = 1;
   string rect_b_id = 2;
   bool match_width = 3;
@@ -195,45 +215,45 @@ message EqualSizeConstraint {
   hstd.ext.kiwi_ir.proto.Strength strength = 5;
 }
 
-message LinearConstraint {
-  hstd.ext.kiwi_ir.proto.Expr left = 1;
+message LinearConstraintBase {
+  hstd.ext.kiwi_ir.proto.ExprBase left = 1;
   hstd.ext.kiwi_ir.proto.Relation relation = 2;
-  hstd.ext.kiwi_ir.proto.Expr right = 3;
+  hstd.ext.kiwi_ir.proto.ExprBase right = 3;
   hstd.ext.kiwi_ir.proto.Strength strength = 4;
 }
 
-message ConstraintSpec {
+message ConstraintSpecBase {
   enum Kind {
-    Kind_AlignConstraint_f = 0;
-    Kind_SeparateConstraint_f = 1;
-    Kind_MultiSeparateConstraint_f = 2;
-    Kind_ParentWrapConstraint_f = 3;
-    Kind_RelativeConstraint_f = 4;
-    Kind_EvenGapConstraint_f = 5;
-    Kind_EqualSizeConstraint_f = 6;
-    Kind_LinearConstraint_f = 7;
+    Kind_AlignConstraintBase_f = 0;
+    Kind_SeparateConstraintBase_f = 1;
+    Kind_MultiSeparateConstraintBase_f = 2;
+    Kind_ParentWrapConstraintBase_f = 3;
+    Kind_RelativeConstraintBase_f = 4;
+    Kind_EvenGapConstraintBase_f = 5;
+    Kind_EqualSizeConstraintBase_f = 6;
+    Kind_LinearConstraintBase_f = 7;
   }
   message Data {
     oneof kind {
-      hstd.ext.kiwi_ir.proto.AlignConstraint align = 1;
-      hstd.ext.kiwi_ir.proto.SeparateConstraint separate = 2;
-      hstd.ext.kiwi_ir.proto.MultiSeparateConstraint multi_separate = 3;
-      hstd.ext.kiwi_ir.proto.ParentWrapConstraint parent_wrap = 4;
-      hstd.ext.kiwi_ir.proto.RelativeConstraint relative = 5;
-      hstd.ext.kiwi_ir.proto.EvenGapConstraint even_gap = 6;
-      hstd.ext.kiwi_ir.proto.EqualSizeConstraint equal_size = 7;
-      hstd.ext.kiwi_ir.proto.LinearConstraint linear = 8;
+      hstd.ext.kiwi_ir.proto.AlignConstraintBase align = 1;
+      hstd.ext.kiwi_ir.proto.SeparateConstraintBase separate = 2;
+      hstd.ext.kiwi_ir.proto.MultiSeparateConstraintBase multi_separate = 3;
+      hstd.ext.kiwi_ir.proto.ParentWrapConstraintBase parent_wrap = 4;
+      hstd.ext.kiwi_ir.proto.RelativeConstraintBase relative = 5;
+      hstd.ext.kiwi_ir.proto.EvenGapConstraintBase even_gap = 6;
+      hstd.ext.kiwi_ir.proto.EqualSizeConstraintBase equal_size = 7;
+      hstd.ext.kiwi_ir.proto.LinearConstraintBase linear = 8;
     }
   }
-  hstd.ext.kiwi_ir.proto.ConstraintSpec.Data data = 1;
+  hstd.ext.kiwi_ir.proto.ConstraintSpecBase.Data data = 1;
 }
 
-message ConstraintEntry {
+message ConstraintEntryBase {
   oneof source {
     string source_text = 1;
-    hstd.ext.kiwi_ir.proto.ConstraintSpec constraint = 2;
+    hstd.ext.kiwi_ir.proto.ConstraintSpecBase constraint = 2;
   }
-  repeated hstd.ext.kiwi_ir.proto.Constraint lowered = 3;
+  repeated hstd.ext.kiwi_ir.proto.ConstraintBaseData lowered = 3;
 }
 
 /* clang-format on */

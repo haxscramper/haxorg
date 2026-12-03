@@ -1,3 +1,4 @@
+// AUTOGEN FILE DO NOT EDIT MANUALLY
 /* clang-format off */
 #pragma once
 #include <hstd_cpp_lib/system/basic_templates.hpp>

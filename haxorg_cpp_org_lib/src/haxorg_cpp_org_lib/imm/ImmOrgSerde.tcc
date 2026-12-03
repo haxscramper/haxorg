@@ -1,3 +1,4 @@
+// AUTOGEN FILE DO NOT EDIT MANUALLY
 /* clang-format off */
 template <>
 struct ImmSemSerde<org::sem::NoNode, org::imm::ImmNoNode> : public ImmSemSerdeBase {

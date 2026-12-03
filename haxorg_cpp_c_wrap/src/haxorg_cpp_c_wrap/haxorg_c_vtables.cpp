@@ -1,3 +1,4 @@
+// AUTOGEN FILE DO NOT EDIT MANUALLY
 /* clang-format off */
 #include <haxorg_cpp_c_wrap/haxorg_c.h>
 #include <haxorg_cpp_c_wrap/haxorg_c_utils.hpp>

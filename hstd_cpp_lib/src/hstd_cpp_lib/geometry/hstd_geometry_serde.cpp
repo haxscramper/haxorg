@@ -1,3 +1,4 @@
+// AUTOGEN FILE DO NOT EDIT MANUALLY
 /* clang-format off */
 /* Auto-generated file for model hstd.ext.geometry */
 #if HSTD_CPP_BUILD_WITH_PROTOBUF

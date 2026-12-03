@@ -1,24 +1,22 @@
+// AUTOGEN FILE DO NOT EDIT MANUALLY
 /* clang-format off */
 syntax = "proto3";
 package hstd.ext.graph.diagram.proto;
-import "buf/validate/validate.proto";
-import "google/protobuf/struct.proto";
-import "hstd_cpp_lib/hstd_geometry.proto";
-import "hstd_cpp_lib/graph_base.proto";
-import "hstd_cpp_diagram_lib/graph_elk.proto";
 import "hstd_cpp_diagram_lib/graph_graphviz.proto";
 import "hstd_cpp_diagram_lib/graph_kiwi.proto";
+import "hstd_cpp_diagram_lib/graph_elk.proto";
+import "hstd_cpp_lib/hstd_geometry.proto";
 message DiaNode {
   enum Kind {
-    Kind_NodeAttributePayload_f = 0;
-    Kind_KiwiVertexVisualAttributePayload_f = 1;
-    Kind_ElkNodeVisualAttributePayload_f = 2;
+    Kind_Graphviz_f = 0;
+    Kind_Kiwi_f = 1;
+    Kind_Elk_f = 2;
   }
   message Data {
     oneof kind {
       hstd.ext.graph.gv.proto.NodeAttributePayload graphviz = 1;
-      hstd.ext.graph.kw.proto.KiwiVertexVisualAttributePayload kiwi = 2;
-      hstd.ext.graph.elk.proto.ElkNodeVisualAttributePayload elk = 3;
+      hstd.ext.graph.kw.proto.KiwiLinearConstraintPayloadBase kiwi = 2;
+      hstd.ext.graph.elk.proto.ElkNodeVisualAttributePayloadBase elk = 3;
     }
   }
   string id = 1;
@@ -28,15 +26,15 @@ message DiaNode {
 
 message DiaEdge {
   enum Kind {
-    Kind_EdgeAttributePayload_f = 0;
-    Kind_KiwiEdgeVisualAttributePayload_f = 1;
-    Kind_ElkEdgeVisualAttributePayload_f = 2;
+    Kind_Graphviz_f = 0;
+    Kind_Kiwi_f = 1;
+    Kind_Elk_f = 2;
   }
   message Data {
     oneof kind {
       hstd.ext.graph.gv.proto.EdgeAttributePayload graphviz = 1;
-      hstd.ext.graph.kw.proto.KiwiEdgeVisualAttributePayload kiwi = 2;
-      hstd.ext.graph.elk.proto.ElkEdgeVisualAttributePayload elk = 3;
+      hstd.ext.graph.kw.proto.KiwiEdgeVisualAttributePayloadBase kiwi = 2;
+      hstd.ext.graph.elk.proto.ElkEdgeVisualAttributePayloadBase elk = 3;
     }
   }
   string source = 1;
@@ -47,22 +45,27 @@ message DiaEdge {
 }
 
 message DiaConstraint {
+  message NoConstraint {
+
+  }
   enum Kind {
-    Kind_KiwiAlignConstraintPayload_f = 0;
-    Kind_KiwiSeparateConstraintPayload_f = 1;
-    Kind_KiwiMultiSeparateConstraintPayload_f = 2;
-    Kind_KiwiRelativeConstraintPayload_f = 3;
-    Kind_KiwiLinearConstraintPayload_f = 4;
-    Kind_KiwiEvenGapConstraintPayload_f = 5;
+    Kind_NoConstraint_f = 0;
+    Kind_KwAlign_f = 1;
+    Kind_KwSeparate_f = 2;
+    Kind_KwMultiSeparate_f = 3;
+    Kind_KwRelative_f = 4;
+    Kind_KwLinear_f = 5;
+    Kind_KwEvenGap_f = 6;
   }
   message Data {
     oneof kind {
-      hstd.ext.graph.kw.proto.KiwiAlignConstraintPayload kw_align = 1;
-      hstd.ext.graph.kw.proto.KiwiSeparateConstraintPayload kw_separate = 2;
-      hstd.ext.graph.kw.proto.KiwiMultiSeparateConstraintPayload kw_multi_separate = 3;
-      hstd.ext.graph.kw.proto.KiwiRelativeConstraintPayload kw_relative = 4;
-      hstd.ext.graph.kw.proto.KiwiLinearConstraintPayload kw_linear = 5;
-      hstd.ext.graph.kw.proto.KiwiEvenGapConstraintPayload kw_even_gap = 6;
+      hstd.ext.graph.diagram.proto.DiaConstraint.NoConstraint no_constraint = 1;
+      hstd.ext.graph.kw.proto.KiwiAlignConstraintPayloadBase kw_align = 2;
+      hstd.ext.graph.kw.proto.KiwiSeparateConstraintPayloadBase kw_separate = 3;
+      hstd.ext.graph.kw.proto.KiwiMultiSeparateConstraintPayloadBase kw_multi_separate = 4;
+      hstd.ext.graph.kw.proto.KiwiRelativeConstraintPayloadBase kw_relative = 5;
+      hstd.ext.graph.kw.proto.KiwiLinearConstraintPayloadBase kw_linear = 6;
+      hstd.ext.graph.kw.proto.KiwiEvenGapConstraintPayloadBase kw_even_gap = 7;
     }
   }
   hstd.ext.graph.diagram.proto.DiaConstraint.Data data = 1;
@@ -74,16 +77,16 @@ message DiaCluster {
   }
   enum Kind {
     Kind_NoAlgorithm_f = 0;
-    Kind_GroupAttributePayload_f = 1;
-    Kind_KiwiGroupVisualAttributePayload_f = 2;
-    Kind_ElkGroupVisualAttributePayload_f = 3;
+    Kind_Graphviz_f = 1;
+    Kind_Kiwi_f = 2;
+    Kind_Elk_f = 3;
   }
   message Data {
     oneof kind {
       hstd.ext.graph.diagram.proto.DiaCluster.NoAlgorithm no_algorithm = 1;
       hstd.ext.graph.gv.proto.GroupAttributePayload graphviz = 2;
-      hstd.ext.graph.kw.proto.KiwiGroupVisualAttributePayload kiwi = 3;
-      hstd.ext.graph.elk.proto.ElkGroupVisualAttributePayload elk = 4;
+      hstd.ext.graph.kw.proto.KiwiGroupVisualAttributePayloadBase kiwi = 3;
+      hstd.ext.graph.elk.proto.ElkGroupVisualAttributePayloadBase elk = 4;
     }
   }
   string id = 1;

@@ -1,118 +1,186 @@
+// AUTOGEN FILE DO NOT EDIT MANUALLY
 /* clang-format off */
 syntax = "proto3";
 package hstd.ext.graph.gv.proto;
-import "hstd_cpp_lib/graph_base.proto";
 import "hstd_cpp_diagram_lib/graph_visual.proto";
 enum TextAlign {
-  TEXTALIGN_LEFT = 0;
-  TEXTALIGN_CENTER = 1;
-  TEXTALIGN_RIGHT = 2;
+  TextAlign_Left_f = 0;
+  TextAlign_Center_f = 1;
+  TextAlign_Right_f = 2;
+}
+
+enum EdgeDir {
+  EdgeDir_forward_f = 0;
+  EdgeDir_back_f = 1;
+  EdgeDir_both_f = 2;
+  EdgeDir_none_f = 3;
+}
+
+enum Splines {
+  Splines_Ortho_f = 0;
+  Splines_Polyline_f = 1;
+  Splines_Curved_f = 2;
+}
+
+enum RenderFormat {
+  RenderFormat_PNG_f = 0;
+  RenderFormat_PDF_f = 1;
+  RenderFormat_SVG_f = 2;
+  RenderFormat_PS_f = 3;
+  RenderFormat_JPEG_f = 4;
+  RenderFormat_GIF_f = 5;
+  RenderFormat_TIF_f = 6;
+  RenderFormat_BMP_f = 7;
+  RenderFormat_XDOT_f = 8;
+  RenderFormat_DOT_f = 9;
 }
 
 enum Style {
-  STYLE_SOLID = 0;
-  STYLE_DASHED = 1;
-  STYLE_DOTTED = 2;
-  STYLE_BOLD = 3;
-  STYLE_INVIS = 4;
-  STYLE_TAPERED = 5;
-  STYLE_FILLED = 6;
-  STYLE_STRIPED = 7;
-  STYLE_WEDGED = 8;
-  STYLE_DIAGONALS = 9;
-  STYLE_ROUNDED = 10;
+  Style_solid_f = 0;
+  Style_dashed_f = 1;
+  Style_dotted_f = 2;
+  Style_bold_f = 3;
+  Style_invis_f = 4;
+  Style_tapered_f = 5;
+  Style_filled_f = 6;
+  Style_striped_f = 7;
+  Style_wedged_f = 8;
+  Style_diagonals_f = 9;
+  Style_rounded_f = 10;
+}
+
+enum LayoutType {
+  LayoutType_dot_f = 0;
+  LayoutType_neato_f = 1;
+  LayoutType_fdp_f = 2;
+  LayoutType_sfdp_f = 3;
+  LayoutType_twopi_f = 4;
+  LayoutType_circo_f = 5;
+  LayoutType_osage_f = 6;
+  LayoutType_patchwork_f = 7;
+}
+
+enum NodeArrowType {
+  NodeArrowType_normal_f = 0;
+  NodeArrowType_inv_f = 1;
+  NodeArrowType_dot_f = 2;
+  NodeArrowType_odot_f = 3;
+  NodeArrowType_none_f = 4;
+  NodeArrowType_tee_f = 5;
+  NodeArrowType_empty_f = 6;
+  NodeArrowType_invempty_f = 7;
+  NodeArrowType_diamond_f = 8;
+  NodeArrowType_odiamond_f = 9;
+  NodeArrowType_ediamond_f = 10;
+  NodeArrowType_open_f = 11;
+  NodeArrowType_halfopen_f = 12;
+  NodeArrowType_vee_f = 13;
+  NodeArrowType_invvee_f = 14;
+  NodeArrowType_box_f = 15;
+  NodeArrowType_obox_f = 16;
+  NodeArrowType_crow_f = 17;
+  NodeArrowType_invcrow_f = 18;
+  NodeArrowType_curve_f = 19;
+  NodeArrowType_icurve_f = 20;
+  NodeArrowType_lace_f = 21;
+  NodeArrowType_ilace_f = 22;
 }
 
 enum NodeArrowSize {
-  NODEARROWSIZE_TINY = 0;
-  NODEARROWSIZE_SMALL = 1;
-  NODEARROWSIZE_NORMAL = 2;
-  NODEARROWSIZE_LARGE = 3;
-  NODEARROWSIZE_HUGE = 4;
+  NodeArrowSize_tiny_f = 0;
+  NodeArrowSize_small_f = 1;
+  NodeArrowSize_normal_f = 2;
+  NodeArrowSize_large_f = 3;
+  NodeArrowSize_huge_f = 4;
 }
 
 enum NodeDir {
-  NODEDIR_FORWARD = 0;
-  NODEDIR_BACK = 1;
-  NODEDIR_BOTH = 2;
-  NODEDIR_NONE = 3;
+  NodeDir_NODEDIR_FORWARD_f = 0;
+  NodeDir_NODEDIR_BACK_f = 1;
+  NodeDir_NODEDIR_BOTH_f = 2;
+  NodeDir_NODEDIR_NONE_f = 3;
 }
 
 enum Rank {
-  RANK_NONE = 0;
-  RANK_SAME = 1;
-  RANK_SOURCE = 2;
-  RANK_SINK = 3;
+  Rank_none_f = 0;
+  Rank_same_f = 1;
+  Rank_source_f = 2;
+  Rank_sink_f = 3;
 }
 
 enum RankDirection {
-  RANKDIRECTION_LR = 0;
-  RANKDIRECTION_TB = 1;
-  RANKDIRECTION_BT = 2;
-  RANKDIRECTION_RL = 3;
+  RankDirection_LR_f = 0;
+  RankDirection_TB_f = 1;
+  RankDirection_BT_f = 2;
+  RankDirection_RL_f = 3;
 }
 
 enum NodeShape {
-  NODESHAPE_BOX = 0;
-  NODESHAPE_POLYGON = 1;
-  NODESHAPE_ELLIPSE = 2;
-  NODESHAPE_OVAL = 3;
-  NODESHAPE_CIRCLE = 4;
-  NODESHAPE_POINT = 5;
-  NODESHAPE_EGG = 6;
-  NODESHAPE_TRIANGLE = 7;
-  NODESHAPE_PLAINTEXT = 8;
-  NODESHAPE_PLAIN = 9;
-  NODESHAPE_DIAMOND = 10;
-  NODESHAPE_TRAPEZIUM = 11;
-  NODESHAPE_PARALLELOGRAM = 12;
-  NODESHAPE_HOUSE = 13;
-  NODESHAPE_PENTAGON = 14;
-  NODESHAPE_HEXAGON = 15;
-  NODESHAPE_SEPTAGON = 16;
-  NODESHAPE_OCTAGON = 17;
-  NODESHAPE_DOUBLECIRCLE = 18;
-  NODESHAPE_DOUBLEOCTAGON = 19;
-  NODESHAPE_TRIPLEOCTAGON = 20;
-  NODESHAPE_INVTRIANGLE = 21;
-  NODESHAPE_INVTRAPEZIUM = 22;
-  NODESHAPE_INVHOUSE = 23;
-  NODESHAPE_MDIAMOND = 24;
-  NODESHAPE_MSQUARE = 25;
-  NODESHAPE_MCIRCLE = 26;
-  NODESHAPE_RECT = 27;
-  NODESHAPE_RECTANGLE = 28;
-  NODESHAPE_SQUARE = 29;
-  NODESHAPE_STAR = 30;
-  NODESHAPE_NONE = 31;
-  NODESHAPE_UNDERLINE = 32;
-  NODESHAPE_CYLINDER = 33;
-  NODESHAPE_NOTE = 34;
-  NODESHAPE_TAB = 35;
-  NODESHAPE_FOLDER = 36;
-  NODESHAPE_BOX3D = 37;
-  NODESHAPE_COMPONENT = 38;
-  NODESHAPE_PROMOTER = 39;
-  NODESHAPE_CDS = 40;
-  NODESHAPE_TERMINATOR = 41;
-  NODESHAPE_UTR = 42;
-  NODESHAPE_PRIMERSITE = 43;
-  NODESHAPE_RESTRICTIONSITE = 44;
-  NODESHAPE_FIVEPOVERHANG = 45;
-  NODESHAPE_THREEPOVERHANG = 46;
-  NODESHAPE_NOVERHANG = 47;
-  NODESHAPE_ASSEMBLY = 48;
-  NODESHAPE_SIGNATURE = 49;
-  NODESHAPE_INSULATOR = 50;
-  NODESHAPE_RIBOSITE = 51;
-  NODESHAPE_RECORD = 52;
-  NODESHAPE_RNASTAB = 53;
-  NODESHAPE_PROTEASESITE = 54;
-  NODESHAPE_PROTEINSTAB = 55;
-  NODESHAPE_RPROMOTER = 56;
-  NODESHAPE_RARROW = 57;
-  NODESHAPE_LARROW = 58;
-  NODESHAPE_LPROMOTER = 59;
+  NodeShape_box_f = 0;
+  NodeShape_polygon_f = 1;
+  NodeShape_ellipse_f = 2;
+  NodeShape_oval_f = 3;
+  NodeShape_circle_f = 4;
+  NodeShape_point_f = 5;
+  NodeShape_egg_f = 6;
+  NodeShape_triangle_f = 7;
+  NodeShape_plaintext_f = 8;
+  NodeShape_plain_f = 9;
+  NodeShape_diamond_f = 10;
+  NodeShape_trapezium_f = 11;
+  NodeShape_parallelogram_f = 12;
+  NodeShape_house_f = 13;
+  NodeShape_pentagon_f = 14;
+  NodeShape_hexagon_f = 15;
+  NodeShape_septagon_f = 16;
+  NodeShape_octagon_f = 17;
+  NodeShape_doublecircle_f = 18;
+  NodeShape_doubleoctagon_f = 19;
+  NodeShape_tripleoctagon_f = 20;
+  NodeShape_invtriangle_f = 21;
+  NodeShape_invtrapezium_f = 22;
+  NodeShape_invhouse_f = 23;
+  NodeShape_mdiamond_f = 24;
+  NodeShape_msquare_f = 25;
+  NodeShape_mcircle_f = 26;
+  NodeShape_rect_f = 27;
+  NodeShape_rectangle_f = 28;
+  NodeShape_square_f = 29;
+  NodeShape_star_f = 30;
+  NodeShape_none_f = 31;
+  NodeShape_underline_f = 32;
+  NodeShape_cylinder_f = 33;
+  NodeShape_note_f = 34;
+  NodeShape_tab_f = 35;
+  NodeShape_folder_f = 36;
+  NodeShape_box3d_f = 37;
+  NodeShape_component_f = 38;
+  NodeShape_promoter_f = 39;
+  NodeShape_cds_f = 40;
+  NodeShape_terminator_f = 41;
+  NodeShape_utr_f = 42;
+  NodeShape_primersite_f = 43;
+  NodeShape_restrictionsite_f = 44;
+  NodeShape_fivepoverhang_f = 45;
+  NodeShape_threepoverhang_f = 46;
+  NodeShape_noverhang_f = 47;
+  NodeShape_assembly_f = 48;
+  NodeShape_signature_f = 49;
+  NodeShape_insulator_f = 50;
+  NodeShape_ribosite_f = 51;
+  NodeShape_record_f = 52;
+  NodeShape_rnastab_f = 53;
+  NodeShape_proteasesite_f = 54;
+  NodeShape_proteinstab_f = 55;
+  NodeShape_rpromoter_f = 56;
+  NodeShape_rarrow_f = 57;
+  NodeShape_larrow_f = 58;
+  NodeShape_lpromoter_f = 59;
+}
+
+message AlignedStr {
+  hstd.ext.graph.gv.proto.TextAlign align = 1;
+  string text = 2;
 }
 
 message PointPayload {
@@ -132,16 +200,14 @@ message NodeAttributePayload {
   optional string fontname = 9;
   optional double fontsize = 10;
   optional double height = 11;
-  optional string label = 12;
-  optional hstd.ext.graph.gv.proto.TextAlign label_align = 13;
-  optional hstd.ext.graph.gv.proto.PointPayload pos = 14;
-  optional string URL = 15;
-  optional double width = 16;
-  optional string xlabel = 17;
-  optional hstd.ext.graph.gv.proto.TextAlign xlabel_align = 18;
-  optional hstd.ext.graph.gv.proto.PointPayload xlabelpos = 19;
-  optional hstd.ext.graph.gv.proto.PointPayload margin = 20;
-  string parent_stable_id = 21;
+  optional hstd.ext.graph.gv.proto.AlignedStr label = 12;
+  optional hstd.ext.graph.gv.proto.PointPayload pos = 13;
+  optional string URL = 14;
+  optional double width = 15;
+  optional hstd.ext.graph.gv.proto.AlignedStr xlabel = 16;
+  optional hstd.ext.graph.gv.proto.PointPayload xlabelpos = 17;
+  optional hstd.ext.graph.gv.proto.PointPayload margin = 18;
+  string parent_stable_id = 19;
 }
 
 message EdgeAttributePayload {
@@ -150,16 +216,15 @@ message EdgeAttributePayload {
   optional string fontcolor = 3;
   optional string fontname = 4;
   optional double fontsize = 5;
-  optional string label = 6;
-  optional hstd.ext.graph.gv.proto.TextAlign label_align = 7;
-  optional hstd.ext.graph.gv.proto.PointPayload lp = 8;
-  optional double penwidth = 9;
-  optional hstd.ext.graph.gv.proto.Style style = 10;
-  optional string URL = 11;
-  optional string lhead = 12;
-  optional string ltail = 13;
-  optional hstd.ext.graph.gv.proto.NodeDir dir = 14;
-  string parent_stable_id = 15;
+  optional hstd.ext.graph.gv.proto.AlignedStr label = 6;
+  optional hstd.ext.graph.gv.proto.PointPayload lp = 7;
+  optional double penwidth = 8;
+  optional hstd.ext.graph.gv.proto.Style style = 9;
+  optional string URL = 10;
+  optional string lhead = 11;
+  optional string ltail = 12;
+  optional hstd.ext.graph.gv.proto.NodeDir dir = 13;
+  string parent_stable_id = 14;
 }
 
 message GroupAttributePayload {
@@ -175,26 +240,24 @@ message GroupAttributePayload {
     optional hstd.ext.graph.gv.proto.Style style = 9;
     optional string fontname = 10;
     optional double fontsize = 11;
-    optional string label = 12;
-    optional hstd.ext.graph.gv.proto.TextAlign label_align = 13;
-    optional string labelURL = 14;
-    optional hstd.ext.graph.gv.proto.TextAlign labelURL_align = 15;
-    optional string labeljust = 16;
-    optional string labelloc = 17;
-    optional string layersep = 18;
-    optional string layers = 19;
-    optional hstd.ext.graph.gv.proto.PointPayload margin = 20;
-    optional hstd.ext.graph.gv.proto.PointPayload pad = 21;
-    optional string outputorder = 22;
-    optional string pagedir = 23;
-    optional double pageheight = 24;
-    optional double pagewidth = 25;
-    optional double resolution = 26;
-    optional hstd.ext.graph.gv.proto.PointPayload size = 27;
-    optional string splines = 28;
-    optional string stylesheet = 29;
-    optional bool truecolor = 30;
-    optional hstd.ext.graph.gv.proto.PointPayload viewport = 31;
+    optional hstd.ext.graph.gv.proto.AlignedStr label = 12;
+    optional hstd.ext.graph.gv.proto.AlignedStr labelURL = 13;
+    optional string labeljust = 14;
+    optional string labelloc = 15;
+    optional string layersep = 16;
+    optional string layers = 17;
+    optional hstd.ext.graph.gv.proto.PointPayload margin = 18;
+    optional hstd.ext.graph.gv.proto.PointPayload pad = 19;
+    optional string outputorder = 20;
+    optional string pagedir = 21;
+    optional double pageheight = 22;
+    optional double pagewidth = 23;
+    optional double resolution = 24;
+    optional hstd.ext.graph.gv.proto.PointPayload size = 25;
+    optional hstd.ext.graph.gv.proto.Splines splines = 26;
+    optional string stylesheet = 27;
+    optional bool truecolor = 28;
+    optional hstd.ext.graph.gv.proto.PointPayload viewport = 29;
   }
   message Dot {
     optional hstd.ext.graph.gv.proto.GroupAttributePayload.Common common = 1;

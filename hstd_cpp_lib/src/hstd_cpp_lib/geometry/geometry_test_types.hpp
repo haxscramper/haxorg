@@ -1,10 +1,15 @@
+// AUTOGEN FILE DO NOT EDIT MANUALLY
 /* clang-format off */
 #pragma once
+#include <hstd_cpp_lib/proto_serde/hstd_unidata_register.hpp>
 #include <hstd_cpp_lib/system/basic_templates.hpp>
 #include <hstd_cpp_lib/system/reflection.hpp>
-#include <hstd_cpp_lib/geometry/hstd_geometry.hpp>
-#include <hstd_cpp_lib/proto_serde/hstd_unidata_ops.hpp>
 #include <boost/variant/recursive_wrapper.hpp>
+#include <hstd_cpp_lib/stdlib/Str.hpp>
+#include <hstd_cpp_lib/stdlib/containers/Variant.hpp>
+#include <hstd_cpp_lib/geometry/hstd_geometry.hpp>
+#include <hstd_cpp_lib/stdlib/containers/Vec.hpp>
+#include <hstd_cpp_lib/stdlib/containers/Opt.hpp>
 namespace hstd::ext::geometry_test {
 enum class GeometryDistanceCheck : short int { DISTANCE_BOTH, DISTANCE_X_ONLY, DISTANCE_Y_ONLY, };
 BOOST_DESCRIBE_ENUM_BEGIN(hstd::ext::geometry_test::GeometryDistanceCheck)
@@ -62,8 +67,6 @@ struct GeometryElement {
   static constexpr std::string_view const unidata_id = "GeometryElement";
   hstd::Str id;
   std::variant<hstd::ext::geometry::Rect, hstd::ext::geometry::Point, hstd::ext::geometry::Path> shape;
-  static hstd::ext::unidata::VerifyResult __check_id_id_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
 };
 
 struct GeometryElementRef {
@@ -72,8 +75,6 @@ struct GeometryElementRef {
       BOOST_DESCRIBE_CLASS(Shape, (), (), (), (id));
       static constexpr std::string_view const unidata_id = "GeometryElementRef::Ref::Shape";
       hstd::Str id;
-      static hstd::ext::unidata::VerifyResult __check_id_id_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-      static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
     };
 
     struct Anchor {
@@ -87,8 +88,6 @@ struct GeometryElementRef {
       BOOST_DESCRIBE_CLASS(BBox, (), (), (), (refs));
       static constexpr std::string_view const unidata_id = "GeometryElementRef::Ref::BBox";
       hstd::Vec<hstd::ext::geometry_test::GeometryElementRef::Ref> refs;
-      static hstd::ext::unidata::VerifyResult __check_refs_refs_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-      static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
     };
 
     struct Interpolate {
@@ -97,16 +96,12 @@ struct GeometryElementRef {
       boost::recursive_wrapper<hstd::ext::geometry_test::GeometryElementRef::Ref> start;
       boost::recursive_wrapper<hstd::ext::geometry_test::GeometryElementRef::Ref> end;
       hstd::Opt<double> bias;
-      static hstd::ext::unidata::VerifyResult __check_bias_bias_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-      static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
     };
 
     struct PathExpression {
       BOOST_DESCRIBE_CLASS(PathExpression, (), (), (), (points));
       static constexpr std::string_view const unidata_id = "GeometryElementRef::Ref::PathExpression";
       hstd::Vec<hstd::ext::geometry_test::GeometryElementRef::Ref> points;
-      static hstd::ext::unidata::VerifyResult __check_points_points_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-      static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
     };
 
     struct Measure {
@@ -198,9 +193,6 @@ struct LeftOfCheck {
   hstd::ext::geometry_test::GeometryElementRef relative;
   hstd::Opt<double> rtol;
   hstd::Opt<double> atol;
-  static hstd::ext::unidata::VerifyResult __check_rtol_rtol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyResult __check_atol_atol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
 };
 
 struct RightOfCheck {
@@ -210,9 +202,6 @@ struct RightOfCheck {
   hstd::ext::geometry_test::GeometryElementRef relative;
   hstd::Opt<double> rtol;
   hstd::Opt<double> atol;
-  static hstd::ext::unidata::VerifyResult __check_rtol_rtol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyResult __check_atol_atol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
 };
 
 struct AboveCheck {
@@ -222,9 +211,6 @@ struct AboveCheck {
   hstd::ext::geometry_test::GeometryElementRef relative;
   hstd::Opt<double> rtol;
   hstd::Opt<double> atol;
-  static hstd::ext::unidata::VerifyResult __check_rtol_rtol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyResult __check_atol_atol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
 };
 
 struct BelowCheck {
@@ -234,9 +220,6 @@ struct BelowCheck {
   hstd::ext::geometry_test::GeometryElementRef relative;
   hstd::Opt<double> rtol;
   hstd::Opt<double> atol;
-  static hstd::ext::unidata::VerifyResult __check_rtol_rtol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyResult __check_atol_atol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
 };
 
 struct PartiallyAboveCheck {
@@ -247,10 +230,6 @@ struct PartiallyAboveCheck {
   double max_under_percent;
   hstd::Opt<double> rtol;
   hstd::Opt<double> atol;
-  static hstd::ext::unidata::VerifyResult __check_max_under_percent_max_under_percent_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyResult __check_rtol_rtol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyResult __check_atol_atol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
 };
 
 struct PartiallyBelowCheck {
@@ -261,10 +240,6 @@ struct PartiallyBelowCheck {
   double max_over_percent;
   hstd::Opt<double> rtol;
   hstd::Opt<double> atol;
-  static hstd::ext::unidata::VerifyResult __check_max_over_percent_max_over_percent_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyResult __check_rtol_rtol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyResult __check_atol_atol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
 };
 
 struct PartiallyLeftCheck {
@@ -275,10 +250,6 @@ struct PartiallyLeftCheck {
   double max_over_percent;
   hstd::Opt<double> rtol;
   hstd::Opt<double> atol;
-  static hstd::ext::unidata::VerifyResult __check_max_over_percent_max_over_percent_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyResult __check_rtol_rtol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyResult __check_atol_atol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
 };
 
 struct PartiallyRightCheck {
@@ -289,10 +260,6 @@ struct PartiallyRightCheck {
   double max_over_percent;
   hstd::Opt<double> rtol;
   hstd::Opt<double> atol;
-  static hstd::ext::unidata::VerifyResult __check_max_over_percent_max_over_percent_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyResult __check_rtol_rtol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyResult __check_atol_atol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
 };
 
 struct FullyCoversCheck {
@@ -302,9 +269,6 @@ struct FullyCoversCheck {
   hstd::ext::geometry_test::GeometryElementRef nested;
   hstd::Opt<double> rtol;
   hstd::Opt<double> atol;
-  static hstd::ext::unidata::VerifyResult __check_rtol_rtol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyResult __check_atol_atol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
 };
 
 struct PartiallyCoversCheck {
@@ -315,10 +279,6 @@ struct PartiallyCoversCheck {
   double overlap_percent;
   hstd::Opt<double> rtol;
   hstd::Opt<double> atol;
-  static hstd::ext::unidata::VerifyResult __check_overlap_percent_overlap_percent_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyResult __check_rtol_rtol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyResult __check_atol_atol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
 };
 
 struct AlignedHorizontallyCheck {
@@ -329,10 +289,6 @@ struct AlignedHorizontallyCheck {
   hstd::Opt<double> tolerance;
   hstd::Opt<double> rtol;
   hstd::Opt<double> atol;
-  static hstd::ext::unidata::VerifyResult __check_tolerance_tolerance_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyResult __check_rtol_rtol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyResult __check_atol_atol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
 };
 
 struct AlignedVerticallyCheck {
@@ -343,10 +299,6 @@ struct AlignedVerticallyCheck {
   hstd::Opt<double> tolerance;
   hstd::Opt<double> rtol;
   hstd::Opt<double> atol;
-  static hstd::ext::unidata::VerifyResult __check_tolerance_tolerance_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyResult __check_rtol_rtol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyResult __check_atol_atol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
 };
 
 struct MinDistanceCheck {
@@ -363,10 +315,6 @@ struct MinDistanceCheck {
   hstd::ext::geometry_test::GeometryDistanceCheck distance_check;
   hstd::Opt<double> rtol;
   hstd::Opt<double> atol;
-  static hstd::ext::unidata::VerifyResult __check_min_distance_min_distance_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyResult __check_rtol_rtol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyResult __check_atol_atol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
 };
 
 struct MaxDistanceCheck {
@@ -383,10 +331,6 @@ struct MaxDistanceCheck {
   hstd::ext::geometry_test::GeometryDistanceCheck distance_check;
   hstd::Opt<double> rtol;
   hstd::Opt<double> atol;
-  static hstd::ext::unidata::VerifyResult __check_max_distance_max_distance_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyResult __check_rtol_rtol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyResult __check_atol_atol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
 };
 
 struct DistanceCheck {
@@ -403,10 +347,6 @@ struct DistanceCheck {
   hstd::ext::geometry_test::GeometryDistanceCheck distance_check;
   hstd::Opt<double> rtol;
   hstd::Opt<double> atol;
-  static hstd::ext::unidata::VerifyResult __check_distance_distance_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyResult __check_rtol_rtol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyResult __check_atol_atol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
 };
 
 struct SameSizeCheck {
@@ -417,10 +357,6 @@ struct SameSizeCheck {
   hstd::Opt<double> tolerance;
   hstd::Opt<double> rtol;
   hstd::Opt<double> atol;
-  static hstd::ext::unidata::VerifyResult __check_tolerance_tolerance_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyResult __check_rtol_rtol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyResult __check_atol_atol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
 };
 
 struct SameWidthCheck {
@@ -431,10 +367,6 @@ struct SameWidthCheck {
   hstd::Opt<double> tolerance;
   hstd::Opt<double> rtol;
   hstd::Opt<double> atol;
-  static hstd::ext::unidata::VerifyResult __check_tolerance_tolerance_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyResult __check_rtol_rtol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyResult __check_atol_atol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
 };
 
 struct SameHeightCheck {
@@ -445,10 +377,6 @@ struct SameHeightCheck {
   hstd::Opt<double> tolerance;
   hstd::Opt<double> rtol;
   hstd::Opt<double> atol;
-  static hstd::ext::unidata::VerifyResult __check_tolerance_tolerance_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyResult __check_rtol_rtol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyResult __check_atol_atol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
 };
 
 struct EquidistantCheck {
@@ -456,9 +384,6 @@ struct EquidistantCheck {
   static constexpr std::string_view const unidata_id = "EquidistantCheck";
   hstd::Vec<hstd::ext::geometry_test::GeometryElementRef> elements;
   hstd::Opt<double> tolerance;
-  static hstd::ext::unidata::VerifyResult __check_elements_elements_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyResult __check_tolerance_tolerance_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
 };
 
 struct RelScalar {
@@ -469,9 +394,6 @@ struct RelScalar {
   hstd::ext::geometry_test::GeometryMathRel rel;
   hstd::Opt<double> rtol;
   hstd::Opt<double> atol;
-  static hstd::ext::unidata::VerifyResult __check_rtol_rtol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyResult __check_atol_atol_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
 };
 
 struct GeometryCheck {
@@ -484,8 +406,6 @@ struct GeometryCheck {
   static constexpr std::string_view const unidata_id = "GeometryCheck";
   hstd::Str id;
   hstd::ext::geometry_test::GeometryCheck::Data data = Data{};
-  static hstd::ext::unidata::VerifyResult __check_id_id_check(hstd::ext::unidata::VerifyContext const* ctx, void const* value);
-  static hstd::ext::unidata::VerifyCheckCollection const* get_unidata_checks();
   bool isIntersectsCheck() const;
   hstd::ext::geometry_test::IntersectsCheck const& getIntersectsCheck() const;
   hstd::ext::geometry_test::IntersectsCheck& getIntersectsCheck();
@@ -563,5 +483,7 @@ struct GeometryValidationSpec {
   hstd::Vec<hstd::ext::geometry_test::GeometryCheck> checks;
 };
 
+void __unidata_register_hstd_ext_geometry_test(hstd::ext::unidata::UnidataRegistrationGuard& guard);
+HSTD_REGISTER_UNIDATA_INIT(__unidata_register_hstd_ext_geometry_test, "hstd.ext.geometry_test", {"builtins", "hstd.ext.geometry"})
 }
 /* clang-format on */

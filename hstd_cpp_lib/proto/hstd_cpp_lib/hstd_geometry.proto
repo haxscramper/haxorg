@@ -1,7 +1,7 @@
+// AUTOGEN FILE DO NOT EDIT MANUALLY
 /* clang-format off */
 syntax = "proto3";
 package hstd.ext.geometry.proto;
-import "hstd_cpp_lib/hstd_common.proto";
 message Padding {
   double top = 1;
   double bottom = 2;

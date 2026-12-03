@@ -1,11 +1,12 @@
+// AUTOGEN FILE DO NOT EDIT MANUALLY
 /* clang-format off */
 /* Auto-generated file for model hstd.ext.geometry_test */
 #if HSTD_CPP_BUILD_WITH_PROTOBUF
-#include <hstd_cpp_lib/geometry/geometry_test_serde.hpp>
-#include <hstd_cpp_lib/geometry/hstd_geometry_serde.hpp>
 #include <google/protobuf/struct.pb.h>
 #include <google/protobuf/wrappers.pb.h>
 #include <hstd_cpp_lib/stdlib/serde/Json.hpp>
+#include <hstd_cpp_lib/geometry/geometry_test_serde.hpp>
+#include <hstd_cpp_lib/geometry/hstd_geometry_serde.hpp>
 void hstd::serde::proto_serde<hstd::ext::geometry_test::proto::GeometryElement, hstd::ext::geometry_test::GeometryElement>::write(hstd::ext::geometry_test::proto::GeometryElement* out, hstd::ext::geometry_test::GeometryElement const& in) {
   proto_serde<std::string, hstd::Str>::write(out->mutable_id(), in.id);
   switch (in.shape.index()) {
@@ -59,10 +60,10 @@ void hstd::serde::proto_serde<hstd::ext::geometry_test::proto::GeometryElementRe
 void hstd::serde::proto_serde<hstd::ext::geometry_test::proto::GeometryElementRef::Ref::Anchor, hstd::ext::geometry_test::GeometryElementRef::Ref::Anchor>::write(hstd::ext::geometry_test::proto::GeometryElementRef::Ref::Anchor* out, hstd::ext::geometry_test::GeometryElementRef::Ref::Anchor const& in) {
   switch (in.point.index()) {
     case 0:
-      out->set_geometrypointanchor(static_cast<hstd::ext::geometry_test::proto::GeometryPointAnchor>(std::get<0>(in.point)));
+      out->set_point(static_cast<hstd::ext::geometry_test::proto::GeometryPointAnchor>(std::get<0>(in.point)));
       break;
     case 1:
-      out->set_geometrysideanchor(static_cast<hstd::ext::geometry_test::proto::GeometrySideAnchor>(std::get<1>(in.point)));
+      out->set_anchor(static_cast<hstd::ext::geometry_test::proto::GeometrySideAnchor>(std::get<1>(in.point)));
       break;
   }
   proto_serde<hstd::ext::geometry_test::proto::GeometryElementRef::Ref, boost::recursive_wrapper<hstd::ext::geometry_test::GeometryElementRef::Ref>>::write(out->mutable_ref(), in.ref);
@@ -70,11 +71,11 @@ void hstd::serde::proto_serde<hstd::ext::geometry_test::proto::GeometryElementRe
 
 void hstd::serde::proto_serde<hstd::ext::geometry_test::proto::GeometryElementRef::Ref::Anchor, hstd::ext::geometry_test::GeometryElementRef::Ref::Anchor>::read_fields(hstd::ext::geometry_test::proto::GeometryElementRef::Ref::Anchor const& out, proto_write_accessor<hstd::ext::geometry_test::GeometryElementRef::Ref::Anchor> in) {
   switch (out.point_kind_case()) {
-    case hstd::ext::geometry_test::proto::GeometryElementRef::Ref::Anchor::kGeometrypointanchor:
-      proto_field_reader<hstd::ext::geometry_test::proto::GeometryPointAnchor, hstd::ext::geometry_test::GeometryPointAnchor, true, true>::read(out.geometrypointanchor(), in.for_field(&hstd::ext::geometry_test::GeometryElementRef::Ref::Anchor::point).template for_alternative<0>(), true);
+    case hstd::ext::geometry_test::proto::GeometryElementRef::Ref::Anchor::kPoint:
+      proto_field_reader<hstd::ext::geometry_test::proto::GeometryPointAnchor, hstd::ext::geometry_test::GeometryPointAnchor, true, true>::read(out.point(), in.for_field(&hstd::ext::geometry_test::GeometryElementRef::Ref::Anchor::point).template for_alternative<0>(), true);
       break;
-    case hstd::ext::geometry_test::proto::GeometryElementRef::Ref::Anchor::kGeometrysideanchor:
-      proto_field_reader<hstd::ext::geometry_test::proto::GeometrySideAnchor, hstd::ext::geometry_test::GeometrySideAnchor, true, true>::read(out.geometrysideanchor(), in.for_field(&hstd::ext::geometry_test::GeometryElementRef::Ref::Anchor::point).template for_alternative<1>(), true);
+    case hstd::ext::geometry_test::proto::GeometryElementRef::Ref::Anchor::kAnchor:
+      proto_field_reader<hstd::ext::geometry_test::proto::GeometrySideAnchor, hstd::ext::geometry_test::GeometrySideAnchor, true, true>::read(out.anchor(), in.for_field(&hstd::ext::geometry_test::GeometryElementRef::Ref::Anchor::point).template for_alternative<1>(), true);
       break;
     case hstd::ext::geometry_test::proto::GeometryElementRef::Ref::Anchor::POINT_KIND_NOT_SET: {
       throw ::hstd::logic_assertion_error::init("Invalid incoming data -- KIND_NOT_SET for parsing variant field");
@@ -201,7 +202,7 @@ void hstd::serde::proto_serde<hstd::ext::geometry_test::proto::GeometryElementRe
       proto_serde<hstd::ext::geometry_test::proto::GeometryElementRef::Ref::Interpolate, hstd::ext::geometry_test::GeometryElementRef::Ref::Interpolate>::write(out->mutable_data()->mutable_interpolate(), std::get<3>(in.data));
       break;
     case 4:
-      proto_serde<hstd::ext::geometry_test::proto::GeometryElementRef::Ref::PathExpression, hstd::ext::geometry_test::GeometryElementRef::Ref::PathExpression>::write(out->mutable_data()->mutable_pathexpression(), std::get<4>(in.data));
+      proto_serde<hstd::ext::geometry_test::proto::GeometryElementRef::Ref::PathExpression, hstd::ext::geometry_test::GeometryElementRef::Ref::PathExpression>::write(out->mutable_data()->mutable_path(), std::get<4>(in.data));
       break;
     case 5:
       proto_serde<hstd::ext::geometry_test::proto::GeometryElementRef::Ref::Measure, hstd::ext::geometry_test::GeometryElementRef::Ref::Measure>::write(out->mutable_data()->mutable_measure(), std::get<5>(in.data));
@@ -210,10 +211,10 @@ void hstd::serde::proto_serde<hstd::ext::geometry_test::proto::GeometryElementRe
       proto_serde<hstd::ext::geometry_test::proto::GeometryElementRef::Ref::Math, hstd::ext::geometry_test::GeometryElementRef::Ref::Math>::write(out->mutable_data()->mutable_math(), std::get<6>(in.data));
       break;
     case 7:
-      proto_serde<hstd::ext::geometry_test::proto::GeometryElementRef::Ref::ScalarLiteral, hstd::ext::geometry_test::GeometryElementRef::Ref::ScalarLiteral>::write(out->mutable_data()->mutable_scalarliteral(), std::get<7>(in.data));
+      proto_serde<hstd::ext::geometry_test::proto::GeometryElementRef::Ref::ScalarLiteral, hstd::ext::geometry_test::GeometryElementRef::Ref::ScalarLiteral>::write(out->mutable_data()->mutable_scalar(), std::get<7>(in.data));
       break;
     case 8:
-      proto_serde<hstd::ext::geometry_test::proto::GeometryElementRef::Ref::PointLiteral, hstd::ext::geometry_test::GeometryElementRef::Ref::PointLiteral>::write(out->mutable_data()->mutable_pointliteral(), std::get<8>(in.data));
+      proto_serde<hstd::ext::geometry_test::proto::GeometryElementRef::Ref::PointLiteral, hstd::ext::geometry_test::GeometryElementRef::Ref::PointLiteral>::write(out->mutable_data()->mutable_point(), std::get<8>(in.data));
       break;
   }
 }
@@ -232,8 +233,8 @@ void hstd::serde::proto_serde<hstd::ext::geometry_test::proto::GeometryElementRe
     case hstd::ext::geometry_test::proto::GeometryElementRef::Ref::Data::kInterpolate:
       proto_field_reader<hstd::ext::geometry_test::proto::GeometryElementRef::Ref::Interpolate, hstd::ext::geometry_test::GeometryElementRef::Ref::Interpolate, false, true>::read(out.data().interpolate(), in.for_field(&hstd::ext::geometry_test::GeometryElementRef::Ref::data).template for_alternative<3>(), true);
       break;
-    case hstd::ext::geometry_test::proto::GeometryElementRef::Ref::Data::kPathexpression:
-      proto_field_reader<hstd::ext::geometry_test::proto::GeometryElementRef::Ref::PathExpression, hstd::ext::geometry_test::GeometryElementRef::Ref::PathExpression, false, true>::read(out.data().pathexpression(), in.for_field(&hstd::ext::geometry_test::GeometryElementRef::Ref::data).template for_alternative<4>(), true);
+    case hstd::ext::geometry_test::proto::GeometryElementRef::Ref::Data::kPath:
+      proto_field_reader<hstd::ext::geometry_test::proto::GeometryElementRef::Ref::PathExpression, hstd::ext::geometry_test::GeometryElementRef::Ref::PathExpression, false, true>::read(out.data().path(), in.for_field(&hstd::ext::geometry_test::GeometryElementRef::Ref::data).template for_alternative<4>(), true);
       break;
     case hstd::ext::geometry_test::proto::GeometryElementRef::Ref::Data::kMeasure:
       proto_field_reader<hstd::ext::geometry_test::proto::GeometryElementRef::Ref::Measure, hstd::ext::geometry_test::GeometryElementRef::Ref::Measure, false, true>::read(out.data().measure(), in.for_field(&hstd::ext::geometry_test::GeometryElementRef::Ref::data).template for_alternative<5>(), true);
@@ -241,11 +242,11 @@ void hstd::serde::proto_serde<hstd::ext::geometry_test::proto::GeometryElementRe
     case hstd::ext::geometry_test::proto::GeometryElementRef::Ref::Data::kMath:
       proto_field_reader<hstd::ext::geometry_test::proto::GeometryElementRef::Ref::Math, hstd::ext::geometry_test::GeometryElementRef::Ref::Math, false, true>::read(out.data().math(), in.for_field(&hstd::ext::geometry_test::GeometryElementRef::Ref::data).template for_alternative<6>(), true);
       break;
-    case hstd::ext::geometry_test::proto::GeometryElementRef::Ref::Data::kScalarliteral:
-      proto_field_reader<hstd::ext::geometry_test::proto::GeometryElementRef::Ref::ScalarLiteral, hstd::ext::geometry_test::GeometryElementRef::Ref::ScalarLiteral, false, true>::read(out.data().scalarliteral(), in.for_field(&hstd::ext::geometry_test::GeometryElementRef::Ref::data).template for_alternative<7>(), true);
+    case hstd::ext::geometry_test::proto::GeometryElementRef::Ref::Data::kScalar:
+      proto_field_reader<hstd::ext::geometry_test::proto::GeometryElementRef::Ref::ScalarLiteral, hstd::ext::geometry_test::GeometryElementRef::Ref::ScalarLiteral, false, true>::read(out.data().scalar(), in.for_field(&hstd::ext::geometry_test::GeometryElementRef::Ref::data).template for_alternative<7>(), true);
       break;
-    case hstd::ext::geometry_test::proto::GeometryElementRef::Ref::Data::kPointliteral:
-      proto_field_reader<hstd::ext::geometry_test::proto::GeometryElementRef::Ref::PointLiteral, hstd::ext::geometry_test::GeometryElementRef::Ref::PointLiteral, false, true>::read(out.data().pointliteral(), in.for_field(&hstd::ext::geometry_test::GeometryElementRef::Ref::data).template for_alternative<8>(), true);
+    case hstd::ext::geometry_test::proto::GeometryElementRef::Ref::Data::kPoint:
+      proto_field_reader<hstd::ext::geometry_test::proto::GeometryElementRef::Ref::PointLiteral, hstd::ext::geometry_test::GeometryElementRef::Ref::PointLiteral, false, true>::read(out.data().point(), in.for_field(&hstd::ext::geometry_test::GeometryElementRef::Ref::data).template for_alternative<8>(), true);
       break;
     case hstd::ext::geometry_test::proto::GeometryElementRef::Ref::Data::KIND_NOT_SET: {
       throw ::hstd::logic_assertion_error::init("Invalid incoming data -- KIND_NOT_SET for parsing variant field");
@@ -766,67 +767,67 @@ void hstd::serde::proto_serde<hstd::ext::geometry_test::proto::GeometryCheck, hs
   proto_serde<std::string, hstd::Str>::write(out->mutable_id(), in.id);
   switch (in.data.index()) {
     case 0:
-      proto_serde<hstd::ext::geometry_test::proto::IntersectsCheck, hstd::ext::geometry_test::IntersectsCheck>::write(out->mutable_data()->mutable_intersectscheck(), std::get<0>(in.data));
+      proto_serde<hstd::ext::geometry_test::proto::IntersectsCheck, hstd::ext::geometry_test::IntersectsCheck>::write(out->mutable_data()->mutable_intersects(), std::get<0>(in.data));
       break;
     case 1:
-      proto_serde<hstd::ext::geometry_test::proto::LeftOfCheck, hstd::ext::geometry_test::LeftOfCheck>::write(out->mutable_data()->mutable_leftofcheck(), std::get<1>(in.data));
+      proto_serde<hstd::ext::geometry_test::proto::LeftOfCheck, hstd::ext::geometry_test::LeftOfCheck>::write(out->mutable_data()->mutable_left_of(), std::get<1>(in.data));
       break;
     case 2:
-      proto_serde<hstd::ext::geometry_test::proto::RightOfCheck, hstd::ext::geometry_test::RightOfCheck>::write(out->mutable_data()->mutable_rightofcheck(), std::get<2>(in.data));
+      proto_serde<hstd::ext::geometry_test::proto::RightOfCheck, hstd::ext::geometry_test::RightOfCheck>::write(out->mutable_data()->mutable_right_of(), std::get<2>(in.data));
       break;
     case 3:
-      proto_serde<hstd::ext::geometry_test::proto::AboveCheck, hstd::ext::geometry_test::AboveCheck>::write(out->mutable_data()->mutable_abovecheck(), std::get<3>(in.data));
+      proto_serde<hstd::ext::geometry_test::proto::AboveCheck, hstd::ext::geometry_test::AboveCheck>::write(out->mutable_data()->mutable_above(), std::get<3>(in.data));
       break;
     case 4:
-      proto_serde<hstd::ext::geometry_test::proto::BelowCheck, hstd::ext::geometry_test::BelowCheck>::write(out->mutable_data()->mutable_belowcheck(), std::get<4>(in.data));
+      proto_serde<hstd::ext::geometry_test::proto::BelowCheck, hstd::ext::geometry_test::BelowCheck>::write(out->mutable_data()->mutable_below(), std::get<4>(in.data));
       break;
     case 5:
-      proto_serde<hstd::ext::geometry_test::proto::PartiallyAboveCheck, hstd::ext::geometry_test::PartiallyAboveCheck>::write(out->mutable_data()->mutable_partiallyabovecheck(), std::get<5>(in.data));
+      proto_serde<hstd::ext::geometry_test::proto::PartiallyAboveCheck, hstd::ext::geometry_test::PartiallyAboveCheck>::write(out->mutable_data()->mutable_partially_above(), std::get<5>(in.data));
       break;
     case 6:
-      proto_serde<hstd::ext::geometry_test::proto::PartiallyBelowCheck, hstd::ext::geometry_test::PartiallyBelowCheck>::write(out->mutable_data()->mutable_partiallybelowcheck(), std::get<6>(in.data));
+      proto_serde<hstd::ext::geometry_test::proto::PartiallyBelowCheck, hstd::ext::geometry_test::PartiallyBelowCheck>::write(out->mutable_data()->mutable_partially_below(), std::get<6>(in.data));
       break;
     case 7:
-      proto_serde<hstd::ext::geometry_test::proto::PartiallyLeftCheck, hstd::ext::geometry_test::PartiallyLeftCheck>::write(out->mutable_data()->mutable_partiallyleftcheck(), std::get<7>(in.data));
+      proto_serde<hstd::ext::geometry_test::proto::PartiallyLeftCheck, hstd::ext::geometry_test::PartiallyLeftCheck>::write(out->mutable_data()->mutable_partially_left(), std::get<7>(in.data));
       break;
     case 8:
-      proto_serde<hstd::ext::geometry_test::proto::PartiallyRightCheck, hstd::ext::geometry_test::PartiallyRightCheck>::write(out->mutable_data()->mutable_partiallyrightcheck(), std::get<8>(in.data));
+      proto_serde<hstd::ext::geometry_test::proto::PartiallyRightCheck, hstd::ext::geometry_test::PartiallyRightCheck>::write(out->mutable_data()->mutable_partially_right(), std::get<8>(in.data));
       break;
     case 9:
-      proto_serde<hstd::ext::geometry_test::proto::FullyCoversCheck, hstd::ext::geometry_test::FullyCoversCheck>::write(out->mutable_data()->mutable_fullycoverscheck(), std::get<9>(in.data));
+      proto_serde<hstd::ext::geometry_test::proto::FullyCoversCheck, hstd::ext::geometry_test::FullyCoversCheck>::write(out->mutable_data()->mutable_fully_covers(), std::get<9>(in.data));
       break;
     case 10:
-      proto_serde<hstd::ext::geometry_test::proto::PartiallyCoversCheck, hstd::ext::geometry_test::PartiallyCoversCheck>::write(out->mutable_data()->mutable_partiallycoverscheck(), std::get<10>(in.data));
+      proto_serde<hstd::ext::geometry_test::proto::PartiallyCoversCheck, hstd::ext::geometry_test::PartiallyCoversCheck>::write(out->mutable_data()->mutable_partially_covers(), std::get<10>(in.data));
       break;
     case 11:
-      proto_serde<hstd::ext::geometry_test::proto::AlignedHorizontallyCheck, hstd::ext::geometry_test::AlignedHorizontallyCheck>::write(out->mutable_data()->mutable_alignedhorizontallycheck(), std::get<11>(in.data));
+      proto_serde<hstd::ext::geometry_test::proto::AlignedHorizontallyCheck, hstd::ext::geometry_test::AlignedHorizontallyCheck>::write(out->mutable_data()->mutable_aligned_horizontally(), std::get<11>(in.data));
       break;
     case 12:
-      proto_serde<hstd::ext::geometry_test::proto::AlignedVerticallyCheck, hstd::ext::geometry_test::AlignedVerticallyCheck>::write(out->mutable_data()->mutable_alignedverticallycheck(), std::get<12>(in.data));
+      proto_serde<hstd::ext::geometry_test::proto::AlignedVerticallyCheck, hstd::ext::geometry_test::AlignedVerticallyCheck>::write(out->mutable_data()->mutable_aligned_vertically(), std::get<12>(in.data));
       break;
     case 13:
-      proto_serde<hstd::ext::geometry_test::proto::MinDistanceCheck, hstd::ext::geometry_test::MinDistanceCheck>::write(out->mutable_data()->mutable_mindistancecheck(), std::get<13>(in.data));
+      proto_serde<hstd::ext::geometry_test::proto::MinDistanceCheck, hstd::ext::geometry_test::MinDistanceCheck>::write(out->mutable_data()->mutable_min_distance(), std::get<13>(in.data));
       break;
     case 14:
-      proto_serde<hstd::ext::geometry_test::proto::MaxDistanceCheck, hstd::ext::geometry_test::MaxDistanceCheck>::write(out->mutable_data()->mutable_maxdistancecheck(), std::get<14>(in.data));
+      proto_serde<hstd::ext::geometry_test::proto::MaxDistanceCheck, hstd::ext::geometry_test::MaxDistanceCheck>::write(out->mutable_data()->mutable_max_distance(), std::get<14>(in.data));
       break;
     case 15:
-      proto_serde<hstd::ext::geometry_test::proto::DistanceCheck, hstd::ext::geometry_test::DistanceCheck>::write(out->mutable_data()->mutable_distancecheck(), std::get<15>(in.data));
+      proto_serde<hstd::ext::geometry_test::proto::DistanceCheck, hstd::ext::geometry_test::DistanceCheck>::write(out->mutable_data()->mutable_distance(), std::get<15>(in.data));
       break;
     case 16:
-      proto_serde<hstd::ext::geometry_test::proto::SameSizeCheck, hstd::ext::geometry_test::SameSizeCheck>::write(out->mutable_data()->mutable_samesizecheck(), std::get<16>(in.data));
+      proto_serde<hstd::ext::geometry_test::proto::SameSizeCheck, hstd::ext::geometry_test::SameSizeCheck>::write(out->mutable_data()->mutable_same_size(), std::get<16>(in.data));
       break;
     case 17:
-      proto_serde<hstd::ext::geometry_test::proto::SameWidthCheck, hstd::ext::geometry_test::SameWidthCheck>::write(out->mutable_data()->mutable_samewidthcheck(), std::get<17>(in.data));
+      proto_serde<hstd::ext::geometry_test::proto::SameWidthCheck, hstd::ext::geometry_test::SameWidthCheck>::write(out->mutable_data()->mutable_same_width(), std::get<17>(in.data));
       break;
     case 18:
-      proto_serde<hstd::ext::geometry_test::proto::SameHeightCheck, hstd::ext::geometry_test::SameHeightCheck>::write(out->mutable_data()->mutable_sameheightcheck(), std::get<18>(in.data));
+      proto_serde<hstd::ext::geometry_test::proto::SameHeightCheck, hstd::ext::geometry_test::SameHeightCheck>::write(out->mutable_data()->mutable_same_height(), std::get<18>(in.data));
       break;
     case 19:
-      proto_serde<hstd::ext::geometry_test::proto::EquidistantCheck, hstd::ext::geometry_test::EquidistantCheck>::write(out->mutable_data()->mutable_equidistantcheck(), std::get<19>(in.data));
+      proto_serde<hstd::ext::geometry_test::proto::EquidistantCheck, hstd::ext::geometry_test::EquidistantCheck>::write(out->mutable_data()->mutable_equidistant(), std::get<19>(in.data));
       break;
     case 20:
-      proto_serde<hstd::ext::geometry_test::proto::RelScalar, hstd::ext::geometry_test::RelScalar>::write(out->mutable_data()->mutable_relscalar(), std::get<20>(in.data));
+      proto_serde<hstd::ext::geometry_test::proto::RelScalar, hstd::ext::geometry_test::RelScalar>::write(out->mutable_data()->mutable_rel_scalar(), std::get<20>(in.data));
       break;
   }
 }
@@ -834,68 +835,68 @@ void hstd::serde::proto_serde<hstd::ext::geometry_test::proto::GeometryCheck, hs
 void hstd::serde::proto_serde<hstd::ext::geometry_test::proto::GeometryCheck, hstd::ext::geometry_test::GeometryCheck>::read_fields(hstd::ext::geometry_test::proto::GeometryCheck const& out, proto_write_accessor<hstd::ext::geometry_test::GeometryCheck> in) {
   proto_field_reader<std::string, hstd::Str, false, false>::read(out.id(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::id), true);
   switch (out.data().kind_case()) {
-    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kIntersectscheck:
-      proto_field_reader<hstd::ext::geometry_test::proto::IntersectsCheck, hstd::ext::geometry_test::IntersectsCheck, false, true>::read(out.data().intersectscheck(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<0>(), true);
+    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kIntersects:
+      proto_field_reader<hstd::ext::geometry_test::proto::IntersectsCheck, hstd::ext::geometry_test::IntersectsCheck, false, true>::read(out.data().intersects(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<0>(), true);
       break;
-    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kLeftofcheck:
-      proto_field_reader<hstd::ext::geometry_test::proto::LeftOfCheck, hstd::ext::geometry_test::LeftOfCheck, false, true>::read(out.data().leftofcheck(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<1>(), true);
+    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kLeftOf:
+      proto_field_reader<hstd::ext::geometry_test::proto::LeftOfCheck, hstd::ext::geometry_test::LeftOfCheck, false, true>::read(out.data().left_of(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<1>(), true);
       break;
-    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kRightofcheck:
-      proto_field_reader<hstd::ext::geometry_test::proto::RightOfCheck, hstd::ext::geometry_test::RightOfCheck, false, true>::read(out.data().rightofcheck(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<2>(), true);
+    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kRightOf:
+      proto_field_reader<hstd::ext::geometry_test::proto::RightOfCheck, hstd::ext::geometry_test::RightOfCheck, false, true>::read(out.data().right_of(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<2>(), true);
       break;
-    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kAbovecheck:
-      proto_field_reader<hstd::ext::geometry_test::proto::AboveCheck, hstd::ext::geometry_test::AboveCheck, false, true>::read(out.data().abovecheck(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<3>(), true);
+    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kAbove:
+      proto_field_reader<hstd::ext::geometry_test::proto::AboveCheck, hstd::ext::geometry_test::AboveCheck, false, true>::read(out.data().above(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<3>(), true);
       break;
-    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kBelowcheck:
-      proto_field_reader<hstd::ext::geometry_test::proto::BelowCheck, hstd::ext::geometry_test::BelowCheck, false, true>::read(out.data().belowcheck(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<4>(), true);
+    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kBelow:
+      proto_field_reader<hstd::ext::geometry_test::proto::BelowCheck, hstd::ext::geometry_test::BelowCheck, false, true>::read(out.data().below(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<4>(), true);
       break;
-    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kPartiallyabovecheck:
-      proto_field_reader<hstd::ext::geometry_test::proto::PartiallyAboveCheck, hstd::ext::geometry_test::PartiallyAboveCheck, false, true>::read(out.data().partiallyabovecheck(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<5>(), true);
+    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kPartiallyAbove:
+      proto_field_reader<hstd::ext::geometry_test::proto::PartiallyAboveCheck, hstd::ext::geometry_test::PartiallyAboveCheck, false, true>::read(out.data().partially_above(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<5>(), true);
       break;
-    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kPartiallybelowcheck:
-      proto_field_reader<hstd::ext::geometry_test::proto::PartiallyBelowCheck, hstd::ext::geometry_test::PartiallyBelowCheck, false, true>::read(out.data().partiallybelowcheck(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<6>(), true);
+    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kPartiallyBelow:
+      proto_field_reader<hstd::ext::geometry_test::proto::PartiallyBelowCheck, hstd::ext::geometry_test::PartiallyBelowCheck, false, true>::read(out.data().partially_below(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<6>(), true);
       break;
-    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kPartiallyleftcheck:
-      proto_field_reader<hstd::ext::geometry_test::proto::PartiallyLeftCheck, hstd::ext::geometry_test::PartiallyLeftCheck, false, true>::read(out.data().partiallyleftcheck(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<7>(), true);
+    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kPartiallyLeft:
+      proto_field_reader<hstd::ext::geometry_test::proto::PartiallyLeftCheck, hstd::ext::geometry_test::PartiallyLeftCheck, false, true>::read(out.data().partially_left(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<7>(), true);
       break;
-    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kPartiallyrightcheck:
-      proto_field_reader<hstd::ext::geometry_test::proto::PartiallyRightCheck, hstd::ext::geometry_test::PartiallyRightCheck, false, true>::read(out.data().partiallyrightcheck(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<8>(), true);
+    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kPartiallyRight:
+      proto_field_reader<hstd::ext::geometry_test::proto::PartiallyRightCheck, hstd::ext::geometry_test::PartiallyRightCheck, false, true>::read(out.data().partially_right(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<8>(), true);
       break;
-    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kFullycoverscheck:
-      proto_field_reader<hstd::ext::geometry_test::proto::FullyCoversCheck, hstd::ext::geometry_test::FullyCoversCheck, false, true>::read(out.data().fullycoverscheck(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<9>(), true);
+    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kFullyCovers:
+      proto_field_reader<hstd::ext::geometry_test::proto::FullyCoversCheck, hstd::ext::geometry_test::FullyCoversCheck, false, true>::read(out.data().fully_covers(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<9>(), true);
       break;
-    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kPartiallycoverscheck:
-      proto_field_reader<hstd::ext::geometry_test::proto::PartiallyCoversCheck, hstd::ext::geometry_test::PartiallyCoversCheck, false, true>::read(out.data().partiallycoverscheck(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<10>(), true);
+    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kPartiallyCovers:
+      proto_field_reader<hstd::ext::geometry_test::proto::PartiallyCoversCheck, hstd::ext::geometry_test::PartiallyCoversCheck, false, true>::read(out.data().partially_covers(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<10>(), true);
       break;
-    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kAlignedhorizontallycheck:
-      proto_field_reader<hstd::ext::geometry_test::proto::AlignedHorizontallyCheck, hstd::ext::geometry_test::AlignedHorizontallyCheck, false, true>::read(out.data().alignedhorizontallycheck(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<11>(), true);
+    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kAlignedHorizontally:
+      proto_field_reader<hstd::ext::geometry_test::proto::AlignedHorizontallyCheck, hstd::ext::geometry_test::AlignedHorizontallyCheck, false, true>::read(out.data().aligned_horizontally(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<11>(), true);
       break;
-    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kAlignedverticallycheck:
-      proto_field_reader<hstd::ext::geometry_test::proto::AlignedVerticallyCheck, hstd::ext::geometry_test::AlignedVerticallyCheck, false, true>::read(out.data().alignedverticallycheck(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<12>(), true);
+    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kAlignedVertically:
+      proto_field_reader<hstd::ext::geometry_test::proto::AlignedVerticallyCheck, hstd::ext::geometry_test::AlignedVerticallyCheck, false, true>::read(out.data().aligned_vertically(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<12>(), true);
       break;
-    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kMindistancecheck:
-      proto_field_reader<hstd::ext::geometry_test::proto::MinDistanceCheck, hstd::ext::geometry_test::MinDistanceCheck, false, true>::read(out.data().mindistancecheck(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<13>(), true);
+    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kMinDistance:
+      proto_field_reader<hstd::ext::geometry_test::proto::MinDistanceCheck, hstd::ext::geometry_test::MinDistanceCheck, false, true>::read(out.data().min_distance(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<13>(), true);
       break;
-    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kMaxdistancecheck:
-      proto_field_reader<hstd::ext::geometry_test::proto::MaxDistanceCheck, hstd::ext::geometry_test::MaxDistanceCheck, false, true>::read(out.data().maxdistancecheck(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<14>(), true);
+    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kMaxDistance:
+      proto_field_reader<hstd::ext::geometry_test::proto::MaxDistanceCheck, hstd::ext::geometry_test::MaxDistanceCheck, false, true>::read(out.data().max_distance(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<14>(), true);
       break;
-    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kDistancecheck:
-      proto_field_reader<hstd::ext::geometry_test::proto::DistanceCheck, hstd::ext::geometry_test::DistanceCheck, false, true>::read(out.data().distancecheck(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<15>(), true);
+    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kDistance:
+      proto_field_reader<hstd::ext::geometry_test::proto::DistanceCheck, hstd::ext::geometry_test::DistanceCheck, false, true>::read(out.data().distance(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<15>(), true);
       break;
-    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kSamesizecheck:
-      proto_field_reader<hstd::ext::geometry_test::proto::SameSizeCheck, hstd::ext::geometry_test::SameSizeCheck, false, true>::read(out.data().samesizecheck(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<16>(), true);
+    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kSameSize:
+      proto_field_reader<hstd::ext::geometry_test::proto::SameSizeCheck, hstd::ext::geometry_test::SameSizeCheck, false, true>::read(out.data().same_size(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<16>(), true);
       break;
-    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kSamewidthcheck:
-      proto_field_reader<hstd::ext::geometry_test::proto::SameWidthCheck, hstd::ext::geometry_test::SameWidthCheck, false, true>::read(out.data().samewidthcheck(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<17>(), true);
+    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kSameWidth:
+      proto_field_reader<hstd::ext::geometry_test::proto::SameWidthCheck, hstd::ext::geometry_test::SameWidthCheck, false, true>::read(out.data().same_width(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<17>(), true);
       break;
-    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kSameheightcheck:
-      proto_field_reader<hstd::ext::geometry_test::proto::SameHeightCheck, hstd::ext::geometry_test::SameHeightCheck, false, true>::read(out.data().sameheightcheck(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<18>(), true);
+    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kSameHeight:
+      proto_field_reader<hstd::ext::geometry_test::proto::SameHeightCheck, hstd::ext::geometry_test::SameHeightCheck, false, true>::read(out.data().same_height(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<18>(), true);
       break;
-    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kEquidistantcheck:
-      proto_field_reader<hstd::ext::geometry_test::proto::EquidistantCheck, hstd::ext::geometry_test::EquidistantCheck, false, true>::read(out.data().equidistantcheck(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<19>(), true);
+    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kEquidistant:
+      proto_field_reader<hstd::ext::geometry_test::proto::EquidistantCheck, hstd::ext::geometry_test::EquidistantCheck, false, true>::read(out.data().equidistant(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<19>(), true);
       break;
-    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kRelscalar:
-      proto_field_reader<hstd::ext::geometry_test::proto::RelScalar, hstd::ext::geometry_test::RelScalar, false, true>::read(out.data().relscalar(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<20>(), true);
+    case hstd::ext::geometry_test::proto::GeometryCheck::Data::kRelScalar:
+      proto_field_reader<hstd::ext::geometry_test::proto::RelScalar, hstd::ext::geometry_test::RelScalar, false, true>::read(out.data().rel_scalar(), in.for_field(&hstd::ext::geometry_test::GeometryCheck::data).template for_alternative<20>(), true);
       break;
     case hstd::ext::geometry_test::proto::GeometryCheck::Data::KIND_NOT_SET: {
       throw ::hstd::logic_assertion_error::init("Invalid incoming data -- KIND_NOT_SET for parsing variant field");

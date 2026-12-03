@@ -1,3 +1,4 @@
+// AUTOGEN FILE DO NOT EDIT MANUALLY
 /* clang-format off */
 void visit(R& res, sem::LispCode const& object);
 void visit(R& res, sem::LispCode::Call const& object);

@@ -1,8 +1,593 @@
+// AUTOGEN FILE DO NOT EDIT MANUALLY
 /* clang-format off */
 #include <haxorg_cpp_c_wrap/haxorg_c.h>
 #include <haxorg_cpp_c_wrap/haxorg_c_vtables.hpp>
 #include <haxorg_cpp_c_wrap/haxorg_c_vtables_manual.hpp>
 #include <haxorg_cpp_c_wrap/haxorg_c_utils.hpp>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -2298,13 +2883,19 @@ bool haxorg_SequenceAnnotation_isAnnotatedWith_const(OrgContext* org_context, ha
 
 void haxorg_destroy_SequenceAnnotation(OrgContext* org_context, haxorg_SequenceAnnotation* obj) { org::bind::c::execute_destroy<hstd::SequenceAnnotation>(org_context, obj); }
 
+haxorg_StdString haxorg_NoNode_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_NoNode __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::NoNode::*)() const>(&org::sem::NoNode::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_NoNode(OrgContext* org_context, haxorg_NoNode* obj) { org::bind::c::execute_destroy<org::sem::NoNode>(org_context, obj); }
 
 haxorg_OrgDiagnostics haxorg_ErrorItem_get_diag(OrgContext* org_context, haxorg_ErrorItem __this) { return org::bind::c::get_cpp_field<haxorg_OrgDiagnostics, org::sem::ErrorItem, org::sem::OrgDiagnostics, haxorg_ErrorItem>(org_context, __this, &org::sem::ErrorItem::diag); }
 
+haxorg_StdString haxorg_ErrorItem_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_ErrorItem __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::ErrorItem::*)() const>(&org::sem::ErrorItem::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_ErrorItem(OrgContext* org_context, haxorg_ErrorItem* obj) { org::bind::c::execute_destroy<org::sem::ErrorItem>(org_context, obj); }
 
 haxorg_HstdVecOfSemIdOfErrorItem haxorg_ErrorGroup_get_diagnostics(OrgContext* org_context, haxorg_ErrorGroup __this) { return org::bind::c::get_cpp_field<haxorg_HstdVecOfSemIdOfErrorItem, org::sem::ErrorGroup, hstd::Vec<org::sem::SemId<org::sem::ErrorItem>>, haxorg_ErrorGroup>(org_context, __this, &org::sem::ErrorGroup::diagnostics); }
+
+haxorg_StdString haxorg_ErrorGroup_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_ErrorGroup __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::ErrorGroup::*)() const>(&org::sem::ErrorGroup::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_ErrorGroup(OrgContext* org_context, haxorg_ErrorGroup* obj) { org::bind::c::execute_destroy<org::sem::ErrorGroup>(org_context, obj); }
 
@@ -2332,17 +2923,27 @@ haxorg_StdOptional haxorg_Stmt_getFirstAttrLisp_const(OrgContext* org_context, h
 
 haxorg_StdOptional haxorg_Stmt_getFirstAttrKind_const(OrgContext* org_context, haxorg_Stmt __this, haxorg_HstdStr kind) { return org::bind::c::execute_cpp<haxorg_StdOptional>(static_cast<std::optional<org::sem::AttrValue::Kind>(org::sem::Stmt::*)(hstd::Str const&) const>(&org::sem::Stmt::getFirstAttrKind), org_context, __this, kind); }
 
+haxorg_StdString haxorg_Stmt_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Stmt __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Stmt::*)() const>(&org::sem::Stmt::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_Stmt(OrgContext* org_context, haxorg_Stmt* obj) { org::bind::c::execute_destroy<org::sem::Stmt>(org_context, obj); }
+
+haxorg_StdString haxorg_Inline_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Inline __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Inline::*)() const>(&org::sem::Inline::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_Inline(OrgContext* org_context, haxorg_Inline* obj) { org::bind::c::execute_destroy<org::sem::Inline>(org_context, obj); }
 
+haxorg_StdString haxorg_StmtList_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_StmtList __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::StmtList::*)() const>(&org::sem::StmtList::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_StmtList(OrgContext* org_context, haxorg_StmtList* obj) { org::bind::c::execute_destroy<org::sem::StmtList>(org_context, obj); }
+
+haxorg_StdString haxorg_Empty_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Empty __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Empty::*)() const>(&org::sem::Empty::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_Empty(OrgContext* org_context, haxorg_Empty* obj) { org::bind::c::execute_destroy<org::sem::Empty>(org_context, obj); }
 
 haxorg_HstdStr haxorg_Leaf_get_text(OrgContext* org_context, haxorg_Leaf __this) { return org::bind::c::get_cpp_field<haxorg_HstdStr, org::sem::Leaf, hstd::Str, haxorg_Leaf>(org_context, __this, &org::sem::Leaf::text); }
 
 haxorg_HstdStr haxorg_Leaf_getText_const(OrgContext* org_context, haxorg_Leaf __this) { return org::bind::c::execute_cpp<haxorg_HstdStr>(static_cast<hstd::Str(org::sem::Leaf::*)() const>(&org::sem::Leaf::getText), org_context, __this); }
+
+haxorg_StdString haxorg_Leaf_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Leaf __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Leaf::*)() const>(&org::sem::Leaf::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_Leaf(OrgContext* org_context, haxorg_Leaf* obj) { org::bind::c::execute_destroy<org::sem::Leaf>(org_context, obj); }
 
@@ -2361,6 +2962,8 @@ haxorg_StdOptional haxorg_Time_getMinute_const(OrgContext* org_context, haxorg_T
 haxorg_StdOptional haxorg_Time_getSecond_const(OrgContext* org_context, haxorg_Time __this) { return org::bind::c::execute_cpp<haxorg_StdOptional>(static_cast<std::optional<int>(org::sem::Time::*)() const>(&org::sem::Time::getSecond), org_context, __this); }
 
 haxorg_UserTime haxorg_Time_getStaticTime_const(OrgContext* org_context, haxorg_Time __this) { return org::bind::c::execute_cpp<haxorg_UserTime>(static_cast<hstd::UserTime(org::sem::Time::*)() const>(&org::sem::Time::getStaticTime), org_context, __this); }
+
+haxorg_StdString haxorg_Time_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Time __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Time::*)() const>(&org::sem::Time::get_unidata_runtime_type), org_context, __this); }
 
 bool haxorg_Time_isStatic_const(OrgContext* org_context, haxorg_Time __this) { return org::bind::c::execute_cpp<bool>(static_cast<bool(org::sem::Time::*)() const>(&org::sem::Time::isStatic), org_context, __this); }
 
@@ -2408,11 +3011,15 @@ haxorg_SemIdOfOrg haxorg_TimeRange_get_to(OrgContext* org_context, haxorg_TimeRa
 
 haxorg_StdOptional haxorg_TimeRange_getClockedTimeSeconds_const(OrgContext* org_context, haxorg_TimeRange __this) { return org::bind::c::execute_cpp<haxorg_StdOptional>(static_cast<std::optional<int64_t>(org::sem::TimeRange::*)() const>(&org::sem::TimeRange::getClockedTimeSeconds), org_context, __this); }
 
+haxorg_StdString haxorg_TimeRange_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_TimeRange __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::TimeRange::*)() const>(&org::sem::TimeRange::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_TimeRange(OrgContext* org_context, haxorg_TimeRange* obj) { org::bind::c::execute_destroy<org::sem::TimeRange>(org_context, obj); }
 
 haxorg_HstdStr haxorg_Macro_get_name(OrgContext* org_context, haxorg_Macro __this) { return org::bind::c::get_cpp_field<haxorg_HstdStr, org::sem::Macro, hstd::Str, haxorg_Macro>(org_context, __this, &org::sem::Macro::name); }
 
 haxorg_AttrGroup haxorg_Macro_get_attrs(OrgContext* org_context, haxorg_Macro __this) { return org::bind::c::get_cpp_field<haxorg_AttrGroup, org::sem::Macro, org::sem::AttrGroup, haxorg_Macro>(org_context, __this, &org::sem::Macro::attrs); }
+
+haxorg_StdString haxorg_Macro_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Macro __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Macro::*)() const>(&org::sem::Macro::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_Macro(OrgContext* org_context, haxorg_Macro* obj) { org::bind::c::execute_destroy<org::sem::Macro>(org_context, obj); }
 
@@ -2421,6 +3028,8 @@ haxorg_HstdStr haxorg_Symbol_get_name(OrgContext* org_context, haxorg_Symbol __t
 haxorg_HstdVecOfSymbolParam haxorg_Symbol_get_parameters(OrgContext* org_context, haxorg_Symbol __this) { return org::bind::c::get_cpp_field<haxorg_HstdVecOfSymbolParam, org::sem::Symbol, hstd::Vec<org::sem::Symbol::Param>, haxorg_Symbol>(org_context, __this, &org::sem::Symbol::parameters); }
 
 haxorg_HstdVecOfSemIdOfOrg haxorg_Symbol_get_positional(OrgContext* org_context, haxorg_Symbol __this) { return org::bind::c::get_cpp_field<haxorg_HstdVecOfSemIdOfOrg, org::sem::Symbol, hstd::Vec<org::sem::SemId<org::sem::Org>>, haxorg_Symbol>(org_context, __this, &org::sem::Symbol::positional); }
+
+haxorg_StdString haxorg_Symbol_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Symbol __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Symbol::*)() const>(&org::sem::Symbol::get_unidata_runtime_type), org_context, __this); }
 
 haxorg_StdOptional haxorg_SymbolParam_get_key(OrgContext* org_context, haxorg_SymbolParam __this) { return org::bind::c::get_cpp_field<haxorg_StdOptional, org::sem::Symbol::Param, std::optional<hstd::Str>, haxorg_SymbolParam>(org_context, __this, &org::sem::Symbol::Param::key); }
 
@@ -2432,13 +3041,21 @@ void haxorg_destroy_Symbol(OrgContext* org_context, haxorg_Symbol* obj) { org::b
 
 haxorg_HstdVecOfSemIdOfErrorSkipToken haxorg_ErrorSkipGroup_get_skipped(OrgContext* org_context, haxorg_ErrorSkipGroup __this) { return org::bind::c::get_cpp_field<haxorg_HstdVecOfSemIdOfErrorSkipToken, org::sem::ErrorSkipGroup, hstd::Vec<org::sem::SemId<org::sem::ErrorSkipToken>>, haxorg_ErrorSkipGroup>(org_context, __this, &org::sem::ErrorSkipGroup::skipped); }
 
+haxorg_StdString haxorg_ErrorSkipGroup_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_ErrorSkipGroup __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::ErrorSkipGroup::*)() const>(&org::sem::ErrorSkipGroup::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_ErrorSkipGroup(OrgContext* org_context, haxorg_ErrorSkipGroup* obj) { org::bind::c::execute_destroy<org::sem::ErrorSkipGroup>(org_context, obj); }
+
+haxorg_StdString haxorg_Markup_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Markup __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Markup::*)() const>(&org::sem::Markup::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_Markup(OrgContext* org_context, haxorg_Markup* obj) { org::bind::c::execute_destroy<org::sem::Markup>(org_context, obj); }
 
 haxorg_HstdVecOfStr haxorg_RadioTarget_get_words(OrgContext* org_context, haxorg_RadioTarget __this) { return org::bind::c::get_cpp_field<haxorg_HstdVecOfStr, org::sem::RadioTarget, hstd::Vec<hstd::Str>, haxorg_RadioTarget>(org_context, __this, &org::sem::RadioTarget::words); }
 
+haxorg_StdString haxorg_RadioTarget_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_RadioTarget __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::RadioTarget::*)() const>(&org::sem::RadioTarget::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_RadioTarget(OrgContext* org_context, haxorg_RadioTarget* obj) { org::bind::c::execute_destroy<org::sem::RadioTarget>(org_context, obj); }
+
+haxorg_StdString haxorg_Latex_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Latex __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Latex::*)() const>(&org::sem::Latex::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_Latex(OrgContext* org_context, haxorg_Latex* obj) { org::bind::c::execute_destroy<org::sem::Latex>(org_context, obj); }
 
@@ -2447,6 +3064,8 @@ haxorg_SubtreeLogHead haxorg_SubtreeLog_get_head(OrgContext* org_context, haxorg
 haxorg_StdOptional haxorg_SubtreeLog_get_desc(OrgContext* org_context, haxorg_SubtreeLog __this) { return org::bind::c::get_cpp_field<haxorg_StdOptional, org::sem::SubtreeLog, std::optional<org::sem::SemId<org::sem::StmtList>>, haxorg_SubtreeLog>(org_context, __this, &org::sem::SubtreeLog::desc); }
 
 void haxorg_SubtreeLog_setDescription(OrgContext* org_context, haxorg_SubtreeLog __this, haxorg_SemIdOfOrg desc) { return org::bind::c::execute_cpp<void>(static_cast<void(org::sem::SubtreeLog::*)(org::sem::SemId<org::sem::StmtList>)>(&org::sem::SubtreeLog::setDescription), org_context, __this, desc); }
+
+haxorg_StdString haxorg_SubtreeLog_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_SubtreeLog __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::SubtreeLog::*)() const>(&org::sem::SubtreeLog::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_SubtreeLog(OrgContext* org_context, haxorg_SubtreeLog* obj) { org::bind::c::execute_destroy<org::sem::SubtreeLog>(org_context, obj); }
 
@@ -2496,7 +3115,11 @@ haxorg_HstdStr haxorg_Subtree_getCleanTitle_const(OrgContext* org_context, haxor
 
 haxorg_StdOptional haxorg_Subtree_getTodoKeyword_const(OrgContext* org_context, haxorg_Subtree __this) { return org::bind::c::execute_cpp<haxorg_StdOptional>(static_cast<std::optional<hstd::Str>(org::sem::Subtree::*)() const>(&org::sem::Subtree::getTodoKeyword), org_context, __this); }
 
+haxorg_StdString haxorg_Subtree_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Subtree __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Subtree::*)() const>(&org::sem::Subtree::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_Subtree(OrgContext* org_context, haxorg_Subtree* obj) { org::bind::c::execute_destroy<org::sem::Subtree>(org_context, obj); }
+
+haxorg_StdString haxorg_ColonExample_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_ColonExample __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::ColonExample::*)() const>(&org::sem::ColonExample::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_ColonExample(OrgContext* org_context, haxorg_ColonExample* obj) { org::bind::c::execute_destroy<org::sem::ColonExample>(org_context, obj); }
 
@@ -2505,6 +3128,8 @@ haxorg_HstdStr haxorg_Call_get_name(OrgContext* org_context, haxorg_Call __this)
 haxorg_AttrGroup haxorg_Call_get_attrs(OrgContext* org_context, haxorg_Call __this) { return org::bind::c::get_cpp_field<haxorg_AttrGroup, org::sem::Call, org::sem::AttrGroup, haxorg_Call>(org_context, __this, &org::sem::Call::attrs); }
 
 bool haxorg_Call_get_isCommand(OrgContext* org_context, haxorg_Call __this) { return org::bind::c::get_cpp_field<bool, org::sem::Call, bool, haxorg_Call>(org_context, __this, &org::sem::Call::isCommand); }
+
+haxorg_StdString haxorg_Call_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Call __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Call::*)() const>(&org::sem::Call::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_Call(OrgContext* org_context, haxorg_Call* obj) { org::bind::c::execute_destroy<org::sem::Call>(org_context, obj); }
 
@@ -2517,6 +3142,8 @@ haxorg_StdOptional haxorg_ListItem_get_bullet(OrgContext* org_context, haxorg_Li
 bool haxorg_ListItem_isDescriptionItem_const(OrgContext* org_context, haxorg_ListItem __this) { return org::bind::c::execute_cpp<bool>(static_cast<bool(org::sem::ListItem::*)() const>(&org::sem::ListItem::isDescriptionItem), org_context, __this); }
 
 haxorg_StdOptional haxorg_ListItem_getCleanHeader_const(OrgContext* org_context, haxorg_ListItem __this) { return org::bind::c::execute_cpp<haxorg_StdOptional>(static_cast<std::optional<hstd::Str>(org::sem::ListItem::*)() const>(&org::sem::ListItem::getCleanHeader), org_context, __this); }
+
+haxorg_StdString haxorg_ListItem_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_ListItem __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::ListItem::*)() const>(&org::sem::ListItem::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_ListItem(OrgContext* org_context, haxorg_ListItem* obj) { org::bind::c::execute_destroy<org::sem::ListItem>(org_context, obj); }
 
@@ -2550,15 +3177,21 @@ haxorg_HstdVecOfNamedProperty haxorg_DocumentOptions_getProperties_const(OrgCont
 
 haxorg_StdOptional haxorg_DocumentOptions_getProperty_const(OrgContext* org_context, haxorg_DocumentOptions __this, haxorg_HstdStr kind, haxorg_StdOptional subKind) { return org::bind::c::execute_cpp<haxorg_StdOptional>(static_cast<std::optional<org::sem::NamedProperty>(org::sem::DocumentOptions::*)(hstd::Str const&, std::optional<hstd::Str> const&) const>(&org::sem::DocumentOptions::getProperty), org_context, __this, kind, subKind); }
 
+haxorg_StdString haxorg_DocumentOptions_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_DocumentOptions __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::DocumentOptions::*)() const>(&org::sem::DocumentOptions::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_DocumentOptions(OrgContext* org_context, haxorg_DocumentOptions* obj) { org::bind::c::execute_destroy<org::sem::DocumentOptions>(org_context, obj); }
 
 int haxorg_DocumentFragment_get_baseLine(OrgContext* org_context, haxorg_DocumentFragment __this) { return org::bind::c::get_cpp_field<int, org::sem::DocumentFragment, int, haxorg_DocumentFragment>(org_context, __this, &org::sem::DocumentFragment::baseLine); }
 
 int haxorg_DocumentFragment_get_baseCol(OrgContext* org_context, haxorg_DocumentFragment __this) { return org::bind::c::get_cpp_field<int, org::sem::DocumentFragment, int, haxorg_DocumentFragment>(org_context, __this, &org::sem::DocumentFragment::baseCol); }
 
+haxorg_StdString haxorg_DocumentFragment_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_DocumentFragment __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::DocumentFragment::*)() const>(&org::sem::DocumentFragment::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_DocumentFragment(OrgContext* org_context, haxorg_DocumentFragment* obj) { org::bind::c::execute_destroy<org::sem::DocumentFragment>(org_context, obj); }
 
 haxorg_CriticMarkupKind haxorg_CriticMarkup_get_kind(OrgContext* org_context, haxorg_CriticMarkup __this) { return org::bind::c::get_cpp_field<haxorg_CriticMarkupKind, org::sem::CriticMarkup, org::sem::CriticMarkup::Kind, haxorg_CriticMarkup>(org_context, __this, &org::sem::CriticMarkup::kind); }
+
+haxorg_StdString haxorg_CriticMarkup_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_CriticMarkup __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::CriticMarkup::*)() const>(&org::sem::CriticMarkup::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_CriticMarkup(OrgContext* org_context, haxorg_CriticMarkup* obj) { org::bind::c::execute_destroy<org::sem::CriticMarkup>(org_context, obj); }
 
@@ -2582,6 +3215,8 @@ haxorg_HstdVecOfNamedProperty haxorg_Document_getProperties_const(OrgContext* or
 
 haxorg_StdOptional haxorg_Document_getProperty_const(OrgContext* org_context, haxorg_Document __this, haxorg_HstdStr kind, haxorg_StdOptional subKind) { return org::bind::c::execute_cpp<haxorg_StdOptional>(static_cast<std::optional<org::sem::NamedProperty>(org::sem::Document::*)(hstd::Str const&, std::optional<hstd::Str> const&) const>(&org::sem::Document::getProperty), org_context, __this, kind, subKind); }
 
+haxorg_StdString haxorg_Document_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Document __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Document::*)() const>(&org::sem::Document::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_Document(OrgContext* org_context, haxorg_Document* obj) { org::bind::c::execute_destroy<org::sem::Document>(org_context, obj); }
 
 haxorg_HstdStr haxorg_FileTarget_get_path(OrgContext* org_context, haxorg_FileTarget __this) { return org::bind::c::get_cpp_field<haxorg_HstdStr, org::sem::FileTarget, hstd::Str, haxorg_FileTarget>(org_context, __this, &org::sem::FileTarget::path); }
@@ -2596,15 +3231,23 @@ haxorg_StdOptional haxorg_FileTarget_get_targetId(OrgContext* org_context, haxor
 
 haxorg_StdOptional haxorg_FileTarget_get_regexp(OrgContext* org_context, haxorg_FileTarget __this) { return org::bind::c::get_cpp_field<haxorg_StdOptional, org::sem::FileTarget, std::optional<hstd::Str>, haxorg_FileTarget>(org_context, __this, &org::sem::FileTarget::regexp); }
 
+haxorg_StdString haxorg_FileTarget_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_FileTarget __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::FileTarget::*)() const>(&org::sem::FileTarget::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_FileTarget(OrgContext* org_context, haxorg_FileTarget* obj) { org::bind::c::execute_destroy<org::sem::FileTarget>(org_context, obj); }
 
+haxorg_StdString haxorg_TextSeparator_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_TextSeparator __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::TextSeparator::*)() const>(&org::sem::TextSeparator::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_TextSeparator(OrgContext* org_context, haxorg_TextSeparator* obj) { org::bind::c::execute_destroy<org::sem::TextSeparator>(org_context, obj); }
+
+haxorg_StdString haxorg_DocumentGroup_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_DocumentGroup __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::DocumentGroup::*)() const>(&org::sem::DocumentGroup::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_DocumentGroup(OrgContext* org_context, haxorg_DocumentGroup* obj) { org::bind::c::execute_destroy<org::sem::DocumentGroup>(org_context, obj); }
 
 haxorg_HstdStr haxorg_File_get_relPath(OrgContext* org_context, haxorg_File __this) { return org::bind::c::get_cpp_field<haxorg_HstdStr, org::sem::File, hstd::Str, haxorg_File>(org_context, __this, &org::sem::File::relPath); }
 
 haxorg_HstdStr haxorg_File_get_absPath(OrgContext* org_context, haxorg_File __this) { return org::bind::c::get_cpp_field<haxorg_HstdStr, org::sem::File, hstd::Str, haxorg_File>(org_context, __this, &org::sem::File::absPath); }
+
+haxorg_StdString haxorg_File_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_File __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::File::*)() const>(&org::sem::File::get_unidata_runtime_type), org_context, __this); }
 
 bool haxorg_File_isDocument_const(OrgContext* org_context, haxorg_File __this) { return org::bind::c::execute_cpp<bool>(static_cast<bool(org::sem::File::*)() const>(&org::sem::File::isDocument), org_context, __this); }
 
@@ -2638,11 +3281,15 @@ haxorg_HstdStr haxorg_Directory_get_relPath(OrgContext* org_context, haxorg_Dire
 
 haxorg_HstdStr haxorg_Directory_get_absPath(OrgContext* org_context, haxorg_Directory __this) { return org::bind::c::get_cpp_field<haxorg_HstdStr, org::sem::Directory, hstd::Str, haxorg_Directory>(org_context, __this, &org::sem::Directory::absPath); }
 
+haxorg_StdString haxorg_Directory_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Directory __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Directory::*)() const>(&org::sem::Directory::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_Directory(OrgContext* org_context, haxorg_Directory* obj) { org::bind::c::execute_destroy<org::sem::Directory>(org_context, obj); }
 
 bool haxorg_Symlink_get_isDirectory(OrgContext* org_context, haxorg_Symlink __this) { return org::bind::c::get_cpp_field<bool, org::sem::Symlink, bool, haxorg_Symlink>(org_context, __this, &org::sem::Symlink::isDirectory); }
 
 haxorg_HstdStr haxorg_Symlink_get_absPath(OrgContext* org_context, haxorg_Symlink __this) { return org::bind::c::get_cpp_field<haxorg_HstdStr, org::sem::Symlink, hstd::Str, haxorg_Symlink>(org_context, __this, &org::sem::Symlink::absPath); }
+
+haxorg_StdString haxorg_Symlink_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Symlink __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Symlink::*)() const>(&org::sem::Symlink::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_Symlink(OrgContext* org_context, haxorg_Symlink* obj) { org::bind::c::execute_destroy<org::sem::Symlink>(org_context, obj); }
 
@@ -2651,6 +3298,8 @@ haxorg_HstdStr haxorg_CmdInclude_get_path(OrgContext* org_context, haxorg_CmdInc
 haxorg_StdOptional haxorg_CmdInclude_get_firstLine(OrgContext* org_context, haxorg_CmdInclude __this) { return org::bind::c::get_cpp_field<haxorg_StdOptional, org::sem::CmdInclude, std::optional<int>, haxorg_CmdInclude>(org_context, __this, &org::sem::CmdInclude::firstLine); }
 
 haxorg_StdOptional haxorg_CmdInclude_get_lastLine(OrgContext* org_context, haxorg_CmdInclude __this) { return org::bind::c::get_cpp_field<haxorg_StdOptional, org::sem::CmdInclude, std::optional<int>, haxorg_CmdInclude>(org_context, __this, &org::sem::CmdInclude::lastLine); }
+
+haxorg_StdString haxorg_CmdInclude_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_CmdInclude __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::CmdInclude::*)() const>(&org::sem::CmdInclude::get_unidata_runtime_type), org_context, __this); }
 
 bool haxorg_CmdInclude_isExample_const(OrgContext* org_context, haxorg_CmdInclude __this) { return org::bind::c::execute_cpp<bool>(static_cast<bool(org::sem::CmdInclude::*)() const>(&org::sem::CmdInclude::isExample), org_context, __this); }
 
@@ -3156,6 +3805,8 @@ haxorg_HstdVecOfAttrValue haxorg_Cmd_getAttrs_const(OrgContext* org_context, hax
 
 haxorg_StdOptional haxorg_Cmd_getFirstAttr_const(OrgContext* org_context, haxorg_Cmd __this, haxorg_HstdStr kind) { return org::bind::c::execute_cpp<haxorg_StdOptional>(static_cast<std::optional<org::sem::AttrValue>(org::sem::Cmd::*)(hstd::Str const&) const>(&org::sem::Cmd::getFirstAttr), org_context, __this, kind); }
 
+haxorg_StdString haxorg_Cmd_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Cmd __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Cmd::*)() const>(&org::sem::Cmd::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_Cmd(OrgContext* org_context, haxorg_Cmd* obj) { org::bind::c::execute_destroy<org::sem::Cmd>(org_context, obj); }
 
 haxorg_HstdStr haxorg_CmdCustomRaw_get_name(OrgContext* org_context, haxorg_CmdCustomRaw __this) { return org::bind::c::get_cpp_field<haxorg_HstdStr, org::sem::CmdCustomRaw, hstd::Str, haxorg_CmdCustomRaw>(org_context, __this, &org::sem::CmdCustomRaw::name); }
@@ -3163,6 +3814,8 @@ haxorg_HstdStr haxorg_CmdCustomRaw_get_name(OrgContext* org_context, haxorg_CmdC
 bool haxorg_CmdCustomRaw_get_isAttached(OrgContext* org_context, haxorg_CmdCustomRaw __this) { return org::bind::c::get_cpp_field<bool, org::sem::CmdCustomRaw, bool, haxorg_CmdCustomRaw>(org_context, __this, &org::sem::CmdCustomRaw::isAttached); }
 
 haxorg_HstdStr haxorg_CmdCustomRaw_get_text(OrgContext* org_context, haxorg_CmdCustomRaw __this) { return org::bind::c::get_cpp_field<haxorg_HstdStr, org::sem::CmdCustomRaw, hstd::Str, haxorg_CmdCustomRaw>(org_context, __this, &org::sem::CmdCustomRaw::text); }
+
+haxorg_StdString haxorg_CmdCustomRaw_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_CmdCustomRaw __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::CmdCustomRaw::*)() const>(&org::sem::CmdCustomRaw::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_CmdCustomRaw(OrgContext* org_context, haxorg_CmdCustomRaw* obj) { org::bind::c::execute_destroy<org::sem::CmdCustomRaw>(org_context, obj); }
 
@@ -3172,13 +3825,19 @@ bool haxorg_CmdCustomText_get_isAttached(OrgContext* org_context, haxorg_CmdCust
 
 haxorg_SemIdOfOrg haxorg_CmdCustomText_get_text(OrgContext* org_context, haxorg_CmdCustomText __this) { return org::bind::c::get_cpp_field<haxorg_SemIdOfOrg, org::sem::CmdCustomText, org::sem::SemId<org::sem::Paragraph>, haxorg_CmdCustomText>(org_context, __this, &org::sem::CmdCustomText::text); }
 
+haxorg_StdString haxorg_CmdCustomText_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_CmdCustomText __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::CmdCustomText::*)() const>(&org::sem::CmdCustomText::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_CmdCustomText(OrgContext* org_context, haxorg_CmdCustomText* obj) { org::bind::c::execute_destroy<org::sem::CmdCustomText>(org_context, obj); }
+
+haxorg_StdString haxorg_BlockComment_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_BlockComment __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::BlockComment::*)() const>(&org::sem::BlockComment::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_BlockComment(OrgContext* org_context, haxorg_BlockComment* obj) { org::bind::c::execute_destroy<org::sem::BlockComment>(org_context, obj); }
 
 haxorg_StdOptional haxorg_Link_get_description(OrgContext* org_context, haxorg_Link __this) { return org::bind::c::get_cpp_field<haxorg_StdOptional, org::sem::Link, std::optional<org::sem::SemId<org::sem::Paragraph>>, haxorg_Link>(org_context, __this, &org::sem::Link::description); }
 
 haxorg_LinkTarget haxorg_Link_get_target(OrgContext* org_context, haxorg_Link __this) { return org::bind::c::get_cpp_field<haxorg_LinkTarget, org::sem::Link, org::sem::LinkTarget, haxorg_Link>(org_context, __this, &org::sem::Link::target); }
+
+haxorg_StdString haxorg_Link_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Link __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Link::*)() const>(&org::sem::Link::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_Link(OrgContext* org_context, haxorg_Link* obj) { org::bind::c::execute_destroy<org::sem::Link>(org_context, obj); }
 
@@ -3204,6 +3863,8 @@ haxorg_HstdVecOfSemIdOfHashTag haxorg_Paragraph_getLeadHashtags_const(OrgContext
 
 haxorg_HstdVecOfSemIdOfOrg haxorg_Paragraph_getBody_const(OrgContext* org_context, haxorg_Paragraph __this) { return org::bind::c::execute_cpp<haxorg_HstdVecOfSemIdOfOrg>(static_cast<hstd::Vec<org::sem::SemId<org::sem::Org>>(org::sem::Paragraph::*)() const>(&org::sem::Paragraph::getBody), org_context, __this); }
 
+haxorg_StdString haxorg_Paragraph_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Paragraph __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Paragraph::*)() const>(&org::sem::Paragraph::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_Paragraph(OrgContext* org_context, haxorg_Paragraph* obj) { org::bind::c::execute_destroy<org::sem::Paragraph>(org_context, obj); }
 
 haxorg_HstdVecOfAttrValue haxorg_List_getListAttrs_const(OrgContext* org_context, haxorg_List __this, haxorg_HstdStr key) { return org::bind::c::execute_cpp<haxorg_HstdVecOfAttrValue>(static_cast<hstd::Vec<org::sem::AttrValue>(org::sem::List::*)(hstd::Str const&) const>(&org::sem::List::getListAttrs), org_context, __this, key); }
@@ -3214,9 +3875,13 @@ bool haxorg_List_isDescriptionList_const(OrgContext* org_context, haxorg_List __
 
 bool haxorg_List_isNumberedList_const(OrgContext* org_context, haxorg_List __this) { return org::bind::c::execute_cpp<bool>(static_cast<bool(org::sem::List::*)() const>(&org::sem::List::isNumberedList), org_context, __this); }
 
+haxorg_StdString haxorg_List_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_List __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::List::*)() const>(&org::sem::List::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_List(OrgContext* org_context, haxorg_List* obj) { org::bind::c::execute_destroy<org::sem::List>(org_context, obj); }
 
 haxorg_HashTagText haxorg_HashTag_get_text(OrgContext* org_context, haxorg_HashTag __this) { return org::bind::c::get_cpp_field<haxorg_HashTagText, org::sem::HashTag, org::sem::HashTagText, haxorg_HashTag>(org_context, __this, &org::sem::HashTag::text); }
+
+haxorg_StdString haxorg_HashTag_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_HashTag __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::HashTag::*)() const>(&org::sem::HashTag::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_HashTag(OrgContext* org_context, haxorg_HashTag* obj) { org::bind::c::execute_destroy<org::sem::HashTag>(org_context, obj); }
 
@@ -3224,49 +3889,91 @@ haxorg_HstdStr haxorg_InlineFootnote_get_tag(OrgContext* org_context, haxorg_Inl
 
 haxorg_StdOptional haxorg_InlineFootnote_get_definition(OrgContext* org_context, haxorg_InlineFootnote __this) { return org::bind::c::get_cpp_field<haxorg_StdOptional, org::sem::InlineFootnote, std::optional<org::sem::SemId<org::sem::Org>>, haxorg_InlineFootnote>(org_context, __this, &org::sem::InlineFootnote::definition); }
 
+haxorg_StdString haxorg_InlineFootnote_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_InlineFootnote __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::InlineFootnote::*)() const>(&org::sem::InlineFootnote::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_InlineFootnote(OrgContext* org_context, haxorg_InlineFootnote* obj) { org::bind::c::execute_destroy<org::sem::InlineFootnote>(org_context, obj); }
 
 haxorg_HstdStr haxorg_InlineExport_get_exporter(OrgContext* org_context, haxorg_InlineExport __this) { return org::bind::c::get_cpp_field<haxorg_HstdStr, org::sem::InlineExport, hstd::Str, haxorg_InlineExport>(org_context, __this, &org::sem::InlineExport::exporter); }
 
 haxorg_HstdStr haxorg_InlineExport_get_content(OrgContext* org_context, haxorg_InlineExport __this) { return org::bind::c::get_cpp_field<haxorg_HstdStr, org::sem::InlineExport, hstd::Str, haxorg_InlineExport>(org_context, __this, &org::sem::InlineExport::content); }
 
+haxorg_StdString haxorg_InlineExport_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_InlineExport __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::InlineExport::*)() const>(&org::sem::InlineExport::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_InlineExport(OrgContext* org_context, haxorg_InlineExport* obj) { org::bind::c::execute_destroy<org::sem::InlineExport>(org_context, obj); }
+
+haxorg_StdString haxorg_Escaped_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Escaped __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Escaped::*)() const>(&org::sem::Escaped::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_Escaped(OrgContext* org_context, haxorg_Escaped* obj) { org::bind::c::execute_destroy<org::sem::Escaped>(org_context, obj); }
 
+haxorg_StdString haxorg_Newline_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Newline __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Newline::*)() const>(&org::sem::Newline::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_Newline(OrgContext* org_context, haxorg_Newline* obj) { org::bind::c::execute_destroy<org::sem::Newline>(org_context, obj); }
+
+haxorg_StdString haxorg_Space_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Space __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Space::*)() const>(&org::sem::Space::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_Space(OrgContext* org_context, haxorg_Space* obj) { org::bind::c::execute_destroy<org::sem::Space>(org_context, obj); }
 
+haxorg_StdString haxorg_Word_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Word __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Word::*)() const>(&org::sem::Word::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_Word(OrgContext* org_context, haxorg_Word* obj) { org::bind::c::execute_destroy<org::sem::Word>(org_context, obj); }
+
+haxorg_StdString haxorg_AtMention_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_AtMention __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::AtMention::*)() const>(&org::sem::AtMention::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_AtMention(OrgContext* org_context, haxorg_AtMention* obj) { org::bind::c::execute_destroy<org::sem::AtMention>(org_context, obj); }
 
+haxorg_StdString haxorg_RawText_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_RawText __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::RawText::*)() const>(&org::sem::RawText::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_RawText(OrgContext* org_context, haxorg_RawText* obj) { org::bind::c::execute_destroy<org::sem::RawText>(org_context, obj); }
+
+haxorg_StdString haxorg_Punctuation_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Punctuation __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Punctuation::*)() const>(&org::sem::Punctuation::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_Punctuation(OrgContext* org_context, haxorg_Punctuation* obj) { org::bind::c::execute_destroy<org::sem::Punctuation>(org_context, obj); }
 
+haxorg_StdString haxorg_Placeholder_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Placeholder __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Placeholder::*)() const>(&org::sem::Placeholder::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_Placeholder(OrgContext* org_context, haxorg_Placeholder* obj) { org::bind::c::execute_destroy<org::sem::Placeholder>(org_context, obj); }
+
+haxorg_StdString haxorg_BigIdent_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_BigIdent __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::BigIdent::*)() const>(&org::sem::BigIdent::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_BigIdent(OrgContext* org_context, haxorg_BigIdent* obj) { org::bind::c::execute_destroy<org::sem::BigIdent>(org_context, obj); }
 
+haxorg_StdString haxorg_TextTarget_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_TextTarget __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::TextTarget::*)() const>(&org::sem::TextTarget::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_TextTarget(OrgContext* org_context, haxorg_TextTarget* obj) { org::bind::c::execute_destroy<org::sem::TextTarget>(org_context, obj); }
+
+haxorg_StdString haxorg_ErrorSkipToken_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_ErrorSkipToken __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::ErrorSkipToken::*)() const>(&org::sem::ErrorSkipToken::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_ErrorSkipToken(OrgContext* org_context, haxorg_ErrorSkipToken* obj) { org::bind::c::execute_destroy<org::sem::ErrorSkipToken>(org_context, obj); }
 
+haxorg_StdString haxorg_Bold_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Bold __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Bold::*)() const>(&org::sem::Bold::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_Bold(OrgContext* org_context, haxorg_Bold* obj) { org::bind::c::execute_destroy<org::sem::Bold>(org_context, obj); }
+
+haxorg_StdString haxorg_Underline_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Underline __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Underline::*)() const>(&org::sem::Underline::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_Underline(OrgContext* org_context, haxorg_Underline* obj) { org::bind::c::execute_destroy<org::sem::Underline>(org_context, obj); }
 
+haxorg_StdString haxorg_Monospace_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Monospace __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Monospace::*)() const>(&org::sem::Monospace::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_Monospace(OrgContext* org_context, haxorg_Monospace* obj) { org::bind::c::execute_destroy<org::sem::Monospace>(org_context, obj); }
+
+haxorg_StdString haxorg_MarkQuote_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_MarkQuote __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::MarkQuote::*)() const>(&org::sem::MarkQuote::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_MarkQuote(OrgContext* org_context, haxorg_MarkQuote* obj) { org::bind::c::execute_destroy<org::sem::MarkQuote>(org_context, obj); }
 
+haxorg_StdString haxorg_Verbatim_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Verbatim __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Verbatim::*)() const>(&org::sem::Verbatim::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_Verbatim(OrgContext* org_context, haxorg_Verbatim* obj) { org::bind::c::execute_destroy<org::sem::Verbatim>(org_context, obj); }
+
+haxorg_StdString haxorg_Italic_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Italic __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Italic::*)() const>(&org::sem::Italic::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_Italic(OrgContext* org_context, haxorg_Italic* obj) { org::bind::c::execute_destroy<org::sem::Italic>(org_context, obj); }
 
+haxorg_StdString haxorg_Strike_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Strike __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Strike::*)() const>(&org::sem::Strike::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_Strike(OrgContext* org_context, haxorg_Strike* obj) { org::bind::c::execute_destroy<org::sem::Strike>(org_context, obj); }
+
+haxorg_StdString haxorg_Par_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Par __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Par::*)() const>(&org::sem::Par::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_Par(OrgContext* org_context, haxorg_Par* obj) { org::bind::c::execute_destroy<org::sem::Par>(org_context, obj); }
 
@@ -3486,23 +4193,35 @@ void haxorg_destroy_ImmAdapterCmdIncludeAPI(OrgContext* org_context, haxorg_ImmA
 
 void haxorg_destroy_ImmAdapterDocumentGroupAPI(OrgContext* org_context, haxorg_ImmAdapterDocumentGroupAPI* obj) { org::bind::c::execute_destroy<org::imm::ImmAdapterDocumentGroupAPI>(org_context, obj); }
 
+haxorg_StdString haxorg_Block_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Block __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Block::*)() const>(&org::sem::Block::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_Block(OrgContext* org_context, haxorg_Block* obj) { org::bind::c::execute_destroy<org::sem::Block>(org_context, obj); }
+
+haxorg_StdString haxorg_LineCommand_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_LineCommand __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::LineCommand::*)() const>(&org::sem::LineCommand::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_LineCommand(OrgContext* org_context, haxorg_LineCommand* obj) { org::bind::c::execute_destroy<org::sem::LineCommand>(org_context, obj); }
 
 haxorg_SemIdOfOrg haxorg_CmdCreator_get_text(OrgContext* org_context, haxorg_CmdCreator __this) { return org::bind::c::get_cpp_field<haxorg_SemIdOfOrg, org::sem::CmdCreator, org::sem::SemId<org::sem::Paragraph>, haxorg_CmdCreator>(org_context, __this, &org::sem::CmdCreator::text); }
 
+haxorg_StdString haxorg_CmdCreator_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_CmdCreator __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::CmdCreator::*)() const>(&org::sem::CmdCreator::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_CmdCreator(OrgContext* org_context, haxorg_CmdCreator* obj) { org::bind::c::execute_destroy<org::sem::CmdCreator>(org_context, obj); }
 
 haxorg_SemIdOfOrg haxorg_CmdAuthor_get_text(OrgContext* org_context, haxorg_CmdAuthor __this) { return org::bind::c::get_cpp_field<haxorg_SemIdOfOrg, org::sem::CmdAuthor, org::sem::SemId<org::sem::Paragraph>, haxorg_CmdAuthor>(org_context, __this, &org::sem::CmdAuthor::text); }
+
+haxorg_StdString haxorg_CmdAuthor_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_CmdAuthor __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::CmdAuthor::*)() const>(&org::sem::CmdAuthor::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_CmdAuthor(OrgContext* org_context, haxorg_CmdAuthor* obj) { org::bind::c::execute_destroy<org::sem::CmdAuthor>(org_context, obj); }
 
 haxorg_HstdStr haxorg_CmdEmail_get_text(OrgContext* org_context, haxorg_CmdEmail __this) { return org::bind::c::get_cpp_field<haxorg_HstdStr, org::sem::CmdEmail, hstd::Str, haxorg_CmdEmail>(org_context, __this, &org::sem::CmdEmail::text); }
 
+haxorg_StdString haxorg_CmdEmail_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_CmdEmail __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::CmdEmail::*)() const>(&org::sem::CmdEmail::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_CmdEmail(OrgContext* org_context, haxorg_CmdEmail* obj) { org::bind::c::execute_destroy<org::sem::CmdEmail>(org_context, obj); }
 
 haxorg_HstdStr haxorg_CmdLanguage_get_text(OrgContext* org_context, haxorg_CmdLanguage __this) { return org::bind::c::get_cpp_field<haxorg_HstdStr, org::sem::CmdLanguage, hstd::Str, haxorg_CmdLanguage>(org_context, __this, &org::sem::CmdLanguage::text); }
+
+haxorg_StdString haxorg_CmdLanguage_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_CmdLanguage __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::CmdLanguage::*)() const>(&org::sem::CmdLanguage::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_CmdLanguage(OrgContext* org_context, haxorg_CmdLanguage* obj) { org::bind::c::execute_destroy<org::sem::CmdLanguage>(org_context, obj); }
 
@@ -3510,19 +4229,27 @@ haxorg_HstdStr haxorg_CmdCustomArgs_get_name(OrgContext* org_context, haxorg_Cmd
 
 bool haxorg_CmdCustomArgs_get_isAttached(OrgContext* org_context, haxorg_CmdCustomArgs __this) { return org::bind::c::get_cpp_field<bool, org::sem::CmdCustomArgs, bool, haxorg_CmdCustomArgs>(org_context, __this, &org::sem::CmdCustomArgs::isAttached); }
 
+haxorg_StdString haxorg_CmdCustomArgs_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_CmdCustomArgs __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::CmdCustomArgs::*)() const>(&org::sem::CmdCustomArgs::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_CmdCustomArgs(OrgContext* org_context, haxorg_CmdCustomArgs* obj) { org::bind::c::execute_destroy<org::sem::CmdCustomArgs>(org_context, obj); }
 
 haxorg_Tblfm haxorg_CmdTblfm_get_expr(OrgContext* org_context, haxorg_CmdTblfm __this) { return org::bind::c::get_cpp_field<haxorg_Tblfm, org::sem::CmdTblfm, org::sem::Tblfm, haxorg_CmdTblfm>(org_context, __this, &org::sem::CmdTblfm::expr); }
 
+haxorg_StdString haxorg_CmdTblfm_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_CmdTblfm __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::CmdTblfm::*)() const>(&org::sem::CmdTblfm::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_CmdTblfm(OrgContext* org_context, haxorg_CmdTblfm* obj) { org::bind::c::execute_destroy<org::sem::CmdTblfm>(org_context, obj); }
 
 bool haxorg_Cell_get_isBlock(OrgContext* org_context, haxorg_Cell __this) { return org::bind::c::get_cpp_field<bool, org::sem::Cell, bool, haxorg_Cell>(org_context, __this, &org::sem::Cell::isBlock); }
+
+haxorg_StdString haxorg_Cell_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Cell __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Cell::*)() const>(&org::sem::Cell::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_Cell(OrgContext* org_context, haxorg_Cell* obj) { org::bind::c::execute_destroy<org::sem::Cell>(org_context, obj); }
 
 haxorg_HstdVecOfSemIdOfCell haxorg_Row_get_cells(OrgContext* org_context, haxorg_Row __this) { return org::bind::c::get_cpp_field<haxorg_HstdVecOfSemIdOfCell, org::sem::Row, hstd::Vec<org::sem::SemId<org::sem::Cell>>, haxorg_Row>(org_context, __this, &org::sem::Row::cells); }
 
 bool haxorg_Row_get_isBlock(OrgContext* org_context, haxorg_Row __this) { return org::bind::c::get_cpp_field<bool, org::sem::Row, bool, haxorg_Row>(org_context, __this, &org::sem::Row::isBlock); }
+
+haxorg_StdString haxorg_Row_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Row __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Row::*)() const>(&org::sem::Row::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_Row(OrgContext* org_context, haxorg_Row* obj) { org::bind::c::execute_destroy<org::sem::Row>(org_context, obj); }
 
@@ -3922,15 +4649,25 @@ void haxorg_create_ImmDocumentGroupAdapterOfImmDocumentGroup_ImmAdapterT(OrgCont
 
 void haxorg_destroy_ImmDocumentGroupAdapter(OrgContext* org_context, haxorg_ImmDocumentGroupAdapter* obj) { org::bind::c::execute_destroy<org::imm::ImmAdapterT<org::imm::ImmDocumentGroup>>(org_context, obj); }
 
+haxorg_StdString haxorg_BlockCenter_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_BlockCenter __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::BlockCenter::*)() const>(&org::sem::BlockCenter::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_BlockCenter(OrgContext* org_context, haxorg_BlockCenter* obj) { org::bind::c::execute_destroy<org::sem::BlockCenter>(org_context, obj); }
 
+haxorg_StdString haxorg_BlockQuote_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_BlockQuote __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::BlockQuote::*)() const>(&org::sem::BlockQuote::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_BlockQuote(OrgContext* org_context, haxorg_BlockQuote* obj) { org::bind::c::execute_destroy<org::sem::BlockQuote>(org_context, obj); }
+
+haxorg_StdString haxorg_BlockVerse_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_BlockVerse __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::BlockVerse::*)() const>(&org::sem::BlockVerse::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_BlockVerse(OrgContext* org_context, haxorg_BlockVerse* obj) { org::bind::c::execute_destroy<org::sem::BlockVerse>(org_context, obj); }
 
 haxorg_HstdStr haxorg_BlockDynamicFallback_get_name(OrgContext* org_context, haxorg_BlockDynamicFallback __this) { return org::bind::c::get_cpp_field<haxorg_HstdStr, org::sem::BlockDynamicFallback, hstd::Str, haxorg_BlockDynamicFallback>(org_context, __this, &org::sem::BlockDynamicFallback::name); }
 
+haxorg_StdString haxorg_BlockDynamicFallback_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_BlockDynamicFallback __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::BlockDynamicFallback::*)() const>(&org::sem::BlockDynamicFallback::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_BlockDynamicFallback(OrgContext* org_context, haxorg_BlockDynamicFallback* obj) { org::bind::c::execute_destroy<org::sem::BlockDynamicFallback>(org_context, obj); }
+
+haxorg_StdString haxorg_BlockExample_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_BlockExample __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::BlockExample::*)() const>(&org::sem::BlockExample::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_BlockExample(OrgContext* org_context, haxorg_BlockExample* obj) { org::bind::c::execute_destroy<org::sem::BlockExample>(org_context, obj); }
 
@@ -3940,13 +4677,19 @@ haxorg_HstdStr haxorg_BlockExport_get_content(OrgContext* org_context, haxorg_Bl
 
 haxorg_StdOptional haxorg_BlockExport_getPlacement_const(OrgContext* org_context, haxorg_BlockExport __this) { return org::bind::c::execute_cpp<haxorg_StdOptional>(static_cast<std::optional<hstd::Str>(org::sem::BlockExport::*)() const>(&org::sem::BlockExport::getPlacement), org_context, __this); }
 
+haxorg_StdString haxorg_BlockExport_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_BlockExport __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::BlockExport::*)() const>(&org::sem::BlockExport::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_BlockExport(OrgContext* org_context, haxorg_BlockExport* obj) { org::bind::c::execute_destroy<org::sem::BlockExport>(org_context, obj); }
+
+haxorg_StdString haxorg_BlockAdmonition_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_BlockAdmonition __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::BlockAdmonition::*)() const>(&org::sem::BlockAdmonition::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_BlockAdmonition(OrgContext* org_context, haxorg_BlockAdmonition* obj) { org::bind::c::execute_destroy<org::sem::BlockAdmonition>(org_context, obj); }
 
 haxorg_HstdVecOfOrgCodeEvalOutput haxorg_BlockCodeEvalResult_get_raw(OrgContext* org_context, haxorg_BlockCodeEvalResult __this) { return org::bind::c::get_cpp_field<haxorg_HstdVecOfOrgCodeEvalOutput, org::sem::BlockCodeEvalResult, hstd::Vec<org::sem::OrgCodeEvalOutput>, haxorg_BlockCodeEvalResult>(org_context, __this, &org::sem::BlockCodeEvalResult::raw); }
 
 haxorg_SemIdOfOrg haxorg_BlockCodeEvalResult_get_node(OrgContext* org_context, haxorg_BlockCodeEvalResult __this) { return org::bind::c::get_cpp_field<haxorg_SemIdOfOrg, org::sem::BlockCodeEvalResult, org::sem::SemId<org::sem::Org>, haxorg_BlockCodeEvalResult>(org_context, __this, &org::sem::BlockCodeEvalResult::node); }
+
+haxorg_StdString haxorg_BlockCodeEvalResult_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_BlockCodeEvalResult __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::BlockCodeEvalResult::*)() const>(&org::sem::BlockCodeEvalResult::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_BlockCodeEvalResult(OrgContext* org_context, haxorg_BlockCodeEvalResult* obj) { org::bind::c::execute_destroy<org::sem::BlockCodeEvalResult>(org_context, obj); }
 
@@ -3960,13 +4703,19 @@ haxorg_AttrGroup haxorg_BlockCode_get_switches(OrgContext* org_context, haxorg_B
 
 haxorg_StdOptional haxorg_BlockCode_getVariable_const(OrgContext* org_context, haxorg_BlockCode __this, haxorg_HstdStr varname) { return org::bind::c::execute_cpp<haxorg_StdOptional>(static_cast<std::optional<org::sem::AttrValue>(org::sem::BlockCode::*)(hstd::Str const&) const>(&org::sem::BlockCode::getVariable), org_context, __this, varname); }
 
+haxorg_StdString haxorg_BlockCode_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_BlockCode __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::BlockCode::*)() const>(&org::sem::BlockCode::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_BlockCode(OrgContext* org_context, haxorg_BlockCode* obj) { org::bind::c::execute_destroy<org::sem::BlockCode>(org_context, obj); }
 
 haxorg_HstdVecOfSemIdOfRow haxorg_Table_get_rows(OrgContext* org_context, haxorg_Table __this) { return org::bind::c::get_cpp_field<haxorg_HstdVecOfSemIdOfRow, org::sem::Table, hstd::Vec<org::sem::SemId<org::sem::Row>>, haxorg_Table>(org_context, __this, &org::sem::Table::rows); }
 
 bool haxorg_Table_get_isBlock(OrgContext* org_context, haxorg_Table __this) { return org::bind::c::get_cpp_field<bool, org::sem::Table, bool, haxorg_Table>(org_context, __this, &org::sem::Table::isBlock); }
 
+haxorg_StdString haxorg_Table_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Table __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Table::*)() const>(&org::sem::Table::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_Table(OrgContext* org_context, haxorg_Table* obj) { org::bind::c::execute_destroy<org::sem::Table>(org_context, obj); }
+
+haxorg_StdString haxorg_Attached_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_Attached __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::Attached::*)() const>(&org::sem::Attached::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_Attached(OrgContext* org_context, haxorg_Attached* obj) { org::bind::c::execute_destroy<org::sem::Attached>(org_context, obj); }
 
@@ -4196,13 +4945,19 @@ void haxorg_destroy_ImmParAdapter(OrgContext* org_context, haxorg_ImmParAdapter*
 
 haxorg_SemIdOfOrg haxorg_CmdCaption_get_text(OrgContext* org_context, haxorg_CmdCaption __this) { return org::bind::c::get_cpp_field<haxorg_SemIdOfOrg, org::sem::CmdCaption, org::sem::SemId<org::sem::Paragraph>, haxorg_CmdCaption>(org_context, __this, &org::sem::CmdCaption::text); }
 
+haxorg_StdString haxorg_CmdCaption_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_CmdCaption __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::CmdCaption::*)() const>(&org::sem::CmdCaption::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_CmdCaption(OrgContext* org_context, haxorg_CmdCaption* obj) { org::bind::c::execute_destroy<org::sem::CmdCaption>(org_context, obj); }
 
 haxorg_ColumnView haxorg_CmdColumns_get_view(OrgContext* org_context, haxorg_CmdColumns __this) { return org::bind::c::get_cpp_field<haxorg_ColumnView, org::sem::CmdColumns, org::sem::ColumnView, haxorg_CmdColumns>(org_context, __this, &org::sem::CmdColumns::view); }
 
+haxorg_StdString haxorg_CmdColumns_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_CmdColumns __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::CmdColumns::*)() const>(&org::sem::CmdColumns::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_CmdColumns(OrgContext* org_context, haxorg_CmdColumns* obj) { org::bind::c::execute_destroy<org::sem::CmdColumns>(org_context, obj); }
 
 haxorg_HstdStr haxorg_CmdName_get_name(OrgContext* org_context, haxorg_CmdName __this) { return org::bind::c::get_cpp_field<haxorg_HstdStr, org::sem::CmdName, hstd::Str, haxorg_CmdName>(org_context, __this, &org::sem::CmdName::name); }
+
+haxorg_StdString haxorg_CmdName_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_CmdName __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::CmdName::*)() const>(&org::sem::CmdName::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_CmdName(OrgContext* org_context, haxorg_CmdName* obj) { org::bind::c::execute_destroy<org::sem::CmdName>(org_context, obj); }
 
@@ -4218,15 +4973,21 @@ haxorg_AttrGroup haxorg_CmdCall_get_endHeaderAttrs(OrgContext* org_context, haxo
 
 haxorg_HstdVecOfSemIdOfBlockCodeEvalResult haxorg_CmdCall_get_result(OrgContext* org_context, haxorg_CmdCall __this) { return org::bind::c::get_cpp_field<haxorg_HstdVecOfSemIdOfBlockCodeEvalResult, org::sem::CmdCall, hstd::Vec<org::sem::SemId<org::sem::BlockCodeEvalResult>>, haxorg_CmdCall>(org_context, __this, &org::sem::CmdCall::result); }
 
+haxorg_StdString haxorg_CmdCall_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_CmdCall __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::CmdCall::*)() const>(&org::sem::CmdCall::get_unidata_runtime_type), org_context, __this); }
+
 void haxorg_destroy_CmdCall(OrgContext* org_context, haxorg_CmdCall* obj) { org::bind::c::execute_destroy<org::sem::CmdCall>(org_context, obj); }
 
 haxorg_HstdStr haxorg_CmdAttr_get_target(OrgContext* org_context, haxorg_CmdAttr __this) { return org::bind::c::get_cpp_field<haxorg_HstdStr, org::sem::CmdAttr, hstd::Str, haxorg_CmdAttr>(org_context, __this, &org::sem::CmdAttr::target); }
+
+haxorg_StdString haxorg_CmdAttr_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_CmdAttr __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::CmdAttr::*)() const>(&org::sem::CmdAttr::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_CmdAttr(OrgContext* org_context, haxorg_CmdAttr* obj) { org::bind::c::execute_destroy<org::sem::CmdAttr>(org_context, obj); }
 
 haxorg_HstdStr haxorg_CmdExport_get_exporter(OrgContext* org_context, haxorg_CmdExport __this) { return org::bind::c::get_cpp_field<haxorg_HstdStr, org::sem::CmdExport, hstd::Str, haxorg_CmdExport>(org_context, __this, &org::sem::CmdExport::exporter); }
 
 haxorg_HstdStr haxorg_CmdExport_get_content(OrgContext* org_context, haxorg_CmdExport __this) { return org::bind::c::get_cpp_field<haxorg_HstdStr, org::sem::CmdExport, hstd::Str, haxorg_CmdExport>(org_context, __this, &org::sem::CmdExport::content); }
+
+haxorg_StdString haxorg_CmdExport_get_unidata_runtime_type_const(OrgContext* org_context, haxorg_CmdExport __this) { return org::bind::c::execute_cpp<haxorg_StdString>(static_cast<std::string(org::sem::CmdExport::*)() const>(&org::sem::CmdExport::get_unidata_runtime_type), org_context, __this); }
 
 void haxorg_destroy_CmdExport(OrgContext* org_context, haxorg_CmdExport* obj) { org::bind::c::execute_destroy<org::sem::CmdExport>(org_context, obj); }
 

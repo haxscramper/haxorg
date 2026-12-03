@@ -1,12 +1,12 @@
+// AUTOGEN FILE DO NOT EDIT MANUALLY
 /* clang-format off */
 /* Auto-generated file for model hstd.ext.visual */
 #if HSTD_CPP_BUILD_WITH_PROTOBUF
-#include <hstd_cpp_lib/proto_serde/hstd_serde.hpp>
-#include <hstd_cpp_lib/geometry/hstd_geometry_serde.hpp>
-#include <hstd_cpp_lib/geometry/hstd_visual_serde.hpp>
 #include <google/protobuf/struct.pb.h>
 #include <google/protobuf/wrappers.pb.h>
 #include <hstd_cpp_lib/stdlib/serde/Json.hpp>
+#include <hstd_cpp_lib/geometry/hstd_visual_serde.hpp>
+#include <hstd_cpp_lib/geometry/hstd_geometry_serde.hpp>
 void hstd::serde::proto_serde<hstd::ext::visual::proto::VisColor, hstd::ext::visual::VisColor>::write(hstd::ext::visual::proto::VisColor* out, hstd::ext::visual::VisColor const& in) {
   out->set_r(in.r);
   out->set_g(in.g);

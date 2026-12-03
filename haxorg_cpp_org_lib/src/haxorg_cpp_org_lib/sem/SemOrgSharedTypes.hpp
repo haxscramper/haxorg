@@ -1,3 +1,4 @@
+// AUTOGEN FILE DO NOT EDIT MANUALLY
 /* clang-format off */
 #pragma once
 #include <haxorg_cpp_org_lib/sem/SemOrgEnums.hpp>

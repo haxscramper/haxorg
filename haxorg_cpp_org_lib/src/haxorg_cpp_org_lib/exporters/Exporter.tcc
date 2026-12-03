@@ -1,3 +1,4 @@
+// AUTOGEN FILE DO NOT EDIT MANUALLY
 /* clang-format off */
 template <typename V, typename R>
 void Exporter<V, R>::visit(R& res, sem::LispCode const& object) {  }

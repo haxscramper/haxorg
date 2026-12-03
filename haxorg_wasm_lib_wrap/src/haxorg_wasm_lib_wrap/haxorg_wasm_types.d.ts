@@ -1,3 +1,4 @@
+// AUTOGEN FILE DO NOT EDIT MANUALLY
 /* clang-format off */
 import * as haxorg_wasm from "./haxorg_utility_types";
 export interface haxorg_wasm_module_auto {
@@ -804,6 +805,8 @@ export interface haxorg_wasm_module_auto {
   format_BlockCodeLinePartKind(value: BlockCodeLinePartKind): string;
   DocumentExportConfig: DocumentExportConfigConstructor;
   DocumentExportConfigTaskExport: DocumentExportConfigTaskExportConstructor;
+  DocumentExportConfigDoExport: DocumentExportConfigDoExportConstructor;
+  DocumentExportConfigExportFixed: DocumentExportConfigExportFixedConstructor;
   DocumentExportConfigTagExport: {
     None: DocumentExportConfigTagExport,
     All: DocumentExportConfigTagExport,
@@ -830,8 +833,6 @@ export interface haxorg_wasm_module_auto {
     All: DocumentExportConfigArchivedTrees,
   }
   format_DocumentExportConfigArchivedTrees(value: DocumentExportConfigArchivedTrees): string;
-  DocumentExportConfigDoExport: DocumentExportConfigDoExportConstructor;
-  DocumentExportConfigExportFixed: DocumentExportConfigExportFixedConstructor;
   DocumentExportConfigTocExportKind: {
     DoExport: DocumentExportConfigTocExportKind,
     ExportFixed: DocumentExportConfigTocExportKind,
@@ -1068,11 +1069,6 @@ export interface haxorg_wasm_module_auto {
   ImmTimeRepeat: ImmTimeRepeatConstructor;
   ImmTimeStatic: ImmTimeStaticConstructor;
   ImmTimeDynamic: ImmTimeDynamicConstructor;
-  ImmTimeTimeKind: {
-    Static: ImmTimeTimeKind,
-    Dynamic: ImmTimeTimeKind,
-  }
-  format_ImmTimeTimeKind(value: ImmTimeTimeKind): string;
   ImmTimeRange: ImmTimeRangeConstructor;
   ImmMacro: ImmMacroConstructor;
   ImmSymbol: ImmSymbolConstructor;
@@ -1097,12 +1093,6 @@ export interface haxorg_wasm_module_auto {
   ImmFileDocument: ImmFileDocumentConstructor;
   ImmFileAttachment: ImmFileAttachmentConstructor;
   ImmFileSource: ImmFileSourceConstructor;
-  ImmFileKind: {
-    Document: ImmFileKind,
-    Attachment: ImmFileKind,
-    Source: ImmFileKind,
-  }
-  format_ImmFileKind(value: ImmFileKind): string;
   ImmDirectory: ImmDirectoryConstructor;
   ImmSymlink: ImmSymlinkConstructor;
   ImmCmdInclude: ImmCmdIncludeConstructor;
@@ -1112,14 +1102,6 @@ export interface haxorg_wasm_module_auto {
   ImmCmdIncludeCustom: ImmCmdIncludeCustomConstructor;
   ImmCmdIncludeSrc: ImmCmdIncludeSrcConstructor;
   ImmCmdIncludeOrgDocument: ImmCmdIncludeOrgDocumentConstructor;
-  ImmCmdIncludeKind: {
-    Example: ImmCmdIncludeKind,
-    Export: ImmCmdIncludeKind,
-    Custom: ImmCmdIncludeKind,
-    Src: ImmCmdIncludeKind,
-    OrgDocument: ImmCmdIncludeKind,
-  }
-  format_ImmCmdIncludeKind(value: ImmCmdIncludeKind): string;
   ImmIdTNoNode: ImmIdTNoNodeConstructor;
   ImmIdTErrorItem: ImmIdTErrorItemConstructor;
   ImmIdTErrorGroup: ImmIdTErrorGroupConstructor;
@@ -1612,107 +1594,107 @@ export enum OrgNodeKind {
   CmdTitle = 27,
   CmdAuthor = 28,
   CmdCreator = 29,
-  CmdInclude = 29,
-  CmdLanguage = 30,
-  CmdEmail = 31,
-  CmdAttr = 32,
-  CmdStartup = 33,
-  CmdName = 34,
-  CmdCustomTextCommand = 35,
-  CmdCustomArgsCommand = 36,
-  CmdCustomRawCommand = 37,
-  CmdResults = 38,
-  CmdHeader = 39,
-  CmdOptions = 40,
-  CmdTblfm = 41,
-  CmdCaption = 42,
-  CmdResult = 43,
-  CmdCallCode = 44,
-  CmdFlag = 45,
-  CmdLatexClass = 46,
-  CmdLatexHeader = 47,
-  CmdLatexCompiler = 48,
-  CmdLatexClassOptions = 49,
-  CmdHtmlHead = 50,
-  CmdColumns = 51,
-  CmdPropertyArgs = 52,
-  CmdPropertyText = 53,
-  CmdPropertyRaw = 54,
-  CmdFiletags = 55,
-  CmdKeywords = 56,
-  BlockVerbatimMultiline = 57,
-  CodeLine = 58,
-  CodeText = 59,
-  CodeTangle = 60,
-  CodeCallout = 61,
-  BlockCode = 62,
-  BlockQuote = 63,
-  BlockComment = 64,
-  BlockCenter = 65,
-  BlockVerse = 66,
+  CmdInclude = 30,
+  CmdLanguage = 31,
+  CmdEmail = 32,
+  CmdAttr = 33,
+  CmdStartup = 34,
+  CmdName = 35,
+  CmdCustomTextCommand = 36,
+  CmdCustomArgsCommand = 37,
+  CmdCustomRawCommand = 38,
+  CmdResults = 39,
+  CmdHeader = 40,
+  CmdOptions = 41,
+  CmdTblfm = 42,
+  CmdCaption = 43,
+  CmdResult = 44,
+  CmdCallCode = 45,
+  CmdFlag = 46,
+  CmdLatexClass = 47,
+  CmdLatexHeader = 48,
+  CmdLatexCompiler = 49,
+  CmdLatexClassOptions = 50,
+  CmdHtmlHead = 51,
+  CmdColumns = 52,
+  CmdPropertyArgs = 53,
+  CmdPropertyText = 54,
+  CmdPropertyRaw = 55,
+  CmdFiletags = 56,
+  CmdKeywords = 57,
+  BlockVerbatimMultiline = 58,
+  CodeLine = 59,
+  CodeText = 60,
+  CodeTangle = 61,
+  CodeCallout = 62,
+  BlockCode = 63,
+  BlockQuote = 64,
+  BlockComment = 65,
+  BlockCenter = 66,
+  BlockVerse = 67,
   BlockExample = 68,
-  BlockExport = 67,
-  BlockDetails = 68,
-  BlockSummary = 69,
-  BlockDynamicFallback = 70,
-  BlockCustomText = 71,
-  BlockCustomRaw = 72,
-  BigIdent = 73,
-  Bold = 74,
-  ErrorInfoToken = 75,
-  ErrorSkipGroup = 76,
-  ErrorSkipToken = 77,
-  Italic = 78,
-  Verbatim = 79,
-  Backtick = 80,
-  Underline = 81,
-  Strike = 82,
-  Quote = 83,
-  Angle = 84,
-  Monospace = 85,
-  Par = 86,
-  CriticMarkStructure = 87,
-  InlineMath = 88,
-  DisplayMath = 89,
-  Space = 90,
-  Punctuation = 91,
-  Colon = 92,
-  Word = 93,
-  Escaped = 94,
-  Newline = 95,
-  RawLink = 96,
-  Link = 97,
-  Macro = 98,
-  Symbol = 99,
-  StaticActiveTime = 100,
-  StaticInactiveTime = 101,
-  DynamicActiveTime = 102,
-  DiaryTime = 103,
-  DynamicInactiveTime = 104,
-  TimeRange = 105,
-  SimpleTime = 106,
-  HashTag = 107,
-  MetaSymbol = 108,
-  AtMention = 109,
-  Placeholder = 110,
-  RadioTarget = 111,
-  Target = 112,
-  SrcInlineCode = 113,
-  InlineCallCode = 114,
-  InlineExport = 115,
-  InlineComment = 116,
-  RawText = 117,
+  BlockExport = 69,
+  BlockDetails = 70,
+  BlockSummary = 71,
+  BlockDynamicFallback = 72,
+  BlockCustomText = 73,
+  BlockCustomRaw = 74,
+  BigIdent = 75,
+  Bold = 76,
+  ErrorInfoToken = 77,
+  ErrorSkipGroup = 78,
+  ErrorSkipToken = 79,
+  Italic = 80,
+  Verbatim = 81,
+  Backtick = 82,
+  Underline = 83,
+  Strike = 84,
+  Quote = 85,
+  Angle = 86,
+  Monospace = 87,
+  Par = 88,
+  CriticMarkStructure = 89,
+  InlineMath = 90,
+  DisplayMath = 91,
+  Space = 92,
+  Punctuation = 93,
+  Colon = 94,
+  Word = 95,
+  Escaped = 96,
+  Newline = 97,
+  RawLink = 98,
+  Link = 99,
+  Macro = 100,
+  Symbol = 101,
+  StaticActiveTime = 102,
+  StaticInactiveTime = 103,
+  DynamicActiveTime = 104,
+  DiaryTime = 105,
+  DynamicInactiveTime = 106,
+  TimeRange = 107,
+  SimpleTime = 108,
+  HashTag = 109,
+  MetaSymbol = 110,
+  AtMention = 111,
+  Placeholder = 112,
+  RadioTarget = 113,
+  Target = 114,
+  SrcInlineCode = 115,
+  InlineCallCode = 116,
+  InlineExport = 117,
+  InlineComment = 118,
+  RawText = 119,
   SubtreeDescription = 120,
-  SubtreeUrgency = 118,
-  DrawerLogbook = 119,
-  Drawer = 120,
-  DrawerPropertyList = 121,
-  DrawerProperty = 122,
-  Subtree = 123,
-  SubtreeTimes = 124,
-  SubtreeStars = 125,
-  SubtreeCompletion = 126,
-  SubtreeImportance = 127,
+  SubtreeUrgency = 121,
+  DrawerLogbook = 122,
+  Drawer = 123,
+  DrawerPropertyList = 124,
+  DrawerProperty = 125,
+  Subtree = 126,
+  SubtreeTimes = 127,
+  SubtreeStars = 128,
+  SubtreeCompletion = 129,
+  SubtreeImportance = 130,
 }
 export enum OrgTokenKind {
   Ampersand,
@@ -2203,19 +2185,19 @@ export interface LispCodeReal {
   __eq__(other: LispCodeReal): boolean;
   value: number
 }
-export type LispCodeData = haxorg_wasm.StdVariant<LispCodeCall, LispCodeQuoted, LispCodeList, LispCodeVector, LispCodeKeyValue, LispCodeNumber, LispCodeText, LispCodeIdent, LispCodeBoolean, LispCodeReal>;
 export enum LispCodeKind {
   Call,
-  Quoted,
-  List,
-  Vector,
-  KeyValue,
-  Number,
-  Text,
-  Ident,
-  Boolean,
-  Real,
+  Quoted = 1,
+  List = 2,
+  Vector = 3,
+  KeyValue = 4,
+  Number = 5,
+  Text = 6,
+  Ident = 7,
+  Boolean = 8,
+  Real = 9,
 }
+export type LispCodeData = haxorg_wasm.StdVariant<LispCodeCall, LispCodeQuoted, LispCodeList, LispCodeVector, LispCodeKeyValue, LispCodeNumber, LispCodeText, LispCodeIdent, LispCodeBoolean, LispCodeReal>;
 export interface TimeValueConstructor { new(): TimeValue; }
 export interface TimeValue {
   __eq__(other: TimeValue): boolean;
@@ -2247,11 +2229,11 @@ export interface TimeValueDynamicTime {
   __eq__(other: TimeValueDynamicTime): boolean;
   time: LispCode
 }
-export type TimeValueData = haxorg_wasm.StdVariant<TimeValueFixedTime, TimeValueDynamicTime>;
 export enum TimeValueKind {
   FixedTime,
-  DynamicTime,
+  DynamicTime = 1,
 }
+export type TimeValueData = haxorg_wasm.StdVariant<TimeValueFixedTime, TimeValueDynamicTime>;
 export interface TblfmConstructor { new(): Tblfm; }
 export interface Tblfm {
   __eq__(other: Tblfm): boolean;
@@ -2330,11 +2312,11 @@ export interface TblfmExprAxisRefPositionName {
   __eq__(other: TblfmExprAxisRefPositionName): boolean;
   name: Str
 }
-export type TblfmExprAxisRefPositionData = haxorg_wasm.StdVariant<TblfmExprAxisRefPositionIndex, TblfmExprAxisRefPositionName>;
 export enum TblfmExprAxisRefPositionKind {
   Index,
-  Name,
+  Name = 1,
 }
+export type TblfmExprAxisRefPositionData = haxorg_wasm.StdVariant<TblfmExprAxisRefPositionIndex, TblfmExprAxisRefPositionName>;
 export interface TblfmExprAxisNameConstructor { new(): TblfmExprAxisName; }
 export interface TblfmExprAxisName {
   init_AxisName_field_pass(name: Str): void;
@@ -2379,16 +2361,16 @@ export interface TblfmExprElisp {
   __eq__(other: TblfmExprElisp): boolean;
   value: Str
 }
-export type TblfmExprData = haxorg_wasm.StdVariant<TblfmExprAxisRef, TblfmExprAxisName, TblfmExprIntLiteral, TblfmExprFloatLiteral, TblfmExprRangeRef, TblfmExprCall, TblfmExprElisp>;
 export enum TblfmExprKind {
   AxisRef,
-  AxisName,
-  IntLiteral,
-  FloatLiteral,
-  RangeRef,
-  Call,
-  Elisp,
+  AxisName = 1,
+  IntLiteral = 2,
+  FloatLiteral = 3,
+  RangeRef = 4,
+  Call = 5,
+  Elisp = 6,
 }
+export type TblfmExprData = haxorg_wasm.StdVariant<TblfmExprAxisRef, TblfmExprAxisName, TblfmExprIntLiteral, TblfmExprFloatLiteral, TblfmExprRangeRef, TblfmExprCall, TblfmExprElisp>;
 export interface TblfmAssignConstructor { new(): TblfmAssign; }
 export interface TblfmAssign {
   init_Assign_field_pass(target: TblfmExprAxisRef, expr: haxorg_wasm.HstdVec<TblfmExpr>, flags: haxorg_wasm.HstdVec<TblfmAssignFlag>): void;
@@ -2410,10 +2392,10 @@ export enum TblfmAssignFlag {
   CellBool = 8,
   CellDecimal = 9,
   CellPercentage = 10,
-  CellHours = 10,
-  CellZero = 11,
-  CellMarkInvalid = 12,
-  CellQuote = 13,
+  CellHours = 11,
+  CellZero = 12,
+  CellMarkInvalid = 13,
+  CellQuote = 14,
 }
 export interface AttrValueConstructor { new(): AttrValue; }
 export interface AttrValue {
@@ -2464,12 +2446,12 @@ export interface AttrValueLispValue {
   __eq__(other: AttrValueLispValue): boolean;
   code: LispCode
 }
-export type AttrValueDataVariant = haxorg_wasm.StdVariant<AttrValueTextValue, AttrValueFileReference, AttrValueLispValue>;
 export enum AttrValueKind {
   TextValue,
-  FileReference,
-  LispValue,
+  FileReference = 1,
+  LispValue = 2,
 }
+export type AttrValueDataVariant = haxorg_wasm.StdVariant<AttrValueTextValue, AttrValueFileReference, AttrValueLispValue>;
 export interface HashTagFlatConstructor { new(): HashTagFlat; }
 export interface HashTagFlat {
   __lt__(other: HashTagFlat): boolean;
@@ -2594,19 +2576,19 @@ export interface LinkTargetAttachment {
   __eq__(other: LinkTargetAttachment): boolean;
   file: Str
 }
-export type LinkTargetData = haxorg_wasm.StdVariant<LinkTargetRaw, LinkTargetId, LinkTargetCustomId, LinkTargetSubtreeTitle, LinkTargetPerson, LinkTargetUserProtocol, LinkTargetInternal, LinkTargetFootnote, LinkTargetFile, LinkTargetAttachment>;
 export enum LinkTargetKind {
   Raw,
-  Id,
-  CustomId,
-  SubtreeTitle,
-  Person,
-  UserProtocol,
-  Internal,
-  Footnote,
-  File,
-  Attachment,
+  Id = 1,
+  CustomId = 2,
+  SubtreeTitle = 3,
+  Person = 4,
+  UserProtocol = 5,
+  Internal = 6,
+  Footnote = 7,
+  File = 8,
+  Attachment = 9,
 }
+export type LinkTargetData = haxorg_wasm.StdVariant<LinkTargetRaw, LinkTargetId, LinkTargetCustomId, LinkTargetSubtreeTitle, LinkTargetPerson, LinkTargetUserProtocol, LinkTargetInternal, LinkTargetFootnote, LinkTargetFile, LinkTargetAttachment>;
 export interface SubtreeLogHeadConstructor { new(): SubtreeLogHead; }
 export interface SubtreeLogHead {
   init_SubtreeLogHead_field_pass(log: SubtreeLogHeadLogEntry): void;
@@ -2706,18 +2688,18 @@ export interface SubtreeLogHeadTag {
 }
 export interface SubtreeLogHeadUnknownConstructor { new(): SubtreeLogHeadUnknown; }
 export interface SubtreeLogHeadUnknown { __eq__(other: SubtreeLogHeadUnknown): boolean; }
-export type SubtreeLogHeadLogEntry = haxorg_wasm.StdVariant<SubtreeLogHeadPriority, SubtreeLogHeadNote, SubtreeLogHeadRefile, SubtreeLogHeadClock, SubtreeLogHeadState, SubtreeLogHeadDeadline, SubtreeLogHeadSchedule, SubtreeLogHeadTag, SubtreeLogHeadUnknown>;
 export enum SubtreeLogHeadKind {
   Priority,
-  Note,
-  Refile,
-  Clock,
-  State,
-  Deadline,
-  Schedule,
-  Tag,
-  Unknown,
+  Note = 1,
+  Refile = 2,
+  Clock = 3,
+  State = 4,
+  Deadline = 5,
+  Schedule = 6,
+  Tag = 7,
+  Unknown = 8,
 }
+export type SubtreeLogHeadLogEntry = haxorg_wasm.StdVariant<SubtreeLogHeadPriority, SubtreeLogHeadNote, SubtreeLogHeadRefile, SubtreeLogHeadClock, SubtreeLogHeadState, SubtreeLogHeadDeadline, SubtreeLogHeadSchedule, SubtreeLogHeadTag, SubtreeLogHeadUnknown>;
 export interface SubtreeCompletionConstructor { new(): SubtreeCompletion; }
 export interface SubtreeCompletion {
   __eq__(other: SubtreeCompletion): boolean;
@@ -2854,11 +2836,11 @@ export enum ColumnViewSummaryMathAggregateKind {
   Sum = 3,
   LowHighEst = 4,
 }
-export type ColumnViewSummaryData = haxorg_wasm.StdVariant<ColumnViewSummaryCheckboxAggregate, ColumnViewSummaryMathAggregate>;
 export enum ColumnViewSummaryKind {
   CheckboxAggregate,
-  MathAggregate,
+  MathAggregate = 1,
 }
+export type ColumnViewSummaryData = haxorg_wasm.StdVariant<ColumnViewSummaryCheckboxAggregate, ColumnViewSummaryMathAggregate>;
 export interface ColumnViewColumnConstructor { new(): ColumnViewColumn; }
 export interface ColumnViewColumn {
   __eq__(other: ColumnViewColumn): boolean;
@@ -2906,12 +2888,12 @@ export interface BlockCodeLinePartTangle {
   __eq__(other: BlockCodeLinePartTangle): boolean;
   target: Str
 }
-export type BlockCodeLinePartData = haxorg_wasm.StdVariant<BlockCodeLinePartRaw, BlockCodeLinePartCallout, BlockCodeLinePartTangle>;
 export enum BlockCodeLinePartKind {
   Raw,
-  Callout,
-  Tangle,
+  Callout = 1,
+  Tangle = 2,
 }
+export type BlockCodeLinePartData = haxorg_wasm.StdVariant<BlockCodeLinePartRaw, BlockCodeLinePartCallout, BlockCodeLinePartTangle>;
 export interface DocumentExportConfigConstructor { new(): DocumentExportConfig; }
 export interface DocumentExportConfig {
   init_DocumentExportConfig_field_pass(inlinetasks: haxorg_wasm.Optional<boolean>, footnotes: haxorg_wasm.Optional<boolean>, clock: haxorg_wasm.Optional<boolean>, author: haxorg_wasm.Optional<boolean>, emphasis: haxorg_wasm.Optional<boolean>, specialStrings: haxorg_wasm.Optional<boolean>, propertyDrawers: haxorg_wasm.Optional<boolean>, statisticsCookies: haxorg_wasm.Optional<boolean>, todoText: haxorg_wasm.Optional<boolean>, smartQuotes: haxorg_wasm.Optional<boolean>, fixedWidth: haxorg_wasm.Optional<boolean>, timestamps: haxorg_wasm.Optional<boolean>, preserveBreaks: haxorg_wasm.Optional<boolean>, subSuperscripts: haxorg_wasm.Optional<boolean>, expandLinks: haxorg_wasm.Optional<boolean>, creator: haxorg_wasm.Optional<boolean>, drawers: haxorg_wasm.Optional<boolean>, date: haxorg_wasm.Optional<boolean>, entities: haxorg_wasm.Optional<boolean>, email: haxorg_wasm.Optional<boolean>, sectionNumbers: haxorg_wasm.Optional<boolean>, planning: haxorg_wasm.Optional<boolean>, priority: haxorg_wasm.Optional<boolean>, latex: haxorg_wasm.Optional<boolean>, timestamp: haxorg_wasm.Optional<boolean>, title: haxorg_wasm.Optional<boolean>, tables: haxorg_wasm.Optional<boolean>, headlineLevels: haxorg_wasm.Optional<number>, brokenLinks: DocumentExportConfigBrokenLinks, tagExport: DocumentExportConfigTagExport, taskFiltering: DocumentExportConfigTaskFiltering, archivedTrees: DocumentExportConfigArchivedTrees, tocExport: DocumentExportConfigTocExport): void;
@@ -2969,6 +2951,16 @@ export interface DocumentExportConfigTaskExport {
   __eq__(other: DocumentExportConfigTaskExport): boolean;
   taskWhitelist: haxorg_wasm.HstdVec<Str>
 }
+export interface DocumentExportConfigDoExportConstructor { new(): DocumentExportConfigDoExport; }
+export interface DocumentExportConfigDoExport {
+  __eq__(other: DocumentExportConfigDoExport): boolean;
+  exportToc: boolean
+}
+export interface DocumentExportConfigExportFixedConstructor { new(): DocumentExportConfigExportFixed; }
+export interface DocumentExportConfigExportFixed {
+  __eq__(other: DocumentExportConfigExportFixed): boolean;
+  exportLevels: number
+}
 export enum DocumentExportConfigTagExport {
   None,
   All = 1,
@@ -2991,21 +2983,11 @@ export enum DocumentExportConfigArchivedTrees {
   Headline = 1,
   All = 2,
 }
-export interface DocumentExportConfigDoExportConstructor { new(): DocumentExportConfigDoExport; }
-export interface DocumentExportConfigDoExport {
-  __eq__(other: DocumentExportConfigDoExport): boolean;
-  exportToc: boolean
-}
-export interface DocumentExportConfigExportFixedConstructor { new(): DocumentExportConfigExportFixed; }
-export interface DocumentExportConfigExportFixed {
-  __eq__(other: DocumentExportConfigExportFixed): boolean;
-  exportLevels: number
-}
-export type DocumentExportConfigTocExport = haxorg_wasm.StdVariant<DocumentExportConfigDoExport, DocumentExportConfigExportFixed>;
 export enum DocumentExportConfigTocExportKind {
   DoExport,
-  ExportFixed,
+  ExportFixed = 1,
 }
+export type DocumentExportConfigTocExport = haxorg_wasm.StdVariant<DocumentExportConfigDoExport, DocumentExportConfigExportFixed>;
 export interface SubtreePeriodConstructor { new(): SubtreePeriod; }
 export interface SubtreePeriod {
   init_SubtreePeriod_field_pass(kind: SubtreePeriodKind, from: UserTime, to: haxorg_wasm.Optional<UserTime>): void;
@@ -3298,36 +3280,36 @@ export interface NamedPropertyCustomSubtreeFlags {
   name: Str
   value: AttrGroup
 }
-export type NamedPropertyData = haxorg_wasm.StdVariant<NamedPropertyNonblocking, NamedPropertyArchiveTime, NamedPropertyArchiveFile, NamedPropertyArchiveOlpath, NamedPropertyArchiveTarget, NamedPropertyArchiveCategory, NamedPropertyArchiveTodo, NamedPropertyTrigger, NamedPropertyExportLatexClass, NamedPropertyCookieData, NamedPropertyExportLatexClassOptions, NamedPropertyExportLatexHeader, NamedPropertyExportLatexCompiler, NamedPropertyOrdered, NamedPropertyEffort, NamedPropertyVisibility, NamedPropertyExportOptions, NamedPropertyBlocker, NamedPropertyUnnumbered, NamedPropertyCreated, NamedPropertyRadioId, NamedPropertyHashtagDef, NamedPropertyCustomArgs, NamedPropertyCustomRaw, NamedPropertyCustomId, NamedPropertyCustomSubtreeJson, NamedPropertyCustomSubtreeFlags>;
 export enum NamedPropertyKind {
   Nonblocking,
-  ArchiveTime,
-  ArchiveFile,
-  ArchiveOlpath,
-  ArchiveTarget,
-  ArchiveCategory,
-  ArchiveTodo,
-  Trigger,
-  ExportLatexClass,
-  CookieData,
-  ExportLatexClassOptions,
-  ExportLatexHeader,
-  ExportLatexCompiler,
-  Ordered,
-  Effort,
-  Visibility,
-  ExportOptions,
-  Blocker,
-  Unnumbered,
-  Created,
-  RadioId,
-  HashtagDef,
-  CustomArgs,
-  CustomRaw,
-  CustomId,
-  CustomSubtreeJson,
-  CustomSubtreeFlags,
+  ArchiveTime = 1,
+  ArchiveFile = 2,
+  ArchiveOlpath = 3,
+  ArchiveTarget = 4,
+  ArchiveCategory = 5,
+  ArchiveTodo = 6,
+  Trigger = 7,
+  ExportLatexClass = 8,
+  CookieData = 9,
+  ExportLatexClassOptions = 10,
+  ExportLatexHeader = 11,
+  ExportLatexCompiler = 12,
+  Ordered = 13,
+  Effort = 14,
+  Visibility = 15,
+  ExportOptions = 16,
+  Blocker = 17,
+  Unnumbered = 18,
+  Created = 19,
+  RadioId = 20,
+  HashtagDef = 21,
+  CustomArgs = 22,
+  CustomRaw = 23,
+  CustomId = 24,
+  CustomSubtreeJson = 25,
+  CustomSubtreeFlags = 26,
 }
+export type NamedPropertyData = haxorg_wasm.StdVariant<NamedPropertyNonblocking, NamedPropertyArchiveTime, NamedPropertyArchiveFile, NamedPropertyArchiveOlpath, NamedPropertyArchiveTarget, NamedPropertyArchiveCategory, NamedPropertyArchiveTodo, NamedPropertyTrigger, NamedPropertyExportLatexClass, NamedPropertyCookieData, NamedPropertyExportLatexClassOptions, NamedPropertyExportLatexHeader, NamedPropertyExportLatexCompiler, NamedPropertyOrdered, NamedPropertyEffort, NamedPropertyVisibility, NamedPropertyExportOptions, NamedPropertyBlocker, NamedPropertyUnnumbered, NamedPropertyCreated, NamedPropertyRadioId, NamedPropertyHashtagDef, NamedPropertyCustomArgs, NamedPropertyCustomRaw, NamedPropertyCustomId, NamedPropertyCustomSubtreeJson, NamedPropertyCustomSubtreeFlags>;
 export interface OrgDiagnosticsConstructor { new(): OrgDiagnostics; }
 export interface OrgDiagnostics {
   init_OrgDiagnostics_field_pass(data: OrgDiagnosticsData): void;
@@ -3417,14 +3399,14 @@ export interface OrgDiagnosticsInternalError {
   file: Str
   loc: haxorg_wasm.Optional<ParseSourceLoc>
 }
-export type OrgDiagnosticsData = haxorg_wasm.StdVariant<OrgDiagnosticsParseTokenError, OrgDiagnosticsParseError, OrgDiagnosticsIncludeError, OrgDiagnosticsConvertError, OrgDiagnosticsInternalError>;
 export enum OrgDiagnosticsKind {
   ParseTokenError,
-  ParseError,
-  IncludeError,
-  ConvertError,
-  InternalError,
+  ParseError = 1,
+  IncludeError = 2,
+  ConvertError = 3,
+  InternalError = 4,
 }
+export type OrgDiagnosticsData = haxorg_wasm.StdVariant<OrgDiagnosticsParseTokenError, OrgDiagnosticsParseError, OrgDiagnosticsIncludeError, OrgDiagnosticsConvertError, OrgDiagnosticsInternalError>;
 export interface OrgConstructor { new(): Org; }
 export interface Org {
   getKind(): OrgSemKind;
@@ -3692,15 +3674,20 @@ export type ImmIdIdType = U64;
 export type ImmIdNodeIdxT = U32;
 export type ImmTreeAccessPathStore = haxorg_wasm.ImmVec<ImmSubnodeAccessStep>;
 export interface NoNodeConstructor { new(): NoNode; }
-export interface NoNode { getKind(): OrgSemKind; }
+export interface NoNode {
+  getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
+}
 export interface ErrorItemConstructor { new(): ErrorItem; }
 export interface ErrorItem {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   diag: OrgDiagnostics
 }
 export interface ErrorGroupConstructor { new(): ErrorGroup; }
 export interface ErrorGroup {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   diagnostics: haxorg_wasm.HstdVec<ErrorItem>
 }
 export interface StmtConstructor { new(): Stmt; }
@@ -3716,17 +3703,25 @@ export interface Stmt {
   getFirstAttrDouble(kind: Str): haxorg_wasm.Optional<number>;
   getFirstAttrLisp(kind: Str): haxorg_wasm.Optional<AttrValueLispValue>;
   getFirstAttrKind(kind: Str): haxorg_wasm.Optional<AttrValueKind>;
+  get_unidata_runtime_type(): string;
   attached: haxorg_wasm.HstdVec<Org>
 }
 export interface InlineConstructor { new(): Inline; }
-export interface Inline {  }
+export interface Inline { get_unidata_runtime_type(): string; }
 export interface StmtListConstructor { new(): StmtList; }
-export interface StmtList { getKind(): OrgSemKind; }
+export interface StmtList {
+  getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
+}
 export interface EmptyConstructor { new(): Empty; }
-export interface Empty { getKind(): OrgSemKind; }
+export interface Empty {
+  getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
+}
 export interface LeafConstructor { new(): Leaf; }
 export interface Leaf {
   getText(): Str;
+  get_unidata_runtime_type(): string;
   text: Str
 }
 export interface TimeConstructor { new(): Time; }
@@ -3739,6 +3734,7 @@ export interface Time {
   getMinute(): haxorg_wasm.Optional<number>;
   getSecond(): haxorg_wasm.Optional<number>;
   getStaticTime(): UserTime;
+  get_unidata_runtime_type(): string;
   isStatic(): boolean;
   getStaticConst(): TimeStatic;
   getStaticMut(): TimeStatic;
@@ -3785,27 +3781,30 @@ export interface TimeDynamic {
   Dynamic(): void;
   expr: LispCode
 }
-export type TimeTimeVariant = haxorg_wasm.StdVariant<TimeStatic, TimeDynamic>;
 export enum TimeTimeKind {
   Static,
-  Dynamic,
+  Dynamic = 1,
 }
+export type TimeTimeVariant = haxorg_wasm.StdVariant<TimeStatic, TimeDynamic>;
 export interface TimeRangeConstructor { new(): TimeRange; }
 export interface TimeRange {
   getKind(): OrgSemKind;
   getClockedTimeSeconds(): haxorg_wasm.Optional<Int64_t>;
+  get_unidata_runtime_type(): string;
   from: Time
   to: Time
 }
 export interface MacroConstructor { new(): Macro; }
 export interface Macro {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   name: Str
   attrs: AttrGroup
 }
 export interface SymbolConstructor { new(): Symbol; }
 export interface Symbol {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   name: Str
   parameters: haxorg_wasm.HstdVec<SymbolParam>
   positional: haxorg_wasm.HstdVec<Org>
@@ -3818,21 +3817,27 @@ export interface SymbolParam {
 export interface ErrorSkipGroupConstructor { new(): ErrorSkipGroup; }
 export interface ErrorSkipGroup {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   skipped: haxorg_wasm.HstdVec<ErrorSkipToken>
 }
 export interface MarkupConstructor { new(): Markup; }
-export interface Markup {  }
+export interface Markup { get_unidata_runtime_type(): string; }
 export interface RadioTargetConstructor { new(): RadioTarget; }
 export interface RadioTarget {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   words: haxorg_wasm.HstdVec<Str>
 }
 export interface LatexConstructor { new(): Latex; }
-export interface Latex { getKind(): OrgSemKind; }
+export interface Latex {
+  getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
+}
 export interface SubtreeLogConstructor { new(): SubtreeLog; }
 export interface SubtreeLog {
   getKind(): OrgSemKind;
   setDescription(desc: StmtList): void;
+  get_unidata_runtime_type(): string;
   head: SubtreeLogHead
   desc: haxorg_wasm.Optional<StmtList>
 }
@@ -3847,6 +3852,7 @@ export interface Subtree {
   setPropertyStrValue(value: Str, kind: Str, subkind: haxorg_wasm.Optional<Str>): void;
   getCleanTitle(): Str;
   getTodoKeyword(): haxorg_wasm.Optional<Str>;
+  get_unidata_runtime_type(): string;
   level: number
   treeId: haxorg_wasm.Optional<Str>
   todo: haxorg_wasm.Optional<Str>
@@ -3864,10 +3870,14 @@ export interface Subtree {
   priority: haxorg_wasm.Optional<Str>
 }
 export interface ColonExampleConstructor { new(): ColonExample; }
-export interface ColonExample { getKind(): OrgSemKind; }
+export interface ColonExample {
+  getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
+}
 export interface CallConstructor { new(): Call; }
 export interface Call {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   name: Str
   attrs: AttrGroup
   isCommand: boolean
@@ -3877,6 +3887,7 @@ export interface ListItem {
   getKind(): OrgSemKind;
   isDescriptionItem(): boolean;
   getCleanHeader(): haxorg_wasm.Optional<Str>;
+  get_unidata_runtime_type(): string;
   checkbox: CheckboxState
   header: haxorg_wasm.Optional<Paragraph>
   bullet: haxorg_wasm.Optional<Str>
@@ -3886,6 +3897,7 @@ export interface DocumentOptions {
   getKind(): OrgSemKind;
   getProperties(kind: Str, subKind: haxorg_wasm.Optional<Str>): haxorg_wasm.HstdVec<NamedProperty>;
   getProperty(kind: Str, subKind: haxorg_wasm.Optional<Str>): haxorg_wasm.Optional<NamedProperty>;
+  get_unidata_runtime_type(): string;
   initialVisibility: InitialSubtreeVisibility
   properties: haxorg_wasm.HstdVec<NamedProperty>
   exportConfig: DocumentExportConfig
@@ -3903,12 +3915,14 @@ export interface DocumentOptions {
 export interface DocumentFragmentConstructor { new(): DocumentFragment; }
 export interface DocumentFragment {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   baseLine: number
   baseCol: number
 }
 export interface CriticMarkupConstructor { new(): CriticMarkup; }
 export interface CriticMarkup {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   kind: CriticMarkupKind
 }
 export enum CriticMarkupKind {
@@ -3923,6 +3937,7 @@ export interface Document {
   getKind(): OrgSemKind;
   getProperties(kind: Str, subKind: haxorg_wasm.Optional<Str>): haxorg_wasm.HstdVec<NamedProperty>;
   getProperty(kind: Str, subKind: haxorg_wasm.Optional<Str>): haxorg_wasm.Optional<NamedProperty>;
+  get_unidata_runtime_type(): string;
   title: haxorg_wasm.Optional<Paragraph>
   author: haxorg_wasm.Optional<Paragraph>
   creator: haxorg_wasm.Optional<Paragraph>
@@ -3935,6 +3950,7 @@ export interface Document {
 export interface FileTargetConstructor { new(): FileTarget; }
 export interface FileTarget {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   path: Str
   line: haxorg_wasm.Optional<number>
   searchTarget: haxorg_wasm.Optional<Str>
@@ -3943,12 +3959,19 @@ export interface FileTarget {
   regexp: haxorg_wasm.Optional<Str>
 }
 export interface TextSeparatorConstructor { new(): TextSeparator; }
-export interface TextSeparator { getKind(): OrgSemKind; }
+export interface TextSeparator {
+  getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
+}
 export interface DocumentGroupConstructor { new(): DocumentGroup; }
-export interface DocumentGroup { getKind(): OrgSemKind; }
+export interface DocumentGroup {
+  getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
+}
 export interface FileConstructor { new(): File; }
 export interface File {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   isDocument(): boolean;
   getDocumentConst(): FileDocument;
   getDocumentMut(): FileDocument;
@@ -3973,27 +3996,30 @@ export interface FileAttachmentConstructor { new(): FileAttachment; }
 export interface FileAttachment {  }
 export interface FileSourceConstructor { new(): FileSource; }
 export interface FileSource {  }
-export type FileData = haxorg_wasm.StdVariant<FileDocument, FileAttachment, FileSource>;
 export enum FileKind {
   Document,
-  Attachment,
-  Source,
+  Attachment = 1,
+  Source = 2,
 }
+export type FileData = haxorg_wasm.StdVariant<FileDocument, FileAttachment, FileSource>;
 export interface DirectoryConstructor { new(): Directory; }
 export interface Directory {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   relPath: Str
   absPath: Str
 }
 export interface SymlinkConstructor { new(): Symlink; }
 export interface Symlink {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   isDirectory: boolean
   absPath: Str
 }
 export interface CmdIncludeConstructor { new(): CmdInclude; }
 export interface CmdInclude {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   isExample(): boolean;
   getExampleConst(): CmdIncludeExample;
   getExampleMut(): CmdIncludeExample;
@@ -4036,14 +4062,14 @@ export interface CmdIncludeOrgDocument {
   minLevel: haxorg_wasm.Optional<number>
   customIdTarget: haxorg_wasm.Optional<Str>
 }
-export type CmdIncludeData = haxorg_wasm.StdVariant<CmdIncludeExample, CmdIncludeExport, CmdIncludeCustom, CmdIncludeSrc, CmdIncludeOrgDocument>;
 export enum CmdIncludeKind {
   Example,
-  Export,
-  Custom,
-  Src,
-  OrgDocument,
+  Export = 1,
+  Custom = 2,
+  Src = 3,
+  OrgDocument = 4,
 }
+export type CmdIncludeData = haxorg_wasm.StdVariant<CmdIncludeExample, CmdIncludeExport, CmdIncludeCustom, CmdIncludeSrc, CmdIncludeOrgDocument>;
 export interface ImmNoNodeConstructor { new(): ImmNoNode; }
 export interface ImmNoNode {
   getKind(): OrgSemKind;
@@ -4124,11 +4150,8 @@ export interface ImmTimeDynamic {
   __eq__(other: ImmTimeDynamic): boolean;
   expr: LispCode
 }
+export type ImmTimeTimeKind = TimeTimeKind;
 export type ImmTimeTimeVariant = haxorg_wasm.StdVariant<ImmTimeStatic, ImmTimeDynamic>;
-export enum ImmTimeTimeKind {
-  Static,
-  Dynamic,
-}
 export interface ImmTimeRangeConstructor { new(): ImmTimeRange; }
 export interface ImmTimeRange {
   getKind(): OrgSemKind;
@@ -4318,12 +4341,8 @@ export interface ImmFileAttachmentConstructor { new(): ImmFileAttachment; }
 export interface ImmFileAttachment { __eq__(other: ImmFileAttachment): boolean; }
 export interface ImmFileSourceConstructor { new(): ImmFileSource; }
 export interface ImmFileSource { __eq__(other: ImmFileSource): boolean; }
+export type ImmFileKind = FileKind;
 export type ImmFileData = haxorg_wasm.StdVariant<ImmFileDocument, ImmFileAttachment, ImmFileSource>;
-export enum ImmFileKind {
-  Document,
-  Attachment,
-  Source,
-}
 export interface ImmDirectoryConstructor { new(): ImmDirectory; }
 export interface ImmDirectory {
   getKind(): OrgSemKind;
@@ -4394,14 +4413,8 @@ export interface ImmCmdIncludeOrgDocument {
   minLevel: ImmBoxOfOptOfInt<haxorg_wasm.Optional<number>>
   customIdTarget: ImmBoxOfOptOfStr<haxorg_wasm.Optional<Str>>
 }
+export type ImmCmdIncludeKind = CmdIncludeKind;
 export type ImmCmdIncludeData = haxorg_wasm.StdVariant<ImmCmdIncludeExample, ImmCmdIncludeExport, ImmCmdIncludeCustom, ImmCmdIncludeSrc, ImmCmdIncludeOrgDocument>;
-export enum ImmCmdIncludeKind {
-  Example,
-  Export,
-  Custom,
-  Src,
-  OrgDocument,
-}
 export interface ImmIdTNoNodeConstructor { new(): ImmIdTNoNode; }
 export interface ImmIdTNoNode {  }
 export interface ImmIdTErrorItemConstructor { new(): ImmIdTErrorItem; }
@@ -4586,11 +4599,13 @@ export interface CmdConstructor { new(): Cmd; }
 export interface Cmd {
   getAttrs(key: haxorg_wasm.Optional<Str>): haxorg_wasm.HstdVec<AttrValue>;
   getFirstAttr(kind: Str): haxorg_wasm.Optional<AttrValue>;
+  get_unidata_runtime_type(): string;
   attrs: AttrGroup
 }
 export interface CmdCustomRawConstructor { new(): CmdCustomRaw; }
 export interface CmdCustomRaw {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   name: Str
   isAttached: boolean
   text: Str
@@ -4598,15 +4613,20 @@ export interface CmdCustomRaw {
 export interface CmdCustomTextConstructor { new(): CmdCustomText; }
 export interface CmdCustomText {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   name: Str
   isAttached: boolean
   text: Paragraph
 }
 export interface BlockCommentConstructor { new(): BlockComment; }
-export interface BlockComment { getKind(): OrgSemKind; }
+export interface BlockComment {
+  getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
+}
 export interface LinkConstructor { new(): Link; }
 export interface Link {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   description: haxorg_wasm.Optional<Paragraph>
   target: LinkTarget
 }
@@ -4624,6 +4644,7 @@ export interface Paragraph {
   hasLeadHashtags(): boolean;
   getLeadHashtags(): haxorg_wasm.HstdVec<HashTag>;
   getBody(): haxorg_wasm.HstdVec<Org>;
+  get_unidata_runtime_type(): string;
 }
 export interface ListConstructor { new(): List; }
 export interface List {
@@ -4632,62 +4653,123 @@ export interface List {
   getListFormattingMode(): ListFormattingMode;
   isDescriptionList(): boolean;
   isNumberedList(): boolean;
+  get_unidata_runtime_type(): string;
 }
 export interface HashTagConstructor { new(): HashTag; }
 export interface HashTag {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   text: HashTagText
 }
 export interface InlineFootnoteConstructor { new(): InlineFootnote; }
 export interface InlineFootnote {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   tag: Str
   definition: haxorg_wasm.Optional<Org>
 }
 export interface InlineExportConstructor { new(): InlineExport; }
 export interface InlineExport {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   exporter: Str
   content: Str
 }
 export interface EscapedConstructor { new(): Escaped; }
-export interface Escaped { getKind(): OrgSemKind; }
+export interface Escaped {
+  getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
+}
 export interface NewlineConstructor { new(): Newline; }
-export interface Newline { getKind(): OrgSemKind; }
+export interface Newline {
+  getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
+}
 export interface SpaceConstructor { new(): Space; }
-export interface Space { getKind(): OrgSemKind; }
+export interface Space {
+  getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
+}
 export interface WordConstructor { new(): Word; }
-export interface Word { getKind(): OrgSemKind; }
+export interface Word {
+  getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
+}
 export interface AtMentionConstructor { new(): AtMention; }
-export interface AtMention { getKind(): OrgSemKind; }
+export interface AtMention {
+  getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
+}
 export interface RawTextConstructor { new(): RawText; }
-export interface RawText { getKind(): OrgSemKind; }
+export interface RawText {
+  getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
+}
 export interface PunctuationConstructor { new(): Punctuation; }
-export interface Punctuation { getKind(): OrgSemKind; }
+export interface Punctuation {
+  getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
+}
 export interface PlaceholderConstructor { new(): Placeholder; }
-export interface Placeholder { getKind(): OrgSemKind; }
+export interface Placeholder {
+  getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
+}
 export interface BigIdentConstructor { new(): BigIdent; }
-export interface BigIdent { getKind(): OrgSemKind; }
+export interface BigIdent {
+  getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
+}
 export interface TextTargetConstructor { new(): TextTarget; }
-export interface TextTarget { getKind(): OrgSemKind; }
+export interface TextTarget {
+  getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
+}
 export interface ErrorSkipTokenConstructor { new(): ErrorSkipToken; }
-export interface ErrorSkipToken { getKind(): OrgSemKind; }
+export interface ErrorSkipToken {
+  getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
+}
 export interface BoldConstructor { new(): Bold; }
-export interface Bold { getKind(): OrgSemKind; }
+export interface Bold {
+  getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
+}
 export interface UnderlineConstructor { new(): Underline; }
-export interface Underline { getKind(): OrgSemKind; }
+export interface Underline {
+  getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
+}
 export interface MonospaceConstructor { new(): Monospace; }
-export interface Monospace { getKind(): OrgSemKind; }
+export interface Monospace {
+  getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
+}
 export interface MarkQuoteConstructor { new(): MarkQuote; }
-export interface MarkQuote { getKind(): OrgSemKind; }
+export interface MarkQuote {
+  getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
+}
 export interface VerbatimConstructor { new(): Verbatim; }
-export interface Verbatim { getKind(): OrgSemKind; }
+export interface Verbatim {
+  getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
+}
 export interface ItalicConstructor { new(): Italic; }
-export interface Italic { getKind(): OrgSemKind; }
+export interface Italic {
+  getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
+}
 export interface StrikeConstructor { new(): Strike; }
-export interface Strike { getKind(): OrgSemKind; }
+export interface Strike {
+  getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
+}
 export interface ParConstructor { new(): Par; }
-export interface Par { getKind(): OrgSemKind; }
+export interface Par {
+  getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
+}
 export interface ImmCmdConstructor { new(): ImmCmd; }
 export interface ImmCmd {
   __eq__(other: ImmCmd): boolean;
@@ -4917,48 +4999,56 @@ export interface ImmAdapterCmdIncludeAPI {  }
 export interface ImmAdapterDocumentGroupAPIConstructor { new(): ImmAdapterDocumentGroupAPI; }
 export interface ImmAdapterDocumentGroupAPI {  }
 export interface BlockConstructor { new(): Block; }
-export interface Block {  }
+export interface Block { get_unidata_runtime_type(): string; }
 export interface LineCommandConstructor { new(): LineCommand; }
-export interface LineCommand {  }
+export interface LineCommand { get_unidata_runtime_type(): string; }
 export interface CmdCreatorConstructor { new(): CmdCreator; }
 export interface CmdCreator {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   text: Paragraph
 }
 export interface CmdAuthorConstructor { new(): CmdAuthor; }
 export interface CmdAuthor {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   text: Paragraph
 }
 export interface CmdEmailConstructor { new(): CmdEmail; }
 export interface CmdEmail {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   text: Str
 }
 export interface CmdLanguageConstructor { new(): CmdLanguage; }
 export interface CmdLanguage {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   text: Str
 }
 export interface CmdCustomArgsConstructor { new(): CmdCustomArgs; }
 export interface CmdCustomArgs {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   name: Str
   isAttached: boolean
 }
 export interface CmdTblfmConstructor { new(): CmdTblfm; }
 export interface CmdTblfm {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   expr: Tblfm
 }
 export interface CellConstructor { new(): Cell; }
 export interface Cell {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   isBlock: boolean
 }
 export interface RowConstructor { new(): Row; }
 export interface Row {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   cells: haxorg_wasm.HstdVec<Cell>
   isBlock: boolean
 }
@@ -5261,30 +5351,48 @@ export interface ImmCmdIncludeAdapter {
 export interface ImmDocumentGroupAdapterConstructor { new(): ImmDocumentGroupAdapter; }
 export interface ImmDocumentGroupAdapter { ImmAdapterT(other: ImmAdapter): void; }
 export interface BlockCenterConstructor { new(): BlockCenter; }
-export interface BlockCenter { getKind(): OrgSemKind; }
+export interface BlockCenter {
+  getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
+}
 export interface BlockQuoteConstructor { new(): BlockQuote; }
-export interface BlockQuote { getKind(): OrgSemKind; }
+export interface BlockQuote {
+  getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
+}
 export interface BlockVerseConstructor { new(): BlockVerse; }
-export interface BlockVerse { getKind(): OrgSemKind; }
+export interface BlockVerse {
+  getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
+}
 export interface BlockDynamicFallbackConstructor { new(): BlockDynamicFallback; }
 export interface BlockDynamicFallback {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   name: Str
 }
 export interface BlockExampleConstructor { new(): BlockExample; }
-export interface BlockExample { getKind(): OrgSemKind; }
+export interface BlockExample {
+  getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
+}
 export interface BlockExportConstructor { new(): BlockExport; }
 export interface BlockExport {
   getKind(): OrgSemKind;
   getPlacement(): haxorg_wasm.Optional<Str>;
+  get_unidata_runtime_type(): string;
   exporter: Str
   content: Str
 }
 export interface BlockAdmonitionConstructor { new(): BlockAdmonition; }
-export interface BlockAdmonition { getKind(): OrgSemKind; }
+export interface BlockAdmonition {
+  getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
+}
 export interface BlockCodeEvalResultConstructor { new(): BlockCodeEvalResult; }
 export interface BlockCodeEvalResult {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   raw: haxorg_wasm.HstdVec<OrgCodeEvalOutput>
   node: Org
 }
@@ -5292,6 +5400,7 @@ export interface BlockCodeConstructor { new(): BlockCode; }
 export interface BlockCode {
   getKind(): OrgSemKind;
   getVariable(varname: Str): haxorg_wasm.Optional<AttrValue>;
+  get_unidata_runtime_type(): string;
   lang: haxorg_wasm.Optional<Str>
   result: haxorg_wasm.HstdVec<BlockCodeEvalResult>
   lines: haxorg_wasm.HstdVec<BlockCodeLine>
@@ -5300,11 +5409,12 @@ export interface BlockCode {
 export interface TableConstructor { new(): Table; }
 export interface Table {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   rows: haxorg_wasm.HstdVec<Row>
   isBlock: boolean
 }
 export interface AttachedConstructor { new(): Attached; }
-export interface Attached {  }
+export interface Attached { get_unidata_runtime_type(): string; }
 export interface ImmBlockCenterConstructor { new(): ImmBlockCenter; }
 export interface ImmBlockCenter {
   getKind(): OrgSemKind;
@@ -5474,21 +5584,25 @@ export interface ImmParAdapter { ImmAdapterT(other: ImmAdapter): void; }
 export interface CmdCaptionConstructor { new(): CmdCaption; }
 export interface CmdCaption {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   text: Paragraph
 }
 export interface CmdColumnsConstructor { new(): CmdColumns; }
 export interface CmdColumns {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   view: ColumnView
 }
 export interface CmdNameConstructor { new(): CmdName; }
 export interface CmdName {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   name: Str
 }
 export interface CmdCallConstructor { new(): CmdCall; }
 export interface CmdCall {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   name: Str
   fileName: haxorg_wasm.Optional<Str>
   insideHeaderAttrs: AttrGroup
@@ -5499,11 +5613,13 @@ export interface CmdCall {
 export interface CmdAttrConstructor { new(): CmdAttr; }
 export interface CmdAttr {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   target: Str
 }
 export interface CmdExportConstructor { new(): CmdExport; }
 export interface CmdExport {
   getKind(): OrgSemKind;
+  get_unidata_runtime_type(): string;
   exporter: Str
   content: Str
 }

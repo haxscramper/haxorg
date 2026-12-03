@@ -1,3 +1,4 @@
+// AUTOGEN FILE DO NOT EDIT MANUALLY
 /* clang-format off */
 #pragma once
 #define HAXORG_IMM_ORG_ADAPTER_GENERATED_INCLUDED

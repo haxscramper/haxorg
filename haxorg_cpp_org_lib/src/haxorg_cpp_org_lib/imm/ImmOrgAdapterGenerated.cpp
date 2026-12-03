@@ -1,3 +1,4 @@
+// AUTOGEN FILE DO NOT EDIT MANUALLY
 /* clang-format off */
 #include <haxorg_cpp_org_lib/imm/ImmOrg.hpp>
 #include <haxorg_cpp_org_lib/imm/ImmOrgAdapterGenerated.hpp>

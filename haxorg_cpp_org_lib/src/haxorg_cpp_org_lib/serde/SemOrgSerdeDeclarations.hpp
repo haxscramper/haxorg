@@ -1,3 +1,4 @@
+// AUTOGEN FILE DO NOT EDIT MANUALLY
 /* clang-format off */
 #if HAXORG_CPP_BUILD_WITH_PROTOBUF && !ORG_BUILD_EMCC
 #pragma once
