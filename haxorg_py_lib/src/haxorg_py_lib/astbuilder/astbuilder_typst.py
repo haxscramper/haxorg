@@ -308,7 +308,8 @@ class ASTBuilder(base.AstbuilderBase):
                         isLine,
                         self.string("("),
                         self.csv(
-                            [self.expr(it, isLine=isLine) for it in value],
+                            [self.expr(it, isLine=isLine) for it in value]
+                            + [self.string("")],
                             isLine=isLine,
                             isTrailing=True,
                         ),
