@@ -1,7 +1,9 @@
 #include <fstream>
 #include <haxorg_cpp_org_cli/cli_opts.hpp>
 #include <haxorg_cpp_org_cli/common_ctx.hpp>
-#include <haxorg_cpp_org_cli/diagram_ctx.hpp>
+#if HAXORG_CLI_WITH_DIAGRAM
+#    include <haxorg_cpp_org_cli/diagram_ctx.hpp>
+#endif
 #include <haxorg_cpp_org_cli/export_ctx.hpp>
 #include <haxorg_cpp_org_cli/parse_ctx.hpp>
 #include <hstd_cpp_lib/stdlib/formatting/specializations/VecFormatter.hpp>
@@ -85,9 +87,11 @@ CliOpts org::cli::parseCli(int argc, char** argv, CommandStore& store) {
     ExportCommandContext::getSubcommand(store, export_cmd);
     program.add_subparser(export_cmd);
 
+#if HAXORG_CLI_WITH_DIAGRAM
     argparse::ArgumentParser diagram_cmd{"diagram"};
     DiagramCommandContext::getSubcommand(diagram_cmd);
     program.add_subparser(diagram_cmd);
+#endif
 
 
     auto expanded = expandAtFiles(argc, argv);
@@ -138,8 +142,10 @@ Full argument list was:
         result.cmd = ParseCommandContext::parseCommand(parse_cmd);
     } else if (program.is_subcommand_used("export")) {
         result.cmd = ExportCommandContext::parseCommand(export_cmd);
+#if HAXORG_CLI_WITH_DIAGRAM
     } else if (program.is_subcommand_used("diagram")) {
         result.cmd = DiagramCommandContext::parseCommand(diagram_cmd);
+#endif
     } else {
         std::cerr << "missing command (expected 'parse' or 'export')\n" << program;
         std::exit(1);

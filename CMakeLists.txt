@@ -34,9 +34,13 @@ set(HAXORG_DEPS_PROTO_IMPORT_DIRS
 # Diagram and org protobuf sources depend on hstd's protobuf support.
 set(HSTD_CPP_BUILD_WITH_PROTOBUF ON CACHE BOOL "Build hstd protobuf support")
 
+option(HAXORG_CLI_WITH_DIAGRAM "Build CLI with diagram support" ON)
+
 add_subdirectory(hstd_cpp_lib)
 add_subdirectory(hstd_cpp_text_layout)
-add_subdirectory(hstd_cpp_diagram_lib)
+if(HAXORG_CLI_WITH_DIAGRAM)
+    add_subdirectory(hstd_cpp_diagram_lib)
+endif()
 add_subdirectory(haxorg_cpp_org_lib)
 add_subdirectory(haxorg_cpp_org_cli)
 add_subdirectory(haxorg_cpp_c_wrap)

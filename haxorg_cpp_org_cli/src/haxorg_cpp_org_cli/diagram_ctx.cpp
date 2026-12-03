@@ -1,11 +1,13 @@
-#include <google/protobuf/util/json_util.h>
-#include <haxorg_cpp_org_cli/diagram_ctx.hpp>
-#include <hstd_cpp_diagram_lib/high_ir/graph_diagram.hpp>
-#include <hstd_cpp_diagram_lib/stdlib/graph_diagram_serde.hpp>
-#include <hstd_cpp_diagram_lib/visual_factory.hpp>
-#include <hstd_cpp_lib/stdlib/containers/MapSerde.hpp>
-#include <hstd_cpp_lib/stdlib/containers/VariantSerde.hpp>
-#include <hstd_cpp_lib/stdlib/serde/JsonSerde.hpp>
+#if HAXORG_CLI_WITH_DIAGRAM
+
+#    include <google/protobuf/util/json_util.h>
+#    include <haxorg_cpp_org_cli/diagram_ctx.hpp>
+#    include <hstd_cpp_diagram_lib/high_ir/graph_diagram.hpp>
+#    include <hstd_cpp_diagram_lib/stdlib/graph_diagram_serde.hpp>
+#    include <hstd_cpp_diagram_lib/visual_factory.hpp>
+#    include <hstd_cpp_lib/stdlib/containers/MapSerde.hpp>
+#    include <hstd_cpp_lib/stdlib/containers/VariantSerde.hpp>
+#    include <hstd_cpp_lib/stdlib/serde/JsonSerde.hpp>
 
 
 using DO = org::cli::CliOpts::DiagramOpts;
@@ -118,3 +120,5 @@ void org::cli::DiagramCommandContext::run(SharedContext& shared) {
         shared.writeProtoResult(cmd.output, *result, cmd.format);
     }
 }
+
+#endif

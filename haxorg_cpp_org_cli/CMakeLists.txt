@@ -16,8 +16,12 @@ if(NOT TARGET haxorg::haxorg_cpp_org_lib)
     find_package(haxorg_cpp_org_lib CONFIG REQUIRED QUIET)
 endif()
 
-if(NOT TARGET hstd::hstd_cpp_diagram_lib)
-    find_package(hstd_cpp_diagram_lib CONFIG REQUIRED QUIET)
+option(HAXORG_CLI_WITH_DIAGRAM "Build CLI with diagram support" ON)
+
+if(HAXORG_CLI_WITH_DIAGRAM)
+    if(NOT TARGET hstd::hstd_cpp_diagram_lib)
+        find_package(hstd_cpp_diagram_lib CONFIG REQUIRED QUIET)
+    endif()
 endif()
 
 find_package(absl CONFIG REQUIRED QUIET)
@@ -35,13 +39,22 @@ haxorg_glob_add_sources2(
 haxorg_set_target_output(haxorg_cpp_org_cli)
 haxorg_set_target_flags(haxorg_cpp_org_cli)
 
+target_compile_definitions(
+    haxorg_cpp_org_cli
+    PRIVATE
+        HAXORG_CLI_WITH_DIAGRAM=$<BOOL:${HAXORG_CLI_WITH_DIAGRAM}>
+)
+
 target_link_libraries(
     haxorg_cpp_org_cli
     PRIVATE
         haxorg::haxorg_cpp_org_lib
-        hstd::hstd_cpp_diagram_lib
         argparse::argparse
 )
+
+if(HAXORG_CLI_WITH_DIAGRAM)
+    target_link_libraries(haxorg_cpp_org_cli PRIVATE hstd::hstd_cpp_diagram_lib)
+endif()
 
 target_include_directories(
     haxorg_cpp_org_cli

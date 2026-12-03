@@ -48,6 +48,7 @@ struct CliOpts {
 
     DECL_DESCRIBED_ENUM(ProtoFormat, Binary, Json, Xml);
 
+#if HAXORG_CLI_WITH_DIAGRAM
     struct DiagramOpts {
         OPT_FIELD(input, "input", std::string, "");
         OPT_FIELD(output, "output", std::string, "");
@@ -95,6 +96,7 @@ struct CliOpts {
              layout_log,
              output_visual));
     };
+#endif
 
 
     struct ParseOpts {
@@ -235,7 +237,11 @@ struct CliOpts {
         DESC_FIELDS(ExportOpts, (exportTrace, input, output, data));
     };
 
+#if HAXORG_CLI_WITH_DIAGRAM
     using MainCmd = std::variant<ParseOpts, ExportOpts, DiagramOpts>;
+#else
+    using MainCmd = std::variant<ParseOpts, ExportOpts>;
+#endif
     MainCmd cmd;
     bool    withIncludes = true;
     // FIXME: Add sub-variants to the JSON input parsing.

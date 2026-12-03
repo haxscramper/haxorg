@@ -38,6 +38,8 @@ class HstdCppTextLayoutConan(ConanFile):
         cmake = CMake(self)
         cmake.configure()
         cmake.build()
+        if not self.conf.get("tools.build:skip_test", default=False, check_type=bool):
+            cmake.test()
 
     def package(self):
         cmake = CMake(self)

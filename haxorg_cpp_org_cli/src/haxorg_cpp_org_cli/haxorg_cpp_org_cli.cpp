@@ -1,6 +1,8 @@
 #include <haxorg_cpp_org_cli/cli_opts.hpp>
 #include <haxorg_cpp_org_cli/common_ctx.hpp>
-#include <haxorg_cpp_org_cli/diagram_ctx.hpp>
+#if HAXORG_CLI_WITH_DIAGRAM
+#    include <haxorg_cpp_org_cli/diagram_ctx.hpp>
+#endif
 #include <haxorg_cpp_org_cli/export_ctx.hpp>
 #include <haxorg_cpp_org_cli/parse_ctx.hpp>
 #include <haxorg_cpp_org_lib/sem/perfetto_org.hpp>
@@ -50,10 +52,12 @@ int main(int argc, char* argv[]) {
     if (auto command = std::get_if<org::cli::CliOpts::ParseOpts>(&shared.opts.cmd)) {
         org::cli::ParseCommandContext ctx{*command};
         ctx.run(shared);
+#if HAXORG_CLI_WITH_DIAGRAM
     } else if (
         auto command = std::get_if<org::cli::CliOpts::DiagramOpts>(&shared.opts.cmd)) {
         org::cli::DiagramCommandContext ctx{*command};
         ctx.run(shared);
+#endif
     } else if (
         auto command = std::get_if<org::cli::CliOpts::ExportOpts>(&shared.opts.cmd)) {
         org::cli::ExportCommandContext ctx{*command};

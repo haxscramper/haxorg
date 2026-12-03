@@ -1,7 +1,9 @@
 #pragma once
 
-#include <haxorg_cpp_org_cli/cli_opts.hpp>
-#include <haxorg_cpp_org_cli/common_ctx.hpp>
+#if HAXORG_CLI_WITH_DIAGRAM
+
+#    include <haxorg_cpp_org_cli/cli_opts.hpp>
+#    include <haxorg_cpp_org_cli/common_ctx.hpp>
 
 
 namespace org::cli {
@@ -18,3 +20,5 @@ struct DiagramCommandContext {
 
 
 } // namespace org::cli
+
+#endif
