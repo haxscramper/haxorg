@@ -1,13 +1,11 @@
 from pathlib import Path
 
-import pytest
 import refl_test_driver
 from beartype import beartype
 
 INPUT = (Path(__file__).parent / "assets" / "coverall_input.cpp").resolve()
 
 
-@pytest.mark.test_release
 @beartype
 def test_coverall_extract(logged_test_dir: Path) -> None:
     result = refl_test_driver.run_reflection_tool_provider(

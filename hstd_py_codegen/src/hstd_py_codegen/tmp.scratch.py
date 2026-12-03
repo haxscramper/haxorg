@@ -1,4 +1,3 @@
-@pytest.mark.test_release
 def test_coverall_nim(stable_test_dir: Path) -> None:
     import tests.python.refl.refl_test_driver as refl_test_driver
 
@@ -28,11 +27,9 @@ def test_coverall_nim(stable_test_dir: Path) -> None:
 from pathlib import Path
 from pprint import pprint
 
-import pytest
 from more_itertools import first_true
 
 
-@pytest.mark.test_release
 def test_enum_field_extract(stable_test_dir: Path) -> None:
     import tests.python.refl.refl_test_driver as refl_test_driver
 
@@ -46,7 +43,6 @@ def test_enum_field_extract(stable_test_dir: Path) -> None:
     assert enum.Fields[1].Name == "Member2"
 
 
-@pytest.mark.test_release
 def test_namespaced_enum_extract(stable_test_dir: Path) -> None:
     import tests.python.refl.refl_test_driver as refl_test_driver
 
@@ -59,7 +55,6 @@ def test_namespaced_enum_extract(stable_test_dir: Path) -> None:
     assert enum.Name.Spaces[0].Name == "Space"
 
 
-@pytest.mark.test_release
 def test_nim_enum_conversion(stable_test_dir: Path) -> None:
     import repo_py_orchestrate.codegen_config.wrapper_gen_nim as gen_nim
     import tests.python.refl.refl_test_driver as refl_test_driver

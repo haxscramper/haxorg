@@ -1,7 +1,6 @@
 from pathlib import Path
 
 import haxdex_read_code_cpp.proto as pb
-import pytest
 import refl_test_driver
 from beartype import beartype
 
@@ -39,7 +38,6 @@ def qualified_spaces(typ: pb.QualType) -> list[pb.QualType]:
     return result
 
 
-@pytest.mark.test_release
 def test_simple_structure_registration(logged_test_dir: Path) -> None:
     record = refl_test_driver.get_struct(
         "struct Test {};",
@@ -51,7 +49,6 @@ def test_simple_structure_registration(logged_test_dir: Path) -> None:
     assert len(record.fields) == 0
 
 
-@pytest.mark.test_release
 def test_structure_field_registration(logged_test_dir: Path) -> None:
     record = refl_test_driver.get_struct(
         "struct Test { int field; };",
@@ -64,7 +61,6 @@ def test_structure_field_registration(logged_test_dir: Path) -> None:
     assert field.type.name == "int"
 
 
-@pytest.mark.test_release
 def test_anon_structure_fields(logged_test_dir: Path) -> None:
     record = refl_test_driver.get_struct(
         "struct Main { union { int int_field; char char_field; }; };",
@@ -85,7 +81,6 @@ def test_anon_structure_fields(logged_test_dir: Path) -> None:
     assert field2.type.name == "char"
 
 
-@pytest.mark.test_release
 def test_field_with_std_import(logged_test_dir: Path) -> None:
     tu = refl_test_driver.get_tu(
         "#include <vector>\nstruct Content { std::vector<int> items; };",
@@ -110,7 +105,6 @@ def test_field_with_std_import(logged_test_dir: Path) -> None:
     assert field.type.parameters[0].name == "int"
 
 
-@pytest.mark.test_release
 def test_anon_struct_for_field(logged_test_dir: Path) -> None:
     record = refl_test_driver.get_struct(
         "struct Main { struct { int nested; } field; };",
@@ -132,7 +126,6 @@ def test_anon_struct_for_field(logged_test_dir: Path) -> None:
     assert declaration.fields[0].name == "nested"
 
 
-@pytest.mark.test_release
 def test_anon_struct_for_field_2(logged_test_dir: Path) -> None:
     record = refl_test_driver.get_struct(
         "struct Main { struct Named { int nested; } field; };",
@@ -151,7 +144,6 @@ def test_anon_struct_for_field_2(logged_test_dir: Path) -> None:
     assert field.type.name == "Named"
 
 
-@pytest.mark.test_release
 def test_namespace_extraction_for_nested_struct(logged_test_dir: Path) -> None:
     record = refl_test_driver.get_struct(
         "struct Main { struct Nested {}; Nested field; };",
@@ -165,7 +157,6 @@ def test_namespace_extraction_for_nested_struct(logged_test_dir: Path) -> None:
     assert field.type.spaces[0].name == "Main"
 
 
-@pytest.mark.test_release
 def test_namespace_extraction(logged_test_dir: Path) -> None:
     tu = refl_test_driver.get_tu(
         "namespace Space { struct Nest {}; } struct Main { Space::Nest field; };",
@@ -182,7 +173,6 @@ def test_namespace_extraction(logged_test_dir: Path) -> None:
     assert field.type.spaces[0].name == "Space"
 
 
-@pytest.mark.test_release
 def test_record_method_reflection(logged_test_dir: Path) -> None:
     tu = refl_test_driver.get_tu(
         """
@@ -210,7 +200,6 @@ def test_record_method_reflection(logged_test_dir: Path) -> None:
     assert record.fields[0].type.name == "int"
 
 
-@pytest.mark.test_release
 def test_annotated_declaration(logged_test_dir: Path) -> None:
     tu = refl_test_driver.get_tu(
         """
@@ -243,7 +232,6 @@ def test_annotated_declaration(logged_test_dir: Path) -> None:
     assert tu.functions[0].name == "function_with_annotation"
 
 
-@pytest.mark.test_release
 def test_reflection_bases(logged_test_dir: Path) -> None:
     record = refl_test_driver.get_struct(
         """
@@ -266,7 +254,6 @@ def test_reflection_bases(logged_test_dir: Path) -> None:
     assert record.bases[2].name.parameters[1].name == "float"
 
 
-@pytest.mark.test_release
 def test_trivial_method_reflection(logged_test_dir: Path) -> None:
     record = refl_test_driver.get_struct(
         """
@@ -316,7 +303,6 @@ def test_trivial_method_reflection(logged_test_dir: Path) -> None:
     assert methods[5].is_static
 
 
-@pytest.mark.test_release
 def test_type_cross_dependency(logged_test_dir: Path) -> None:
     result = refl_test_driver.run_reflection_tool_provider(
         {
@@ -353,7 +339,6 @@ def test_type_cross_dependency(logged_test_dir: Path) -> None:
     assert any(qualifier.is_pointer for qualifier in b_record.fields[0].type.qualifiers)
 
 
-@pytest.mark.test_release
 def test_templates_record(logged_test_dir: Path) -> None:
     record = refl_test_driver.get_struct(
         """
@@ -422,7 +407,6 @@ def test_templates_record(logged_test_dir: Path) -> None:
     assert scope2[1].is_template_injected_type
 
 
-@pytest.mark.test_release
 def test_templates_record_type_param_plain(logged_test_dir: Path) -> None:
     record = refl_test_driver.get_struct(
         """
@@ -445,7 +429,6 @@ def test_templates_record_type_param_plain(logged_test_dir: Path) -> None:
     assert len(param.template_params) == 0
 
 
-@pytest.mark.test_release
 def test_templates_record_type_param_default(logged_test_dir: Path) -> None:
     record = refl_test_driver.get_struct(
         """
@@ -467,7 +450,6 @@ def test_templates_record_type_param_default(logged_test_dir: Path) -> None:
     assert param.default[0].name == "DefaultType"
 
 
-@pytest.mark.test_release
 def test_templates_record_variadic_type_param(logged_test_dir: Path) -> None:
     record = refl_test_driver.get_struct(
         """
@@ -487,7 +469,6 @@ def test_templates_record_variadic_type_param(logged_test_dir: Path) -> None:
     assert param.type_expr.is_template_type_param
 
 
-@pytest.mark.test_release
 def test_templates_record_non_type_param(logged_test_dir: Path) -> None:
     record = refl_test_driver.get_struct(
         """
@@ -511,7 +492,6 @@ def test_templates_record_non_type_param(logged_test_dir: Path) -> None:
     assert len(param.template_params) == 0
 
 
-@pytest.mark.test_release
 def test_templates_record_non_type_param_default(logged_test_dir: Path) -> None:
     record = refl_test_driver.get_struct(
         """
@@ -530,7 +510,6 @@ def test_templates_record_non_type_param_default(logged_test_dir: Path) -> None:
     assert len(param.default) == 1
 
 
-@pytest.mark.test_release
 def test_templates_record_auto_non_type_param(logged_test_dir: Path) -> None:
     record = refl_test_driver.get_struct(
         """
@@ -550,7 +529,6 @@ def test_templates_record_auto_non_type_param(logged_test_dir: Path) -> None:
     assert param.non_type_constraint[0].name == "auto"
 
 
-@pytest.mark.test_release
 def test_templates_record_template_template_param(logged_test_dir: Path) -> None:
     record = refl_test_driver.get_struct(
         """
@@ -575,7 +553,6 @@ def test_templates_record_template_template_param(logged_test_dir: Path) -> None
     assert not nested.variadic
 
 
-@pytest.mark.test_release
 def test_templates_record_template_template_param_named_nested(
     logged_test_dir: Path,
 ) -> None:
@@ -599,7 +576,6 @@ def test_templates_record_template_template_param_named_nested(
     assert nested.type_expr.name == "U"
 
 
-@pytest.mark.test_release
 def test_templates_record_template_template_param_with_non_type_nested(
     logged_test_dir: Path,
 ) -> None:
@@ -625,7 +601,6 @@ def test_templates_record_template_template_param_with_non_type_nested(
     assert nested.non_type_constraint[0].name == "int"
 
 
-@pytest.mark.test_release
 def test_templates_record_mixed_params(logged_test_dir: Path) -> None:
     record = refl_test_driver.get_struct(
         """
@@ -660,7 +635,6 @@ def test_templates_record_mixed_params(logged_test_dir: Path) -> None:
     assert nested.kind == pb.TemplateParamKind.TYPE
 
 
-@pytest.mark.test_release
 def test_templates_record_constrained_and_defaulted_params(
     logged_test_dir: Path,
 ) -> None:

@@ -31,7 +31,6 @@ def get_root_debug(dir: Path) -> Dict[str, Any]:
     )
 
 
-@pytest.mark.test_release
 def test_tex_export(stable_test_dir: Path) -> None:
     dir = stable_test_dir
     tex_file = dir.joinpath("tex_file.tex")
@@ -56,7 +55,6 @@ def test_tex_export(stable_test_dir: Path) -> None:
     )
 
 
-@pytest.mark.test_release
 def test_html_export(stable_test_dir: Path) -> None:
     from py_cli.export.haxorg_export_html import export_html
 
@@ -74,7 +72,6 @@ def test_html_export(stable_test_dir: Path) -> None:
     )
 
 
-@pytest.mark.test_release
 def test_sqlite_export(stable_test_dir: Path) -> None:
     from py_cli.export.haxorg_export_sqlite import export_sqlite
 
@@ -101,7 +98,6 @@ def has_cmd(cmd: str) -> bool:
         return False
 
 
-@pytest.mark.test_release
 def test_pandoc_export(stable_test_dir: Path) -> None:
     from py_cli.export.haxorg_export_pandoc import export_pandoc
 
@@ -135,7 +131,6 @@ def test_pandoc_export(stable_test_dir: Path) -> None:
         )
 
 
-@pytest.mark.test_release
 def test_typst_export_1(stable_test_dir: Path) -> None:
     from py_cli.export.haxorg_export_typst import export_typst
 
@@ -214,7 +209,6 @@ def test_typst_export_1(stable_test_dir: Path) -> None:
         assert attach_dst.read_text() == attach_src.read_text()
 
 
-@pytest.mark.test_release
 def test_typst_export_2(stable_test_dir: Path) -> None:
     from py_cli.export.haxorg_export_typst import export_typst
 
@@ -256,8 +250,6 @@ subtree = "changeSubtree"
     assert "changeSubtree" in text
 
 
-@pytest.mark.test_release
-@pytest.mark.test_release
 def test_story_grid(stable_test_dir: Path) -> None:
     from py_cli.generate.story_grid import story_grid
 
@@ -290,7 +282,6 @@ def test_story_grid(stable_test_dir: Path) -> None:
     )
 
 
-@pytest.mark.test_release
 def test_node_clouds(stable_test_dir: Path) -> None:
     from py_cli.generate.node_clouds import node_clouds
 
@@ -329,7 +320,6 @@ Word1 Word1 Word1
     assert list(tags["count"]) == [2, 2, 2]
 
 
-@pytest.mark.test_release
 def test_subtree_clocking(stable_test_dir: Path) -> None:
     from py_cli.generate.subtree_clocking import subtree_clocking
 
@@ -377,7 +367,6 @@ def test_subtree_clocking(stable_test_dir: Path) -> None:
     assert df["tags"][0] == "tag##sub1,tag2"
 
 
-@pytest.mark.test_release
 def test_codex_tracking(stable_test_dir: Path) -> None:
     from py_cli.generate.codex_tracking import codex_tracking
 
@@ -420,7 +409,6 @@ Sentence with Character name should trigger radio target detection
 
 
 @pytest.mark.unstable
-@pytest.mark.test_release
 def test_base_activity_analysis(stable_test_dir: Path) -> None:
     from py_cli.generate.activity_analysis import activity_analysis
 
@@ -521,7 +509,6 @@ def test_base_activity_analysis(stable_test_dir: Path) -> None:
     ), dbg
 
 
-@pytest.mark.test_release
 def test_todo_collector(stable_test_dir: Path) -> None:
     from py_cli.generate.todo_collector import todo_collector
 

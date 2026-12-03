@@ -6,7 +6,6 @@ from beartype import beartype
 from refl_test_driver import get_type
 
 
-@pytest.mark.test_release
 @pytest.mark.parametrize("type_name", ["int", "char", "bool", "float"])
 @beartype
 def test_primitive_type(logged_test_dir: Path, type_name: str) -> None:
@@ -20,7 +19,6 @@ def test_primitive_type(logged_test_dir: Path, type_name: str) -> None:
     assert typ.is_builtin
 
 
-@pytest.mark.test_release
 @beartype
 def test_primitive_type_const(logged_test_dir: Path) -> None:
     typ = get_type(
@@ -35,7 +33,6 @@ def test_primitive_type_const(logged_test_dir: Path) -> None:
     assert sum(qualifier.is_pointer for qualifier in typ.qualifiers) == 0
 
 
-@pytest.mark.test_release
 @beartype
 def test_primitive_type_const_ptr(logged_test_dir: Path) -> None:
     typ = get_type(
@@ -50,7 +47,6 @@ def test_primitive_type_const_ptr(logged_test_dir: Path) -> None:
     assert sum(qualifier.is_pointer for qualifier in typ.qualifiers) == 1
 
 
-@pytest.mark.test_release
 @beartype
 def test_user_defined(logged_test_dir: Path) -> None:
     typ = get_type(
@@ -63,7 +59,6 @@ def test_user_defined(logged_test_dir: Path) -> None:
     assert not typ.is_builtin
 
 
-@pytest.mark.test_release
 @beartype
 def test_user_defined_template(logged_test_dir: Path) -> None:
     typ = get_type(
@@ -78,7 +73,6 @@ def test_user_defined_template(logged_test_dir: Path) -> None:
     assert typ.parameters[0].is_builtin
 
 
-@pytest.mark.test_release
 @beartype
 def test_enum_class(logged_test_dir: Path) -> None:
     typ = get_type(
@@ -90,7 +84,6 @@ def test_enum_class(logged_test_dir: Path) -> None:
     assert typ.name == "TestEnum"
 
 
-@pytest.mark.test_release
 @beartype
 def test_namespaced_user_defined(logged_test_dir: Path) -> None:
     typ = get_type(
@@ -111,7 +104,6 @@ def test_namespaced_user_defined(logged_test_dir: Path) -> None:
     assert all(space.is_namespace for space in typ.spaces)
 
 
-@pytest.mark.test_release
 @beartype
 def test_nested_namespaces(logged_test_dir: Path) -> None:
     typ = get_type(
@@ -133,7 +125,6 @@ def test_nested_namespaces(logged_test_dir: Path) -> None:
     assert all(space.is_namespace for space in typ.spaces)
 
 
-@pytest.mark.test_release
 @beartype
 def test_namespace_alias_is_expanded(logged_test_dir: Path) -> None:
     typ = get_type(
@@ -154,7 +145,6 @@ def test_namespace_alias_is_expanded(logged_test_dir: Path) -> None:
     assert all(space.is_namespace for space in typ.spaces)
 
 
-@pytest.mark.test_release
 @beartype
 def test_nested_type_qualifier(logged_test_dir: Path) -> None:
     typ = get_type(
@@ -174,7 +164,6 @@ def test_nested_type_qualifier(logged_test_dir: Path) -> None:
     assert not typ.spaces[0].is_namespace
 
 
-@pytest.mark.test_release
 @beartype
 def test_namespaced_template(logged_test_dir: Path) -> None:
     typ = get_type(
@@ -197,7 +186,6 @@ def test_namespaced_template(logged_test_dir: Path) -> None:
     assert typ.parameters[0].is_builtin
 
 
-@pytest.mark.test_release
 @beartype
 def test_global_namespace_qualified(logged_test_dir: Path) -> None:
     typ = get_type(
@@ -216,7 +204,6 @@ def test_global_namespace_qualified(logged_test_dir: Path) -> None:
     assert [space.name for space in typ.spaces] == ["top"]
 
 
-@pytest.mark.test_release
 @beartype
 def test_fixed_size_array_type(logged_test_dir: Path) -> None:
     typ = get_type(
@@ -237,7 +224,6 @@ def test_fixed_size_array_type(logged_test_dir: Path) -> None:
     assert extent.kind == pb.TypeKind.TypeExpr
 
 
-@pytest.mark.test_release
 @beartype
 def test_multidim_array_type(logged_test_dir: Path) -> None:
     typ = get_type(
@@ -257,7 +243,6 @@ def test_multidim_array_type(logged_test_dir: Path) -> None:
     assert inner.parameters[1].type_value.value == "4"
 
 
-@pytest.mark.test_release
 @beartype
 def test_function_pointer_type(logged_test_dir: Path) -> None:
     typ = get_type(

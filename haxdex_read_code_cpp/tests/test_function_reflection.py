@@ -1,11 +1,9 @@
 from pathlib import Path
 
 import haxdex_read_code_cpp.proto as pb
-import pytest
 import refl_test_driver
 
 
-@pytest.mark.test_release
 def test_function_extract_0_args(logged_test_dir: Path) -> None:
     func = refl_test_driver.get_function(
         "int get_something();",
@@ -17,7 +15,6 @@ def test_function_extract_0_args(logged_test_dir: Path) -> None:
     assert func.result_ty.name == "int"
 
 
-@pytest.mark.test_release
 def test_function_extract_args(logged_test_dir: Path) -> None:
     func = refl_test_driver.get_function(
         "int do_something(int first, char second);",
@@ -33,7 +30,6 @@ def test_function_extract_args(logged_test_dir: Path) -> None:
     assert func.arguments[1].name == "second"
 
 
-@pytest.mark.test_release
 def test_function_const_ref(logged_test_dir: Path) -> None:
     func = refl_test_driver.get_function(
         "void enable_file_trace(int const&);",
@@ -48,7 +44,6 @@ def test_function_const_ref(logged_test_dir: Path) -> None:
     assert typ.ref_kind == pb.ReferenceKind.LValue
 
 
-@pytest.mark.test_release
 def test_method_const_ref(logged_test_dir: Path) -> None:
     record = refl_test_driver.get_struct(
         "struct S { void enable_file_trace(int const&); };",

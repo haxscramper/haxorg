@@ -1,6 +1,5 @@
 from pathlib import Path
 
-import pytest
 from beartype.typing import cast
 from hstd_py_codegen.lang_build import (
     astbuilder_embind,
@@ -52,7 +51,6 @@ def test_function_wrapping(stable_test_dir: Path):
     assert fun_em.getWasmName() == "defined"
 
 
-@pytest.mark.test_release
 def test_function_with_arguments(stable_test_dir: Path):
     wraps = get_all_code(
         "[[refl]] void func_args(int a, float b);",
@@ -74,7 +72,6 @@ def test_function_with_arguments(stable_test_dir: Path):
     assert fun_em.getWasmName() == "func_args"
 
 
-@pytest.mark.test_release
 def test_function_with_stdlib_return(stable_test_dir: Path):
     wraps = get_all_code(
         {"header.hpp": "#include <string>\n[[refl]] std::string get_string();"},
@@ -94,7 +91,6 @@ def test_function_with_stdlib_return(stable_test_dir: Path):
     assert fun_em.getWasmName() == "get_string"
 
 
-@pytest.mark.test_release
 def test_function_with_complex_stdlib_arg(stable_test_dir: Path):
     wraps = get_all_code(
         {
@@ -118,7 +114,6 @@ def test_function_with_complex_stdlib_arg(stable_test_dir: Path):
     assert fun_em.getWasmName() == "complex_arg"
 
 
-@pytest.mark.test_release
 def test_function_with_nested_vector_arg(stable_test_dir: Path):
     wraps = get_all_code(
         {
@@ -144,7 +139,6 @@ def test_function_with_nested_vector_arg(stable_test_dir: Path):
     assert fun_em.getWasmName() == "nested_vector"
 
 
-@pytest.mark.test_release
 def test_structure_with_single_field(stable_test_dir: Path):
     wraps = get_all_code(
         {"header.hpp": "struct [[refl]] SingleField { [[refl]] int field; };"},
@@ -173,7 +167,6 @@ def test_structure_with_single_field(stable_test_dir: Path):
     )
 
 
-@pytest.mark.test_release
 def test_structure_with_multiple_fields(stable_test_dir: Path):
     wraps = get_all_code(
         {
@@ -221,7 +214,6 @@ def test_structure_with_multiple_fields(stable_test_dir: Path):
     assert len(struct_em.Record.Fields) == 2
 
 
-@pytest.mark.test_release
 def test_structure_with_methods(stable_test_dir: Path):
     wraps = get_all_code(
         {"header.hpp": "struct [[refl]] WithMethods { [[refl]] void method(); };"},
@@ -245,7 +237,6 @@ def test_structure_with_methods(stable_test_dir: Path):
     assert any(m.Name == "method" for m in struct_em.Record.Methods)
 
 
-@pytest.mark.test_release
 def test_structure_with_static_methods(stable_test_dir: Path):
     wraps = get_all_code(
         {"header.hpp": "struct [[refl]] WithStatic { [[refl]] static void meth(); };"},

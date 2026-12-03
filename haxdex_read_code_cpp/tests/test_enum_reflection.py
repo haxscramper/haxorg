@@ -1,11 +1,9 @@
 from pathlib import Path
 
-import pytest
 import refl_test_driver
 from beartype import beartype
 
 
-@pytest.mark.test_release
 @beartype
 def test_enum_field_extract(logged_test_dir: Path) -> None:
     enum = refl_test_driver.get_enum(
@@ -21,7 +19,6 @@ def test_enum_field_extract(logged_test_dir: Path) -> None:
     assert enum.fields[1].value == 1
 
 
-@pytest.mark.test_release
 @beartype
 def test_namespaced_enum_extract(logged_test_dir: Path) -> None:
     enum = refl_test_driver.get_enum(

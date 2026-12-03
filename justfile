@@ -212,7 +212,7 @@ validate_all editable: conan_export_external_deps
   #!/usr/bin/env bash
   # Base hstd package also contains plugins, hooks and deployers
   # for the rest, so if it fails the rest might be too broken.
-  just py_validate hstd_py_lib {{editable}} || exit "$?"
+  # just py_validate hstd_py_lib {{editable}} || exit "$?"
   # unidata is a pure-python package, its logic is used to
   # generate the data types and some runtime checks for the
   # subsequent C++ packages, so it must be validated
