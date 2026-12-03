@@ -1,0 +1,23 @@
+{
+  "diagram": {
+    "nodes": [
+      { "id": "one", "data": { "graphviz": {"width": 10, "height": 10} } },
+      { "id": "two", "data": { "graphviz": {"width": 10, "height": 10} } }
+    ],
+    "edges": [
+      { "id": "edge", "source": "one", "target": "two", "data": {"graphviz": {}} }
+    ],
+    "data" : { "graphviz": { "layout": { "dot": {"rankdir": "RankDirection_LR_f"} } } },
+    "id": "root"
+  },
+  "checks" : [
+    {
+      "data": {
+        "left_of": {
+          "relative"  : { "expr": { "data": { "shape": {"id": "one"} } } },
+          "stationary": { "expr": { "data": { "shape": {"id": "two"} } } }
+        }
+      }
+    }
+  ]
+}

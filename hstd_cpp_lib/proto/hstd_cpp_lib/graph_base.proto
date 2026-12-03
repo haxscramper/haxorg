@@ -1,0 +1,100 @@
+// AUTOGEN FILE DO NOT EDIT MANUALLY
+/* clang-format off */
+syntax = "proto3";
+package hstd.ext.graph.proto;
+import "google/protobuf/any.proto";
+message IAttributeBase {
+  google.protobuf.Any payload = 1;
+}
+
+message IConstraintBase {
+  google.protobuf.Any payload = 1;
+}
+
+message TrivialVertexPayloadBase {
+
+}
+
+message IVertexBase {
+  string stable_id = 1;
+  repeated hstd.ext.graph.proto.IAttributeBase attributes = 2;
+  repeated hstd.ext.graph.proto.IConstraintBase constraints = 3;
+  google.protobuf.Any payload = 4;
+}
+
+message TrivialEdgePayloadBase {
+
+}
+
+message IEdgeBase {
+  string stable_id = 1;
+  string source_vertex_id = 2;
+  string target_vertex_id = 3;
+  repeated hstd.ext.graph.proto.IAttributeBase attributes = 4;
+  google.protobuf.Any payload = 5;
+}
+
+message IEdgeCollectionBase {
+  string stable_id = 1;
+  string type = 2;
+  repeated hstd.ext.graph.proto.IEdgeBase edges = 3;
+  uint32 collection_id = 4;
+  google.protobuf.Any payload = 5;
+}
+
+message TrivialEdgeCollectionPayloadBase {
+
+}
+
+message IdOnlyEdgeCollectionPayloadBase {
+
+}
+
+message AutoSegmentingCollectioneCollectionBase {
+
+}
+
+message VertexIDVecBase {
+  repeated string vertices = 1;
+}
+
+message TrivialVertexHierarchyPayloadBase {
+
+}
+
+message IVertexHierarchyBase {
+  string stable_id = 1;
+  repeated string root_vertex_ids = 2;
+  map<string, string> parent_map = 3;
+  map<string, bool> vertex_set = 4;
+  map<string, hstd.ext.graph.proto.VertexIDVecBase> nested_in_map = 5;
+  repeated hstd.ext.graph.proto.IEdgeBase edges = 6;
+  google.protobuf.Any payload = 7;
+}
+
+message IPortBase {
+  string port_id = 1;
+  string edge_id = 2;
+  bool is_target = 3;
+  string vertex_id = 4;
+  google.protobuf.Any payload = 5;
+}
+
+message TrivialPortCollectionPayloadBase {
+
+}
+
+message IPortCollectionBase {
+  repeated hstd.ext.graph.proto.IPortBase ports = 1;
+  google.protobuf.Any payload = 2;
+}
+
+message IGraphBase {
+  repeated hstd.ext.graph.proto.IEdgeCollectionBase collections = 1;
+  repeated hstd.ext.graph.proto.IVertexHierarchyBase hierarchies = 2;
+  repeated hstd.ext.graph.proto.IVertexBase vertices = 3;
+  repeated hstd.ext.graph.proto.IPortCollectionBase ports = 4;
+  google.protobuf.Any payload = 5;
+}
+
+/* clang-format on */
