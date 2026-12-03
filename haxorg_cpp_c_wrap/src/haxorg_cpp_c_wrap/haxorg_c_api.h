@@ -20,6 +20,10 @@ struct haxorg_StdString {
     haxorg_ptr_payload data;
 };
 
+struct haxorg_StdString_view {
+    haxorg_ptr_payload data;
+};
+
 struct haxorg_HstdUnorderedSet {
     haxorg_ptr_payload data;
 };

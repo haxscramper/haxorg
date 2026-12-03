@@ -1,4 +1,5 @@
-from typing import Sequence
+from pathlib import Path
+from typing import Optional, Sequence
 
 import hstd_py_codegen.lang_build.astbuilder_cpp as cpp
 from beartype.typing import Dict
@@ -267,7 +268,10 @@ class OrgModelToGentu(ModelToGenTu):
         return result
 
 
-def get_pyhaxorg_type_groups_via_dsl(ast: cpp.ASTBuilder) -> PyhaxorgTypeGroups:
+def get_pyhaxorg_type_groups_via_dsl(
+    ast: cpp.ASTBuilder,
+    log_dir: Optional[Path] = None,
+) -> PyhaxorgTypeGroups:
     logger.info("Get haxorg codegen type groups via DSL")
 
     from repo_py_orchestrate.codegen_config.type_models import (
@@ -294,6 +298,12 @@ def get_pyhaxorg_type_groups_via_dsl(ast: cpp.ASTBuilder) -> PyhaxorgTypeGroups:
                 parse_typed,
             ],
             type_translation_class=OrgTypeTranslation,
+            log_config=read_logging_config(
+                "HAXORG_SEM_SHARED_MODEL_CONVERT",
+                log_file=log_dir.joinpath("sem_shared_model_convert.log")
+                if log_dir
+                else None,
+            ),
         ),
         OrgModelToGentu(
             sem_typed,
@@ -304,6 +314,12 @@ def get_pyhaxorg_type_groups_via_dsl(ast: cpp.ASTBuilder) -> PyhaxorgTypeGroups:
             ],
             ast=ast,
             type_translation_class=OrgTypeTranslation,
+            log_config=read_logging_config(
+                "HAXORG_SEM_ORG_MODEL_CONVERT",
+                log_file=log_dir.joinpath("sem_org_model_convert.log")
+                if log_dir
+                else None,
+            ),
         ),
     ]
     shared_types: list[GenTuStruct] = []

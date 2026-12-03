@@ -110,7 +110,18 @@ haxorg_cpp_org_lib/src/haxorg_cpp_org_lib/imm/ImmOrgTypes.hpp
 haxorg_cpp_org_lib/src/haxorg_cpp_org_lib/sem/SemOrgEnums.cpp
 haxorg_cpp_org_lib/src/haxorg_cpp_org_lib/sem/SemOrgEnums.hpp
 haxorg_cpp_org_lib/src/haxorg_cpp_org_lib/sem/SemOrgSharedTypes.hpp
+haxorg_cpp_org_lib/src/haxorg_cpp_org_lib/sem/SemOrgTypes.hpp
 haxorg_cpp_org_lib/src/haxorg_cpp_org_lib/serde/SemOrgSerdeDeclarations.hpp
 haxorg_cpp_org_lib/src/haxorg_cpp_org_lib/serde/SemOrgSerdeDefinitions.cpp
 # end haxorg lib
+# begin haxorg wrappers
+haxorg_cpp_c_wrap/src/haxorg_cpp_c_wrap/haxorg_c.cpp
+haxorg_cpp_c_wrap/src/haxorg_cpp_c_wrap/haxorg_c.h
+haxorg_cpp_c_wrap/src/haxorg_cpp_c_wrap/haxorg_c_vtables.cpp
+haxorg_cpp_c_wrap/src/haxorg_cpp_c_wrap/haxorg_c_vtables.hpp
+haxorg_cpp_py_wrap/src/haxorg_cpp_py_wrap/pyhaxorg.cpp
+haxorg_py_lib/src/haxorg_py_lib/pyhaxorg.pyi
+haxorg_wasm_lib_wrap/src/haxorg_wasm_lib_wrap/haxorg_wasm.cpp
+haxorg_wasm_lib_wrap/src/haxorg_wasm_lib_wrap/haxorg_wasm_types.d.ts
+# end haxorg wrappers
 # END AUTO IGNORE SECTION

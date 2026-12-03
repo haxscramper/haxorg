@@ -31,7 +31,11 @@ def main(root_dir: Path, log_dir: Optional[Path] = None):
 
     t = TextLayout()
     builder = cpp.ASTBuilder(t)
-    model = get_pyhaxorg_type_groups_via_dsl(builder)
+    model = get_pyhaxorg_type_groups_via_dsl(
+        builder,
+        log_dir=log_dir,
+    )
+
     _, sources = gen_haxorg_base_sources1(
         root_dir,
         t=t,

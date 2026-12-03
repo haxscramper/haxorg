@@ -122,7 +122,7 @@ class ModelToGenTu(IndentLogger):
 
     @trace_indented(
         lambda logger, args: logger.info(
-            f"Converting field {args['item'].name} at {args['item'].loc.render()}"
+            f"Converting field {args['item'].name!r} at {args['item'].loc.render()}"
         )
     )
     def field(
@@ -554,6 +554,10 @@ class ModelToGenTu(IndentLogger):
                     ParentClass=result.Name,
                 ),
             )
+
+        self.debug(
+            f"Created {result.Name}; fields:{[f.Name for f in result.Fields]} methods:{[m.Name for m in result.Methods]}"
+        )
 
         return result
 

@@ -11,7 +11,11 @@ from hstd_py_codegen.lang_build.astbuilder_base_config import (
 @beartype
 class CAstbuilderConfig(AstbulderConfig):
     def isAcceptedByBackend(self, entry: codegen_ir.GenTuDeclaration) -> bool:
-        return self._isExposedByBackendImpl(entry, "c")
+        if isinstance(entry, codegen_ir.GenTuField) and entry.IsStatic:
+            return False
+
+        else:
+            return self._isExposedByBackendImpl(entry, "c")
 
     def getTypeBindName(self, Type: QualType, withParams: bool = True) -> str:
         template_type = self.type_map.get_structs_for_template_name(Type)

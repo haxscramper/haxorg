@@ -1,7 +1,8 @@
-from dataclasses import dataclass, field
+from dataclasses import InitVar, dataclass, field
 
 from beartype import beartype
 from beartype.typing import List
+from hstd_py_lib.indent_logging import IndentedConfigInit, IndentLogger
 from hstd_py_text_layout.base.wrap import BlockId
 
 import hstd_py_codegen.lang_build.astbuilder_cpp as cpp
@@ -11,7 +12,7 @@ from hstd_py_codegen.gen_cpp.codegen_ir import QualType
 
 @beartype
 @dataclass
-class GenConverter:
+class GenConverter(IndentLogger):
     """
     Convert from codegen IR structure to the CPP backend-specific types.
     """
@@ -23,6 +24,10 @@ class GenConverter:
     "Translation unit is split into source and header, or it is only one file?"
     pendingToplevel: List[BlockId] = field(default_factory=list)
     context: List[QualType] = field(default_factory=list)
+    log_config: InitVar[IndentedConfigInit | None] = None
+
+    def __post_init__(self, log_config: IndentedConfigInit | None) -> None:
+        super().__init__(log_config=log_config)
 
     def convertFunctionBlock(self, func: cpp.FunctionParams) -> BlockId:
         return self.ast.Function(func)

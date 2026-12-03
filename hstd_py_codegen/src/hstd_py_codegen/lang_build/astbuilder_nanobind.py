@@ -554,10 +554,24 @@ class Py11Field:
         "Generate binding block for field"
         b = ast.b
         _self = id_self(Class)
+
+        accessor = ["def"]
+        if self.GetImpl and self.SetImpl:
+            accessor.append("prop")
+
+        if self.Field.IsConst:
+            accessor.append("ro")
+
+        else:
+            accessor.append("rw")
+
+        if self.Field.IsStatic:
+            accessor.append("static")
+
         if self.GetImpl and self.SetImpl:
             assert self.Field.Type
             return ast.XCall(
-                ".def_prop_rw",
+                "." + "_".join(accessor),
                 [
                     ast.Literal(self.getPyName()),
                     ast.Lambda(
@@ -579,7 +593,7 @@ class Py11Field:
             )
         else:
             return ast.XCall(
-                ".def_rw",
+                "." + "_".join(accessor),
                 [
                     ast.Literal(self.getPyName()),
                     b.line(

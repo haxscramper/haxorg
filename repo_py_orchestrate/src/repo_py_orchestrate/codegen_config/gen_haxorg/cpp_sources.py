@@ -123,6 +123,27 @@ def _gen_imm_org_type(
     )
 
 
+def _gen_sem_org_type(
+    ast: cpp.ASTBuilder, groups: PyhaxorgTypeGroups, header: Path
+) -> GenUnit:
+    return GenUnit(
+        header=GenTu(
+            header,
+            [
+                GenTuPass("#pragma once"),
+                GenTuInclude("haxorg_cpp_org_lib/sem/SemOrgEnums.hpp"),
+                GenTuInclude("hstd_cpp_lib/stdlib/containers/Vec.hpp"),
+                GenTuInclude("hstd_cpp_lib/stdlib/containers/Opt.hpp"),
+                GenTuInclude("hstd_cpp_lib/stdlib/containers/Variant.hpp"),
+                GenTuInclude("hstd_cpp_lib/stdlib/Time.hpp"),
+                GenTuInclude("haxorg_cpp_org_lib/sem/SemOrgBase.hpp"),
+                GenTuInclude("haxorg_cpp_org_lib/sem/SemOrgSharedTypes.hpp"),
+                GenTuNamespace(n_sem(), groups.sem_node_definitions),
+            ],
+        )
+    )
+
+
 def _gen_imm_org_adapter(
     groups: PyhaxorgTypeGroups, header: Path, source: Path
 ) -> GenUnit:
@@ -265,6 +286,11 @@ def gen_haxorg_source(
                 header=root / "src/haxorg_cpp_org_lib/sem/SemOrgEnums.hpp",
                 source=root / "src/haxorg_cpp_org_lib/sem/SemOrgEnums.cpp",
                 type_map=type_map,
+            ),
+            _gen_sem_org_type(
+                ast,
+                groups,
+                header=root / "src/haxorg_cpp_org_lib/sem/SemOrgTypes.hpp",
             ),
             gen_exporter_template(
                 groups,

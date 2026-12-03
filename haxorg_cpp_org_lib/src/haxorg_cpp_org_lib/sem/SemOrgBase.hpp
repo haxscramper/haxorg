@@ -1,5 +1,7 @@
 #pragma once
 #include <haxorg_cpp_org_lib/lexbase/Errors.hpp>
+#include <string>
+#include <string_view>
 #pragma clang diagnostic ignored "-Wunknown-attributes"
 
 #include <hstd_cpp_lib/system/basic_typedefs.hpp>
@@ -293,6 +295,11 @@ struct [[refl(R"({
     hstd::Vec<SemId<T>> subAs() const;
 
     BOOST_DESCRIBE_CLASS(Org, (), (subnodes), (), ());
+
+    static constexpr std::string_view const unidata_id = "Org";
+    virtual std::string                     get_unidata_runtime_type() const {
+        return std::string{unidata_id};
+    }
 };
 }; // namespace org::sem
 
