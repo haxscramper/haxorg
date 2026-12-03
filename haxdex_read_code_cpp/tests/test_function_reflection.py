@@ -1,9 +1,8 @@
 from pathlib import Path
 
+import haxdex_read_code_cpp.proto as pb
 import pytest
 import refl_test_driver
-
-import haxdex_read_code_cpp.proto as pb
 
 
 @pytest.mark.test_release
