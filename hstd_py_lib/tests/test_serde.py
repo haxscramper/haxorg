@@ -14,10 +14,28 @@ from hstd_py_lib.pydantic_utils import (
     _DUMPERS,
     from_json_safe,
     model_to_json_data,
+    register_type,
     to_json_safe,
 )
 from pydantic import BaseModel, Field
 from pydantic_core import PydanticSerializationError
+
+
+class IFDRationalJson(BaseModel):
+    value: int
+    denominator: int
+
+
+register_type(
+    PIL.TiffImagePlugin.IFDRational,
+    "PIL.TiffImagePlugin.IFDRational",
+    IFDRationalJson,
+    dump=lambda it: IFDRationalJson(
+        value=it.numerator,
+        denominator=it.denominator,
+    ),
+    load=lambda it: PIL.TiffImagePlugin.IFDRational(it.value, it.denominator),
+)
 
 
 class IndexDocument(BaseModel, extra="forbid"):

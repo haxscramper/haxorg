@@ -73,7 +73,7 @@ def test_value_size_orders_by_nodes_then_magnitude() -> None:
     M, Base, Derived, Holder = make_model()
     small = M.decode(Derived, {"extra": 1})
     large = M.decode(Derived, {"extra": 100})
-    assert value_size(M.get_index, small) < value_size(M.get_index, large)
-    assert value_size(M.get_index, M.decode(Holder, {})) < value_size(
-        M.get_index, M.decode(Holder, {"items": [{}]})
+    assert value_size(M.get_index(), small) < value_size(M.get_index(), large)
+    assert value_size(M.get_index(), M.decode(Holder, {})) < value_size(
+        M.get_index(), M.decode(Holder, {"items": [{}]})
     )

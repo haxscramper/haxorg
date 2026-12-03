@@ -725,13 +725,13 @@ class DslModel(IndentLogger):
         return AnnotationResolver(lookup, self.package).resolve(target)
 
     def decode(self, target: Any, data: Any) -> Value:
-        return decode_json(self.get_index, self.type_of(target), data)
+        return decode_json(self.get_index(), self.type_of(target), data)
 
     def encode(self, target: Any, value: Value) -> Any:
-        return encode_json(self.get_index, self.type_of(target), value)
+        return encode_json(self.get_index(), self.type_of(target), value)
 
     def validate(self, target: Any, value: Value) -> List[CheckFailure]:
-        return validate(self.get_index, self.table, self.type_of(target), value)
+        return validate(self.get_index(), self.table, self.type_of(target), value)
 
     def generate(
         self,
@@ -748,13 +748,13 @@ class DslModel(IndentLogger):
             t = self.type_of(owner)
             if (
                 not isinstance(t, ExternalT)
-                or t.package != self.get_index.model.package
-                or self.get_index.field(t.qname, fname) is None
+                or t.package != self.get_index().model.package
+                or self.get_index().field(t.qname, fname) is None
             ):
                 known = (
-                    ", ".join(f.name for f in self.get_index.effective_fields(t.qname))
+                    ", ".join(f.name for f in self.get_index().effective_fields(t.qname))
                     if isinstance(t, ExternalT)
-                    and t.package == self.get_index.model.package
+                    and t.package == self.get_index().model.package
                     else "(not a record)"
                 )
                 raise KeyError(
@@ -762,7 +762,7 @@ class DslModel(IndentLogger):
                 )
             overrides.fields[(t.qname, fname)] = func
         return generate_value(
-            self.get_index, self.table, self.type_of(target), config, overrides
+            self.get_index(), self.table, self.type_of(target), config, overrides
         )
 
     def reduce(
@@ -774,7 +774,7 @@ class DslModel(IndentLogger):
     ) -> ReductionResult:
         """Smallest value found that is still valid for the model and still accepted by the predicate."""
         return reduce_value(
-            self.get_index, self.table, self.type_of(target), value, predicate, config
+            self.get_index(), self.table, self.type_of(target), value, predicate, config
         )
 
 

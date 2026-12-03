@@ -24,13 +24,13 @@ def test_variant_creates_data_field_and_kind_enum() -> None:
 
         data: Variant[Circle, Square] = M.Field(isVariant=True, kind=Kind)
 
-    index = M.get_index
+    index = M.get_index()
     shape = M.type_of(Shape)
     assert isinstance(shape, ExternalT)
     data = index.field(shape.qname, "data")
     assert data is not None and isinstance(data.type, VariantT)
     assert data.is_variant
-    assert data.kind_enum == index.by_id["Shape::Kind"]
+    assert data.kind_enum.qname == index.by_id["Shape::Kind"]
     kind = index.enum_by_id("Shape::Kind")
     assert kind.kind == RecordKind.ENUM
     assert [v.name for v in kind.enum_values] == ["Circle", "Square"]
@@ -50,11 +50,11 @@ def test_variant_field_and_kind_enum_are_explicit() -> None:
 
         algo: Variant[NoAlgo, Kiwi] = M.Field(isVariant=True, kind=AlgoKind)
 
-    index = M.get_index
+    index = M.get_index()
     qname = M.type_of(Element).qname
     algo = index.field(qname, "algo")
     assert algo is not None and algo.is_variant
-    assert algo.kind_enum == index.by_id["Element::AlgoKind"]
+    assert algo.kind_enum.qname == index.by_id["Element::AlgoKind"]
     assert index.field(qname, "data") is None
     assert index.enum_by_id("Element::AlgoKind").kind == RecordKind.ENUM
     assert [v.name for v in index.enum_by_id("Element::AlgoKind").enum_values] == [
@@ -115,7 +115,7 @@ def test_dotted_string_annotation_resolves_nested_declaration() -> None:
 
         columns: List[Column]
 
-    column = M.get_index.record_by_id("View::Column")
+    column = M.get_index().record_by_id("View::Column")
     assert column.fields[0].type.elem == ExternalT(
         package="test.dotted", qname=M.type_of(View.Summary).qname
     )
@@ -135,7 +135,7 @@ def test_structural_hash_and_eq_fields_are_parsed() -> None:
         def __eq__(self, other: "Key") -> bool:
             return (self.a, self.b) == (other.a, other.b)
 
-    rec = M.get_index.record_by_id("Key")
+    rec = M.get_index().record_by_id("Key")
     assert rec.hash_fields == ("a", "b")
     assert rec.eq_fields == ("a", "b")
 

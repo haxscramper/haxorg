@@ -79,18 +79,6 @@ def normalize(it: str) -> str:
 
 
 @beartype
-def normalize_snake_case(it: str) -> str:
-    result = ""
-    for ch in it:
-        if ch.isalnum():
-            result += ch
-        else:
-            result += "_"
-
-    return result
-
-
-@beartype
 def formatDateTime(time: UserTime) -> str:
     brk: org.UserTimeBreakdown = time.getBreakdown()
     format = "%Y-%m-%d"

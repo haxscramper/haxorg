@@ -24,7 +24,6 @@ from beartype.typing import (
     get_args,
     get_origin,
 )
-from haxorg_py_lib.pyhaxorg_utils import normalize_snake_case
 from hstd_py_lib.indent_logging import (
     IndentedConfigInit,
     IndentLogger,
@@ -32,6 +31,7 @@ from hstd_py_lib.indent_logging import (
 )
 from hstd_py_lib.pydantic_utils import model_update
 from hstd_py_lib.script_logging import ExceptionContextNote
+from hstd_py_lib.string_utils import normalize_snake_case
 
 from hstd_py_unidata.model_frontend import (
     NO_DEFAULT,

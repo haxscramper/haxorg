@@ -566,7 +566,7 @@ def decode_record(
     concrete = declared
     if "$type" in data:
         type_name = data["$type"]
-        allowed = [q.to_id() for q in index.descendants(declared)]
+        allowed = [q.qname.to_id() for q in index.descendants(declared)]
         if type_name not in allowed:
             raise ValueDecodeError(
                 path,

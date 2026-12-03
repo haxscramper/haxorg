@@ -480,6 +480,7 @@ class Sandbox:
                     str(self.root / name.value),
                     "--build=missing",
                     *self.conan_arguments(),
+                    "-vstatus",
                     "-c",
                     "tools.build:skip_test=False",
                 ],
@@ -493,7 +494,11 @@ class Sandbox:
             output = stdout + stderr
             expected = self.environment["EX_EXPECTED_VERSION"]
             marker = f"EX_CONAN_TEST_PACKAGE:{name.value}:{expected}"
-            assert marker in output, output
+            output_debug = self.directory.joinpath(f"package_{name}_cmake_out.txt")
+            output_debug.write_text(output)
+            assert marker in output, (
+                f"Marker {marker!r} not found; stored output in {output_debug}"
+            )
 
             if name in (ExPackage.CppLibrary, ExPackage.CppBinary):
                 assert "100% tests passed" in output, output

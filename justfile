@@ -201,6 +201,8 @@ OUTPUT_LOG_PATH_HTML := shell("realpath build/target_result.html")
 
 [working-directory(home_directory() + "/defaultdirs/workspace/repos/haxdex")]
 compact_output_results_html:
+  uv lock --upgrade-package hstd-py-lib --refresh-package hstd-py-lib
+  uv sync --reinstall-package hstd-py-lib
   uv run haxdex_read_logs/src/haxdex_read_logs/extract_clang_compile.py \
     {{OUTPUT_LOG_PATH}} \
     {{OUTPUT_LOG_PATH_HTML}}

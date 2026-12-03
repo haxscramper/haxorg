@@ -12,6 +12,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Any, Callable, Iterable, Literal, Optional, TypeVar
 
+import pandas as pd
 import plumbum
 from beartype import beartype
 from beartype.typing import Iterator, Union, get_args, get_origin
@@ -98,6 +99,57 @@ register_type(
     str,
     dump=lambda it: it.isoformat(),
     load=lambda it: datetime.fromisoformat(it),
+)
+
+
+register_type(
+    pd.DataFrame,
+    "pd.DataFrame",
+    dict[str, Any],
+    dump=lambda it: {
+        "columns": list(it.columns),
+        "index": it.index.tolist(),
+        "rows": it.to_dict(orient="records"),
+    },
+    load=lambda it: pd.DataFrame(it["rows"], columns=it["columns"]).set_index(
+        pd.Index(it["index"])
+    ),
+)
+
+register_type(
+    pd.Series,
+    "pd.Series",
+    dict[str, Any],
+    dump=lambda it: {
+        "name": it.name,
+        "index": it.index.tolist(),
+        "values": it.tolist(),
+    },
+    load=lambda it: pd.Series(it["values"], index=it["index"], name=it["name"]),
+)
+
+register_type(
+    pd.Timestamp,
+    "pd.Timestamp",
+    str,
+    dump=lambda it: it.isoformat(),
+    load=lambda it: pd.Timestamp(it),
+)
+
+register_type(
+    pd.Timedelta,
+    "pd.Timedelta",
+    str,
+    dump=lambda it: it.isoformat(),
+    load=lambda it: pd.Timedelta(it),
+)
+
+register_type(
+    type(pd.NA),
+    "pd.NA",
+    type(None),
+    dump=lambda it: None,
+    load=lambda it: pd.NA,
 )
 
 
@@ -315,7 +367,24 @@ def _restore_json_safe(data: Any, *, resolve_pydantic_models: bool) -> Any:
 
 def from_json_safe(data: Any, target_type: type[T]) -> T:
     resolve_pydantic_models = _needs_runtime_pydantic_resolution(target_type)
-    restored = _restore_json_safe(data, resolve_pydantic_models=resolve_pydantic_models)
+
+    if (
+        isinstance(data, dict)
+        and isinstance(target_type, type)
+        and issubclass(target_type, BaseModel)
+    ):
+        model_path = data.get(_PYDANTIC_TYPE_TAG)
+        if isinstance(model_path, str):
+            runtime_type = _import_pydantic_model(model_path)
+            if not issubclass(runtime_type, target_type):
+                data = {
+                    key: value for key, value in data.items() if key != _PYDANTIC_TYPE_TAG
+                }
+
+    restored = _restore_json_safe(
+        data,
+        resolve_pydantic_models=resolve_pydantic_models,
+    )
     with ExceptionContextNote(
         lambda: (
             str(type(restored)) + "\n" + format_json_with_fjson(restored, max_width=200)

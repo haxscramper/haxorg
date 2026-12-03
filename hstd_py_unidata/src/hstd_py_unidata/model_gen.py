@@ -237,7 +237,7 @@ class ValueGenerator:
                     if self.config.max_depth <= depth
                     else self.rng.choice(options)
                 )
-                return self.gen_record(concrete, depth, {})
+                return self.gen_record(concrete.qname, depth, {})
             case VariantT():
                 case_index = (
                     0

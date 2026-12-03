@@ -251,9 +251,9 @@ def fresh_id(ctx: GenContext) -> Value:
 
 def generate_cluster(ctx: GenContext) -> Value:
     """Edges connect distinct nodes of the same cluster, kiwi clusters keep their elements off graphviz."""
-    algo_type = M.get_index.field(
-        cast(ExternalT, M.type_of(DiaElement)).qname, "algo"
-    ).type
+    algo_type = (
+        M.get_index().field(cast(ExternalT, M.type_of(DiaElement)).qname, "algo").type
+    )
     algo = ctx.generate(algo_type)
     node_fixed: Dict[str, Value] = {}
     if isinstance(algo, VariantValue) and algo.index == 2:

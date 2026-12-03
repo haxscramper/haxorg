@@ -114,12 +114,10 @@ class ModelIndex:
     def derived_from(self, sub: QName, sup: QName) -> bool:
         return sup in self.ancestors(sub)
 
-    def descendants(self, qname: QName) -> List[QName]:
+    def descendants(self, qname: QName) -> List[ExternalT]:
         """Every record deriving from the given one, including itself, in declaration order."""
         return [
-            r.qname.qname
-            for r in self.model.records
-            if self.derived_from(r.qname.qname, qname)
+            r.qname for r in self.model.records if self.derived_from(r.qname.qname, qname)
         ]
 
     def effective_fields(self, qname: QName) -> Tuple[FieldDef, ...]:
@@ -200,8 +198,9 @@ class ModelIndex:
                     cur.qname
                 ):
                     for desc in self.descendants(cur.qname):
-                        pending.append(self.ref(desc))
-                        pending.extend(f.type for f in self.effective_fields(desc))
+                        pending.append(desc)
+                        pending.extend(f.type for f in self.effective_fields(desc.qname))
+
                 case ExternalT() | PrimT() | TypeParamT() | UnresolvedT():
                     pass
         return result

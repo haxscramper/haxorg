@@ -24,4 +24,4 @@ class BinaryTestPackage(ConanFile):
         self.run(
             f'test "$({shlex.quote(str(executable))})" = {shlex.quote(str(expected))}'
         )
-        self.output.info(f"EX_CONAN_TEST_PACKAGE:ex_cpp_binary:{expected}")
+        print(f"EX_CONAN_TEST_PACKAGE:ex_cpp_binary:{expected}", flush=True)
