@@ -1,10 +1,9 @@
 from pathlib import Path
 
+import haxdex_read_code_cpp.proto as pb
 import pytest
 from beartype import beartype
 from refl_test_driver import get_type
-
-import haxdex_read_code_cpp.proto as pb
 
 
 @pytest.mark.test_release
