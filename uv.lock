@@ -439,6 +439,8 @@ dependencies = [
 dev = [
     { name = "compdb" },
     { name = "pytest" },
+    { name = "pytest-reportlog" },
+    { name = "pytest-xdist" },
 ]
 
 [package.metadata]
@@ -456,6 +458,8 @@ requires-dist = [
 dev = [
     { name = "compdb" },
     { name = "pytest" },
+    { name = "pytest-reportlog" },
+    { name = "pytest-xdist" },
 ]
 
 [[package]]
@@ -526,6 +530,7 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "pytest" },
+    { name = "pytest-reportlog" },
     { name = "pytest-xdist" },
 ]
 
@@ -535,6 +540,7 @@ requires-dist = [{ name = "hstd-py-lib", editable = "hstd_py_lib" }]
 [package.metadata.requires-dev]
 dev = [
     { name = "pytest" },
+    { name = "pytest-reportlog" },
     { name = "pytest-xdist" },
 ]
 

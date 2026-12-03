@@ -224,7 +224,6 @@ validate_all editable: conan_export_external_deps
   just conan_validate hstd_cpp_text_layout {{editable}}
   just conan_validate haxorg_cpp_org_lib {{editable}}
   #
-  just py_validate hstd_cpp_text_layout_wrap
   just py_validate haxorg_py_lib {{editable}}
   just py_validate hstd_py_codegen {{editable}}
   just py_validate hstd_py_text_layout {{editable}}

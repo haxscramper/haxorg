@@ -18,6 +18,8 @@ dependencies = [
 [dependency-groups]
 dev = [
   "pytest",
+  "pytest-xdist",
+  "pytest-reportlog",
   "compdb",
 ]
 
