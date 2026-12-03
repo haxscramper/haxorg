@@ -77,7 +77,9 @@ void run_semantic_symbols_collection(ReflectionCLI const& cli) {
 
     int result = tool.run(std::make_unique<ReflFrontendActionFactory>(cli).get());
 
-    if (result != 0) { throw std::runtime_error("Reflection tool execution failed"); }
+    if (result != 0) {
+        throw hstd::runtime_error::init("Reflection tool execution failed");
+    }
 }
 
 std::unique_ptr<clang::FrontendAction> ReflFrontendActionFactory::create() {

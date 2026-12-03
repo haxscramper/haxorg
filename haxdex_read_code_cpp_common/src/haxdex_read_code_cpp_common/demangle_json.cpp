@@ -132,8 +132,16 @@ clang::tooling::CommandLineArguments dropReflectionPlugin(
     bool has_resource_dir = false;
     for (size_t i = 0; i < Args.size(); ++i) {
         auto drop = [&](int line = __builtin_LINE()) {
+            // `-Xclang <arg>` forwards `<arg>` directly to cc1. If the
+            // forwarded argument is discarded, the `-Xclang` must be
+            // discarded as well, otherwise it consumes the next argument.
+            if (Args[i] != "-Xclang" && !filteredArgs.empty()
+                && filteredArgs.back() == "-Xclang") {
+                filteredArgs.pop_back();
+            }
             if (cli.verbose_log) { HSLOG_TRACE("!!! Discarding {}", Args[i]); }
         };
+
 
         // Skip unwanted arguments
         if (Args[i] == "-Xclang" && (i + 1 < Args.size())
@@ -225,7 +233,7 @@ clang::tooling::CommandLineArguments dropReflectionPlugin(
     // std include causes issues with `cstdddef`), but the message above
     // should stay there regardless.
 
-    if (false) {
+    if (true) {
         HSLOG_TRACE("Filtered command line arguments");
         for (auto const& arg : filteredArgs) { HSLOG_TRACE("[ ] {}", arg); }
 

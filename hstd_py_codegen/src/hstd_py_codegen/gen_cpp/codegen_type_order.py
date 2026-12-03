@@ -46,6 +46,7 @@ def topological_sort_entries(
 
                 assert qual_hash not in entry_by_hash, (
                     f"Duplicate hash for {it.declarationQualName()}, already mapped "
+                    f"to {entry_by_hash[qual_hash]}"
                     f"IsExplicitInstantiation={it.IsExplicitInstantiation} "
                     f"IsTemplateRecord={it.IsTemplateRecord}"
                     f"\n{formatted_diff}"

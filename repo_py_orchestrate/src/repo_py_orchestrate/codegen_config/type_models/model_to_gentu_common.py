@@ -1,6 +1,7 @@
 import json
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Sequence, overload
+from typing import overload
 
 import glom
 import icontract

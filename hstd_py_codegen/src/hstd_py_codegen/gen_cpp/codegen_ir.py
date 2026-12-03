@@ -130,6 +130,12 @@ class QualType(BaseModel, extra="forbid"):
     VerticalParamList: bool = Field(default=False, exclude=True)
     "Generate the qual type source by vertically stacking params (only relevant for codegen)"
 
+    def __post_init__(self):
+        assert "::" not in self.Name, (
+            "Qual type name cannot contain separators, "
+            "construct the namespaced name, or use parse_qual_type"
+        )
+
     @beartype
     def copy_update(self, **kwargs: Any) -> "QualType":
         current_data = {

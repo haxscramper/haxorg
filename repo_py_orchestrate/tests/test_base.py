@@ -67,7 +67,14 @@ def test_get_type_groups_with_reflection(stable_test_dir: Path) -> None:
 
     t = TextLayout()
     builder = cpp.ASTBuilder(t)
-    base_types, _ = gen_haxorg_base_sources(stable_test_dir, t=t)
+    base_types, _ = gen_haxorg_base_sources1(
+        stable_test_dir,
+        t=t,
+        builder=builder,
+        groups=get_pyhaxorg_type_groups_via_dsl(ast=builder),
+        context_tu=reflection_uv,
+        with_context=False,
+    )
 
     wrappers = run_codegen_pyhaxorg_wrappers(
         base_types,

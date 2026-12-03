@@ -19,9 +19,7 @@ from repo_py_orchestrate.codegen_config.codegen import (
     run_codegen_pyhaxorg_wrappers,
 )
 from repo_py_orchestrate.codegen_config.extract_refl import extract_reflection
-from repo_py_orchestrate.codegen_config.type_models.model_to_gentu import (
-    get_pyhaxorg_type_groups_via_dsl,
-)
+from repo_py_orchestrate.gen_haxorg_type_groups import get_pyhaxorg_type_groups_via_dsl
 
 
 @click.command()

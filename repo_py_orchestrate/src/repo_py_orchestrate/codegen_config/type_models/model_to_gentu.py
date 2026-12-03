@@ -317,7 +317,7 @@ class ModelToGenTu(IndentLogger):
         fields.append(
             GenTuField(
                 Name="unidata_id",
-                Type=QualType.ForName("std::string_view"),
+                Type=named_cpp_type("std::string_view"),
                 Value=self.ast.StringLiteral(item.qname.qname.to_id()),
                 IsStatic=True,
                 IsConst=True,
@@ -331,7 +331,7 @@ class ModelToGenTu(IndentLogger):
             functions.append(
                 GenTuFunction(
                     Name="get_unidata_runtime_type",
-                    ReturnType=QualType.ForName("std::string"),
+                    ReturnType=named_cpp_type("std::string"),
                     IsStatic=False,
                     IsVirtual=True,
                     IsConst=True,
