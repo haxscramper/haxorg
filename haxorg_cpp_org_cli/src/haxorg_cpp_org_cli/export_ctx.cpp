@@ -8,6 +8,7 @@
 #include <haxorg_cpp_org_lib/imm/graph/ImmOrgGraph.hpp>
 #include <haxorg_cpp_org_lib/sem/perfetto_org.hpp>
 #include <hstd_cpp_lib/logger/logger.hpp>
+#include <hstd_cpp_lib/stdlib/Ranges.hpp>
 
 
 org::parse::OrgParseParameters::Ptr org::cli::ExportCommandContext::paramsForPath(
@@ -68,7 +69,7 @@ void org::cli::ExportCommandContext::run(SharedContext& shared) {
     configure(shared);
 
     // TODO: Support multiple inputs and unify all parsed nodes into a single group.
-    hstd::fs::path input{cmd.input.at(0)};
+    auto input = hstd::fs::absolute(hstd::fs::path{cmd.input.at(0)});
 
     auto node = hstd::fs::is_directory(input)
                   ? shared.parseContext->parseDirectoryOpts(input, directoryParams)
@@ -228,8 +229,14 @@ org::cli::CliOpts::ExportOpts org::cli::ExportCommandContext::parseCommand(
     using EK = EO::Kind;
 
     CliOpts::ExportOpts opts;
-    opts.input  = export_cmd.get<std::vector<std::string>>(EO::input_opt);
+    opts.input = hstd::own_view(export_cmd.get<std::vector<std::string>>(EO::input_opt))
+               | hstd::rv::transform([](std::string const& value) {
+                     return hstd::fs::absolute(value).native();
+                 })
+               | hstd::rs::to<std::vector<std::string>>();
+
     opts.output = export_cmd.get<std::string>(EO::output_opt);
+    OPT_GET_CONV_PATH(export_cmd, opts, output);
 
     if (auto v = export_cmd.present<std::string>(EO::exportTrace_opt)) {
         opts.exportTrace = *v;

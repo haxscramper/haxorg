@@ -10,7 +10,9 @@ void hstd::writeFile(
     fs::path const&    target,
     std::string const& content,
     bool               createParentDir) {
-    if (createParentDir) { hstd::createDirectory(target.parent_path(), true, true); }
+    if (createParentDir && !target.parent_path().empty()) {
+        hstd::createDirectory(target.parent_path(), true, true);
+    }
 
     std::ofstream file{target.native()};
     if (file.is_open()) {

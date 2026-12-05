@@ -15,13 +15,13 @@ using DO = org::cli::CliOpts::DiagramOpts;
 org::cli::CliOpts::DiagramOpts org::cli::DiagramCommandContext::parseCommand(
     argparse::ArgumentParser& diagram_cmd) {
     CliOpts::DiagramOpts opts;
-    OPT_GET(diagram_cmd, opts, input, std::string);
-    OPT_GET(diagram_cmd, opts, output, std::string);
-    OPT_GET(diagram_cmd, opts, serial_read_log, std::string);
-    OPT_GET(diagram_cmd, opts, layout_log, std::string);
-    OPT_GET(diagram_cmd, opts, output_visual, std::string);
-    OPT_GET(diagram_cmd, opts, output_visual_json, std::string);
-    OPT_GET(diagram_cmd, opts, diagram_intermediate_dump, std::string);
+    OPT_GET_CONV_PATH(diagram_cmd, opts, input);
+    OPT_GET_CONV_PATH(diagram_cmd, opts, output);
+    OPT_GET_CONV_PATH(diagram_cmd, opts, serial_read_log);
+    OPT_GET_CONV_PATH(diagram_cmd, opts, layout_log);
+    OPT_GET_CONV_PATH(diagram_cmd, opts, output_visual);
+    OPT_GET_CONV_PATH(diagram_cmd, opts, output_visual_json);
+    OPT_GET_CONV_PATH(diagram_cmd, opts, diagram_intermediate_dump);
     OPT_GET_CONV(diagram_cmd, opts, output_visual_debug, value == "true");
     OPT_GET_CONV(diagram_cmd, opts, use_diagram_input, value == "true");
     OPT_GET_CONV(diagram_cmd, opts, use_diagram_output, value == "true");

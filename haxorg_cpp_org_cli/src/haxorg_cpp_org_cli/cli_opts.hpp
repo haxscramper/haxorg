@@ -4,30 +4,49 @@
 #include <haxorg_cpp_org_lib/api/ParseContext.hpp>
 #include <hstd_cpp_lib/stdlib/containers/Opt.hpp>
 
+#include <optional>
+#include <stdexcept>
+#include <string>
+
 #define OPT_NAME(__field, __value) static constexpr char const* __field = __value;
 
 #define OPT_FIELD(__field, __value, __type, __default_value)                             \
     OPT_NAME(__field##_opt, __value);                                                    \
     __type __field = __default_value;
 
-#define OPT_GET(__cmd, __opts, __field, __type)                                          \
-    if (auto __value = __cmd.present<__type>(__opts.__field##_opt);                      \
-        __value.has_value()) {                                                           \
-        __opts.__field = __value.value();                                                \
-    }
 
-#define OPT_GET_CONV(__cmd, __opts, __field, __expr)                                     \
-    if (auto __value = __cmd.present<std::string>(__opts.__field##_opt);                 \
-        __value.has_value()) {                                                           \
-        auto value     = __value.value();                                                \
-        __opts.__field = __expr;                                                         \
-    }
+// argparse does not provide a way to check if the argument is present
+// with always-on for default arguments.
+template <typename Value, typename Parser, typename Name>
+inline std::optional<Value> _getOptionValue(Parser& parser, Name const& name) {
+    try {
+        return parser.template present<Value>(name);
+    } catch (std::logic_error const&) { return parser.template get<Value>(name); }
+}
 
-#define OPT_GET_ENUM(__cmd, __opts, __field, __type)                                     \
-    if (auto __value = __cmd.present<std::string>(__opts.__field##_opt);                 \
-        __value.has_value()) {                                                           \
-        __opts.__field = readEnumValue<__type>(__value.value(), "");                     \
-    }
+#define OPT_GET(cmd, opts, field, type)                                                  \
+    do {                                                                                 \
+        if (auto optionValue = _getOptionValue<type>((cmd), (opts).field##_opt);         \
+            optionValue.has_value()) {                                                   \
+            (opts).field = optionValue.value();                                          \
+        }                                                                                \
+    } while (false)
+
+#define OPT_GET_CONV(cmd, opts, field, expr)                                             \
+    do {                                                                                 \
+        if (auto optionValue = _getOptionValue<std::string>((cmd), (opts).field##_opt);  \
+            optionValue.has_value()) {                                                   \
+            auto value   = optionValue.value();                                          \
+            (opts).field = (expr);                                                       \
+        }                                                                                \
+    } while (false)
+
+#define OPT_GET_CONV_PATH(cmd, opts, field)                                              \
+    OPT_GET_CONV(cmd, opts, field, hstd::fs::absolute(value).native())
+
+#define OPT_GET_ENUM(cmd, opts, field, type)                                             \
+    OPT_GET_CONV(cmd, opts, field, readEnumValue<type>(value, ""))
+
 
 namespace org::cli {
 

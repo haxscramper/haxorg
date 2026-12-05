@@ -589,3 +589,4 @@ deactivate_conanbuild*
 deactivate_conanrun*
 collector
 *.csv
+result.json

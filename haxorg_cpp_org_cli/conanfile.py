@@ -31,6 +31,9 @@ class HaxorgCppOrgCliConan(ConanFile):
     default_options = {
         "with_diagram": True,
         "with_perfetto": False,
+        # TODO: Make the protobuf dependency optional as well,
+        # to export the parsed document, graph structure via
+        # JSON only. It is not possible with the unidata types.
     }
 
     def requirements(self):

@@ -114,18 +114,18 @@ org::cli::CliOpts::ParseOpts org::cli::ParseCommandContext::parseCommand(
     argparse::ArgumentParser& parse_cmd) {
     CliOpts::ParseOpts opts;
     opts.input = parse_cmd.get<std::string>(CliOpts::ParseOpts::input_opt);
-    OPT_GET(parse_cmd, opts, baseTokenTracePath, std::string);
-    OPT_GET(parse_cmd, opts, tokenTracePath, std::string);
-    OPT_GET(parse_cmd, opts, parseTracePath, std::string);
-    OPT_GET(parse_cmd, opts, semTracePath, std::string);
-    OPT_GET(parse_cmd, opts, baseTokenDumpPath, std::string);
-    OPT_GET(parse_cmd, opts, tokenDumpPath, std::string);
-    OPT_GET(parse_cmd, opts, parseDumpPath, std::string);
-    OPT_GET(parse_cmd, opts, semDumpPath, std::string);
-    OPT_GET(parse_cmd, opts, immDumpPath, std::string);
-    OPT_GET(parse_cmd, opts, immVerboseDumpPath, std::string);
-    OPT_GET(parse_cmd, opts, immAstTracePath, std::string);
-    OPT_GET(parse_cmd, opts, immTrackingDumpPath, std::string);
+    OPT_GET_CONV_PATH(parse_cmd, opts, baseTokenTracePath);
+    OPT_GET_CONV_PATH(parse_cmd, opts, tokenTracePath);
+    OPT_GET_CONV_PATH(parse_cmd, opts, parseTracePath);
+    OPT_GET_CONV_PATH(parse_cmd, opts, semTracePath);
+    OPT_GET_CONV_PATH(parse_cmd, opts, baseTokenDumpPath);
+    OPT_GET_CONV_PATH(parse_cmd, opts, tokenDumpPath);
+    OPT_GET_CONV_PATH(parse_cmd, opts, parseDumpPath);
+    OPT_GET_CONV_PATH(parse_cmd, opts, semDumpPath);
+    OPT_GET_CONV_PATH(parse_cmd, opts, immDumpPath);
+    OPT_GET_CONV_PATH(parse_cmd, opts, immVerboseDumpPath);
+    OPT_GET_CONV_PATH(parse_cmd, opts, immAstTracePath);
+    OPT_GET_CONV_PATH(parse_cmd, opts, immTrackingDumpPath);
     if (auto v = parse_cmd.present<std::string>(opts.validateBaseTokens_opt)) {
         // TODO: boost lexical cast fails here, but writing a template function that
         // extracts the user-provided varibles in a sensible manner (e.g. interpreting
