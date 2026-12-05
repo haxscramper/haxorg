@@ -21,14 +21,16 @@ disables Perfetto instrumentation.
 
 #+begin_src bash
 conan install \
-  --requires=haxorg_cpp_org_cli/0.1.0 \
+  --requires="haxorg_cpp_org_cli/[>=0.1.0]" \
   --build=missing \
   -o 'haxorg_cpp_org_cli/*:with_diagram=False' \
   -o 'haxorg_cpp_org_cli/*:with_perfetto=False' \
   -c tools.build:skip_test=True \
-  -c tools.cmake.cmaketoolchain:generator=Ninja
+  -c tools.cmake.cmaketoolchain:generator=Ninja \
+  --deployer=full_deploy \
+  --deployer-folder=haxorg_deploy
 
-haxorg_cpp_org_cli/build/Release/bin/haxorg_cpp_org_cli export --input README.org --output result.json json
+haxorg_deploy/full_deploy/host/haxorg_cpp_org_cli/<latest-org-cli-version>/Release/x86_64/bin/haxorg_cpp_org_cli export --input haxorg/README.org --output result.json json
 head -n20 result.json
 #+end_src
 
