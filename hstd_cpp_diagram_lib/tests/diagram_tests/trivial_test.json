@@ -1,0 +1,17 @@
+{
+  "diagram": {
+    "data" : { "graphviz": { "layout": {"dot": {}} } },
+    "nodes": [ { "data": { "graphviz": {"width": 10, "height": 10} }, "id": "one" } ],
+    "id": "root"
+  },
+  "checks" : [
+    {
+      "data": {
+        "fully_covers": {
+          "main"  : { "expr": { "data": { "shape": {"id": "root"} } } },
+          "nested": { "expr": { "data": { "shape": {"id": "one"} } } }
+        }
+      }
+    }
+  ]
+}

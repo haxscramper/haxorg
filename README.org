@@ -4,10 +4,40 @@ Org-mode parser with focus on scripting, structured data processing and ease of 
 
 * C++ CLI tool
 
+Export the local packages and diagram wrappers once:
+
 #+begin_src bash
-conan build . -o "haxorg/*:use_cli=True"
-build/Release/haxorg_cpp_org_cli export --input README.org --output result.json json
+conan export haxorg_conan_base
+conan export hstd_cpp_lib
+conan export hstd_cpp_text_layout
+conan export haxorg_cpp_org_lib
+conan export repo_conan_wraps/graphviz
+conan export repo_conan_wraps/kiwi
+conan export repo_conan_wraps/adaptagrams
+#+end_src
+
+Build the CLI with Conan. The default build enables diagram support and
+disables Perfetto instrumentation.
+
+#+begin_src bash
+conan install \
+  --requires=haxorg_cpp_org_cli/0.1.0 \
+  --build=missing \
+  -o 'haxorg_cpp_org_cli/*:with_diagram=False' \
+  -o 'haxorg_cpp_org_cli/*:with_perfetto=False' \
+  -c tools.build:skip_test=True \
+  -c tools.cmake.cmaketoolchain:generator=Ninja
+
+haxorg_cpp_org_cli/build/Release/bin/haxorg_cpp_org_cli export --input README.org --output result.json json
 head -n20 result.json
+#+end_src
+
+Alternatively, configure the top-level CMake project with the Conan workspace:
+
+#+begin_src bash
+conan workspace super-install --output-folder=build/conan_super --build=missing
+cmake --preset conan-release
+cmake --build --preset conan-release
 #+end_src
 
 #+begin_src json
@@ -37,7 +67,7 @@ head -n20 result.json
 
 #+caption: example main.py file
 #+begin_src python
-import py_haxorg.pyhaxorg_wrap as org
+import haxorg_py_lib.pyhaxorg_wrap as org
 
 ctx = org.ParseContext()
 node = ctx.parseString("*bold*", "<input>")

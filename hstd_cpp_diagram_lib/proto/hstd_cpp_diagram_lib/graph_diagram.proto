@@ -1,0 +1,107 @@
+// AUTOGEN FILE DO NOT EDIT MANUALLY
+/* clang-format off */
+syntax = "proto3";
+package hstd.ext.graph.diagram.proto;
+import "hstd_cpp_diagram_lib/graph_graphviz.proto";
+import "hstd_cpp_diagram_lib/graph_kiwi.proto";
+import "hstd_cpp_diagram_lib/graph_elk.proto";
+import "hstd_cpp_lib/hstd_geometry.proto";
+message DiaNode {
+  enum Kind {
+    Kind_Graphviz_f = 0;
+    Kind_Kiwi_f = 1;
+    Kind_Elk_f = 2;
+  }
+  message Data {
+    oneof kind {
+      hstd.ext.graph.gv.proto.NodeAttributePayload graphviz = 1;
+      hstd.ext.graph.kw.proto.KiwiLinearConstraintPayloadBase kiwi = 2;
+      hstd.ext.graph.elk.proto.ElkNodeVisualAttributePayloadBase elk = 3;
+    }
+  }
+  string id = 1;
+  optional hstd.ext.geometry.proto.Rect bbox = 2;
+  hstd.ext.graph.diagram.proto.DiaNode.Data data = 3;
+}
+
+message DiaEdge {
+  enum Kind {
+    Kind_Graphviz_f = 0;
+    Kind_Kiwi_f = 1;
+    Kind_Elk_f = 2;
+  }
+  message Data {
+    oneof kind {
+      hstd.ext.graph.gv.proto.EdgeAttributePayload graphviz = 1;
+      hstd.ext.graph.kw.proto.KiwiEdgeVisualAttributePayloadBase kiwi = 2;
+      hstd.ext.graph.elk.proto.ElkEdgeVisualAttributePayloadBase elk = 3;
+    }
+  }
+  string source = 1;
+  string target = 2;
+  string id = 3;
+  optional hstd.ext.geometry.proto.Path path = 4;
+  hstd.ext.graph.diagram.proto.DiaEdge.Data data = 5;
+}
+
+message DiaConstraint {
+  message NoConstraint {
+
+  }
+  enum Kind {
+    Kind_NoConstraint_f = 0;
+    Kind_KwAlign_f = 1;
+    Kind_KwSeparate_f = 2;
+    Kind_KwMultiSeparate_f = 3;
+    Kind_KwRelative_f = 4;
+    Kind_KwLinear_f = 5;
+    Kind_KwEvenGap_f = 6;
+  }
+  message Data {
+    oneof kind {
+      hstd.ext.graph.diagram.proto.DiaConstraint.NoConstraint no_constraint = 1;
+      hstd.ext.graph.kw.proto.KiwiAlignConstraintPayloadBase kw_align = 2;
+      hstd.ext.graph.kw.proto.KiwiSeparateConstraintPayloadBase kw_separate = 3;
+      hstd.ext.graph.kw.proto.KiwiMultiSeparateConstraintPayloadBase kw_multi_separate = 4;
+      hstd.ext.graph.kw.proto.KiwiRelativeConstraintPayloadBase kw_relative = 5;
+      hstd.ext.graph.kw.proto.KiwiLinearConstraintPayloadBase kw_linear = 6;
+      hstd.ext.graph.kw.proto.KiwiEvenGapConstraintPayloadBase kw_even_gap = 7;
+    }
+  }
+  hstd.ext.graph.diagram.proto.DiaConstraint.Data data = 1;
+}
+
+message DiaCluster {
+  message NoAlgorithm {
+
+  }
+  enum Kind {
+    Kind_NoAlgorithm_f = 0;
+    Kind_Graphviz_f = 1;
+    Kind_Kiwi_f = 2;
+    Kind_Elk_f = 3;
+  }
+  message Data {
+    oneof kind {
+      hstd.ext.graph.diagram.proto.DiaCluster.NoAlgorithm no_algorithm = 1;
+      hstd.ext.graph.gv.proto.GroupAttributePayload graphviz = 2;
+      hstd.ext.graph.kw.proto.KiwiGroupVisualAttributePayloadBase kiwi = 3;
+      hstd.ext.graph.elk.proto.ElkGroupVisualAttributePayloadBase elk = 4;
+    }
+  }
+  string id = 1;
+  repeated hstd.ext.graph.diagram.proto.DiaNode nodes = 2;
+  repeated hstd.ext.graph.diagram.proto.DiaEdge edges = 3;
+  repeated hstd.ext.graph.diagram.proto.DiaCluster nested = 4;
+  repeated hstd.ext.graph.diagram.proto.DiaConstraint constraints = 5;
+  optional hstd.ext.geometry.proto.Rect bbox = 6;
+  optional hstd.ext.geometry.proto.Padding outer_padding = 7;
+  hstd.ext.graph.diagram.proto.DiaCluster.Data data = 8;
+}
+
+message DiaGraphMetadata {
+  map<string, bool> no_algorithm_cluster_ids = 1;
+  map<string, string> edge_parent_cluster_ids = 2;
+}
+
+/* clang-format on */

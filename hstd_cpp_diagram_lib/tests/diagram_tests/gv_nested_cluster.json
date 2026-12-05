@@ -1,0 +1,82 @@
+{
+  "diagram": {
+    "id": "root",
+    "nested": [
+      {
+        "id": "nested",
+        "nodes"        : [
+          { "id": "node", "data": { "graphviz": {"width": 100, "height": 100} } }
+        ],
+        "data"         : { "graphviz": { "layout": {"dot": {}} } },
+        "outer_padding": {"top": 10, "left": 10, "right": 10, "bottom": 10}
+      }
+    ],
+    "data"  : { "graphviz": { "layout": {"dot": {}} } }
+  },
+  "checks" : [
+    {
+      "data": {
+        "fully_covers": {
+          "main"  : { "expr": { "data": { "shape": {"id": "root"} } } },
+          "nested": { "expr": { "data": { "shape": {"id": "nested"} } } }
+        }
+      }
+    },
+    {
+      // Test left side size is preserved
+      "data": {
+        "rel_scalar": {
+          "lhs": {
+            "expr": {
+              "data": {
+                "measure": {
+                  "ref" : { "data": { "shape": {"id": "node"} } },
+                  "kind": "MEASURE_HEIGHT"
+                }
+              }
+            }
+          },
+          "rhs": { "expr": { "data": { "scalar": {"value": 100} } } }
+        }
+      }
+    },
+    {
+      // node size is 100, plus additional padding 10 around nested sub-graph
+      // should create the outer group size of at least 120
+      "data": {
+        "rel_scalar": {
+          "lhs": {
+            "expr": {
+              "data": {
+                "measure": {
+                  "ref" : { "data": { "shape": {"id": "root"} } },
+                  "kind": "MEASURE_HEIGHT"
+                }
+              }
+            }
+          },
+          "rhs": { "expr": { "data": { "scalar": {"value": 120} } } },
+          "rel": "MATH_GREATER_OR_EQUAL"
+        }
+      }
+    },
+    {
+      "data": {
+        "rel_scalar": {
+          "lhs": {
+            "expr": {
+              "data": {
+                "measure": {
+                  "ref" : { "data": { "shape": {"id": "root"} } },
+                  "kind": "MEASURE_HEIGHT"
+                }
+              }
+            }
+          },
+          "rhs": { "expr": { "data": { "scalar": {"value": 125} } } },
+          "rel": "MATH_LESS"
+        }
+      }
+    }
+  ]
+}

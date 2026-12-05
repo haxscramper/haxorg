@@ -1,0 +1,61 @@
+{
+  "diagram": {
+    "kiwi"       : {},
+    "id"         : "root",
+    "nodes"      : [
+      { "id": "lhs", "kiwi": { "rect": {"width0": 100, "height0": 100} } },
+      { "id": "rhs", "kiwi": { "rect": {"width0": 100, "height0": 100} } }
+    ],
+    "constraints": [
+      {
+        "kw_linear": {
+          "lhs": {
+            "node": {
+              "kind": "Variable",
+              "variable": {
+                "data": {
+                  "vertex": {"vertex_stable_id": "lhs", "attr": "RectAttr_RIGHT_f"}
+                }
+              }
+            }
+          },
+          "op" : "Relation_LE_f",
+          "rhs": {
+            "node": {
+              "kind": "Variable",
+              "variable": {
+                "data": {
+                  "vertex": {"vertex_stable_id": "rhs", "attr": "RectAttr_LEFT_f"}
+                }
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "checks" : [
+    {
+      "rel_scalar": {
+        "lhs": {
+          "expr": {
+            "measure": { "ref": { "shape": {"id": "lhs"} }, "kind": "MEASURE_MIN_X" }
+          }
+        },
+        "rhs": { "expr": { "scalar": {"value": 0} } },
+        "rel": "MATH_EQ"
+      }
+    },
+    {
+      "rel_scalar": {
+        "lhs": {
+          "expr": {
+            "measure": { "ref": { "shape": {"id": "rhs"} }, "kind": "MEASURE_MIN_X" }
+          }
+        },
+        "rhs": { "expr": { "scalar": {"value": 100} } },
+        "rel": "MATH_EQ"
+      }
+    }
+  ]
+}

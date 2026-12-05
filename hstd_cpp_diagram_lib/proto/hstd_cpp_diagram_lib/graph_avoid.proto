@@ -1,0 +1,37 @@
+// AUTOGEN FILE DO NOT EDIT MANUALLY
+/* clang-format off */
+syntax = "proto3";
+package hstd.ext.graph.avoid.proto;
+import "hstd_cpp_diagram_lib/graph_visual.proto";
+enum EdgeVisibility {
+  EdgeVisibility_LEFT_f = 0;
+  EdgeVisibility_RIGHT_f = 1;
+  EdgeVisibility_TOP_f = 2;
+  EdgeVisibility_BOTTOM_f = 3;
+}
+
+message PortVisualAttributePayloadBase {
+  hstd.ext.graph.avoid.proto.EdgeVisibility visibility = 1;
+  optional double edge_offset = 2;
+}
+
+message PortLayoutAttributePayloadBase {
+  enum Placement {
+    Placement_Unspecified_f = 0;
+    Placement_Proportional_f = 1;
+    Placement_Absolute_f = 2;
+  }
+  hstd.ext.graph.layout.proto.IPortLayoutAttributePayload base = 1;
+  hstd.ext.graph.avoid.proto.EdgeVisibility visibility = 2;
+  hstd.ext.graph.avoid.proto.PortLayoutAttributePayloadBase.Placement placement = 3;
+  double xOffset = 4;
+  double yOffset = 5;
+  double width = 6;
+  double height = 7;
+}
+
+message EdgeLayoutAttributePayloadBase {
+  hstd.ext.graph.layout.proto.IEdgeLayoutAttributePayload base = 1;
+}
+
+/* clang-format on */

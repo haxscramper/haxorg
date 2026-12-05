@@ -1,7 +1,0 @@
-items:
-  - name: "Paragraph"
-    source: "word insert"
-    tokens:
-      - {kind: Word, str: word}
-      - {kind: Whitespace, str: " "}
-      - {kind: Word, str: insert}

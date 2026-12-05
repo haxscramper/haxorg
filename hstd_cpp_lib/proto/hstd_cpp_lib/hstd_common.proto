@@ -1,0 +1,58 @@
+// AUTOGEN FILE DO NOT EDIT MANUALLY
+/* clang-format off */
+syntax = "proto3";
+package hstd.common.proto;
+enum TermColorFg8Bit {
+  TermColorFg8Bit_Black_f = 0;
+  TermColorFg8Bit_Red_f = 1;
+  TermColorFg8Bit_Green_f = 2;
+  TermColorFg8Bit_Yellow_f = 3;
+  TermColorFg8Bit_Blue_f = 4;
+  TermColorFg8Bit_Magenta_f = 5;
+  TermColorFg8Bit_Cyan_f = 6;
+  TermColorFg8Bit_White_f = 7;
+  TermColorFg8Bit_EightBit_f = 8;
+  TermColorFg8Bit_Default_f = 9;
+}
+
+enum TermColorBg8Bit {
+  TermColorBg8Bit_Black_f = 0;
+  TermColorBg8Bit_Red_f = 1;
+  TermColorBg8Bit_Green_f = 2;
+  TermColorBg8Bit_Yellow_f = 3;
+  TermColorBg8Bit_Blue_f = 4;
+  TermColorBg8Bit_Magenta_f = 5;
+  TermColorBg8Bit_Cyan_f = 6;
+  TermColorBg8Bit_White_f = 7;
+  TermColorBg8Bit_EightBit_f = 8;
+  TermColorBg8Bit_Default_f = 9;
+}
+
+enum Style {
+  Style_Bright_f = 0;
+  Style_Dim_f = 1;
+  Style_Italic_f = 2;
+  Style_Underscore_f = 3;
+  Style_Blink_f = 4;
+  Style_BlinkRapid_f = 5;
+  Style_Reverse_f = 6;
+  Style_Hidden_f = 7;
+  Style_Strikethrough_f = 8;
+}
+
+message ColStyle {
+  hstd.common.proto.TermColorFg8Bit fg = 1;
+  hstd.common.proto.TermColorBg8Bit bg = 2;
+  repeated hstd.common.proto.Style style = 3;
+}
+
+message ColRune {
+  string rune = 1;
+  hstd.common.proto.ColStyle style = 2;
+}
+
+message ColText {
+  repeated hstd.common.proto.ColRune runes = 1;
+}
+
+/* clang-format on */

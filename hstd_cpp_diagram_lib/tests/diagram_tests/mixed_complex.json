@@ -1,0 +1,142 @@
+{
+  // copy of the GraphMixed_Test::MultiAlgoritmLayered
+  "diagram": {
+    "id"    : "kiwi_root",
+    "data"  : {"kiwi": {}},
+    "nested": [
+      {
+        "id": "kiwi_sub1",
+        "nested"     : [
+          {
+            "id": "circo_sub1",
+            "nodes": [
+              { "id": "c1", "data": { "graphviz": {"width": 10, "height": 10} } },
+              { "id": "c2", "data": { "graphviz": {"width": 10, "height": 10} } },
+              { "id": "c3", "data": { "graphviz": {"width": 10, "height": 10} } },
+              { "id": "c4", "data": { "graphviz": {"width": 10, "height": 10} } },
+              { "id": "c5", "data": { "graphviz": {"width": 10, "height": 10} } },
+              { "id": "c6", "data": { "graphviz": {"width": 10, "height": 10} } },
+              { "id": "c7", "data": { "graphviz": {"width": 10, "height": 10} } },
+              { "id": "c8", "data": { "graphviz": {"width": 10, "height": 10} } }
+            ],
+            "edges": [
+              { "id": "c1-c2", "source": "c1", "target": "c2", "data": {"graphviz": {}} },
+              { "id": "c2-c3", "source": "c2", "target": "c3", "data": {"graphviz": {}} },
+              { "id": "c3-c4", "source": "c3", "target": "c4", "data": {"graphviz": {}} },
+              { "id": "c4-c5", "source": "c4", "target": "c5", "data": {"graphviz": {}} },
+              { "id": "c5-c6", "source": "c5", "target": "c6", "data": {"graphviz": {}} },
+              { "id": "c6-c7", "source": "c6", "target": "c7", "data": {"graphviz": {}} },
+              { "id": "c7-c8", "source": "c7", "target": "c8", "data": {"graphviz": {}} },
+              { "id": "c8-c1", "source": "c8", "target": "c1", "data": {"graphviz": {}} }
+            ],
+            "data" : { "graphviz": { "layout": {"circo": {}} } }
+          },
+          {
+            "id": "dot_sub2",
+            "nodes": [
+              { "id": "d1", "data": { "graphviz": {"width": 10, "height": 10} } },
+              { "id": "d2", "data": { "graphviz": {"width": 10, "height": 10} } },
+              { "id": "d3", "data": { "graphviz": {"width": 10, "height": 10} } },
+              { "id": "d4", "data": { "graphviz": {"width": 10, "height": 10} } }
+            ],
+            "edges": [
+              { "id": "d1-d2", "source": "d1", "target": "d2", "data": {"graphviz": {}} },
+              { "id": "d1-d3", "source": "d1", "target": "d3", "data": {"graphviz": {}} },
+              { "id": "d2-d4", "source": "d2", "target": "d4", "data": {"graphviz": {}} },
+              { "id": "d3-d4", "source": "d3", "target": "d4", "data": {"graphviz": {}} }
+            ],
+            "data" : { "graphviz": { "layout": {"dot": {}} } }
+          }
+        ],
+        "nodes"      : [
+          //
+          { "id": "g1", "data": {"kiwi": {}} },
+          { "id": "g2", "data": {"kiwi": {}} },
+          { "id": "g3", "data": {"kiwi": {}} },
+          { "id": "g4", "data": {"kiwi": {}} },
+          { "id": "g5", "data": {"kiwi": {}} },
+          { "id": "g6", "data": {"kiwi": {}} },
+          { "id": "g7", "data": {"kiwi": {}} },
+          { "id": "g8", "data": {"kiwi": {}} }
+        ],
+        "edges"      : [
+          { "id": "g5-g6", "source": "g5", "target": "g6", "data": {"kiwi": {}} },
+          { "id": "g6-g7", "source": "g6", "target": "g7", "data": {"kiwi": {}} },
+          { "id": "g7-g8", "source": "g7", "target": "g8", "data": {"kiwi": {}} },
+          //
+          { "id": "g1-g5", "source": "g1", "target": "g5", "data": {"kiwi": {}} },
+          { "id": "g2-g6", "source": "g2", "target": "g6", "data": {"kiwi": {}} },
+          { "id": "g3-g7", "source": "g3", "target": "g7", "data": {"kiwi": {}} },
+          { "id": "g4-g8", "source": "g4", "target": "g8", "data": {"kiwi": {}} }
+        ],
+        "constraints": [
+          {
+            "data": {
+              "kw_align": { "dimension": "X", "vertices": [ {"id": "g1"}, {"id": "g2"}, {"id": "g3"}, {"id": "g4"} ] }
+            }
+          },
+          {
+            "data": {
+              "kw_align": { "dimension": "X", "vertices": [ {"id": "g5"}, {"id": "g6"}, {"id": "g7"}, {"id": "g8"} ] }
+            }
+          },
+          {
+            "data": {
+              "kw_multi_separate": {
+                "dimension": "X",
+                "lines"    : [
+                  { "vertices": [ {"id": "g1"}, {"id": "g5"} ] },
+                  { "vertices": [ {"id": "g2"}, {"id": "g6"} ] },
+                  { "vertices": [ {"id": "g3"}, {"id": "g7"} ] },
+                  { "vertices": [ {"id": "g4"}, {"id": "g8"} ] }
+                ]
+              }
+            }
+          },
+          {
+            // circo sub 1 group is left of the dot sub 2
+            "data": {
+              "kw_linear": {
+                "lhs": {
+                  "node": {
+                    "kind": "Variable",
+                    "variable": { "data": { "vertex": {"vertex_stable_id": "circo_sub1", "attr": "RectAttr_RIGHT_f"} } }
+                  }
+                },
+                "op": "Relation_LE_f",
+                "rhs": {
+                  "node": {
+                    "kind": "Variable",
+                    "variable": { "data": { "vertex": {"vertex_stable_id": "dot_sub2", "attr": "RectAttr_LEFT_f"} } }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "data": {"kiwi": {}}
+      },
+      {
+        "id": "dot_sub1",
+        "nodes": [
+          { "id": "l1", "data": { "graphviz": {"width": 10, "height": 10} } },
+          { "id": "l2", "data": { "graphviz": {"width": 10, "height": 10} } },
+          { "id": "l3", "data": { "graphviz": {"width": 10, "height": 10} } },
+          { "id": "l4", "data": { "graphviz": {"width": 10, "height": 10} } },
+          { "id": "l5", "data": { "graphviz": {"width": 10, "height": 10} } },
+          { "id": "l6", "data": { "graphviz": {"width": 10, "height": 10} } },
+          { "id": "l7", "data": { "graphviz": {"width": 10, "height": 10} } }
+        ],
+        "edges": [
+          { "id": "l1-l2", "source": "l1", "target": "l2", "data": {"graphviz": {}} },
+          { "id": "l2-l3", "source": "l2", "target": "l3", "data": {"graphviz": {}} },
+          { "id": "l3-l4", "source": "l3", "target": "l4", "data": {"graphviz": {}} },
+          { "id": "l4-l5", "source": "l4", "target": "l5", "data": {"graphviz": {}} },
+          { "id": "l5-l6", "source": "l5", "target": "l6", "data": {"graphviz": {}} },
+          { "id": "l6-l7", "source": "l6", "target": "l7", "data": {"graphviz": {}} }
+        ],
+        "data" : { "graphviz": { "layout": { "dot": {"rankdir": "RankDirection_TB_f"} } } }
+      }
+    ]
+  }
+}

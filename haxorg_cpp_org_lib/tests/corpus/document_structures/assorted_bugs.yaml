@@ -1,0 +1,1061 @@
+items:
+  - name: "1"
+    source: |
+      haxscramper, [2023-10-14 01:20]
+      #recall impossible to fully clarify the requirements, but even 70% were not reached
+  - name: "2"
+    source: |
+      don't think I've done
+
+  - name: Long newline unhandled
+    source: |
+      *** 2023-10-14 Saturday
+
+
+
+        LLVM XRay
+
+  - name: "Timestamp with timezone"
+    source: |
+      **** [2023-10-17 Tue 06:42:00 +04] :from_tg:work:
+          :PROPERTIES:
+          :CREATED:  [2023-10-17 Tue 06:42:00 +04]
+          :END:
+
+  - name: "Simple timezone"
+    source: |
+      [17:21] Moving
+
+  - name: "Long newline after the command block end"
+    tags: ["org_src"]
+    source: |
+      #+begin_src
+
+
+
+      content
+      #+end_src
+
+  - name: "Subtree state transitions"
+    tags: ["org_subtree", "org_properties", "org_clocking", "org_timestamp"]
+    source: |
+      **** COMPLETED Subtree title
+        CLOSED: [2023-11-08 Wed 14:53:12 +04]
+        :PROPERTIES:
+        :CREATED: [2023-11-08 Wed 14:38:50 +04]
+        :END:
+        :LOGBOOK:
+        - Tag "#hashtag##subtag##subsub" Added on [2023-11-08 Wed 14:38:55 +04]
+        CLOCK: [2023-11-08 Wed 14:39:09 +04]--[2023-11-08 Wed 14:53:10 +04] =>  0:14
+        - State "WIP"        from "TODO"       [2023-11-08 Wed 14:39:09 +04]
+        - State "BLOCKED"    from "WIP"        [2023-11-08 Wed 14:53:12 +04] \\
+          Added SVG icon instead
+        - State "COMPLETED"  from "BLOCKED"    [2023-11-09 Thu 12:14:21 +04]
+        - Refiled on [2023-11-09 Thu 12:14:24 +04] from [[file:staging.org]]
+        :END:
+
+  - name: "Non-DSL link"
+    tags: ["org_link"]
+    source: |
+      [[person:Random User]]
+
+  - name: "Semicolon Punctuation"
+    tags: ["org_paragraph"]
+    source: |
+      ;
+
+  - name: "Irregular source block in the list"
+    tags: ["org_list", "org_paragraph", "org_src", "org_timestamp"]
+    source: |
+      - [2023-11-11  Sat 00:10:50  +04]  IDEA  #project##hcparse union  of  fields  can also  be
+
+        #+begin_src cpp
+      #endif
+      struct Something {
+      };
+        #+end_src
+
+        Another graph of dependencies
+
+  - name: "Quote block with broken indentation"
+    tags: ["org_quote", "org_list"]
+    source: |
+      - Item 1
+      - Item 2
+        #+begin_quote
+        5 days ago
+      7 replies
+        #+end_quote
+
+  - name: "Unicode 1"
+    tags: ["org_paragraph"]
+    source: |
+      №: 1000
+
+  - name: "Unicode 2"
+    tags: ["org_paragraph"]
+    source: |
+      ილმწ საფო
+
+  - name: "Multiple bold folds"
+    tags: ["org_paragraph", "org_markup"]
+    source: |
+      *discussions*, information  *material*,
+
+  - name: "Internal assertion on the verbatim parsing"
+    tags: ["org_list", "org_paragraph", "org_subtree", "org_quote", "org_markup"]
+    source: |
+      - F
+        =MFC= X
+      - a
+        #+begin_quote
+      i <If />
+        #+end_quote
+
+      **** COMPLETED Das
+      **** COMPLETED =A=
+
+    debug:
+      doFormatReparse: false
+
+  - name: "Incomplete italic-looking quote content"
+    tags: ["org_quote", "org_subtree", "org_markup"]
+    source: |
+      #+begin_quote
+      i <If />
+      #+end_quote
+
+      **** COMPLETED Das
+      **** COMPLETED =A=
+
+    debug:
+      doFormatReparse: false
+
+  - name: "Link content"
+    tags: ["org_link"]
+    source: |
+      [[adf][TSDFS-1232]]
+
+  - name: "Broken standalone content"
+    tags: ["org_paragraph", "defcon2"]
+    source: |
+      scp -r $E:AWS_ACCESS':'$E:AWS_HOME'/build/binary.snap' ~/tmp/wip_snaps
+
+  - name: "Numbered list"
+    tags: ["org_list"]
+    source: |
+      1. Item 1
+      2. Item 2
+        3. Item 3
+
+  - name: "Monospace text"
+    tags: ["org_paragraph"]
+    source: |
+      with ~libc++~. This
+
+  - name: "Link with description"
+    tags: ["org_list"]
+    source: |
+      [[person:Test Test]]
+      [[person:Test Test][*description*]]
+
+  - name: "Standalone caption"
+    tags: ["org_paragraph", "defcon3"]
+    source: |
+      - [2023-11-09 Thu 18:33:38 +04]
+        #+caption:
+    debug:
+      traceAll: true
+
+  - name: "Source block with broken indentation"
+    tags: ["org_paragraph", "defcon2"]
+    source: |
+      - Some Content
+        #+caption:
+        #+begin_src sh
+      parallel ^
+          -P 10 --bar --files ^
+        #+end_src
+  - name: "DSL link with description"
+    tags: ["org_list", "org_link", "org_paragraph"]
+    source: |
+      - [[id:16cb0d5f-1e66-47ef-bc29-9f41ecb81f73][Descriuption]]  is not
+        reproducible
+  - name: "Interleaving monospace and verbatim"
+    source: |
+      - If ~A~ is
+        passes ~set(QWE OFF)~, but =11=  =cc= in
+
+  - name: "List item with checkbox"
+    source: |
+      - [-] *DONE*ch
+
+
+  - name: "Yes, this is legal, and emacs can even parse this properly"
+    tags: ["org_list", "org_src", "org_block", "defcon1"]
+    # Double nested quote does not work though
+    source: |
+      - Some text
+        - safas
+          - adfgdsfgsd
+            - WsDSFs
+
+              #+begin_center
+              #+begin_quote
+      - One
+        - Two
+      - Three
+        - sajfasd
+              #+end_quote
+              #+end_center
+
+          - DF
+
+  - name: "Logbook without properties"
+    tags: ["org_subtree", "org_logbook"]
+    source: |
+      ****** XX
+            :LOGBOOK:
+            - Tag "#activity##qq" Added on [1999-12-01 Fri 23:20:25 +04]
+            :END:
+
+  - name: "Table with trailing medium newline"
+    tags: ["org_table"]
+    source: |
+      | language | profiling            | tools              | etc. |
+      |----------+----------------------+--------------------+------|
+      | cxx      | gprof, perfetto, ... | vscode, conan, ... |      |
+      | python   | ....                 | poetry, mypy       | ..   |
+
+      ---------
+
+  - name: "Source block without language name"
+    source: |
+      #+begin_src
+      cd 1
+      #+end_src
+
+  - name: "Quote block parameters"
+    debug:
+      traceAll: true
+    source: |
+      #+begin_quote :cc @user
+      Text
+      #+end_quote
+
+  - name: "Link 1"
+    source: |
+      - [[https://www.law.cornell.edu/uscode/text/22/6001][LII / Legal
+        Information]]
+
+  - name: "Footnotes"
+    source: |
+      one[fn:one-1191]
+      one[fn::one q]
+
+  - name: "Verbatim"
+    source: |
+      =Vec<Vec<Cell>>=
+
+  - name: "Verbatim 2"
+    source: |
+      (=termcolor=  is  not  really
+
+  - name: "Raw link in footnote"
+    source: |
+      article[fn::https://zza]
+
+  - name: "Convoluted verbatim wraps"
+    source: |
+      the ~=<XXX>~  part from the  message itself:  "depends on \=\=  <XXX> but
+      <YYY> is going to be installed= etc.
+
+  - name: "List-like starter"
+    source: |
+      - [17:47]
+        -> 'all content') seems like a good target.
+
+  - name: "Table with close content"
+    source: |
+      #+caption: Response
+      #+begin_quote
+      A
+      | B | C |
+      | E | Q |
+      A
+      #+end_quote
+
+  - name: "Closing curly in link"
+    source: |
+      src_sh{ping
+        https://google.com},
+
+  - name: "At tag in subtree title"
+    debug:
+      doFlatParseCompare: false
+    source: |
+      **** COMPLETED qxasd :work:activity##meeting:@repeated:
+
+  - name: "Starting at mention in subtree tags"
+    debug:
+      doFlatParseCompare: false
+    source: |
+      **** COMPLETED Store vscode configuration in dotfiles :@config:softwaqtre##vscode:
+
+  - name: "Colon-looking content"
+    source: |
+      #+begin_quote
+      :x:  3:03 PM
+      #+end_quote
+
+  - name: "Inline source code balancing"
+    source: |
+      src_json{{"ad_0": {"content": "for", "ads": "?"}}}
+
+  - name: "Abomination v1"
+    source: |
+      out                things                like                src_cpp{void
+      std::allocator_traits<std::allocator<Node<OrgNodeKind,
+      OrgTokenKind>>>::construct<Node<OrgNodeKind,               OrgTokenKind>,
+      Node<OrgNodeKind,  OrgTokenKind> const&>(std::allocator<Node<OrgNodeKind,
+      OrgTokenKind>>&,   Node<OrgNodeKind,  OrgTokenKind>*,   Node<OrgNodeKind,
+      OrgTokenKind> const&)}
+
+  - name: "Uppercase subtree tag content"
+    source: |
+      **** CANCELED [#C] User qweq :ARCHIVE:complexity##intricate_13:
+
+  - name: "Empty paragraph"
+    source: |
+      ****** AAA
+    debug:
+      doFlatParseCompare: false
+
+  - name: "tbflm"
+    debug:
+      doSem: false
+
+    source: |
+      #+TBLFM: $6=round(1000*$5/$4)/1000
+
+      **** Sdfzsdf
+  - name: "DSL link for HTTP"
+    source: |
+      public. [[https://github.com/tconfrey/BrainTool]] seems like an
+
+  - name: "DSL link with file"
+    source: |
+      [[file:notes.images/2023-03-30_17-27.png]]
+
+  - name: "Not a time range"
+    source: |
+      [2023-08-02 Wed 13:39:46 +04] -- [2023-08-02 Wed 13:39:46 +04]
+
+  - name: "HTTP links"
+    source:
+      12
+      [[https://github.com][asdfasdf]]
+      [[https://github.com][asdfasdf]]
+      https://m
+
+  - name: "ID link"
+    source: |
+      [[id:5530c9ff-9466-46a2-9a27-ce060c0e3e95][[2022-08-25 Thu 14:43:50] from
+        haxconf:desktop/awesome_wm.lua:679  (B370DD3E)]]
+
+  - name: "Relative links"
+    source: |
+       [[file:./notes.images/file.png]],
+
+  - name: "Inline latex expression"
+    debug:
+      doFlatParseCompare: false
+    source: |
+      \(2006 - 17 = 1989\)
+
+  - name: "Escaped eq"
+    source: |
+      text \=\= text
+
+  - name: "Floating standalone list start"
+    source: |
+      - list item
+        -
+
+      - asfdsa
+
+  - name: "List end gap"
+    source: |
+      - asdfasdf
+        - Most p
+          someth
+          proble
+          need d
+          explan
+
+      - Developm
+
+  - name: "Startup config"
+    source: |
+      #+STARTUP: content
+
+  - name: "Double hash in text"
+    source: |
+      asfasd##asdf
+
+  - name: "Not a full link"
+    source: |
+      ([1][2])
+
+  - name: "Invalid deadline annotation"
+    # Missing `:` after the deadline annotations causes the parser to treat
+    # property list as a standalone block of text, not attached to the subtree
+    # and fail because of that
+    source: |
+      **** COMPLETED Зачет АПО ЭВМ
+          CLOSED: [2022-04-08 Fri 21:45:09] DEADLINE <2022-04-08 Fri 12:40:00>
+          :PROPERTIES:
+          :CREATED: [2022-03-31 Thu 20:04:58]
+          :ID: 6091a6a4-ab86-4206-a3e5-a48f8207a223
+          :ORIGIN: from ~personal:todo/inbox.org:nil~
+          :END:
+
+  - name: "Diary time format"
+    source: |
+      <%%(and (diary-block-d 2022 7 4 17) (diary-day '(1 3 5)))>
+
+  - name: "Subtree with complex logbook notes"
+    source: |
+      *** COMPLETED adfasdf
+          :PROPERTIES:
+          :CREATED: [2000-02-25 Fri 23:23:45]
+          :END:
+          :LOGBOOK:
+          - State "WIP"        from "TODO"       [2000-02-26 Sat 19:41:07]
+          - Note taken on [2000-02-26 Sat 19:41:09] \\
+            sources later.
+          - Note taken on [2000-02-26 Sat 20:00:54] \\
+            #+begin_src c++
+            void init(void){
+            #+end_src
+
+            converted into
+
+            #+begin_src nim
+            setbuf(stderr, `nil`)
+            #+end_src
+          - Note taken on [2000-02-26 Sat 20:03:42] \\
+            ~cast[T](expr)~ generation is broken, closing ~)~ is reversed (fixed)
+
+          :END:
+
+  - name: "Leading plus in list"
+    source: |
+      - A
+      - B
+
+      + A
+      + B
+
+  - name: "Name and results"
+    source: |
+      #+name: xxx
+      #+BEGIN_SRC sch :exports none :file imgs/sch_1.tmp.png
+      R 1 2; right
+      C 2 3; down
+      L 3 4; left
+      V 4 1; up
+      #+END_SRC
+
+      #+RESULTS:
+      [[file:imgs/sch_1.tmp.png]]
+
+  - name: "Attr HTML"
+    debug:
+      traceAll: true
+    source: |
+      #+attr_html: border="2" rules="all" frame="border" :width 300px
+      | test num | image                   |   |
+      |----------+-------------------------+---|
+      | test 1   | [[file:sch_1.tmp.png]]  |   |
+      | test 2   | file:imgs/sch_1.tmp.png |   |
+
+  - name: "Inline symbol"
+    source: |
+      \ointV[(]{ ... }
+
+  - name: "Begin latex"
+    debug:
+      doLex: false
+    source: |
+      #+begin_latex
+      \begin{algorithm}
+        \caption{An algorithm}
+      \end{algorithm}
+      #+end_latex
+
+  - name: "Invalid double angle"
+    source:
+      << has space
+
+  - name: "Double angle missing end"
+    source:
+      <<no-end
+
+  - name: "Double brace end at the hashtag"
+    source: |
+      #fanfiction##[character##[image,description,new]]
+
+  - name: "Call named command"
+    source: |
+      #+call: sh_example(arg=133)
+
+  - name: "Random unicode 2"
+    source: |
+      computed as x×(1−a)+y×a.
+
+  - name: "ANSI escape"
+    source: |
+      #+begin_src bash
+      echo -e "ee \e[41mwefae\e[49m 123"
+      #+end_src
+
+      #+RESULTS:
+      : ee [41mwefae[49m 123
+
+  - name: "Macro with arguments"
+    source: |
+      {{{results(hello 12)}}}
+      {{{keyword(NAME)}}}
+      {{{modification-time(FORMAT, VC)}}}
+      {{{property(PROPERTY-NAME, SEARCH OPTION)}}}
+      {{{named-var(key=value)}}}
+      {{{named-xxx(test=12)}}}
+
+
+  - name: "More list bugs"
+    source:
+      _ Comment
+        - From
+        - I changed
+      - Disabled
+
+  - name: "Angle"
+    source: |
+      #+begin_src nim
+      dumpTree:
+        @@@<<(posComment(1))
+      #+end_src
+
+      #+RESULTS:
+      : StmtList
+      :   Prefix
+      :     Ident "@@@<<"
+      :     Par
+      :       Call
+      :         Ident "posComment"
+      :         IntLit 1
+
+  - name: "Property exports"
+    source: |
+      #+property: header-args    :exports code
+
+  - name: "Columns"
+    debug:
+      doFlatParseCompare: false
+    source: |
+      #+columns: %7TODO(To do) %40ITEM(Task) %TAGS(Tags) %6CLOCKSUM(Clock)
+
+  - name: "Filetags"
+    source: |
+      #+FILETAGS: :DO_NOT_ORG_ROAM:
+
+  - name: "Double bracket link"
+    debug:
+      doParse: false
+    source: |
+      [[id:3034c11f-d398-4bc5-a6f2-ecf4d8693f6c][2022/2022-03 March/2022-03-07
+      Monday/[2022-03-07 Mon 14:58:22]]]
+
+  - name: "Timestamp repeaters"
+    debug:
+      doFlatParseCompare: false
+    source: |
+      * TODO V
+        SCHEDULED: <2023-09-18 Mon 11:00:00 +04 +1d>
+
+      * TODO A
+        SCHEDULED: <2024-02-20 Tue 19:00:00 +04 ++1w>
+
+  - name: "Assorted timestamps"
+    debug:
+      doFlatParseCompare: false
+    source: |
+      <2022-02-05>
+      <2022-02-05 Sat .+1w>
+      <2005-10-01 Sat +1m -3d>
+      <2023-09-18 Mon 11:00:00 +04 +1d>
+      <2024-02-20 Tue 19:00:00 +04 ++1w>
+      <2024-02-20 Tue 19:00:00 +04 ++1w -1d>
+
+  - name: "Uncertain italic close"
+    source: |
+      /q?/ - s
+      z - /AS./
+
+  - name: "Open and close immediately"
+    source: |
+      //
+
+  - name: "Free-standing kind of markup"
+    source: |
+      word / word
+
+  - name: "Nested markup"
+    source: |
+      _*/+word+/*_
+
+  - name: "Nested markup off-balance 1"
+    source: |
+      _*/+word*_/+
+
+
+  - name: "Nested markup off-balance 2"
+    source: |
+      _*/+word*/+_
+
+
+  - name: "Nested markup off-balance 3"
+    source: |
+      _*/+word*+*_*/
+
+  - name: "Nested markup off-balance 4"
+    source: |
+      _*/+word*+*_*/_
+
+  - name: "Multiple markup words"
+    source: |
+      *w1* *w2* *w3* *w4* *w5*
+
+  - name: "Multiple markup words with unbalanced markup"
+    source: |
+      */w1* *_w2/* *_w3* *w4+* *_w5_*
+
+  - name: "Standalone colon block"
+    source: |
+      ~#+end-table~. Secondly, to delimit rows you need to use ~#+row~ command -
+
+      : #+begin-table
+      :
+      : #+row
+      :
+      : #+end-table
+
+  - name: "Double colon out of place"
+    debug:
+      doParse: false
+    source: |
+      - [2023-05-09  Tue  14:32:07]   Using  [[https://doc.qt.io/qt-6/qtextdocumentfragment.html#toHtml][QTextDocumentFragment  Class::toHtml]]
+        paired
+
+  - name: "Double colon out of place 2"
+    debug:
+      doParse: false
+    source: |
+      - [2023-05-09  Tue  14:32:07]   Using  [[https://doc.qt.io/qt-6/qtextdocumentfragment.html#toHtml][QTextDocumentFragment  Class :: toHtml]]
+        paired
+
+  - name: "Another list abomination"
+    source: |
+      - e
+        - Sub list
+
+        Content
+
+        - Sub List
+
+        Content
+
+        - Item
+        - Item2
+
+      - e2
+      - e3
+
+      Content
+
+  - name: "Another list abomination 2"
+    source: |
+      - e
+        - Pa
+
+          #+begin_example
+          ,#+begin_quote
+          #+end_example
+      - e
+        - Pa
+
+        #+begin_example
+        ,#+begin_quote
+        #+end_example
+
+  - name: "Unfinished clock item"
+    debug:
+      doFlatParseCompare: false
+    source: |
+      *** WIP Personal notes analytics script
+          :LOGBOOK:
+          CLOCK: [2024-03-13 Wed 12:54:20 +04]--[2024-03-13 Wed 18:00:23 +04] =>  5:06
+          CLOCK: [2024-03-13 Wed 21:09:13 +04]
+          :END:
+
+  - name: "Completion percent"
+    debug:
+      doFlatParseCompare: false
+    source: |
+      *** COMPLETED XAL WSDF Transition fixes [79/90]
+          CLOSED: [2023-05-08 Mon 15:14:06]
+
+  - name: "Text target parsing"
+    tags: ["org_link"]
+    source: |
+      <<<radio target>>>
+      <<text target>>
+
+  - name: "Block table"
+    tags: ["org_table", "org_block"]
+    source: |
+      #+begin_table
+      | col1 | col2 | col3 |
+      #+row: :color red
+      | column1
+      | column2
+      | column3
+
+      #+row:
+      #+cell:
+
+      Tadc
+      Cell
+
+      #+cell: :name named-cell
+
+      Line31
+      Linsdfe
+
+      #+begin_table
+      | nest1 | nest2 |
+      | nest1 | nest2 |
+      #+end_table
+
+      #+end_table
+
+  - name: "Subtree comment and archive"
+    tags: ["org_subtree", "org_tag"]
+    source: |
+      **** COMPLETED COMMENT Laptop organization :ARCHIVE:
+      **** COMMENT Laptop organization :ARCHIVE:
+      **** COMMENT
+      **** :ARCHIVE:
+      **** :ARCHIVE:tag1:
+      **** COMMENT :ARCHIVE:tag1:
+      **** Nothing
+
+    debug:
+      doFormatReparse: false
+
+  - name: "Broken list indentation"
+    tags: ["org_list", "defcon1"]
+    debug:
+      doFlatParseCompare: false
+      doFormatReparse: false
+    source: |
+      - List
+        - Item
+      Broken
+        - Item
+      - Dedented
+
+  - name: "Single list item without spacing"
+    tags: ["org_list", "defcon1"]
+    debug:
+      doFlatParseCompare: false
+    source: |
+      - asf
+
+        - [15:14]
+          =terminating=
+            - asdfasdf
+          an
+
+        - [17:13] There
+
+      - asdfasdf
+
+  - name: "Indented text in regular paragraph"
+    tags: ["org_paragraph"]
+    source: |
+      haxscramper, [2023-10-14 01:14]
+      #recall gpt based research for features of profiling and llvm
+
+  - name: "Broken tags in the subtree"
+    tags: ["org_subtree"]
+    source: |
+      ** Text :broken
+
+  - name: "Multiline monospace in paragraph"
+    tags: ["org_paragraph", "org_monospace", "org_markup"]
+    source: |
+      ~Monospace text
+      Multiple lines of
+      Max 2 newlines~
+
+  - name: "Unterminated multiline monospace in paragraph"
+    tags: ["org_paragraph", "org_monospace", "org_markup", "defcon4"]
+    source: |
+      ~Monospace text
+      Multiple lines of
+      Max 2 newlines
+
+  - name: "Unterminated monospace with structure"
+    tags: ["org_paragraph", "org_list", "org_markup", "defcon3"]
+    source: |
+      ~Monospace in text
+      - Item1
+      - Item2
+
+  - name: "Unterminated monospace in markup"
+    source: |
+      _*~Content*_
+
+  - name: "File-level commands"
+    debug:
+      doFlatParseCompare: false
+      doFormatReparse: false
+    source: |
+      #+TITLE: Sample Org-mode Document
+      #+AUTHOR: John Doe
+      #+EMAIL: johndoe@example.com
+      #+DATE: [2024-07-14]
+      #+DESCRIPTION: This is a comprehensive sample document demonstrating Org-mode configuration options.
+      #+KEYWORDS: org-mode, emacs, configuration
+      #+LANGUAGE: en
+      #+OPTIONS: H:3 num:t toc:2 \n:nil @:t ::t |:t ^:{} -:t f:t *:t <:t
+      #+BIND: C-x C-s org-save-all-org-buffers
+      #+CATEGORY: Test
+      #+SEQ_TODO: TODO(t) IN-PROGRESS(p) WAITING(w) | DONE(d) CANCELED(c)
+      #+TAGS: Work(w) Personal(p) Urgent(u)
+      #+PRIORITIES: A C B
+      #+PROPERTY: Effort_ALL 0 0:05 0:10 0:15 0:30 1:00 2:00 4:00
+      #+LINK: google http://www.google.com/search?q=%s
+      #+MACRO: authorname John Doe
+      #+SETUPFILE: ~/path/to/another/setupfile.org
+      #+STARTUP: showall indent
+      #+HTML_HEAD: <style>body { font-family: Arial, sans-serif; }</style>
+      #+LATEX_HEADER: \usepackage{amsmath}
+      #+LATEX_CLASS: article
+      #+LATEX_CLASS_OPTIONS: [a4paper]
+      #+LATEX_HEADER_EXTRA: \usepackage{hyperref}
+      #+BEAMER_FRAME_LEVEL: 2
+      #+BEAMER_HEADER_EXTRA: \setbeamertemplate{navigation symbols}{}
+      #+EXCLUDE_TAGS: noexport
+      #+SELECT_TAGS: export
+      #+ATTR_LATEX: :width 0.8\textwidth
+      #+ATTR_HTML: :alt Sample Image :title Sample Title
+      #+DRAWERS: LOGBOOK PROPERTIES
+      #+COLUMNS: %25ITEM %TODO %3PRIORITY %TAGS %Effort %CLOCKSUM
+      #+FILETAGS9: ProjectX
+      #+CONSTANTS: const1=Value1 const2=Value2
+      #+CREATOR: Emacs 28.1 (Org mode 9.4)
+      #+OPTIONS: tags:nil
+      #+OPTIONS: timestamp:t
+      #+OPTIONS: H:3 num:t toc:2 \n:nil @:t ::t |:t ^:{} -:t f:t *:t <:t tags:nil tasks:t title:t author:t date:t e:t p:t pri:nil stat:nil c:t d:(notext) todo:t
+
+
+  - name: "Source code block callouts"
+    debug:
+      traceAll: true
+    source: |
+      #+begin_src ruby -r -n :tangle mysample.rb
+        puts 'Hi!'          # (ref:puts)
+      #+end_src
+
+  - name: "Source code block tangling"
+    source: |
+      #+name: hello-function
+      #+begin_src python
+      def hello():
+          return "Hello, world!"
+      #+end_src
+
+      #+begin_src python :tangle example.py
+      print(<<hello-function>>())
+      #+end_src
+
+  - name: "Latex block"
+    debug:
+      doLexBase: false
+    source: |
+      #+begin_latex
+      \cfrac{12}{2}
+      #+end_latex
+
+  - name: "Begin user-defined node for parsed content"
+    debug:
+      doLexBase: false
+    source: |
+      #+begin: user-block
+
+      #+end:
+
+  - name: "Begin user-defined node for raw content"
+    debug:
+      doLexBase: false
+    source: |
+      #+begin_raw: user-block
+
+      #+end_raw:
+
+  - name: "Nested custom environments"
+    source: |
+      #+begin_details
+      #+begin_something
+      Content inside
+      #+begin_quote
+      Other content
+      #+end_quote
+      #+end_something
+      #+end_details
+
+  - name: "Link with file path"
+    source: |
+      - [2025-11-12 Wed 14:29:32 +04] [[https://github.com/N-Coder/syncplan/blob/d2020a04c4b2c13b5900ef5bbe4181fb833ceafe/src/exec/cplan.cpp#L4][syncplan/src/exec/cplan.cpp at d2020a04c4b2c13b5900ef5bbe4181fb833ceafe · N-Coder/syncplan · GitHub]]
+
+  - name: "Multiple startup options"
+    source: |
+      #+startup: literallinks showeverything
+
+    debug:
+      doFormatReparse: false
+
+  - name: Unclosed blocks
+    source: |
+      #+begin_src cpp
+      int main() {}
+      (no end tag, 500 more lines of text)
+
+    debug:
+      doParse: false
+
+  - name: Nested unclosed blocks
+    source: |
+      #+begin_src cpp
+
+      #+begin_src cpp
+      int main() {}
+      (no end tag, 500 more lines of text)
+      #+end_src
+
+  - name: Unclosed blocks with wrong indentation and lists
+    source:  |
+      - some random thing #+begin_src
+
+        #+end_src
+      - another list item
+        #+begin_src
+
+      #+end_src
+      - not clear
+        #+begin_src cpp
+        #+begin_src cpp
+
+      #+begin_src
+
+      #+begin_src cpp
+      int main() {}
+      (no end tag, 500 more lines of text)
+      #+end_src
+
+    debug:
+      doSem: false
+
+  - name: Unterminated begin example
+    source: |
+      #+begin_example
+      asdfasdfasdf
+      asadfasdf
+
+    debug:
+      doSem: false
+
+  - name: Dynamic-begin-like command
+    source: |
+      #+beginner: random command, not a begin block
+      #+endnotes: whatver asdfasdf??
+
+    debug:
+      doFormatReparse: false
+
+  - name: Cmd-like start without colon
+    source: |
+      #+notakeyword some text
+
+  - name: Begin without name
+    source: |
+      #+begin:
+      missing begin content
+
+  - name: Separator line in the middle of the text
+    source: |
+      foo ----- bar
+      --------
+      - ------------
+      --------- -
+
+  - name: Missing property continuation
+    # Lex should process this line as a property-like thing, and the parser
+    # should display the error annotation here.
+    source: |
+      * random
+        :properties: but this is actually a paragraph
+        :somevalue: for some reason I'm starting lines with property-like text
+        :end: this is also junk
+
+    debug:
+      doSem: false
+
+  - name: Partial table separator
+    source: |
+      | a |
+      |-
+      | b |
+
+
+  - name: Inline footnote definition
+    source: |
+      [fn:name:inline definition]
+
+  - name: Tilda in the code 1
+    source: |
+      x-~y~
+
+  - name: Tilde in the code 2
+    source: |
+      ~y~-z
+
+  - name: Dash in the command name
+    source: |
+      #+latex-header: \usepackage{x}
+
+    debug:
+      doFormatReparse: false
+
+
+  - name: "Unterminated source code block"
+    source: |
+      [2026-04-17 Fri 23:46] src_c++{[[refl]] std::string toColaString() const {} in =adaptagrams_ir.hpp:118= at ~496f2970~
+
+
+  - name: "Looks like radio target, but no body"
+    source: |
+      random <<>>

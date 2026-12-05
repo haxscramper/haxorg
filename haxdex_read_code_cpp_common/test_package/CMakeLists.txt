@@ -1,0 +1,4 @@
+cmake_minimum_required(VERSION 3.24)
+project(haxdex_read_code_cpp_common_package_test LANGUAGES CXX)
+add_executable(haxdex_read_code_cpp_common_package_test package_main.cpp)
+target_compile_features(haxdex_read_code_cpp_common_package_test PRIVATE cxx_std_20)

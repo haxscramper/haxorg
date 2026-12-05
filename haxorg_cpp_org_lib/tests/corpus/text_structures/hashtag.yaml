@@ -1,0 +1,21 @@
+items:
+  - name: "Hashtag with single word subtag"
+    source: "#test##a"
+    tokens:
+      - {kind: HashIdent, str: "#test"}
+      - {kind: DoubleHash, str: "##"}
+      - {kind: Word, str: a}
+      - {kind: EndOfFile}
+
+
+  - name: "Hashtag with two word subtags"
+    source: "#test##[a, b]"
+  - name: "Single hashtag"
+    debug:
+      doFlatParseCompare: false
+    source: "#test"
+    subnodes:
+      - {kind: StmtList, extent: 3}
+      - {kind: Paragraph, extent: 2}
+      - {kind: HashTag, extent: 1}
+      - {kind: RawText, tok_idx: 0, str: "#test"}
