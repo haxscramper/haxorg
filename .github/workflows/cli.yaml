@@ -31,8 +31,13 @@ jobs:
             perl-Math-BigInt perl-Time-Piece perl-Digest-SHA \
             openssl-devel zlib-devel
 
-      - name: Install Conan
-        run: pipx install "conan==2.34.0"
+      - name: Install Conan and restore cached packages
+        id: conan
+        uses: conan-io/setup-conan@v1
+        with:
+          version: "2.34.0"
+          cache_packages: true
+          cache_key: cli-fedora-clang23-release
 
       - name: Export local packages
         working-directory: ${{ runner.temp }}
@@ -46,11 +51,24 @@ jobs:
           conan export "$GITHUB_WORKSPACE/haxorg_cpp_org_lib"
           conan export "$GITHUB_WORKSPACE/haxorg_cpp_org_cli"
 
+      - name: Build and test core library packages
+        working-directory: ${{ runner.temp }}
+        run: |
+          for package in hstd_cpp_lib haxorg_cpp_org_lib; do
+            conan create "$GITHUB_WORKSPACE/$package" \
+              --build=missing \
+              --build="$package/*" \
+              --profile:all="$GITHUB_WORKSPACE/repo_tool_configs/conan/conan_default_profile.ini" \
+              -s compiler.version=23 \
+              -o "haxorg_cpp_org_lib/*:with_perfetto=False" \
+              --conf="tools.build:skip_test=False"
+          done
+
       - name: Build cached CLI without diagram and Perfetto
         working-directory: ${{ runner.temp }}
         run: |
           conan install \
-            --requires=haxorg_cpp_org_cli/0.1.0 \
+            --requires="haxorg_cpp_org_cli/[>=0.1.0]" \
             --build=missing \
             --profile:all="$GITHUB_WORKSPACE/repo_tool_configs/conan/conan_default_profile.ini" \
             -s compiler.version=23 \
@@ -65,3 +83,10 @@ jobs:
           haxorg_cpp_org_cli export \
             --input README.org --output result.json json
           head -n20 result.json
+
+      - name: Clean Conan cache before saving
+        if: ${{ always() && steps.conan.outcome == 'success' }}
+        working-directory: ${{ runner.temp }}
+        run: |
+          conan cache clean "*" --source --build --temp
+          conan remove "*" --lru=4w --confirm
