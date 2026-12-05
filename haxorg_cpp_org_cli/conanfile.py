@@ -51,6 +51,10 @@ class HaxorgCppOrgCliConan(ConanFile):
             toolchain, "HAXORG_CLI_WITH_DIAGRAM", bool(self.options.with_diagram)
         )
 
+        self.set_cmake_var(
+            toolchain, "HAXORG_CLI_WITH_PERFETTO", bool(self.options.with_diagram)
+        )
+
     def haxorg_package_info(self):
         self.cpp_info.builddirs = ["lib/cmake/haxorg_cpp_org_cli"]
         self.cpp_info.set_property("cmake_find_mode", "none")

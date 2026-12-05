@@ -45,6 +45,12 @@ target_compile_definitions(
         HAXORG_CLI_WITH_DIAGRAM=$<BOOL:${HAXORG_CLI_WITH_DIAGRAM}>
 )
 
+target_compile_definitions(
+    haxorg_cpp_org_cli
+    PRIVATE
+        HAXORG_CLI_WITH_PERFETTO=$<BOOL:${HAXORG_CLI_WITH_PERFETTO}>
+)
+
 target_link_libraries(
     haxorg_cpp_org_cli
     PRIVATE
