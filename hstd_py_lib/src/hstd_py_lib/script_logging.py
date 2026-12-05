@@ -227,7 +227,19 @@ def exception_note[**P, R](
     *,
     use_call_location: bool = True,
 ) -> Callable[[Callable[P, R]], Callable[P, R]]:
-    """Add a note with bound arguments and the filtered call or decorator location."""
+    """
+    Add a note with bound arguments and the filtered call or decorator location.
+
+    Callback receives a dict of all arguments.
+
+    ```
+    @exception_note(
+        lambda args: (
+            f"Converting validation for record {args['item'].qname.qname.to_id()}"
+        )
+    )
+    ```
+    """
     decorator_location = traceback.extract_stack(limit=2)[0]
 
     def decorate(function: Callable[P, R]) -> Callable[P, R]:

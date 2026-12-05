@@ -449,19 +449,18 @@ def validate_package(
                 shutil.rmtree(environment_path)
 
             environment_path.mkdir(parents=True)
-            # FIXME: Adding this line breaks the test uv install
-            # validation checks that rely on the environment being
-            # present tafter the test call is done.
-            #
-            # stack.callback(shutil.rmtree, environment_path)
         else:
             temporary = stack.enter_context(
                 tempfile.TemporaryDirectory(
                     prefix="verify_pkg_",
+                    # for some fucking reason this has absolutely no sensible effect
+                    # whatsover on the code, so that's why there is a separate call
+                    # to delete the environment afterwards again
                     delete=True,
                 )
             )
             environment_path = Path(temporary) / ".venv"
+            stack.callback(shutil.rmtree, environment_path)
 
         env = os.environ.copy()
         env["UV_PROJECT_ENVIRONMENT"] = str(environment_path)

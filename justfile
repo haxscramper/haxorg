@@ -287,3 +287,8 @@ test_dsl_unidata:
   set -e
   export GTEST_FILTER="UnidataLang.*:UnidataDSL.*:UnidataDSL/*"
   just conan_validate hstd_cpp_lib --editable
+
+
+# Build local python-only packages for external use
+uv_build_local_deps_fast:
+  uv build --wheel hstd_py_lib/

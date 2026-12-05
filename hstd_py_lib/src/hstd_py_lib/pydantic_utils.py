@@ -10,16 +10,32 @@ from collections.abc import Sequence
 from dataclasses import dataclass, is_dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Annotated, Any, Callable, Iterable, Literal, Optional, TypeVar
+from typing import (
+    Annotated,
+    Any,
+    Callable,
+    Iterable,
+    Literal,
+    Optional,
+    TypeAliasType,
+    TypeVar,
+)
 
 import pandas as pd
 import plumbum
 from beartype import beartype
 from beartype.typing import Iterator, Union, get_args, get_origin
-from pydantic import AfterValidator, BaseModel, ConfigDict, TypeAdapter
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    PlainSerializer,
+    TypeAdapter,
+    WrapSerializer,
+)
 from pydantic_core import PydanticSerializationError
 
-from hstd_py_lib.script_logging import ExceptionContextNote
+from hstd_py_lib.script_logging import ExceptionContextNote, exception_note
 
 T = TypeVar("T")
 
@@ -200,6 +216,41 @@ def _wrap(name: str, payload: Any, wrap_type_mapping: bool) -> dict[str, Any] | 
 
 
 @beartype
+def _has_pydantic_serializer(annotation: Any) -> bool:
+    pending: list[Any] = [annotation]
+    visited: set[int] = set()
+
+    while pending:
+        current = pending.pop()
+        identity = id(current)
+        if identity in visited:
+            continue
+
+        visited.add(identity)
+
+        if isinstance(current, TypeAliasType):
+            pending.append(current.__value__)
+
+        elif get_origin(current) is Annotated:
+            inner, *metadata = get_args(current)
+            if any(
+                isinstance(item, (PlainSerializer, WrapSerializer)) for item in metadata
+            ):
+                return True
+
+            pending.append(inner)
+
+        else:
+            pending.extend(get_args(current))
+
+    return False
+
+
+@beartype
+@exception_note(
+    lambda args: f"Converting the argument of type {type(args['value'])}",
+    use_call_location=False,
+)
 def to_json_safe(value: Any, wrap_type_mapping: bool = True) -> Any:
     match value:
         case None | bool() | int() | str():
@@ -219,11 +270,24 @@ def to_json_safe(value: Any, wrap_type_mapping: bool = True) -> Any:
 
         case BaseModel():
             result: dict[str, Any] = {}
-            for field_name in type(value).model_fields:
-                result[field_name] = to_json_safe(
-                    getattr(value, field_name),
-                    wrap_type_mapping=wrap_type_mapping,
-                )
+            for field_name, field in type(value).model_fields.items():
+                with ExceptionContextNote(
+                    lambda field_name=field_name: f"Converting field {field_name}"
+                ):
+                    field_value = getattr(value, field_name)
+                    annotation = field.rebuild_annotation()
+
+                    if _has_pydantic_serializer(annotation):
+                        result[field_name] = TypeAdapter(annotation).dump_python(
+                            field_value,
+                            mode="json",
+                        )
+
+                    else:
+                        result[field_name] = to_json_safe(
+                            field_value,
+                            wrap_type_mapping=wrap_type_mapping,
+                        )
 
             model_path = _get_importable_model_path(value)
             if model_path is not None:
@@ -272,7 +336,10 @@ def to_json_safe(value: Any, wrap_type_mapping: bool = True) -> Any:
                 )
 
             raise PydanticSerializationError(
-                f"no serializer registered for type {type(value)!r}"
+                f"Cannot serialize value {value!r}: no serializer is registered "
+                f"for its runtime type {type(value)!r}. "
+                "Pass a serializable instance or register serialization "
+                "and deserialization for this value type."
             )
 
 
@@ -552,13 +619,28 @@ def format_json_with_fjson(
 
 @beartype
 def model_update[T](__value: T, **kwargs) -> T:
+    """
+    Create a value copy with updated fields, providing uniform handling
+    for both dataclasses and pydantic elements. In both cases the function
+    will reject unknown fields -- this is different from pydantic model
+    update which just silently ignores the error.
+    """
     from dataclasses import replace
 
     if is_dataclass(__value):
         return replace(__value, **kwargs)
 
     else:
-        return __value.model_copy(update=dict(**kwargs))
+        fields = type(__value).model_fields
+        unknown = kwargs.keys() - fields.keys()
+        if unknown:
+            raise TypeError(
+                f"Cannot update {type(__value).__name__}: "
+                f"unknown fields {sorted(unknown)!r}; "
+                f"declared fields are {sorted(fields)!r}"
+            )
+
+        return __value.model_copy(update=kwargs)
 
 
 @beartype
