@@ -47,7 +47,7 @@ _PYDANTIC_TYPE_TAG = "__pydantic_type__"
 
 
 class FrozenModel(BaseModel):
-    """Immutable, structurally comparable and hashable IR node."""
+    """Immutable, structurally comparable and hashable base for the pydantic"""
 
     model_config = ConfigDict(
         frozen=True,
@@ -248,8 +248,8 @@ def _has_pydantic_serializer(annotation: Any) -> bool:
 
 @beartype
 @exception_note(
-    lambda args: f"Converting the argument of type {type(args['value'])}",
-    use_call_location=False,
+    lambda args: f"Converting the value {type(args['value'])}",
+    use_location=False,
 )
 def to_json_safe(value: Any, wrap_type_mapping: bool = True) -> Any:
     match value:
@@ -297,7 +297,7 @@ def to_json_safe(value: Any, wrap_type_mapping: bool = True) -> Any:
 
         case dict():
             return {
-                k: to_json_safe(
+                to_json_safe(k): to_json_safe(
                     v,
                     wrap_type_mapping=wrap_type_mapping,
                 )
@@ -315,6 +315,9 @@ def to_json_safe(value: Any, wrap_type_mapping: bool = True) -> Any:
 
         case enum.Enum():
             return value.value
+
+        case type():
+            return str(value.__qualname__)
 
         case _:
             entry = _DUMPERS.get(type(value))
@@ -544,11 +547,73 @@ def _existing_path(p: Path) -> Path:
     return p
 
 
-ExistingPath = Annotated[Path, AfterValidator(_existing_path)]
-ExistingFile = Annotated[Path, AfterValidator(_existing_file)]
-ExistingDir = Annotated[Path, AfterValidator(_existing_dir)]
-OutputFile = Annotated[Path, AfterValidator(_output_file)]
-OutputDir = Annotated[Path, AfterValidator(_output_dir)]
+# TODO: Consider validating whether the path is relative or absolute
+# or adding some sort of validation traits to enforce this. Alternatively
+# consider subclassing the Path with the necessary generic parametrizations
+# this way ruff/mypy will catch the mismatches better -- validation does not trigger
+# the static checks in any way.
+#
+# Current taxonomy does not provide a sufficient flexibility as it is a mix of the info
+# about the file itself and the policy encoded in the path. The information about entry
+# is whether it is a file/dir/any, and the policy is the read/write configuration and this
+# needs another state, "can be created". Right now it is not clear whether "output file"
+# is something that can exist and will be overwritten, or it is something that must not
+# exist and will be created afterwards. There should be another axis, with the values for
+# "must not exist", "must exist", "can be created".
+#
+# Policy decisions can be encoded by the validator as they are only relevant when the
+# configuration state is created, in this context, and then additional aliases added.
+# "AbsolutePath" must be a subclass to ensure correct by construction operations, expand
+# all the tildas, absolute paths etc, and provide type-checked overrides to disallow
+# things like "AbsolutePath().joinpath(AbsolutePath())" for example.
+#
+# Design not finalized, but it probably does not make any sense to have "absolute file
+# that must not exist" encoded as a type. "absolute file" is a data trait and it can be
+# encorced using type checking, constructor and operator overloading. The "must exist" is
+# a configuration policy decision, it loses most of its use after the configuration object
+# is constructed;
+#
+# There might be an issue with e.g. long list of the "ExistingPath" that is re-created
+# from the json dump, if at least one of these paths does not exist the whole validation
+# will fail. But on the other hand, the user should use the "MayExistPath" (or whatever
+# the 'can be created' type is named after).
+#
+# Also derived classes must have automatic integration for pydantic and stdlib json dump
+# if the latter one is possible, I'm tired of having to write dumper for the JSON each
+# time.
+#
+# The question is; when the policy enforcement is useful enough and where it is nothing
+# but an impediment to the development. Subclassing for absolute/relative path makes sense
+# as it can unlock some additional API elements and simplify patterns. Maybe. But the rest
+# of the handling is more in the "policy" area, "design by contract" type of situation or
+# something similar.
+#
+# Also this set of properties does not actually provide enough useful information. The
+# "Existing path" is good, but what about "writable path", "readable path" -- the fact the
+# path itself exists is not very useful for most applications, it must exists AND be
+# readable/writable.
+#
+# Also there is a difference between "specific file can be created" and the "file and
+# whole parent directory chain can be created" -- the latter one is a sensible default
+# for most operations, the latter one invites potential bugs where the dir is not
+# properly configured and logger writes in some random path that nobody can figure
+# out, creating 15 layers of directory around it
+#
+# > Yes, you can use typing.Annotated alongside beartype's built-in validator API
+# > (beartype.vale) to enforce custom runtime value validation on function arguments.
+# > Static type checkers (like mypy or pyright) will safely ignore the metadata and see
+# > only the base type, while @beartype executes the validation check whenever the
+# > function is called.
+#
+#
+type ExistingPath = Annotated[Path, AfterValidator(_existing_path)]
+"Path exists and refers to a file/dir"
+type ExistingFile = Annotated[Path, AfterValidator(_existing_file)]
+"Path exists and refers to the file"
+type ExistingDir = Annotated[Path, AfterValidator(_existing_dir)]
+"Path exists and refers to the directory"
+type OutputFile = Annotated[Path, AfterValidator(_output_file)]
+type OutputDir = Annotated[Path, AfterValidator(_output_dir)]
 
 
 @beartype

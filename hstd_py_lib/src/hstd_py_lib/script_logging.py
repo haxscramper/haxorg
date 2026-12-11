@@ -213,11 +213,15 @@ class ExceptionContextNote:
     def __exit__(self, exc_type: Any, exc_value: Any, traceback: Any) -> Literal[False]:
         if exc_value is not None:
             note = self.note if isinstance(self.note, str) else self.note()
-            exc_value.add_note(
-                f"{note}\n"
-                f"  at {self.location.filename}:{self.location.lineno}"
-                f" in {self.location.name}"
-            )
+            if self.location:
+                exc_value.add_note(
+                    f"{note}\n"
+                    f"  at {self.location.filename}:{self.location.lineno}"
+                    f" in {self.location.name}"
+                )
+
+            else:
+                exc_value.add_note(note)
 
         return False
 
@@ -226,6 +230,7 @@ def exception_note[**P, R](
     format_note: Callable[[dict[str, Any]], str],
     *,
     use_call_location: bool = True,
+    use_location: bool = True,
 ) -> Callable[[Callable[P, R]], Callable[P, R]]:
     """
     Add a note with bound arguments and the filtered call or decorator location.
@@ -250,7 +255,10 @@ def exception_note[**P, R](
             bound = function_signature.bind(*args, **kwargs)
             bound.apply_defaults()
 
-            if use_call_location:
+            if not use_location:
+                location = None
+
+            elif use_call_location:
                 for frame, lineno in traceback.walk_stack(sys._getframe(1)):
                     if not should_ignore_traceback_frame(frame):
                         location = traceback.FrameSummary(

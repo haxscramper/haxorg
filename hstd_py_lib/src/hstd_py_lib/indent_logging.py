@@ -286,8 +286,32 @@ class IndentFormatter(logging.Formatter):
 
 
 class IndentLogger:
+    """
+    Per-object logging with the indentation support.
+
+    This class is intended to be used for logging where an object or a hierarchy
+    of objects handles seveal tasks in sequence, and the nesting of the processing
+    calls is important. Basically any operation that deals with mapping the
+    tree-like structures, code conversion, wrapper generation etc. etc.
+
+    The idea behind the indented logger is to have a sparate log file for every
+    "task", and the indentation/nesting of the loggers directly corresponds to
+    the data flow in the application. This is different to the common uses of the
+    python logging library, where the loggers themselves form hierarchy that
+    reflects the application organization structure.
+
+    The class is not designed to be used from multiple threads; instead it is
+    intended to closely follow the control flow for a single sequential processing
+    of the data, from one place to the next.
+    """
+
     @beartype
     def __init__(self, log_config: Union[LoggingConfig, "IndentLogger", None]) -> None:
+        """
+        Either create a completely new indented logger with a new opened file, or
+        share the backend with the existing logger. Note that inheriting backend
+        will allso inherit the indentation.
+        """
         if isinstance(log_config, LoggingConfig):
             self.log_config = log_config
             self.depth: ContextVar[int] = ContextVar(

@@ -53,6 +53,12 @@ def stable_test_dir(
     request: pytest.FixtureRequest,
     monkeypatch: pytest.MonkeyPatch,
 ) -> Path:
+    """
+    Fixture to create a persistent directory with a stable name based on the test name
+    and parameters. The directory is cleaned *before* the test, instead of right after it
+    making it possible to inspect all the temporary files, per-test logs and other
+    content that would otherwise be deleted. 1
+    """
     import shutil
 
     final_dir = get_test_dir(request)
