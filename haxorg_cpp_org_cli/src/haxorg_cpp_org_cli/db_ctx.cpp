@@ -603,6 +603,41 @@ struct DbNodeVisitImpl<sem::Link> : DbStmtVisitImpl {
     }
 };
 
+template <>
+struct DbNodeVisitImpl<sem::File> {
+    std::unique_ptr<duckdb::PreparedStatement> stmtInsertFile;
+
+    explicit DbNodeVisitImpl(DbContext& ctx) {
+        stmtInsertFile = ctx.conn.Prepare(
+            "INSERT INTO file (node_id, rel_path, abs_path, kind) "
+            "VALUES (?, ?, ?, ?)");
+    }
+
+    void visit(sem::SemId<sem::File> node, DbContext& ctx, int id, int) {
+        ctx.execute(
+            *stmtInsertFile,
+            id,
+            node->relPath.toBase(),
+            node->absPath.toBase(),
+            hstd::fmt1(node->getFileKind()));
+    }
+};
+
+template <>
+struct DbNodeVisitImpl<sem::Directory> {
+    std::unique_ptr<duckdb::PreparedStatement> stmtInsertDirectory;
+
+    explicit DbNodeVisitImpl(DbContext& ctx) {
+        stmtInsertDirectory = ctx.conn.Prepare(
+            "INSERT INTO directory (node_id, rel_path, abs_path) VALUES (?, ?, ?)");
+    }
+
+    void visit(sem::SemId<sem::Directory> node, DbContext& ctx, int id, int) {
+        ctx.execute(
+            *stmtInsertDirectory, id, node->relPath.toBase(), node->absPath.toBase());
+    }
+};
+
 void DbContext::registerVisitors() {
     registerVisitor<sem::Subtree>();
     registerVisitor<sem::Paragraph>();
@@ -612,6 +647,8 @@ void DbContext::registerVisitors() {
     registerVisitor<sem::List>();
     registerVisitor<sem::HashTag>();
     registerVisitor<sem::Link>();
+    registerVisitor<sem::File>();
+    registerVisitor<sem::Directory>();
 }
 
 template <typename T>

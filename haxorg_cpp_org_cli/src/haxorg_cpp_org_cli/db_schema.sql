@@ -128,3 +128,16 @@ CREATE TABLE attached (
     text VARCHAR,
     PRIMARY KEY (owner_id, node_id)
 );
+
+CREATE TABLE file (
+    node_id INTEGER PRIMARY KEY,
+    rel_path VARCHAR NOT NULL,
+    abs_path VARCHAR NOT NULL,
+    kind VARCHAR NOT NULL
+);
+
+CREATE TABLE directory (
+    node_id INTEGER PRIMARY KEY,
+    rel_path VARCHAR NOT NULL,
+    abs_path VARCHAR NOT NULL
+);
