@@ -1,3 +1,4 @@
+#include <cctz/time_zone.h>
 #include <duckdb.hpp>
 #include <haxorg_cpp_org_cli/db_ctx.hpp>
 #include <haxorg_cpp_org_lib/exporters/ExporterUltraplain.hpp>
@@ -19,7 +20,67 @@
 
 using DO = org::cli::CliOpts::DbOpts;
 
+namespace duckdb {
+
+template <>
+inline Value Value::CreateValue<hstd::Str>(hstd::Str value) {
+    return Value::CreateValue<std::string>(static_cast<std::string const&>(value));
+}
+
+} // namespace duckdb
+
+
 namespace sem = org::sem;
+
+namespace hstd {
+
+template <>
+struct JsonSerde<cctz::civil_second> {
+    static json to_json(cctz::civil_second const& it) {
+        return json(
+            cctz::format(
+                "%Y-%m-%dT%H:%M:%S",
+                cctz::convert(it, cctz::utc_time_zone()),
+                cctz::utc_time_zone()));
+    }
+
+    static cctz::civil_second from_json(json const& j) {
+        std::string const               value = j.get<std::string>();
+        cctz::time_point<cctz::seconds> tp;
+
+        if (!cctz::parse("%Y-%m-%dT%H:%M:%S", value, cctz::utc_time_zone(), &tp)) {
+            throw json::type_error::create(
+                302,
+                "Could not parse civil time <" + value + "> from json value <" + j.dump()
+                    + ">",
+                nullptr);
+        }
+
+        return cctz::convert(tp, cctz::utc_time_zone());
+    }
+};
+
+template <>
+struct JsonSerde<cctz::time_zone> {
+    static json to_json(cctz::time_zone const& it) { return json(it.name()); }
+
+    static cctz::time_zone from_json(json const& j) {
+        std::string const name = j.get<std::string>();
+        cctz::time_zone   result;
+
+        if (!cctz::load_time_zone(name, &result)) {
+            throw json::type_error::create(
+                302,
+                "Could not load time zone <" + name + "> from json value <" + j.dump()
+                    + ">",
+                nullptr);
+        }
+
+        return result;
+    }
+};
+
+} // namespace hstd
 
 org::cli::CliOpts::DbOpts org::cli::DbCommandContext::parseCommand(
     argparse::ArgumentParser& diagram_cmd) {
