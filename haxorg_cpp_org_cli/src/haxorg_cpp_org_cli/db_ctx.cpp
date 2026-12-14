@@ -468,7 +468,7 @@ struct DbNodeVisitImpl<sem::Time> {
     explicit DbNodeVisitImpl(DbContext& ctx) {
         stmtInsertTimeStatic = ctx.conn.Prepare(
             "INSERT INTO time_static (node_id, is_active, year, month, day, "
-            "hour, minute, second, zone, formatted, repeat) "
+            "hour, minute, second, zone, \"timestamp\", repeat) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
         stmtInsertTimeDynamic = ctx.conn.Prepare(
             "INSERT INTO time_dynamic (node_id, is_active, expr) "
@@ -490,7 +490,8 @@ struct DbNodeVisitImpl<sem::Time> {
                 toValue(breakdown.minute),
                 toValue(breakdown.second),
                 toValue(breakdown.zone),
-                staticTime.time.format(),
+                duckdb::Value::TIMESTAMPSEC(
+                    duckdb::timestamp_sec_t{staticTime.time.toUnixTimestamp()}),
                 hstd::to_json_eval(staticTime.repeat).dump());
         } else {
             auto const& dynamicTime = node->getDynamic();

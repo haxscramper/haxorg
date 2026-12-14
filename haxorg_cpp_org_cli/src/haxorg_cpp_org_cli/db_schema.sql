@@ -111,7 +111,7 @@ CREATE TABLE time_static (
     minute INTEGER,
     second INTEGER,
     zone VARCHAR,
-    formatted VARCHAR NOT NULL,
+    "timestamp" TIMESTAMP_S NOT NULL,
     repeat VARCHAR
 );
 
