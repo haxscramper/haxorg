@@ -20,16 +20,6 @@
 
 using DO = org::cli::CliOpts::DbOpts;
 
-namespace duckdb {
-
-template <>
-inline Value Value::CreateValue<hstd::Str>(hstd::Str value) {
-    return Value::CreateValue<std::string>(static_cast<std::string const&>(value));
-}
-
-} // namespace duckdb
-
-
 namespace sem = org::sem;
 
 namespace hstd {
@@ -104,6 +94,8 @@ hstd::Str format_to_str(org::sem::OrgArg node) {
 duckdb::Value toValue(hstd::Opt<hstd::Str> const& value) {
     return value ? duckdb::Value{value->toBase()} : duckdb::Value{};
 }
+
+duckdb::Value toValue(hstd::Str const& value) { return duckdb::Value{value}; }
 
 duckdb::Value toValue(hstd::Opt<std::string> const& value) {
     return value ? duckdb::Value{*value} : duckdb::Value{};
@@ -181,6 +173,7 @@ struct DbContext {
 
     std::unique_ptr<duckdb::PreparedStatement> stmtInsertNode;
     std::unique_ptr<duckdb::PreparedStatement> stmtInsertNesting;
+    std::unique_ptr<duckdb::PreparedStatement> stmtInsertHashtag;
 
     explicit DbContext(std::string const& path) : db{path}, conn{db} {
         createDbSchema(conn);
@@ -188,6 +181,7 @@ struct DbContext {
         stmtInsertNode    = conn.Prepare("INSERT INTO Nodes (id, kind) VALUES (?, ?)");
         stmtInsertNesting = conn.Prepare(
             "INSERT INTO Nesting (from_id, to_id) VALUES (?, ?)");
+        stmtInsertHashtag = conn.Prepare("INSERT INTO hashtag (id, tags) VALUES (?, ?)");
 
         registerVisitors();
     }
@@ -205,18 +199,22 @@ struct DbContext {
         return id;
     }
 
-    int getHashtagId(sem::HashTagFlat const& flat) const {
+    /// \brief Return the id of the hashtag, registering it on the first usage.
+    int getOrCreateHashtagId(sem::HashTagFlat const& flat) {
         auto it = hashtagIds.find(flat);
         if (it != hashtagIds.end()) { return it->second; }
 
-        std::string path;
-        for (auto const& tag : flat.tags) {
-            if (!path.empty()) { path += "##"; }
-            path += tag.toBase();
-        }
+        int id = nextHashtagId++;
+        hashtagIds.insert_or_assign(flat, id);
 
-        throw std::runtime_error(
-            hstd::fmt("Hashtag '{}' was referenced before it was registered", path));
+        duckdb::vector<duckdb::Value> tags;
+        for (auto const& tag : flat.tags) { tags.push_back(duckdb::Value{tag.toBase()}); }
+
+        execute(
+            *stmtInsertHashtag,
+            id,
+            duckdb::Value::LIST(duckdb::LogicalType::VARCHAR, tags));
+        return id;
     }
 
     void insertNode(int id, std::string const& kind) {
@@ -258,7 +256,7 @@ struct DbStmtVisitImpl {
                 id,
                 attachedId,
                 hstd::fmt1(attached->getKind()),
-                format_to_str(attached));
+                toValue(format_to_str(attached)));
         }
     }
 };
@@ -272,36 +270,16 @@ struct DbValueVisitImpl {
 
 template <>
 struct DbValueVisitImpl<sem::HashTagText> {
-    std::unique_ptr<duckdb::PreparedStatement> stmtInsertHashtag;
     std::unique_ptr<duckdb::PreparedStatement> stmtInsertHashtagNode;
 
     explicit DbValueVisitImpl(DbContext& ctx) {
-        stmtInsertHashtag = ctx.conn.Prepare(
-            "INSERT INTO hashtag (id, tags) VALUES (?, ?)");
         stmtInsertHashtagNode = ctx.conn.Prepare(
             "INSERT INTO hashtag_node (node_id, hashtag_id) VALUES (?, ?)");
     }
 
-    int getOrCreateId(sem::HashTagFlat const& flat, DbContext& ctx) {
-        auto it = ctx.hashtagIds.find(flat);
-        if (it != ctx.hashtagIds.end()) { return it->second; }
-
-        int id = ctx.nextHashtagId++;
-        ctx.hashtagIds.insert_or_assign(flat, id);
-
-        duckdb::vector<duckdb::Value> tags;
-        for (auto const& tag : flat.tags) { tags.push_back(duckdb::Value{tag.toBase()}); }
-
-        ctx.execute(
-            *stmtInsertHashtag,
-            id,
-            duckdb::Value::LIST(duckdb::LogicalType::VARCHAR, tags));
-        return id;
-    }
-
     void visit(sem::HashTagText const& value, DbContext& ctx, int ownerId) {
         for (auto const& flat : value.getFlatHashes()) {
-            int tagId = getOrCreateId(flat, ctx);
+            int tagId = ctx.getOrCreateHashtagId(flat);
             ctx.execute(*stmtInsertHashtagNode, ownerId, tagId);
         }
     }
@@ -335,6 +313,19 @@ struct DbNodeVisitImpl<sem::Subtree> {
     std::unique_ptr<duckdb::PreparedStatement> stmtInsertSubtreeProperty;
 
     explicit DbNodeVisitImpl(DbContext& ctx) {
+        // REFACTOR: Instead of using this unreadable drivel, create a wrapper utility
+        // that will allow the user to define a boost-described enum and use it to assign
+        // the fields in the query. Define a nested enum type, then create a query by
+        // simply passing the enum as a template type parameter to the factory function;
+        // the enum indices and field names can be retrieved automatically, and boost
+        // described enum does not have gap. It would also allow the execute operation to
+        // be written as a key-value JSON- `{{Query::field, toValue(...)}}` operation, or
+        // `queryObject.value(...)`.
+        //
+        // If duckdb::Value is easy to move, the queryObject might have API like
+        // `obj.setField(Query::field, toValue())`, making explicit NULL/std::nullopt
+        // assign unnecessary -- missing values are simply not assigned instead of having
+        // to introduce all variables in form of `closedId` in scope.
         stmtInsertSubtree = ctx.conn.Prepare(
             "INSERT INTO subtree (node_id, level, tree_id, todo, priority, "
             "title, description, is_comment, is_archived, completion_done, "
@@ -353,7 +344,7 @@ struct DbNodeVisitImpl<sem::Subtree> {
         duckdb::vector<duckdb::Value> tagIds;
         for (auto const& tag : node->tags) {
             for (auto const& flat : tag->text.getFlatHashes()) {
-                tagIds.push_back(duckdb::Value{ctx.getHashtagId(flat)});
+                tagIds.push_back(duckdb::Value{ctx.getOrCreateHashtagId(flat)});
             }
         }
 
@@ -386,7 +377,7 @@ struct DbNodeVisitImpl<sem::Subtree> {
             toValue(node->treeId),
             toValue(node->todo),
             toValue(node->priority),
-            node->getCleanTitle().toBase(),
+            toValue(node->getCleanTitle()),
             description,
             node->isComment,
             node->isArchived,
@@ -455,14 +446,14 @@ struct DbNodeVisitImpl<sem::Paragraph> : DbStmtVisitImpl {
         duckdb::vector<duckdb::Value> tagIds;
         for (auto const& tag : node->getLeadHashtags()) {
             for (auto const& flat : tag->text.getFlatHashes()) {
-                tagIds.push_back(duckdb::Value{ctx.getHashtagId(flat)});
+                tagIds.push_back(duckdb::Value{ctx.getOrCreateHashtagId(flat)});
             }
         }
 
         ctx.execute(
             *stmtInsertParagraph,
             id,
-            format_to_str(node.asOrg()),
+            toValue(format_to_str(node.asOrg())),
             toValue(timestampId),
             toValue(admonition),
             duckdb::Value::LIST(duckdb::LogicalType::INTEGER, tagIds));
@@ -555,7 +546,7 @@ struct DbNodeVisitImpl<sem::Row> {
                 id,
                 i,
                 cell->isBlock,
-                format_to_str(cell.asOrg()));
+                toValue(format_to_str(cell.asOrg())));
         }
     }
 };
