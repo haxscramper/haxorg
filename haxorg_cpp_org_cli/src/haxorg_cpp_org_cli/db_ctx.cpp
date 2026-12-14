@@ -1,13 +1,17 @@
+#include <duckdb.hpp>
 #include <haxorg_cpp_org_cli/db_ctx.hpp>
-#include <haxorg_cpp_org_cli/db_schema.hpp>
 #include <haxorg_cpp_org_lib/exporters/ExporterUltraplain.hpp>
+#include <haxorg_cpp_org_lib/sem/SemOrgFormat.hpp>
 #include <hstd_cpp_lib/stdlib/Filesystem.hpp>
 #include <hstd_cpp_lib/stdlib/containers/MapSerde.hpp>
 #include <hstd_cpp_lib/stdlib/containers/VariantSerde.hpp>
 #include <hstd_cpp_lib/stdlib/formatting/Formatter.hpp>
 #include <hstd_cpp_lib/stdlib/serde/JsonSerde.hpp>
 
+#include <fstream>
+#include <functional>
 #include <map>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
@@ -31,6 +35,10 @@ void org::cli::DbCommandContext::getSubcommand(argparse::ArgumentParser& diagram
 }
 
 namespace {
+
+hstd::Str format_to_str(org::sem::OrgArg node) {
+    return org::algo::Formatter::format(node);
+}
 
 duckdb::Value toValue(hstd::Opt<hstd::Str> const& value) {
     return value ? duckdb::Value{value->toBase()} : duckdb::Value{};
@@ -64,33 +72,54 @@ hstd::Opt<hstd::UserTime> logEntryTime(sem::SubtreeLogHead const& head) {
     return std::nullopt;
 }
 
+void createDbSchema(duckdb::Connection& conn) {
+    auto schemaPath = __CURRENT_FILE_DIR__ / "db_schema.sql";
+    if (!hstd::fs::exists(schemaPath)) {
+        throw std::runtime_error(
+            hstd::fmt("DuckDB schema file '{}' does not exist", schemaPath.native()));
+    }
+
+    std::ifstream file{schemaPath};
+    if (!file.is_open()) {
+        throw std::runtime_error(
+            hstd::fmt("Failed to open DuckDB schema file '{}'", schemaPath.native()));
+    }
+
+    std::stringstream buffer;
+    buffer << file.rdbuf();
+
+    auto result = conn.Query(buffer.str());
+    if (result->HasError()) {
+        throw std::runtime_error("Failed to create DuckDB schema: " + result->GetError());
+    }
+}
+
+struct DbContext;
+
+template <typename T>
+struct DbNodeVisitImpl;
+
+template <typename T>
+struct DbValueVisitImpl;
+
+using DbNodeVisitor = std::move_only_function<
+    void(sem::SemId<sem::Org>, DbContext&, int, int)>;
+
 /// \brief Mutable state shared by the whole database export run.
 struct DbContext {
     duckdb::DuckDB     db;
     duckdb::Connection conn;
 
-    std::unique_ptr<duckdb::PreparedStatement> stmtInsertNode;
-    std::unique_ptr<duckdb::PreparedStatement> stmtInsertNesting;
-    std::unique_ptr<duckdb::PreparedStatement> stmtInsertHashtag;
-    std::unique_ptr<duckdb::PreparedStatement> stmtInsertHashtagNode;
-    std::unique_ptr<duckdb::PreparedStatement> stmtInsertSubtree;
-    std::unique_ptr<duckdb::PreparedStatement> stmtInsertSubtreeLogbook;
-    std::unique_ptr<duckdb::PreparedStatement> stmtInsertSubtreeProperty;
-    std::unique_ptr<duckdb::PreparedStatement> stmtInsertParagraph;
-    std::unique_ptr<duckdb::PreparedStatement> stmtInsertTable;
-    std::unique_ptr<duckdb::PreparedStatement> stmtInsertRow;
-    std::unique_ptr<duckdb::PreparedStatement> stmtInsertCell;
-    std::unique_ptr<duckdb::PreparedStatement> stmtInsertList;
-    std::unique_ptr<duckdb::PreparedStatement> stmtInsertListItem;
-    std::unique_ptr<duckdb::PreparedStatement> stmtInsertTimeStatic;
-    std::unique_ptr<duckdb::PreparedStatement> stmtInsertTimeDynamic;
-    std::unique_ptr<duckdb::PreparedStatement> stmtInsertAttached;
+    /// \brief Node-kind dispatch table holding the stateful visit objects.
+    std::unordered_map<sem::OrgSemKind, DbNodeVisitor> visitors;
 
-    std::unordered_map<sem::Org const*, int> nodeIds;
-    int                                      nextNodeId = 0;
+    int nextNodeId = 0;
 
     std::map<sem::HashTagFlat, int> hashtagIds;
     int                             nextHashtagId = 0;
+
+    std::unique_ptr<duckdb::PreparedStatement> stmtInsertNode;
+    std::unique_ptr<duckdb::PreparedStatement> stmtInsertNesting;
 
     explicit DbContext(std::string const& path) : db{path}, conn{db} {
         createDbSchema(conn);
@@ -98,48 +127,8 @@ struct DbContext {
         stmtInsertNode    = conn.Prepare("INSERT INTO Nodes (id, kind) VALUES (?, ?)");
         stmtInsertNesting = conn.Prepare(
             "INSERT INTO Nesting (from_id, to_id) VALUES (?, ?)");
-        stmtInsertHashtag = conn.Prepare("INSERT INTO hashtag (id, tags) VALUES (?, ?)");
-        stmtInsertHashtagNode = conn.Prepare(
-            "INSERT INTO hashtag_node (node_id, hashtag_id) VALUES (?, ?)");
-        stmtInsertSubtree = conn.Prepare(
-            "INSERT INTO subtree (node_id, level, tree_id, todo, priority, "
-            "title, description, is_comment, is_archived, completion_done, "
-            "completion_full, completion_is_percent, closed_time_id, "
-            "deadline_time_id, scheduled_time_id, tag_ids) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-        stmtInsertSubtreeLogbook = conn.Prepare(
-            "INSERT INTO subtree_logbook (subtree_id, item_index, kind, "
-            "timestamp, description) VALUES (?, ?, ?, ?, ?)");
-        stmtInsertSubtreeProperty = conn.Prepare(
-            "INSERT INTO subtree_property (subtree_id, item_index, kind, "
-            "name, subkind, value) VALUES (?, ?, ?, ?, ?, ?)");
-        stmtInsertParagraph = conn.Prepare(
-            "INSERT INTO paragraph (node_id, text, timestamp_id, admonition, "
-            "tag_ids) VALUES (?, ?, ?, ?, ?)");
-        stmtInsertTable = conn.Prepare(
-            "INSERT INTO \"table\" (node_id, is_block) VALUES (?, ?)");
-        stmtInsertRow = conn.Prepare(
-            "INSERT INTO \"row\" (node_id, table_id, row_index, is_block) "
-            "VALUES (?, ?, ?, ?)");
-        stmtInsertCell = conn.Prepare(
-            "INSERT INTO cell (node_id, row_id, cell_index, is_block, text) "
-            "VALUES (?, ?, ?, ?, ?)");
-        stmtInsertList = conn.Prepare(
-            "INSERT INTO \"list\" (node_id, is_description, is_numbered) "
-            "VALUES (?, ?, ?)");
-        stmtInsertListItem = conn.Prepare(
-            "INSERT INTO list_item (node_id, list_id, item_index, checkbox, "
-            "bullet, header) VALUES (?, ?, ?, ?, ?, ?)");
-        stmtInsertTimeStatic = conn.Prepare(
-            "INSERT INTO time_static (node_id, is_active, year, month, day, "
-            "hour, minute, second, zone, formatted, repeat) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-        stmtInsertTimeDynamic = conn.Prepare(
-            "INSERT INTO time_dynamic (node_id, is_active, expr) "
-            "VALUES (?, ?, ?)");
-        stmtInsertAttached = conn.Prepare(
-            "INSERT INTO attached (owner_id, node_id, kind, text) "
-            "VALUES (?, ?, ?, ?)");
+
+        registerVisitors();
     }
 
     template <typename... Args>
@@ -151,12 +140,22 @@ struct DbContext {
     }
 
     int getOrCreateNodeId(sem::SemId<sem::Org> node) {
-        auto ptr = node.get();
-        auto it  = nodeIds.find(ptr);
-        if (it != nodeIds.end()) { return it->second; }
         int id = nextNodeId++;
-        nodeIds.insert_or_assign(ptr, id);
         return id;
+    }
+
+    int getHashtagId(sem::HashTagFlat const& flat) const {
+        auto it = hashtagIds.find(flat);
+        if (it != hashtagIds.end()) { return it->second; }
+
+        std::string path;
+        for (auto const& tag : flat.tags) {
+            if (!path.empty()) { path += "##"; }
+            path += tag.toBase();
+        }
+
+        throw std::runtime_error(
+            hstd::fmt("Hashtag '{}' was referenced before it was registered", path));
     }
 
     void insertNode(int id, std::string const& kind) {
@@ -167,87 +166,133 @@ struct DbContext {
         execute(*stmtInsertNesting, fromId, toId);
     }
 
-    int getOrCreateHashtagId(sem::HashTagFlat const& flat) {
-        auto it = hashtagIds.find(flat);
-        if (it != hashtagIds.end()) { return it->second; }
-        int id = nextHashtagId++;
-        hashtagIds.insert_or_assign(flat, id);
+    template <typename T>
+    void registerVisitor() {
+        visitors.insert_or_assign(
+            T::staticKind,
+            [impl = DbNodeVisitImpl<T>{*this}](
+                sem::SemId<sem::Org> node, DbContext& ctx, int id, int parentId) mutable {
+                impl.visit(node.as<T>(), ctx, id, parentId);
+            });
+    }
 
-        std::vector<duckdb::Value> tags;
+    void registerVisitors();
+};
+
+/// \brief Shared visit logic for `Stmt`-derived nodes with `attached` children.
+struct DbStmtVisitImpl {
+    std::unique_ptr<duckdb::PreparedStatement> stmtInsertAttached;
+
+    explicit DbStmtVisitImpl(DbContext& ctx) {
+        stmtInsertAttached = ctx.conn.Prepare(
+            "INSERT INTO attached (owner_id, node_id, kind, text) "
+            "VALUES (?, ?, ?, ?)");
+    }
+
+    void visitAttached(sem::SemId<sem::Stmt> node, DbContext& ctx, int id) {
+        for (auto const& attached : node->attached) {
+            int attachedId = ctx.getOrCreateNodeId(attached);
+            ctx.execute(
+                *stmtInsertAttached,
+                id,
+                attachedId,
+                hstd::fmt1(attached->getKind()),
+                format_to_str(attached));
+        }
+    }
+};
+
+/// \brief Type-specific database population for non-node AST values.
+template <typename T>
+struct DbValueVisitImpl {
+    explicit DbValueVisitImpl(DbContext&) {}
+    void visit(T const&, DbContext&, int) {}
+};
+
+template <>
+struct DbValueVisitImpl<sem::HashTagText> {
+    std::unique_ptr<duckdb::PreparedStatement> stmtInsertHashtag;
+    std::unique_ptr<duckdb::PreparedStatement> stmtInsertHashtagNode;
+
+    explicit DbValueVisitImpl(DbContext& ctx) {
+        stmtInsertHashtag = ctx.conn.Prepare(
+            "INSERT INTO hashtag (id, tags) VALUES (?, ?)");
+        stmtInsertHashtagNode = ctx.conn.Prepare(
+            "INSERT INTO hashtag_node (node_id, hashtag_id) VALUES (?, ?)");
+    }
+
+    int getOrCreateId(sem::HashTagFlat const& flat, DbContext& ctx) {
+        auto it = ctx.hashtagIds.find(flat);
+        if (it != ctx.hashtagIds.end()) { return it->second; }
+
+        int id = ctx.nextHashtagId++;
+        ctx.hashtagIds.insert_or_assign(flat, id);
+
+        duckdb::vector<duckdb::Value> tags;
         for (auto const& tag : flat.tags) { tags.push_back(duckdb::Value{tag.toBase()}); }
 
-        execute(
+        ctx.execute(
             *stmtInsertHashtag,
             id,
             duckdb::Value::LIST(duckdb::LogicalType::VARCHAR, tags));
         return id;
     }
 
-    void insertHashtagNode(int nodeId, int hashtagId) {
-        execute(*stmtInsertHashtagNode, nodeId, hashtagId);
-    }
-
-    void insertAttached(
-        int                ownerId,
-        int                nodeId,
-        std::string const& kind,
-        std::string const& text) {
-        execute(*stmtInsertAttached, ownerId, nodeId, kind, text);
+    void visit(sem::HashTagText const& value, DbContext& ctx, int ownerId) {
+        for (auto const& flat : value.getFlatHashes()) {
+            int tagId = getOrCreateId(flat, ctx);
+            ctx.execute(*stmtInsertHashtagNode, ownerId, tagId);
+        }
     }
 };
 
 /// \brief Type-specific database population for a single AST node.
 ///
-/// The default implementation does nothing; specializations add rows to the
-/// dedicated tables for the node kinds that carry semantic information.
+/// The default implementation does nothing; specializations hold the prepared
+/// statements for the dedicated tables of the node kind they handle.
 template <typename T>
 struct DbNodeVisitImpl {
-    DbContext& ctx;
-    explicit DbNodeVisitImpl(DbContext& ctx) : ctx{ctx} {}
-    void visit(sem::SemId<T> node, int id, int parentId) {}
-};
-
-/// \brief Type-specific database population for non-node AST values.
-template <typename T>
-struct DbValueVisitImpl {
-    DbContext& ctx;
-    explicit DbValueVisitImpl(DbContext& ctx) : ctx{ctx} {}
-    void visit(T const& value, int ownerId) {}
-};
-
-template <>
-struct DbValueVisitImpl<sem::HashTagText> {
-    DbContext& ctx;
-    explicit DbValueVisitImpl(DbContext& ctx) : ctx{ctx} {}
-
-    void visit(sem::HashTagText const& value, int ownerId) {
-        for (auto const& flat : value.getFlatHashes()) {
-            int tagId = ctx.getOrCreateHashtagId(flat);
-            ctx.insertHashtagNode(ownerId, tagId);
-        }
-    }
+    explicit DbNodeVisitImpl(DbContext&) {}
+    void visit(sem::SemId<T>, DbContext&, int, int) {}
 };
 
 template <>
 struct DbNodeVisitImpl<sem::HashTag> {
-    DbContext& ctx;
-    explicit DbNodeVisitImpl(DbContext& ctx) : ctx{ctx} {}
+    DbValueVisitImpl<sem::HashTagText> hashtags;
 
-    void visit(sem::SemId<sem::HashTag> node, int id, int parentId) {
-        DbValueVisitImpl<sem::HashTagText>{ctx}.visit(node->text, id);
+    explicit DbNodeVisitImpl(DbContext& ctx) : hashtags{ctx} {}
+
+    void visit(sem::SemId<sem::HashTag> node, DbContext& ctx, int id, int) {
+        hashtags.visit(node->text, ctx, id);
     }
 };
 
 template <>
 struct DbNodeVisitImpl<sem::Subtree> {
-    DbContext& ctx;
-    explicit DbNodeVisitImpl(DbContext& ctx) : ctx{ctx} {}
+    std::unique_ptr<duckdb::PreparedStatement> stmtInsertSubtree;
+    std::unique_ptr<duckdb::PreparedStatement> stmtInsertSubtreeLogbook;
+    std::unique_ptr<duckdb::PreparedStatement> stmtInsertSubtreeProperty;
 
-    void visit(sem::SemId<sem::Subtree> node, int id, int parentId) {
-        std::vector<duckdb::Value> tagIds;
+    explicit DbNodeVisitImpl(DbContext& ctx) {
+        stmtInsertSubtree = ctx.conn.Prepare(
+            "INSERT INTO subtree (node_id, level, tree_id, todo, priority, "
+            "title, description, is_comment, is_archived, completion_done, "
+            "completion_full, completion_is_percent, closed_time_id, "
+            "deadline_time_id, scheduled_time_id, tag_ids) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+        stmtInsertSubtreeLogbook = ctx.conn.Prepare(
+            "INSERT INTO subtree_logbook (subtree_id, item_index, kind, "
+            "timestamp, description) VALUES (?, ?, ?, ?, ?)");
+        stmtInsertSubtreeProperty = ctx.conn.Prepare(
+            "INSERT INTO subtree_property (subtree_id, item_index, kind, "
+            "name, subkind, value) VALUES (?, ?, ?, ?, ?, ?)");
+    }
+
+    void visit(sem::SemId<sem::Subtree> node, DbContext& ctx, int id, int) {
+        duckdb::vector<duckdb::Value> tagIds;
         for (auto const& tag : node->tags) {
             for (auto const& flat : tag->text.getFlatHashes()) {
-                tagIds.push_back(duckdb::Value{ctx.getOrCreateHashtagId(flat)});
+                tagIds.push_back(duckdb::Value{ctx.getHashtagId(flat)});
             }
         }
 
@@ -270,12 +315,11 @@ struct DbNodeVisitImpl<sem::Subtree> {
         }
 
         duckdb::Value description = node->description
-                                      ? duckdb::Value{ExporterUltraplain::toStr(
-                                            *node->description)}
+                                      ? duckdb::Value{format_to_str(*node->description)}
                                       : duckdb::Value{};
 
         ctx.execute(
-            *ctx.stmtInsertSubtree,
+            *stmtInsertSubtree,
             id,
             node->level,
             toValue(node->treeId),
@@ -297,13 +341,12 @@ struct DbNodeVisitImpl<sem::Subtree> {
             auto const& log  = node->logbook.at(i);
             auto        time = logEntryTime(log->head);
 
-            duckdb::Value logDescription = log->desc
-                                             ? duckdb::Value{ExporterUltraplain::toStr(
-                                                   *log->desc)}
-                                             : duckdb::Value{};
+            duckdb::Value logDescription = log->desc ? duckdb::Value{format_to_str(
+                                                           log->desc->asOrg())}
+                                                     : duckdb::Value{};
 
             ctx.execute(
-                *ctx.stmtInsertSubtreeLogbook,
+                *stmtInsertSubtreeLogbook,
                 id,
                 i,
                 hstd::fmt1(log->head.getLogKind()),
@@ -314,7 +357,7 @@ struct DbNodeVisitImpl<sem::Subtree> {
         for (int i = 0; i < node->properties.size(); ++i) {
             auto const& prop = node->properties.at(i);
             ctx.execute(
-                *ctx.stmtInsertSubtreeProperty,
+                *stmtInsertSubtreeProperty,
                 id,
                 i,
                 hstd::fmt1(prop.getKind()),
@@ -326,11 +369,18 @@ struct DbNodeVisitImpl<sem::Subtree> {
 };
 
 template <>
-struct DbNodeVisitImpl<sem::Paragraph> {
-    DbContext& ctx;
-    explicit DbNodeVisitImpl(DbContext& ctx) : ctx{ctx} {}
+struct DbNodeVisitImpl<sem::Paragraph> : DbStmtVisitImpl {
+    std::unique_ptr<duckdb::PreparedStatement> stmtInsertParagraph;
 
-    void visit(sem::SemId<sem::Paragraph> node, int id, int parentId) {
+    explicit DbNodeVisitImpl(DbContext& ctx) : DbStmtVisitImpl{ctx} {
+        stmtInsertParagraph = ctx.conn.Prepare(
+            "INSERT INTO paragraph (node_id, text, timestamp_id, admonition, "
+            "tag_ids) VALUES (?, ?, ?, ?, ?)");
+    }
+
+    void visit(sem::SemId<sem::Paragraph> node, DbContext& ctx, int id, int) {
+        visitAttached(node.as<org::sem::Stmt>(), ctx, id);
+
         hstd::Opt<int> timestampId;
         auto           timestamps = node->getTimestampNodes();
         if (!timestamps.empty()) {
@@ -341,17 +391,17 @@ struct DbNodeVisitImpl<sem::Paragraph> {
         auto                 admonitions = node->getAdmonitions();
         if (!admonitions.empty()) { admonition = admonitions.at(0); }
 
-        std::vector<duckdb::Value> tagIds;
+        duckdb::vector<duckdb::Value> tagIds;
         for (auto const& tag : node->getLeadHashtags()) {
             for (auto const& flat : tag->text.getFlatHashes()) {
-                tagIds.push_back(duckdb::Value{ctx.getOrCreateHashtagId(flat)});
+                tagIds.push_back(duckdb::Value{ctx.getHashtagId(flat)});
             }
         }
 
         ctx.execute(
-            *ctx.stmtInsertParagraph,
+            *stmtInsertParagraph,
             id,
-            ExporterUltraplain::toStr(node.asOrg()),
+            format_to_str(node.asOrg()),
             toValue(timestampId),
             toValue(admonition),
             duckdb::Value::LIST(duckdb::LogicalType::INTEGER, tagIds));
@@ -360,15 +410,25 @@ struct DbNodeVisitImpl<sem::Paragraph> {
 
 template <>
 struct DbNodeVisitImpl<sem::Time> {
-    DbContext& ctx;
-    explicit DbNodeVisitImpl(DbContext& ctx) : ctx{ctx} {}
+    std::unique_ptr<duckdb::PreparedStatement> stmtInsertTimeStatic;
+    std::unique_ptr<duckdb::PreparedStatement> stmtInsertTimeDynamic;
 
-    void visit(sem::SemId<sem::Time> node, int id, int parentId) {
+    explicit DbNodeVisitImpl(DbContext& ctx) {
+        stmtInsertTimeStatic = ctx.conn.Prepare(
+            "INSERT INTO time_static (node_id, is_active, year, month, day, "
+            "hour, minute, second, zone, formatted, repeat) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+        stmtInsertTimeDynamic = ctx.conn.Prepare(
+            "INSERT INTO time_dynamic (node_id, is_active, expr) "
+            "VALUES (?, ?, ?)");
+    }
+
+    void visit(sem::SemId<sem::Time> node, DbContext& ctx, int id, int) {
         if (node->isStatic()) {
             auto const& staticTime = node->getStatic();
             auto        breakdown  = staticTime.time.getBreakdown();
             ctx.execute(
-                *ctx.stmtInsertTimeStatic,
+                *stmtInsertTimeStatic,
                 id,
                 node->isActive,
                 toValue(breakdown.year),
@@ -383,7 +443,7 @@ struct DbNodeVisitImpl<sem::Time> {
         } else {
             auto const& dynamicTime = node->getDynamic();
             ctx.execute(
-                *ctx.stmtInsertTimeDynamic,
+                *stmtInsertTimeDynamic,
                 id,
                 node->isActive,
                 hstd::to_json_eval(dynamicTime.expr).dump());
@@ -393,47 +453,71 @@ struct DbNodeVisitImpl<sem::Time> {
 
 template <>
 struct DbNodeVisitImpl<sem::Table> {
-    DbContext& ctx;
-    explicit DbNodeVisitImpl(DbContext& ctx) : ctx{ctx} {}
+    std::unique_ptr<duckdb::PreparedStatement> stmtInsertTable;
+    std::unique_ptr<duckdb::PreparedStatement> stmtInsertRow;
 
-    void visit(sem::SemId<sem::Table> node, int id, int parentId) {
-        ctx.execute(*ctx.stmtInsertTable, id, node->isBlock);
+    explicit DbNodeVisitImpl(DbContext& ctx) {
+        stmtInsertTable = ctx.conn.Prepare(
+            "INSERT INTO \"table\" (node_id, is_block) VALUES (?, ?)");
+        stmtInsertRow = ctx.conn.Prepare(
+            "INSERT INTO \"row\" (node_id, table_id, row_index, is_block) "
+            "VALUES (?, ?, ?, ?)");
+    }
+
+    void visit(sem::SemId<sem::Table> node, DbContext& ctx, int id, int) {
+        ctx.execute(*stmtInsertTable, id, node->isBlock);
         for (int i = 0; i < node->rows.size(); ++i) {
             auto const& row   = node->rows.at(i);
-            int         rowId = ctx.getOrCreateNodeId(row);
-            ctx.execute(*ctx.stmtInsertRow, rowId, id, i, row->isBlock);
+            int         rowId = ctx.getOrCreateNodeId(row.asOrg());
+            ctx.execute(*stmtInsertRow, rowId, id, i, row->isBlock);
         }
     }
 };
 
 template <>
 struct DbNodeVisitImpl<sem::Row> {
-    DbContext& ctx;
-    explicit DbNodeVisitImpl(DbContext& ctx) : ctx{ctx} {}
+    std::unique_ptr<duckdb::PreparedStatement> stmtInsertCell;
 
-    void visit(sem::SemId<sem::Row> node, int id, int parentId) {
+    explicit DbNodeVisitImpl(DbContext& ctx) {
+        stmtInsertCell = ctx.conn.Prepare(
+            "INSERT INTO cell (node_id, row_id, cell_index, is_block, text) "
+            "VALUES (?, ?, ?, ?, ?)");
+    }
+
+    void visit(sem::SemId<sem::Row> node, DbContext& ctx, int id, int) {
         for (int i = 0; i < node->cells.size(); ++i) {
             auto const& cell   = node->cells.at(i);
-            int         cellId = ctx.getOrCreateNodeId(cell);
+            int         cellId = ctx.getOrCreateNodeId(cell.asOrg());
             ctx.execute(
-                *ctx.stmtInsertCell,
+                *stmtInsertCell,
                 cellId,
                 id,
                 i,
                 cell->isBlock,
-                ExporterUltraplain::toStr(cell.asOrg()));
+                format_to_str(cell.asOrg()));
         }
     }
 };
 
 template <>
-struct DbNodeVisitImpl<sem::List> {
-    DbContext& ctx;
-    explicit DbNodeVisitImpl(DbContext& ctx) : ctx{ctx} {}
+struct DbNodeVisitImpl<sem::List> : DbStmtVisitImpl {
+    std::unique_ptr<duckdb::PreparedStatement> stmtInsertList;
+    std::unique_ptr<duckdb::PreparedStatement> stmtInsertListItem;
 
-    void visit(sem::SemId<sem::List> node, int id, int parentId) {
+    explicit DbNodeVisitImpl(DbContext& ctx) : DbStmtVisitImpl{ctx} {
+        stmtInsertList = ctx.conn.Prepare(
+            "INSERT INTO \"list\" (node_id, is_description, is_numbered) "
+            "VALUES (?, ?, ?)");
+        stmtInsertListItem = ctx.conn.Prepare(
+            "INSERT INTO list_item (node_id, list_id, item_index, checkbox, "
+            "bullet, header) VALUES (?, ?, ?, ?, ?, ?)");
+    }
+
+    void visit(sem::SemId<sem::List> node, DbContext& ctx, int id, int) {
+        visitAttached(node.as<org::sem::Stmt>(), ctx, id);
+
         ctx.execute(
-            *ctx.stmtInsertList, id, node->isDescriptionList(), node->isNumberedList());
+            *stmtInsertList, id, node->isDescriptionList(), node->isNumberedList());
 
         int itemIndex = 0;
         for (auto const& sub : node->subnodes) {
@@ -441,12 +525,11 @@ struct DbNodeVisitImpl<sem::List> {
                 int itemId = ctx.getOrCreateNodeId(item);
 
                 duckdb::Value header = item->header
-                                         ? duckdb::Value{ExporterUltraplain::toStr(
-                                               *item->header)}
+                                         ? duckdb::Value{format_to_str(*item->header)}
                                          : duckdb::Value{};
 
                 ctx.execute(
-                    *ctx.stmtInsertListItem,
+                    *stmtInsertListItem,
                     itemId,
                     id,
                     itemIndex,
@@ -458,6 +541,26 @@ struct DbNodeVisitImpl<sem::List> {
         }
     }
 };
+
+template <>
+struct DbNodeVisitImpl<sem::Link> : DbStmtVisitImpl {
+    explicit DbNodeVisitImpl(DbContext& ctx) : DbStmtVisitImpl{ctx} {}
+
+    void visit(sem::SemId<sem::Link> node, DbContext& ctx, int id, int) {
+        visitAttached(node.as<org::sem::Stmt>(), ctx, id);
+    }
+};
+
+void DbContext::registerVisitors() {
+    registerVisitor<sem::Subtree>();
+    registerVisitor<sem::Paragraph>();
+    registerVisitor<sem::Time>();
+    registerVisitor<sem::Table>();
+    registerVisitor<sem::Row>();
+    registerVisitor<sem::List>();
+    registerVisitor<sem::HashTag>();
+    registerVisitor<sem::Link>();
+}
 
 template <typename T>
 void dbVisitNodeImpl(sem::SemId<T> node, DbContext& ctx, int parentId);
@@ -474,7 +577,7 @@ void dbVisitNode(sem::SemId<sem::Org> node, DbContext& ctx, int parentId) {
 }
 
 template <sem::NotOrg T>
-void dbVisitField(T const& value, DbContext& ctx, int parentId) {}
+void dbVisitField(T const&, DbContext&, int) {}
 
 template <sem::IsOrg T>
 void dbVisitField(sem::SemId<T> const& value, DbContext& ctx, int parentId) {
@@ -506,21 +609,11 @@ void dbVisitNodeImpl(sem::SemId<T> node, DbContext& ctx, int parentId) {
     ctx.insertNode(id, hstd::fmt1(node->getKind()));
     if (0 <= parentId) { ctx.insertNesting(parentId, id); }
 
-    DbNodeVisitImpl<T>{ctx}.visit(node, id, parentId);
-
-    if constexpr (std::is_base_of_v<sem::Stmt, T>) {
-        for (auto const& attached : node->attached) {
-            int attachedId = ctx.getOrCreateNodeId(attached);
-            ctx.insertAttached(
-                id,
-                attachedId,
-                hstd::fmt1(attached->getKind()),
-                ExporterUltraplain::toStr(attached));
-        }
-    }
-
     hstd::for_each_field_with_bases<T>(
         [&](auto const& field) { dbVisitField(node.get()->*field.pointer, ctx, id); });
+
+    auto it = ctx.visitors.find(node->getKind());
+    if (it != ctx.visitors.end()) { it->second(node.asOrg(), ctx, id, parentId); }
 }
 
 } // namespace
@@ -544,11 +637,12 @@ void org::cli::DbCommandContext::run(SharedContext& shared) {
         node = shared.parseContext->parseFileOpts(input, params);
     }
 
-    auto output = hstd::fs::absolute(hstd::fs::path{cmd.output});
     if (cmd.output.empty()) {
         throw std::runtime_error(
             "The `db` subcommand requires an `--output` path for the DuckDB database");
     }
+
+    auto output = hstd::fs::absolute(hstd::fs::path{cmd.output});
     if (hstd::fs::exists(output)) { hstd::fs::remove(output); }
 
     DbContext ctx{output.native()};
