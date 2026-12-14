@@ -3,6 +3,7 @@
 #if HAXORG_CLI_WITH_DIAGRAM
 #    include <haxorg_cpp_org_cli/diagram_ctx.hpp>
 #endif
+#include <haxorg_cpp_org_cli/db_ctx.hpp>
 #include <haxorg_cpp_org_cli/export_ctx.hpp>
 #include <haxorg_cpp_org_cli/parse_ctx.hpp>
 #include <haxorg_cpp_org_lib/sem/perfetto_org.hpp>
@@ -61,6 +62,9 @@ int main(int argc, char* argv[]) {
     } else if (
         auto command = std::get_if<org::cli::CliOpts::ExportOpts>(&shared.opts.cmd)) {
         org::cli::ExportCommandContext ctx{*command};
+        ctx.run(shared);
+    } else if (auto command = std::get_if<org::cli::CliOpts::DbOpts>(&shared.opts.cmd)) {
+        org::cli::DbCommandContext ctx{*command};
         ctx.run(shared);
     } else {
         throw hstd::logic_unhandled_kind_error::init("Unexpected CLI subcommand variant");

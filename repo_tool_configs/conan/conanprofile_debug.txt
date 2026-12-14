@@ -25,6 +25,10 @@ pango/*:tools.build:compiler_executables={"c": "gcc", "cpp": "g++"}
 user.haxorg:ninja_args={{ os.getenv("HAXORG_CONAN_BUILD_NINJA_ARGS", "[]") }}
 tools.build:cxxflags=["-ferror-limit=0"]
 
+# Disable C++ module scanning and import std support for DuckDB to avoid
+# failures in CMake's synthetic standard-library module target.
+duckdb/*:tools.cmake.cmaketoolchain:extra_variables={"CMAKE_CXX_MODULE_STD": False, "CMAKE_CXX_SCAN_FOR_MODULES": False}
+
 [options]
 # required for onetbb dependency for the haxdex target
 hwloc/*:shared=True

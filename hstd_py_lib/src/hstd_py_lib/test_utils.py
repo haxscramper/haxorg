@@ -1,3 +1,24 @@
+"""
+Common collection of utilities for testing. To properly import all relevant functions
+into the tests, write this in the `conftest.py`. This will ensure the stable test dir,
+backtrace error reporting and other similar quality of life improvements are present in
+all the configured tests.
+
+.. code-block:: python
+
+    # fmt: off
+    # isort: off
+    from hstd_py_lib.test_utils import (
+        failed_test_logs as failed_test_logs, # noqa
+        pytest_runtest_makereport as pytest_runtest_makereport, # noqa
+        stable_test_dir as stable_test_dir, # noqa
+        pytest_exception_interact as pytest_exception_interact, # noqa
+    )
+    # isort: on
+    # fmt: on
+
+"""
+
 import hashlib
 import re
 from collections.abc import Sequence
@@ -17,6 +38,10 @@ from hstd_py_lib.script_logging import (
 
 def get_test_dir(
     request: pytest.FixtureRequest,
+    # FIXME: It is impossible to override the generated target directory from the
+    # downstream consumer packages, the `stable_test_dir` fixture should be a thin wrapper
+    # that routes the arguments into the utility implementation function with the default
+    # args.
     test_dir_root: Path = Path("/tmp/haxorg_tests"),
 ) -> Path:
     test_file_path = Path(request.path)

@@ -149,6 +149,7 @@ conan_clean_total_validate target: conan_update_local_deps conan_update_external
 conan_clean_local_validate target: conan_update_local_deps
   just conan_validate {{target}} --no-editable
 
+# Run this command for the top-level cmake dependencies sync (qtcreator or other IDE)
 # Conan workspace monolithic install
 conan_workspace_install_monorepo:
   conan workspace super-install \

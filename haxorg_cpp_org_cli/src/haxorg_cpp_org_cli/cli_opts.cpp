@@ -4,6 +4,7 @@
 #if HAXORG_CLI_WITH_DIAGRAM
 #    include <haxorg_cpp_org_cli/diagram_ctx.hpp>
 #endif
+#include <haxorg_cpp_org_cli/db_ctx.hpp>
 #include <haxorg_cpp_org_cli/export_ctx.hpp>
 #include <haxorg_cpp_org_cli/parse_ctx.hpp>
 #include <hstd_cpp_lib/stdlib/formatting/specializations/VecFormatter.hpp>
@@ -83,6 +84,10 @@ CliOpts org::cli::parseCli(int argc, char** argv, CommandStore& store) {
     ParseCommandContext::getSubcommand(parse_cmd);
     program.add_subparser(parse_cmd);
 
+    argparse::ArgumentParser db_cmd{"db"};
+    DbCommandContext::getSubcommand(db_cmd);
+    program.add_subparser(db_cmd);
+
     argparse::ArgumentParser export_cmd{"export"};
     ExportCommandContext::getSubcommand(store, export_cmd);
     program.add_subparser(export_cmd);
@@ -142,6 +147,8 @@ Full argument list was:
         result.cmd = ParseCommandContext::parseCommand(parse_cmd);
     } else if (program.is_subcommand_used("export")) {
         result.cmd = ExportCommandContext::parseCommand(export_cmd);
+    } else if (program.is_subcommand_used("db")) {
+        result.cmd = DbCommandContext::parseCommand(db_cmd);
 #if HAXORG_CLI_WITH_DIAGRAM
     } else if (program.is_subcommand_used("diagram")) {
         result.cmd = DiagramCommandContext::parseCommand(diagram_cmd);

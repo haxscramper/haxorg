@@ -167,6 +167,10 @@ def parse_logging_rules(content: str) -> tuple[CategoryRule, ...]:
     return tuple(rules)
 
 
+# TODO: Rename to "parse_logging_config"
+# TODO: Add the class method in the IndentedLogger, so derived classes could call
+# something like "get the logging config for this class" based on the class name. The
+# logging directory is still required, but the rest has sensible defaults.
 @beartype
 def read_logging_config(
     env_var_prefix: str, log_file: Optional[Path] = None
@@ -181,7 +185,7 @@ def read_logging_config(
     return LoggingConfig(
         rules=parse_logging_rules(os.environ.get(f"{env_var_prefix}_RULES", "")),
         log_file=(
-            lfile  # type: ignore
+            lfile
             if lfile in ["stdout", "stderr"]
             else (Path(lfile) if lfile else log_file)
         ),
