@@ -29,6 +29,10 @@ profile_perf_cli bin opts_path freq='3000':
 profile_heaptrack_cli bin opts_path:
     heaptrack {{bin}} {{opts_path}}
 
+# Call valgrind command with the CLI tool and the command list file, the actual command
+# arguments are stored in the @file.
+#
+# e.g. `callgrind <path/to/haxorg_cpp_org_cli> @/tmp/example/commands.txt`
 profile_valgrind tool bin opts_path:
     valgrind --tool={{tool}}  --{{tool}}-out-file=build/{{tool}}.out.haxorg_cli {{bin}} {{opts_path}}
 

@@ -1,11 +1,26 @@
+{% set repo_build_type = os.getenv("HAXORG_CONAN_BUILD_TYPE", "Release") %}
+
 [settings]
 arch=x86_64
-build_type=Debug
+build_type=Release
 compiler=clang
 compiler.cppstd=23
 compiler.version=20
 compiler.libcxx=libstdc++11
 os=Linux
+
+hstd_cpp_lib/*:build_type={{ repo_build_type }}
+hstd_cpp_diagram_lib/*:build_type={{ repo_build_type }}
+hstd_cpp_text_layout/*:build_type={{ repo_build_type }}
+hstd_cpp_text_layout_py_wrap/*:build_type={{ repo_build_type }}
+haxorg_cpp_org_lib/*:build_type={{ repo_build_type }}
+haxorg_conan_base/*:build_type={{ repo_build_type }}
+haxorg_cpp_org_cli/*:build_type={{ repo_build_type }}
+haxorg_cpp_py_wrap/*:build_type={{ repo_build_type }}
+haxorg_cpp_c_wrap/*:build_type={{ repo_build_type }}
+haxdex_read_code_cpp/*:build_type={{ repo_build_type }}
+haxdex_read_code_cpp_common/*:build_type={{ repo_build_type }}
+hstd_cpp_souffle_serde/*:build_type={{ repo_build_type }}
 
 pango/*:compiler=gcc
 pango/*:compiler.version=16
@@ -24,6 +39,7 @@ pango/*:tools.build:compiler_executables={"c": "gcc", "cpp": "g++"}
 
 user.haxorg:ninja_args={{ os.getenv("HAXORG_CONAN_BUILD_NINJA_ARGS", "[]") }}
 tools.build:cxxflags=["-ferror-limit=0"]
+pango/*:tools.build:cxxflags=[]
 
 # Disable C++ module scanning and import std support for DuckDB to avoid
 # failures in CMake's synthetic standard-library module target.

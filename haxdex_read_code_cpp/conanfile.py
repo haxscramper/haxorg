@@ -23,6 +23,7 @@ class HaxdexCppReflReadConan(ConanFile):
 
     def requirements(self):
         self.requires("perfetto/[>=46 <100]")
+        self.requires("onetbb/[>=2022.0 <2024]")
         self.requires(
             "hstd_cpp_lib/0.1.0",
             transitive_headers=True,
