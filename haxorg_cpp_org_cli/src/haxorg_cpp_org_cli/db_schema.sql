@@ -1,6 +1,16 @@
+-- Physical location of the parsed file
+CREATE TABLE SourceFiles (
+    id INTEGER PRIMARY KEY,
+    path VARCHAR,
+);
+
 CREATE TABLE Nodes (
     id INTEGER PRIMARY KEY,
-    kind VARCHAR NOT NULL
+    kind VARCHAR NOT NULL,
+    -- line/colum/file_id might be NULL if the node is generated or is a file/doc node
+    line INTEGER,
+    col INTEGER,
+    file_id INTEGER,
 );
 
 CREATE TABLE Nesting (
@@ -43,7 +53,11 @@ CREATE TABLE subtree_logbook (
     subtree_id INTEGER NOT NULL,
     item_index INTEGER NOT NULL,
     kind VARCHAR NOT NULL,
-    timestamp VARCHAR,
+    time_from TIMESTAMP_S,
+    time_from_zone VARCHAR,
+    -- Only filled for the CLOCK nodes
+    time_to TIMESTAMP_S,
+    time_to_zone VARCHAR,
     description VARCHAR,
     PRIMARY KEY (subtree_id, item_index)
 );
@@ -112,6 +126,7 @@ CREATE TABLE time_static (
     second INTEGER,
     zone VARCHAR,
     "timestamp" TIMESTAMP_S NOT NULL,
+    -- TODO: replace with the proper STRUCT
     repeat VARCHAR
 );
 

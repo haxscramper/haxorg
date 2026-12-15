@@ -1,3 +1,4 @@
+#include "hstd_cpp_lib/stdlib/Time.hpp"
 #include <cctz/time_zone.h>
 #include <duckdb.hpp>
 #include <haxorg_cpp_org_cli/db_ctx.hpp>
@@ -102,6 +103,8 @@ duckdb::Value toValue(hstd::Opt<hstd::Str> const& value) {
 }
 
 duckdb::Value toValue(hstd::Str const& value) { return duckdb::Value{value}; }
+duckdb::Value toValue(std::string const& value) { return duckdb::Value{value}; }
+
 
 duckdb::Value toValue(hstd::Opt<std::string> const& value) {
     return value ? duckdb::Value{*value} : duckdb::Value{};
@@ -183,6 +186,7 @@ struct DbContext {
     std::map<sem::HashTagFlat, int> hashtagIds;
     int                             nextHashtagId = 0;
 
+    std::unique_ptr<duckdb::Appender> stmtSourceFiles;
     std::unique_ptr<duckdb::Appender> stmtInsertNode;
     std::unique_ptr<duckdb::Appender> stmtInsertNesting;
     std::unique_ptr<duckdb::Appender> stmtInsertHashtag;
@@ -190,9 +194,11 @@ struct DbContext {
     explicit DbContext(std::string const& path) : db{path}, conn{db} {
         createDbSchema(conn);
 
-        stmtInsertNode    = createAppender("Nodes", {"id", "kind"});
+        stmtInsertNode = createAppender(
+            "Nodes", {"id", "kind", "line", "col", "file_id"});
         stmtInsertNesting = createAppender("Nesting", {"from_id", "to_id"});
         stmtInsertHashtag = createAppender("hashtag", {"id", "tags"});
+        stmtSourceFiles   = createAppender("SourceFiles", {"id", "path"});
 
         registerVisitors();
     }
@@ -250,9 +256,14 @@ struct DbContext {
         }
     }
 
+    hstd::UnorderedMap<sem::Org*, int> id_cache;
+
     int getOrCreateNodeId(sem::SemId<sem::Org> node) {
-        int id = nextNodeId++;
-        return id;
+        if (!id_cache.contains(node.get())) {
+            int id = nextNodeId++;
+            id_cache.insert_or_assign(node.get(), id);
+        }
+        return id_cache.at(node.get());
     }
 
     /// \brief Return the id of the hashtag, registering it on the first usage.
@@ -273,8 +284,27 @@ struct DbContext {
         return id;
     }
 
-    void insertNode(int id, std::string const& kind) {
-        execute(*stmtInsertNode, id, kind);
+    void insertNode(
+        int                                     id,
+        std::string const&                      kind,
+        hstd::Opt<org::parse::SourceLoc> const& loc) {
+        if (loc) {
+            execute(
+                *stmtInsertNode,
+                id,
+                kind,
+                loc->line,
+                loc->column,
+                loc->file_id.getUnmasked());
+        } else {
+            execute(
+                *stmtInsertNode,
+                id,
+                kind,
+                duckdb::Value{},
+                duckdb::Value{},
+                duckdb::Value{});
+        }
     }
 
     void insertNesting(int fromId, int toId) {
@@ -366,6 +396,19 @@ struct DbNodeVisitImpl<sem::HashTag> {
     }
 };
 
+hstd::Pair<duckdb::Value, duckdb::Value> split_user_time(
+    hstd::Opt<hstd::UserTime> const& time) {
+    if (time) {
+        auto breakdown = time->getBreakdown();
+        return {
+            toValue(breakdown.zone),
+            duckdb::Value::TIMESTAMPSEC(duckdb::timestamp_sec_t{time->toUnixTimestamp()}),
+        };
+    } else {
+        return {duckdb::Value{}, duckdb::Value{}};
+    }
+}
+
 template <>
 struct DbNodeVisitImpl<sem::Subtree> {
     std::unique_ptr<duckdb::Appender> stmtInsertSubtree;
@@ -406,9 +449,20 @@ struct DbNodeVisitImpl<sem::Subtree> {
                 "scheduled_time_id",
                 "tag_ids",
             });
+
         stmtInsertSubtreeLogbook = ctx.createAppender(
             "subtree_logbook",
-            {"subtree_id", "item_index", "kind", "timestamp", "description"});
+            {
+                "subtree_id",
+                "item_index",
+                "kind",
+                "time_from",
+                "time_from_zone",
+                "time_to",
+                "time_to_zone",
+                "description",
+            });
+
         stmtInsertSubtreeProperty = ctx.createAppender(
             "subtree_property",
             {"subtree_id", "item_index", "kind", "name", "subkind", "value"});
@@ -471,12 +525,20 @@ struct DbNodeVisitImpl<sem::Subtree> {
                                                            log->desc->asOrg())}
                                                      : duckdb::Value{};
 
+
+            auto const& [from_zone, from_time] = split_user_time(time);
+            auto const& [to_zone, to_time]     = split_user_time(
+                log->head.isClock() ? log->head.getClock().to : std::nullopt);
+
             ctx.execute(
                 *stmtInsertSubtreeLogbook,
                 id,
                 i,
                 hstd::fmt1(log->head.getLogKind()),
-                time ? duckdb::Value{time->format()} : duckdb::Value{},
+                from_time,
+                from_zone,
+                to_time,
+                to_zone,
                 logDescription);
         }
 
@@ -560,8 +622,9 @@ struct DbNodeVisitImpl<sem::Time> {
 
     void visit(sem::SemId<sem::Time> node, DbContext& ctx, int id, int) {
         if (node->isStatic()) {
-            auto const& staticTime = node->getStatic();
-            auto        breakdown  = staticTime.time.getBreakdown();
+            auto const& staticTime        = node->getStatic();
+            auto        breakdown         = staticTime.time.getBreakdown();
+            auto const& [zone, timestamp] = split_user_time(staticTime.time);
             ctx.execute(
                 *stmtInsertTimeStatic,
                 id,
@@ -572,9 +635,8 @@ struct DbNodeVisitImpl<sem::Time> {
                 toValue(breakdown.hour),
                 toValue(breakdown.minute),
                 toValue(breakdown.second),
-                toValue(breakdown.zone),
-                duckdb::Value::TIMESTAMPSEC(
-                    duckdb::timestamp_sec_t{staticTime.time.toUnixTimestamp()}),
+                zone,
+                timestamp,
                 hstd::to_json_eval(staticTime.repeat).dump());
         } else {
             auto const& dynamicTime = node->getDynamic();
@@ -774,7 +836,8 @@ void dbVisitNodeImpl(sem::SemId<T> node, DbContext& ctx, int parentId) {
     }
 
     int id = ctx.getOrCreateNodeId(node.asOrg());
-    ctx.insertNode(id, hstd::fmt1(node->getKind()));
+    ctx.insertNode(id, hstd::fmt1(node->getKind()), node.asOrg()->loc);
+    // node.asOrg()->loc.has_value()
     if (0 <= parentId) { ctx.insertNesting(parentId, id); }
 
     hstd::for_each_field_with_bases<T>(
@@ -815,6 +878,11 @@ void org::cli::DbCommandContext::run(SharedContext& shared) {
 
     DbContext ctx{output.native()};
     ctx.conn.BeginTransaction();
+
+    for (auto const& [id, source_file] : shared.parseContext->source->store.pairs()) {
+        ctx.execute(*ctx.stmtSourceFiles, id.getUnmasked(), toValue(source_file->path));
+    }
+
     dbVisitNode(node, ctx, -1);
     ctx.closeAppenders();
     ctx.conn.Commit();
