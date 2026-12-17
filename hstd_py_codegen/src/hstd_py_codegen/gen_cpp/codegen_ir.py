@@ -1396,7 +1396,6 @@ class GenTuStruct:
     template <>
     struct Something<P1> {};
     ```
-    ```
 
     """
     OriginName: Optional[str] = None

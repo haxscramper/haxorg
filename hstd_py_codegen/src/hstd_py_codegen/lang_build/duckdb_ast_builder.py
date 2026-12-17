@@ -99,8 +99,24 @@ class StructType:
     """Ordered fields of the struct."""
 
 
+@beartype
+@dataclass
+class TypeExpression:
+    """Trusted SQL type expression supplied by backend configuration."""
+
+    sql: str
+    """Complete SQL type expression, such as DECIMAL(18, 4)."""
+
+
 type DuckDBDataType = (
-    ScalarType | DecimalType | ListType | ArrayType | MapType | StructType | QualifiedName
+    ScalarType
+    | DecimalType
+    | ListType
+    | ArrayType
+    | MapType
+    | StructType
+    | QualifiedName
+    | TypeExpression
 )
 
 
@@ -353,6 +369,15 @@ class DuckDBAstBuilder(base.AstbuilderBase):
 
             case QualifiedName():
                 return self.Name(type_)
+
+            case TypeExpression():
+                if not type_.sql.strip() or "\x00" in type_.sql:
+                    raise ValueError(
+                        f"Invalid SQL type override {type_.sql!r}: provide a "
+                        "nonempty trusted SQL type expression without NUL characters"
+                    )
+
+                return self.Expr(type_.sql)
 
             case DecimalType():
                 if not (
