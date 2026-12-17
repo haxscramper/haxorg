@@ -560,9 +560,19 @@ class ProtoFieldConfig(FrozenModel):
 
 
 @beartype
+class DuckDbFieldConfig(FrozenModel):
+    "Configuragion for field mapped to the duckdb table schema"
+
+    is_primary_key: bool = False
+    reference: Optional[tuple[ExternalT, str]] = None
+    "Referenced type name and the field name in this type, for `REFERENCES Table(id)`"
+
+
+@beartype
 class FieldConfig(FrozenModel):
     cpp: CppFieldConfig = Field(default_factory=CppFieldConfig)
     proto: ProtoFieldConfig = Field(default_factory=ProtoFieldConfig)
+    duckdb: DuckDbFieldConfig = Field(default_factory=DuckDbFieldConfig)
 
 
 @beartype
