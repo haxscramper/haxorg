@@ -156,6 +156,14 @@ class KindEnumFieldConfig(FrozenModel):
 class DuckDbTypeConfig(FrozenModel):
     schema_type_override: Optional[str] = None
     "Override the type of the generated duckdb column"
+    reference: Optional[tuple[ExternalT, str]] = None
+    """
+    Optional annotation on the type usage if it references other table. Duck DB does not
+    support REFERENCES annotation on the nested elements in the containers (e.g. lists),
+    but this field can be used for the documentation/semantic purposes.
+
+    On the top-level it translates to the `column REFERENCES Table(field)`.
+    """
 
 
 @beartype
@@ -575,13 +583,16 @@ class ProtoFieldConfig(FrozenModel):
 
 @beartype
 class DuckDbFieldConfig(FrozenModel):
-    "Configuragion for field mapped to the duckdb table schema"
+    """
+    Configuragion for field mapped to the duckdb table schema.
+
+    There is no "is not null" property for the field or configuration -- this is handled
+    at the top level; `T` is not null by default, `Optional[T]` can be null.
+
+    """
 
     is_primary_key: bool = False
-    reference: Optional[tuple[ExternalT, str]] = None
-    "Referenced type name and the field name in this type, for `REFERENCES Table(id)`"
     is_unique: bool = False
-    is_not_null: bool = False
 
 
 @beartype

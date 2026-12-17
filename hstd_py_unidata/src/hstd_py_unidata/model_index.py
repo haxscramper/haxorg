@@ -72,6 +72,9 @@ class ModelIndex:
             )
         return self.records[qname]
 
+    def enum_by_qname(self, name: QName) -> EnumDef:
+        return self.enums[name]
+
     def enum_by_id(self, text: str) -> EnumDef:
         qname = self.by_id.get(text)
         if qname is None or qname not in self.enums:

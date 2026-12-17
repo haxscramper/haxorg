@@ -60,32 +60,13 @@ from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import
     DSL_CONFIG_ATTR,
     DSL_DEF_ATTR,
     TypeTranslation,
+    _build_model_indexes,
     cpp_config,
     enum_member_name,
     named_cpp_type,
 )
 
 AST_KIND_NAME = "org::sem::OrgSemKind"
-
-
-@beartype
-def _build_model_indexes(
-    model: ModelDef,
-    dependencies: Sequence[ModelDef],
-) -> dict[str, ModelIndex]:
-    indexes: dict[str, ModelIndex] = {}
-
-    for item in [*dependencies, model]:
-        if item.package in indexes:
-            raise ValueError(
-                f"Cannot generate package {model.package!r}: "
-                f"package {item.package!r} was supplied more than once "
-                "among the model and its dependencies."
-            )
-
-        indexes[item.package] = ModelIndex(item)
-
-    return indexes
 
 
 @beartype
@@ -103,7 +84,7 @@ class ModelToGenTu(IndentLogger):
         self.info(f"Mapping package {model.package}")
         self.model = model
         self.ast = ast
-        self.indexes = _build_model_indexes(model, dependencies)
+        self.indexes = _build_model_indexes([model, *dependencies])
         self.models = {package: index.model for package, index in self.indexes.items()}
 
         # print(log_config)
@@ -270,22 +251,6 @@ class ModelToGenTu(IndentLogger):
                 for value in item.enum_values
             ],
         )
-
-    def _get_index(self, name: ExternalT) -> ModelIndex:
-        if name.package not in self.indexes:
-            raise KeyError(
-                f"Missing package index: type {name.qname.to_id()} "
-                f"with package {name.package!r} is not added to the indexes, "
-                f"known items are: {[i.model.package for i in self.indexes.values()]}."
-            )
-
-        return self.indexes[name.package]
-
-    def get_record(self, name: ExternalT) -> RecordDef:
-        return self._get_index(name).record(name.qname)
-
-    def get_enum(self, name: ExternalT) -> EnumDef:
-        return self._get_index(name).enum_by_id(name.qname.to_id())
 
     def variant(self, owner: RecordDef, item: FieldDef) -> GenTuTypeGroup:
         variant_type = cast(VariantT, item.type)

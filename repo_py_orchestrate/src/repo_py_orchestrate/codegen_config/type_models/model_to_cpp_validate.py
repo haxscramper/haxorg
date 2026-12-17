@@ -23,15 +23,13 @@ from hstd_py_unidata.model_ir import (
 from repo_py_orchestrate.codegen_config.type_models.model_to_cpp_expr import (
     CheckGen,
 )
-from repo_py_orchestrate.codegen_config.type_models.model_to_gentu import (
-    _build_model_indexes,
-)
 from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import (
     CPP_CB_LIST_T,
     CPP_CB_T,
     CPP_KEY_T,
     CPP_VERIFY_COLLECTION_T,
     CheckFunction,
+    ModelBundle,
     TypeTranslation,
 )
 
@@ -51,12 +49,10 @@ class UnidataValidationGenerator(IndentLogger):
         self.info(f"Mapping validation for package {model.package}")
         self.model = model
         self.ast = ast
-        self.indexes = _build_model_indexes(model, dependencies)
-        self.models = {package: index.model for package, index in self.indexes.items()}
+        self.bundle = ModelBundle([model, *dependencies])
 
         self.type_map = type_translation_class(
-            indexes=self.indexes,
-            models=self.models,
+            bundle=self.bundle,
             is_internal_codegen=False,
             log_config=self,
         )
@@ -64,10 +60,9 @@ class UnidataValidationGenerator(IndentLogger):
         self.check_gen = CheckGen(
             ast=self.ast,
             model=self.model,
-            indexes=self.indexes,
+            bundle=self.bundle,
             type_map=type_translation_class(
-                indexes=self.type_map.indexes,
-                models=self.type_map.models,
+                bundle=self.type_map.bundle,
                 is_internal_codegen=True,
                 log_config=self,
             ),

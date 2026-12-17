@@ -6,6 +6,7 @@ from pathlib import Path
 import click
 import hstd_py_codegen.lang_build.duckdb_ast_builder as sql
 from beartype import beartype
+from beartype.typing import Optional
 from hstd_py_codegen.gen_cpp.codegen_ir import (
     GenTuDoc,
     GenTuEnum,
@@ -70,6 +71,15 @@ _PRIMITIVE_TYPES: dict[PrimKind, sql.ScalarType] = {
     PrimKind.BOOL: sql.ScalarType.Boolean,
     PrimKind.PATH: sql.ScalarType.Varchar,
 }
+
+
+def _field_ref(f: FieldDef) -> Optional[tuple[ExternalT, str]]:
+    return f.type.annotation.config.duckdb.reference
+
+
+def is_not_null(f: FieldDef) -> bool:
+    return f.type is not OptT
+
 
 _CPP_KEYWORDS = frozenset(
     [
@@ -440,7 +450,7 @@ class _DbGenerator:
         owner: RecordDef,
         field: FieldDef,
     ) -> tuple[RecordDef, FieldDef]:
-        reference = field.config.duckdb.reference
+        reference = _field_ref(field)
         if reference is None:
             raise ValueError(
                 f"Cannot resolve a foreign key for "
@@ -495,7 +505,7 @@ class _DbGenerator:
 
                     if (
                         declaration.config.duckdb.is_table
-                        and field.config.duckdb.reference is not None
+                        and _field_ref(field) is not None
                     ):
                         target, _ = self._reference_target(declaration, field)
                         target_key = target.qname.qname.to_id()
@@ -534,7 +544,7 @@ class _DbGenerator:
             )
 
         for field in fields:
-            if field.config.duckdb.reference is not None:
+            if _field_ref(field) is not None:
                 target, target_field = self._reference_target(
                     declaration,
                     field,
@@ -555,7 +565,7 @@ class _DbGenerator:
                 sql.ColumnParams(
                     name=field.name,
                     type=self._sql_type(field.type, f"{key}.{field.name}"),
-                    not_null=field.config.duckdb.is_not_null,
+                    not_null=is_not_null(field),
                     unique=field.config.duckdb.is_unique,
                 )
                 for field in fields
@@ -644,7 +654,7 @@ class _DbGenerator:
                             Type=parse_qual_type("duckdb::LogicalType").asConstRef(),
                         ),
                     ],
-                    Body=body,
+                    Body="\n".join(body),
                 )
                 # The alias keeps enum case labels independent of qualification.
                 enum_alias.Body = [
@@ -890,3 +900,7 @@ def main(root_dir: Path, log_dir: Path) -> None:
     gen_resut = _DbGenerator(typed_model, layout, "DbAccessor").generate()
 
     write_gen_ignore(root_dir / ".fdignore")
+
+
+if __name__ == "__main__":
+    main()
