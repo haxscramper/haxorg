@@ -7,7 +7,6 @@ CREATE TABLE SourceFiles (
 CREATE TABLE Nodes (
     id INTEGER PRIMARY KEY,
     kind VARCHAR NOT NULL,
-    -- line/colum/file_id might be NULL if the node is generated or is a file/doc node
     line INTEGER,
     col INTEGER,
     file_id INTEGER,

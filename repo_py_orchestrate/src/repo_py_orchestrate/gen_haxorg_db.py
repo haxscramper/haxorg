@@ -1,4 +1,6 @@
 import re
+import sys
+from collections.abc import Sequence
 from dataclasses import dataclass
 from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
@@ -21,6 +23,7 @@ from hstd_py_codegen.gen_cpp.codegen_ir import (
 )
 from hstd_py_codegen.gen_cpp.codegen_write import clear_generated_files, write_gen_ignore
 from hstd_py_lib.os_utils import ensure_clean_dir
+from hstd_py_lib.script_logging import TracebackFormatConfig, get_custom_traceback_handler
 from hstd_py_text_layout.base.wrap import BlockId, TextLayout
 from hstd_py_unidata.model_ir import (
     ArrayT,
@@ -33,7 +36,6 @@ from hstd_py_unidata.model_ir import (
     OptT,
     PrimKind,
     PrimT,
-    QName,
     RecordDef,
     TupleT,
     TypeRef,
@@ -41,6 +43,12 @@ from hstd_py_unidata.model_ir import (
 )
 
 from repo_py_orchestrate.codegen_config.db_models import sem_org_db_model
+from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import (
+    ModelBundle,
+    TypeTranslation,
+)
+from repo_py_orchestrate.codegen_config.type_models.org_sem_model import OrgSemModel
+from repo_py_orchestrate.codegen_config.type_models.org_shared_model import OrgSharedModel
 
 
 @beartype
@@ -227,36 +235,136 @@ def _fold_identifier(value: str) -> str:
 
 
 @beartype
+def _db_type_dependencies(
+    type_: TypeRef,
+    bundle: ModelBundle,
+    context: str,
+) -> set[str]:
+    if type_.annotation.config.duckdb.schema_type_override is not None:
+        return set()
+
+    match type_:
+        case ExternalT():
+            declaration = bundle.record_or_enum(type_)
+            if isinstance(declaration, RecordDef) and declaration.config.duckdb.is_table:
+                raise ValueError(
+                    f"{context} embeds table type {type_text(type_)!r}; "
+                    "table records cannot be SQL column types. Use a scalar "
+                    "key field with DuckDbFieldConfig.reference instead"
+                )
+
+            return {type_.qname.to_id()}
+
+        case ListT() | ArrayT() | OptT():
+            return _db_type_dependencies(type_.elem, bundle, context)
+
+        case MapT():
+            return _db_type_dependencies(
+                type_.key, bundle, context
+            ) | _db_type_dependencies(type_.value, bundle, context)
+
+        case TupleT():
+            result: set[str] = set()
+            for element in type_.elems:
+                result.update(_db_type_dependencies(element, bundle, context))
+            return result
+
+        case _:
+            return set()
+
+
+@beartype
+def _ordered_db_definitions(
+    model: ModelDef, bundle: ModelBundle
+) -> Sequence[RecordDef | EnumDef]:
+    """Order SQL definitions by value-type and table foreign-key dependencies."""
+    index = bundle.get_index(model.package)
+    dependencies: dict[str, set[str]] = {}
+
+    for declaration in (*model.enums, *model.records):
+        key = declaration.qname.qname.to_id()
+        required: set[str] = set()
+
+        if isinstance(declaration, RecordDef):
+            for field in index.effective_fields(declaration.qname.qname):
+                context = f"{key}.{field.name}"
+                required.update(_db_type_dependencies(field.type, bundle, context))
+
+                reference = _field_ref(field)
+                if declaration.config.duckdb.is_table and reference is not None:
+                    target_ref, _ = reference
+                    target = bundle.record_or_enum(target_ref)
+
+                    if (
+                        not isinstance(target, RecordDef)
+                        or not target.config.duckdb.is_table
+                    ):
+                        raise ValueError(
+                            f"Foreign key {context} references "
+                            f"{target_ref.qname.to_id()}, but the target is "
+                            "not a table; set "
+                            "DuckDbClassConfig.is_table=True on the target"
+                        )
+
+                    target_key = target.qname.qname.to_id()
+                    if target_key != key:
+                        required.add(target_key)
+
+        dependencies[key] = required
+
+    for key, required in dependencies.items():
+        missing = required.difference(dependencies)
+        if missing:
+            raise ValueError(
+                f"Database declaration {key!r} depends on definitions "
+                f"{sorted(missing)!r} that are not declared in database model "
+                f"{model.package!r}; include those definitions in the "
+                "database model or provide schema_type_override for "
+                "externally managed SQL value types"
+            )
+
+    try:
+        ordered = tuple(TopologicalSorter(dependencies).static_order())
+    except CycleError as error:
+        cycle = " -> ".join(str(item) for item in error.args[1])
+        raise ValueError(
+            f"Cannot order database declarations because dependencies "
+            f"contain a cycle: {cycle}; recursive SQL value types and "
+            "mutually dependent table foreign keys cannot be created "
+            "by this generator"
+        ) from error
+
+    return tuple(index.record_or_enum(index.by_id[key]) for key in ordered)
+
+
+@beartype
 class _DbGenerator:
     def __init__(
         self,
         model: ModelDef,
         layout: TextLayout,
         accessor_name: str,
+        bundle: ModelBundle,
     ) -> None:
         self.model = model
+        self.bundle = bundle
         self.builder = sql.DuckDBAstBuilder(layout)
         self.accessor_name = _cpp_identifier(accessor_name, "the accessor name")
         self.package = ".".join(model.get_package_tuple())
+        self.cpp_type_translation = TypeTranslation(bundle=self.bundle)
 
-        self.declarations: dict[str, RecordDef | EnumDef] = {}
-        self.field_cache: dict[str, tuple[FieldDef, ...]] = {}
-        self.field_stack: list[str] = []
+        self.index = bundle.get_index(model.package)
+        self.sql_names: dict[str, str] = {}
+        claimed_names: dict[str, str] = {}
 
         for declaration in (*model.enums, *model.records):
             key = declaration.qname.qname.to_id()
-            if key in self.declarations:
+            if key in self.sql_names:
                 raise ValueError(
                     f"Duplicate database model declaration {key!r} in package "
                     f"{self.package!r}; declaration names must be unique"
                 )
 
-            self.declarations[key] = declaration
-
-        self.sql_names: dict[str, str] = {}
-        claimed_names: dict[str, str] = {}
-
-        for key, declaration in self.declarations.items():
             name = "_".join(declaration.qname.qname.parts())
             if isinstance(declaration, RecordDef):
                 name = declaration.config.duckdb.table_name or name
@@ -276,73 +384,8 @@ class _DbGenerator:
             f"hstd::ext::db::DbAppenderBase[{self.accessor_name}]"
         )
 
-    def _lookup(self, reference: ExternalT, context: str) -> RecordDef | EnumDef:
-        key = reference.qname.to_id()
-        if reference.package != self.package or key not in self.declarations:
-            raise ValueError(
-                f"Cannot resolve database type {type_text(reference)!r} used by "
-                f"{context}; this generation contains package {self.package!r} "
-                "only. Include the declaration in the model or provide a "
-                "duckdb.schema_type_override for an existing SQL type"
-            )
-
-        return self.declarations[key]
-
-    def _fields(self, name: QName) -> tuple[FieldDef, ...]:
-        key = name.to_id()
-        if key in self.field_cache:
-            return self.field_cache[key]
-
-        if key in self.field_stack:
-            cycle = " -> ".join([*self.field_stack, key])
-            raise ValueError(
-                f"Database record inheritance contains a cycle: {cycle}; "
-                "remove the recursive base relationship"
-            )
-
-        declaration = self.declarations[key]
-        if not isinstance(declaration, RecordDef):
-            raise TypeError(
-                f"Cannot collect record fields for {key!r}: the declaration "
-                "is an enum, not a record"
-            )
-
-        self.field_stack.append(key)
-        fields: dict[str, FieldDef] = {}
-
-        for base in declaration.bases:
-            base_key = base.to_id()
-            if base_key not in self.declarations:
-                raise ValueError(
-                    f"Database record {key!r} inherits unknown base {base_key!r}; "
-                    "include the base declaration in the model"
-                )
-
-            for field in self._fields(base):
-                if field.name in fields and fields[field.name] != field:
-                    raise ValueError(
-                        f"Database record {key!r} inherits conflicting definitions "
-                        f"of field {field.name!r}; resolve the conflict in the model"
-                    )
-
-                fields[field.name] = field
-
-        for field in declaration.fields:
-            fields[field.name] = field
-
-        self.field_stack.pop()
-        result = tuple(fields.values())
-        self.field_cache[key] = result
-        return result
-
     def _cpp_type(self, declaration: RecordDef | EnumDef) -> QualType:
-        override = declaration.qname.annotation.config.cpp.gen_type
-        if override is not None:
-            return parse_qual_type(override)
-
-        namespace = self.model.config.cpp.namespace or self.model.get_package_tuple()
-        parts = [*namespace, *declaration.qname.qname.parts()]
-        return QualType.from_spaces_and_name(parts[:-1], parts[-1])
+        return self.cpp_type_translation.get_cpp_type(declaration.qname)
 
     def _field_access(self, field: FieldDef) -> str:
         config = field.config.cpp
@@ -350,42 +393,6 @@ class _DbGenerator:
             return f"value.{config.getter}()"
         else:
             return f"value.{config.name or field.name}"
-
-    def _type_dependencies(self, type_: TypeRef, context: str) -> set[str]:
-        if type_.annotation.config.duckdb.schema_type_override is not None:
-            return set()
-
-        match type_:
-            case ExternalT():
-                declaration = self._lookup(type_, context)
-                if (
-                    isinstance(declaration, RecordDef)
-                    and declaration.config.duckdb.is_table
-                ):
-                    raise ValueError(
-                        f"{context} embeds table type {type_text(type_)!r}; "
-                        "table records cannot be SQL column types. Use a scalar "
-                        "key field with DuckDbFieldConfig.reference instead"
-                    )
-
-                return {type_.qname.to_id()}
-
-            case ListT() | ArrayT() | OptT():
-                return self._type_dependencies(type_.elem, context)
-
-            case MapT():
-                return self._type_dependencies(
-                    type_.key, context
-                ) | self._type_dependencies(type_.value, context)
-
-            case TupleT():
-                result: set[str] = set()
-                for element in type_.elems:
-                    result.update(self._type_dependencies(element, context))
-                return result
-
-            case _:
-                return set()
 
     def _sql_type(self, type_: TypeRef, context: str) -> sql.DuckDBDataType:
         override = type_.annotation.config.duckdb.schema_type_override
@@ -434,7 +441,7 @@ class _DbGenerator:
                 )
 
             case ExternalT():
-                self._type_dependencies(type_, context)
+                _db_type_dependencies(type_, self.bundle, context)
                 return sql.QualifiedName(self.sql_names[type_.qname.to_id()])
 
             case _:
@@ -460,7 +467,7 @@ class _DbGenerator:
 
         target_ref, target_name = reference
         context = f"{owner.qname.qname.to_id()}.{field.name}"
-        target = self._lookup(target_ref, context)
+        target = self.bundle.record_or_enum(target_ref)
 
         if not isinstance(target, RecordDef) or not target.config.duckdb.is_table:
             raise ValueError(
@@ -469,7 +476,7 @@ class _DbGenerator:
                 "not a table; set DuckDbClassConfig.is_table=True on the target"
             )
 
-        target_fields = self._fields(target.qname.qname)
+        target_fields = self.bundle.effective_fields(target.qname)
         matches = [item for item in target_fields if item.name == target_name]
         if not matches:
             raise ValueError(
@@ -491,41 +498,6 @@ class _DbGenerator:
             )
 
         return target, target_field
-
-    def _ordered_declarations(self) -> list[RecordDef | EnumDef]:
-        dependencies: dict[str, set[str]] = {}
-
-        for key, declaration in self.declarations.items():
-            required: set[str] = set()
-
-            if isinstance(declaration, RecordDef):
-                for field in self._fields(declaration.qname.qname):
-                    context = f"{key}.{field.name}"
-                    required.update(self._type_dependencies(field.type, context))
-
-                    if (
-                        declaration.config.duckdb.is_table
-                        and _field_ref(field) is not None
-                    ):
-                        target, _ = self._reference_target(declaration, field)
-                        target_key = target.qname.qname.to_id()
-                        if target_key != key:
-                            required.add(target_key)
-
-            dependencies[key] = required
-
-        try:
-            ordered = list(TopologicalSorter(dependencies).static_order())
-        except CycleError as error:
-            cycle = " -> ".join(str(item) for item in error.args[1])
-            raise ValueError(
-                f"Cannot order database declarations because dependencies "
-                f"contain a cycle: {cycle}; recursive SQL value types and "
-                "mutually dependent table foreign keys cannot be created "
-                "by this generator"
-            ) from error
-
-        return [self.declarations[key] for key in ordered]
 
     def _table(self, declaration: RecordDef) -> sql.TableParams:
         key = declaration.qname.qname.to_id()
@@ -719,7 +691,7 @@ class _DbGenerator:
         return ASTBuilder(self.builder.b).Type(self._cpp_type(declaration))
 
     def generate(self) -> DbGeneration:
-        ordered = self._ordered_declarations()
+        ordered = _ordered_db_definitions(self.model, self.bundle)
         schema_blocks: list[BlockId] = [
             self.builder.Expr(statement)
             for statement in self.model.config.duckdb.pre_schema_extra
@@ -763,7 +735,7 @@ class _DbGenerator:
                                                         f"{key}.{field.name}",
                                                     ),
                                                 )
-                                                for field in self._fields(
+                                                for field in self.index.effective_fields(
                                                     declaration.qname.qname
                                                 )
                                             ]
@@ -897,10 +869,27 @@ def main(root_dir: Path, log_dir: Path) -> None:
 
     layout = TextLayout()
 
-    gen_resut = _DbGenerator(typed_model, layout, "DbAccessor").generate()
+    gen_resut = _DbGenerator(
+        typed_model,
+        layout,
+        "DbAccessor",
+        bundle=ModelBundle(
+            [
+                typed_model,
+                OrgSemModel.get_typed(),
+                OrgSharedModel.get_typed(),
+            ]
+        ),
+    ).generate()
 
     write_gen_ignore(root_dir / ".fdignore")
 
 
 if __name__ == "__main__":
+    sys.excepthook = get_custom_traceback_handler(
+        TracebackFormatConfig(
+            notification=True,
+            show_args=True,
+        )
+    )
     main()

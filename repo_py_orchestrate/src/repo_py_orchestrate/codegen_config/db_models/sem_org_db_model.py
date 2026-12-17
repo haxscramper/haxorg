@@ -51,9 +51,9 @@ class Subtree(SemOrgDbModel.Class):
     todo: Optional[str]
     completion: Optional[Annotated[object, OrgSharedModel._T["SubtreeCompletion"]]]
     description: Optional[int] = None
-    tags: list[Annotated[int, _refs("HashValue", "id")]]
-    title: Annotated[int, _refs("LogbookValue", "id")]
-    logbook: list[Annotated[int, _refs("LogbookValue", "id")]]
+    tags: list[Annotated[int, _refs("HashTagFlat", "id")]]
+    title: Annotated[int, _refs("Paragraph", "id")]
+    logbook: list[Annotated[int, _refs("SubtreeLogHead", "id")]]
     properties: list[Annotated[object, OrgSharedModel._T["NamedProperty"]]]
     closed: Optional[Annotated[int, _refs("Time", "id")]]
     deadline: Optional[Annotated[int, _refs("Time", "id")]]
@@ -61,3 +61,35 @@ class Subtree(SemOrgDbModel.Class):
     isComment: bool
     isArchived: bool
     priority: Optional[str] = None
+
+
+class SubtreeLogHead(SemOrgDbModel.Class):
+    __config__(config=_table())
+
+    id: int
+    subtree_id: Annotated[int, _refs("Subtree", "id")]
+    index: int
+    kind: Annotated[object, OrgSharedModel._T["SubtreeLogHead.Kind"]]
+
+
+class Paragraph(SemOrgDbModel.Class):
+    __config__(config=_table())
+
+    node_id: Annotated[int, _refs("Node", "id")]
+    text: str
+    timestamp_id: Optional[Annotated[int, _refs("Time", "id")]]
+    admonition: Optional[str]
+    tags: list[Annotated[int, _refs("HashTagFlat", "id")]]
+
+
+class Node(SemOrgDbModel.Class):
+    __config__(config=_table())
+
+    id: int
+    kind: str  # TODO: Replace with the org sem kind enum -- move the enums definition
+    # from the nested layers of the codegen into the model definition
+
+    # line/colum/file_id might be NULL if the node is generated or is a file/doc node
+    line: Optional[int]
+    col: Optional[int]
+    file_id: Optional[Annotated[int, _refs("Source", "id")]]

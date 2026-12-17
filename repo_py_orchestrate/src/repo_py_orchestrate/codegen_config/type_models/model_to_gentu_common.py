@@ -246,7 +246,7 @@ class ModelBundle:
         return self.get_index(name).record(name.qname)
 
     def get_enum(self, name: ExternalT) -> EnumDef:
-        return self.get_index(name).enum_by_id(name.qname.to_id())
+        return self.get_index(name).enum_by_qname(name.qname)
 
     def get_packages(self) -> list[str]:
         return sorted(self.models.keys())
@@ -256,6 +256,12 @@ class ModelBundle:
 
     def field(self, name: ExternalT, field_name: str) -> FieldDef | None:
         return self.indexes[name.package].field(name.qname, field_name)
+
+    def record_or_enum(self, name: ExternalT) -> EnumDef | RecordDef:
+        return self.get_index(name.package).record_or_enum(name)
+
+    def effective_fields(self, name: ExternalT) -> tuple[FieldDef, ...]:
+        return self.get_index(name).effective_fields(name.qname)
 
 
 @beartype
