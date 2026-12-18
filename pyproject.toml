@@ -76,6 +76,8 @@ ignore = [
   "PLC0414", # import does not rename
   "PIE790", # unnecessary `...` literal -- not needed, otherwise I will have to
             # add more logic in the codegen to check for docs, other content.
+  "PYI041", # float != int, the python internal typing implementation details
+            # should not affect how the API is described.
 ]
 
 [tool.ruff.format]

@@ -1,3 +1,4 @@
+import itertools
 import re
 import sys
 from collections.abc import Sequence
@@ -7,7 +8,7 @@ from pathlib import Path
 
 import click
 import hstd_py_codegen.lang_build.astbuilder_cpp as cpp
-import hstd_py_codegen.lang_build.duckdb_ast_builder as sql
+import hstd_py_codegen.lang_build.astbuilder_duckdb as sql
 from beartype import beartype
 from beartype.typing import Optional
 from hstd_py_codegen.gen_cpp.codegen_ir import (
@@ -19,9 +20,9 @@ from hstd_py_codegen.gen_cpp.codegen_ir import (
     GenTuField,
     GenTuFunction,
     GenTuIdent,
+    GenTuInclude,
     GenTuPass,
     GenTuStruct,
-    GenTuTemplateParams,
     GenUnit,
     QualType,
     parse_qual_type,
@@ -677,178 +678,81 @@ class _DbGenerator(IndentLogger):
 
     def _conversion(
         self,
-        declaration: RecordDef | EnumDef,
+        declaration: RecordDef,
         DeclClass: Optional[QualType],
     ) -> GenTuFunction:
         key = declaration.qname
         body: list[BlockId] = []
 
-        match declaration:
-            case EnumDef():
-                used_values: dict[int, str] = {}
-                cases: list[cpp.CaseStmtParams] = []
-
-                for item in declaration.enum_values:
-                    if item.value in used_values:
-                        raise ValueError(
-                            f"Cannot convert C++ enum {key!r} to DuckDB labels: "
-                            f"{used_values[item.value]!r} and {item.name!r} both "
-                            f"have value {item.value}. Distinct SQL enum labels "
-                            "require distinct C++ enum values"
-                        )
-
-                    used_values[item.value] = item.name
-                    cpp_name = declaration.config.cpp.value_names.get(
-                        item.name,
-                        item.name,
+        fields = self.bundle.effective_fields(declaration.qname)
+        body.extend(
+            [
+                self.cpp.XCallPtr(
+                    self.cpp.string("this"),
+                    "requireStruct",
+                    [
+                        self.cpp.string("type"),
+                        self.cpp.Literal(len(fields)),
+                        self.cpp.StringLiteral(key.to_id()),
+                    ],
+                    Stmt=True,
+                ),
+                self.cpp.VarDecl(
+                    cpp.ParmVarParams(
+                        type=parse_qual_type("duckdb::vector<duckdb::Value>"),
+                        name="values",
                     )
-                    cpp_name = self.translator._cpp_identifier(cpp_name)
+                ),
+                self.cpp.XCallRef(
+                    self.cpp.string("values"),
+                    "reserve",
+                    [self.cpp.Literal(len(fields))],
+                    Stmt=True,
+                ),
+            ]
+        )
 
-                    cases.append(
-                        cpp.CaseStmtParams(
-                            Expr=self.cpp.Scoped(
-                                QualType.ForName("Enum"),
-                                self.cpp.string(cpp_name),
-                            ),
-                            Body=[
-                                self.cpp.Return(
-                                    self.cpp.XCallPtr(
-                                        self.cpp.string("this"),
-                                        "toValue",
-                                        [
-                                            self.cpp.XConstructObj(
-                                                parse_qual_type("std::string"),
-                                                [self.cpp.StringLiteral(item.name)],
-                                            ),
-                                            self.cpp.string("type"),
-                                        ],
-                                    )
-                                )
-                            ],
-                            Autobreak=False,
-                        )
-                    )
-
-                # The alias keeps enum case labels independent of qualification.
-                body.append(
-                    self.cpp.Using(
-                        cpp.UsingParams(
-                            baseType=self._cpp_type(declaration),
-                            newName="Enum",
-                        )
-                    )
-                )
-                body.append(
-                    self.cpp.SwitchStmt(
-                        cpp.SwitchStmtParams(
-                            Expr=self.cpp.string("value"),
-                            Cases=cases,
-                            Default=cpp.CaseStmtParams(
-                                IsDefault=True,
-                                Autobreak=False,
-                                Body=[
-                                    self.cpp.Throw(
-                                        self.cpp.XConstructObj(
-                                            parse_qual_type("std::invalid_argument"),
-                                            [
-                                                self.cpp.XCall(
-                                                    "fmt::format",
-                                                    [
-                                                        self.cpp.StringLiteral(
-                                                            f"Cannot append enum "
-                                                            f"{key}: unknown value "
-                                                            "{}"
-                                                        ),
-                                                        self.cpp.XCall(
-                                                            "static_cast",
-                                                            [self.cpp.string("value")],
-                                                            Params=[
-                                                                parse_qual_type(
-                                                                    "std::int64_t"
-                                                                )
-                                                            ],
-                                                        ),
-                                                    ],
-                                                )
-                                            ],
-                                        )
-                                    )
-                                ],
-                            ),
-                        )
-                    )
-                )
-
-            case RecordDef():
-                fields = self.bundle.effective_fields(declaration.qname)
-                body.extend(
+        for index, field in enumerate(fields):
+            body.append(
+                self.cpp.XCallRef(
+                    self.cpp.string("values"),
+                    "push_back",
                     [
                         self.cpp.XCallPtr(
                             self.cpp.string("this"),
-                            "requireStruct",
+                            "toValue",
                             [
-                                self.cpp.string("type"),
-                                self.cpp.Literal(len(fields)),
-                                self.cpp.StringLiteral(str(key)),
-                            ],
-                            Stmt=True,
-                        ),
-                        self.cpp.VarDecl(
-                            cpp.ParmVarParams(
-                                type=parse_qual_type("duckdb::vector<duckdb::Value>"),
-                                name="values",
-                            )
-                        ),
-                        self.cpp.XCallRef(
-                            self.cpp.string("values"),
-                            "reserve",
-                            [self.cpp.Literal(len(fields))],
-                            Stmt=True,
-                        ),
-                    ]
-                )
-
-                for index, field in enumerate(fields):
-                    body.append(
-                        self.cpp.XCallRef(
-                            self.cpp.string("values"),
-                            "push_back",
-                            [
-                                self.cpp.XCallPtr(
-                                    self.cpp.string("this"),
-                                    "toValue",
+                                self._field_access(field),
+                                self.cpp.CallStatic(
+                                    parse_qual_type("duckdb::StructType"),
+                                    "GetChildType",
                                     [
-                                        self._field_access(field),
-                                        self.cpp.CallStatic(
-                                            parse_qual_type("duckdb::StructType"),
-                                            "GetChildType",
-                                            [
-                                                self.cpp.string("type"),
-                                                self.cpp.Literal(index),
-                                            ],
-                                        ),
+                                        self.cpp.string("type"),
+                                        self.cpp.Literal(index),
                                     ],
-                                )
-                            ],
-                            Stmt=True,
-                        )
-                    )
-
-                body.append(
-                    self.cpp.Return(
-                        self.cpp.CallStatic(
-                            parse_qual_type("duckdb::Value"),
-                            "STRUCT",
-                            [
-                                self.cpp.string("type"),
-                                self.cpp.XCall(
-                                    "std::move",
-                                    [self.cpp.string("values")],
                                 ),
                             ],
                         )
-                    )
+                    ],
+                    Stmt=True,
                 )
+            )
+
+        body.append(
+            self.cpp.Return(
+                self.cpp.CallStatic(
+                    parse_qual_type("duckdb::Value"),
+                    "STRUCT",
+                    [
+                        self.cpp.string("type"),
+                        self.cpp.XCall(
+                            "std::move",
+                            [self.cpp.string("values")],
+                        ),
+                    ],
+                )
+            )
+        )
 
         assert DeclClass
         return GenTuFunction(
@@ -893,7 +797,6 @@ class _DbGenerator(IndentLogger):
                             )
                         )
                     )
-                    methods.append(self._conversion(declaration, DeclClass))
 
                 case RecordDef():
                     if declaration.config.duckdb.is_table:
@@ -919,9 +822,23 @@ class _DbGenerator(IndentLogger):
                                 self.builder.line(
                                     [
                                         self.builder.string("CREATE TYPE "),
-                                        self.builder.Name(name),
-                                        self.builder.string(" AS "),
-                                        self.builder.Type(sql.StructType(fields=sfields)),
+                                        self.builder.stack(
+                                            [
+                                                self.builder.line(
+                                                    [
+                                                        self.builder.Name(name),
+                                                        self.builder.string(" AS "),
+                                                    ]
+                                                ),
+                                                self.builder.line(
+                                                    [
+                                                        self.builder.Type(
+                                                            sql.StructType(fields=sfields)
+                                                        ),
+                                                    ]
+                                                ),
+                                            ]
+                                        ),
                                         self.builder.string(";"),
                                     ]
                                 )
@@ -994,9 +911,12 @@ class _DbGenerator(IndentLogger):
                     ReturnType=QualType.ForName("void"),
                     Args=[
                         GenTuIdent(
-                            Name="value",
-                            Type=self._cpp_type(table).asConstRef(),
+                            Name=self.translator._cpp_identifier(field.name),
+                            Type=self.cpp_type_translation.get_cpp_type(
+                                field.type
+                            ).asConstRef(),
                         )
+                        for field in table_fields
                     ],
                     Body=[
                         self.cpp.XCallPtr(
@@ -1004,7 +924,12 @@ class _DbGenerator(IndentLogger):
                             "execute",
                             [
                                 self.cpp.Deref(self.cpp.string(member_name)),
-                                *[self._field_access(field) for field in table_fields],
+                                *[
+                                    self.cpp.string(
+                                        self.translator._cpp_identifier(field.name)
+                                    )
+                                    for field in table_fields
+                                ],
                             ],
                             Stmt=True,
                         )
@@ -1044,45 +969,31 @@ class _DbGenerator(IndentLogger):
         )
 
         assert DeclClass
-        methods.append(
-            GenTuFunction(
-                Name="toValue",
-                Params=GenTuTemplateParams.FromTypeNameList(["T"]),
-                ReturnType=parse_qual_type("duckdb::Value"),
-                ParentClass=DeclClass,
-                Args=[
-                    GenTuIdent(
-                        Name="value",
-                        Type=QualType.ForName("T").asConstRef(),
-                    ),
-                    GenTuIdent(
-                        Name="type",
-                        Type=parse_qual_type("duckdb::LogicalType").asConstRef(),
-                    ),
-                ],
-                Body=[
-                    self.cpp.Return(
-                        self.cpp.CallStatic(
-                            QualType.ForName("DbAppenderBase"),
-                            "toValue",
-                            [
-                                self.cpp.string("value"),
-                                self.cpp.string("type"),
-                            ],
-                        )
-                    )
-                ],
-            )
-        )
-
         return DbGeneration(
-            schema=self.builder.stack(schema_blocks),
+            schema=self.builder.stack(
+                list(
+                    itertools.chain(
+                        *[[b, self.builder.string("")] for b in schema_blocks]
+                    )
+                )
+            ),
             column_enums=column_enums,
             accessor=GenTuStruct(
                 Name=QualType.ForName(self.accessor_name),
                 Bases=[self.base_type],
                 Fields=fields,
                 Methods=methods,
+                Nested=[
+                    GenTuPass(
+                        self.cpp.line(
+                            [
+                                self.cpp.string("using "),
+                                self.cpp.Type(self.base_type),
+                                self.cpp.string("::toValue;"),
+                            ]
+                        )
+                    )
+                ],
             ),
         )
 
@@ -1137,13 +1048,22 @@ def main(root_dir: Path, log_dir: Path) -> None:
                     root_dir.joinpath(
                         "haxorg_cpp_org_cli/src/haxorg_cpp_org_cli/db_sem_appender.hpp"
                     ),
-                    entries=gen_resut.column_enums + [gen_resut.accessor],
+                    entries=[
+                        GenTuInclude("haxorg_cpp_org_cli/db_appender_base.hpp"),
+                        GenTuInclude("haxorg_cpp_org_lib/sem/SemOrgTypes.hpp"),
+                        *gen_resut.column_enums,
+                        gen_resut.accessor,
+                    ],
                 ),
                 source=GenTu(
                     root_dir.joinpath(
                         "haxorg_cpp_org_cli/src/haxorg_cpp_org_cli/db_sem_appender.cpp"
                     ),
-                    entries=[gen_resut.accessor],
+                    entries=[
+                        GenTuInclude("haxorg_cpp_org_cli/db_sem_appender.hpp"),
+                        GenTuInclude("haxorg_cpp_org_cli/db_appender_base.hpp"),
+                        gen_resut.accessor,
+                    ],
                 ),
             ),
         ]

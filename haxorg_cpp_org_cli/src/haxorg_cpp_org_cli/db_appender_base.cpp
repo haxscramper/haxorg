@@ -89,9 +89,8 @@ duckdb::Appender* DbAppenderStorage::createAppender(
             result->GetError())};
     }
 
-    std::vector<duckdb::LogicalType> types;
-    types.reserve(result->types.size());
-    for (auto const& type : result->types) { types.push_back(type); }
+    auto const&                      resultTypes = result->GetTypes();
+    std::vector<duckdb::LogicalType> types{resultTypes.begin(), resultTypes.end()};
 
     auto appender = std::make_unique<duckdb::Appender>(conn, duckdb::Identifier{table});
 

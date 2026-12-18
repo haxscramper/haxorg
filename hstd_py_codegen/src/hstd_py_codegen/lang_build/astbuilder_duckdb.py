@@ -1,7 +1,10 @@
 import math
+import re
 from dataclasses import dataclass, field
 from enum import Enum
+from functools import cache
 
+import duckdb
 import hstd_py_text_layout.astbuilder.astbuilder_base as base
 from beartype import beartype
 from hstd_py_lib.type_utils import beartype_dataclasses
@@ -278,6 +281,17 @@ class SchemaFileParams:
     """Statements in dependency order; no automatic reordering is performed."""
 
 
+@cache
+def _reserved_duckdb_keywords() -> frozenset[str]:
+    return frozenset(
+        row[0]
+        for row in duckdb.sql(
+            "SELECT keyword_name FROM duckdb_keywords() "
+            "WHERE keyword_category = 'reserved'"
+        ).fetchall()
+    )
+
+
 @beartype
 class DuckDBAstBuilder(base.AstbuilderBase):
     """Build DuckDB schema SQL using the shared text-layout backend."""
@@ -295,7 +309,20 @@ class DuckDBAstBuilder(base.AstbuilderBase):
                 "and cannot contain NUL characters"
             )
 
-        return self.string('"' + name.replace('"', '""') + '"')
+        valid_unquoted = (
+            re.fullmatch(
+                r"[A-Za-z_\u0080-\U0010ffff]"
+                r"[A-Za-z_0-9$\u0080-\U0010ffff]*",
+                name,
+            )
+            is not None
+            and name.lower() not in _reserved_duckdb_keywords()
+        )
+
+        if valid_unquoted:
+            return self.string(name)
+        else:
+            return self.string('"' + name.replace('"', '""') + '"')
 
     def Name(self, name: QualifiedName) -> BlockId:
         if name.catalog is not None and name.schema is None:
@@ -466,16 +493,14 @@ class DuckDBAstBuilder(base.AstbuilderBase):
         keyword: str,
         field_type: str,
         fields: list[StructField] | list[UnionField],
+        IsLine: bool = False,
     ) -> BlockId:
         if not fields:
             raise ValueError(
                 f"Cannot emit {keyword} with no fields; provide at least one {field_type}"
             )
 
-        self._CheckDistinct(
-            [item.name for item in fields],
-            f"{keyword} fields",
-        )
+        self._CheckDistinct([item.name for item in fields], f"{keyword} fields")
         return self.line(
             [
                 self.string(f"{keyword}("),
@@ -489,7 +514,9 @@ class DuckDBAstBuilder(base.AstbuilderBase):
                             ]
                         )
                         for item in fields
-                    ]
+                    ],
+                    isLine=IsLine,
+                    isTrailing=True,
                 ),
                 self.string(")"),
             ]
