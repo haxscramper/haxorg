@@ -180,6 +180,25 @@ class TypeAnnotation(FrozenModel):
 
     config: TypeConfig = Field(default_factory=TypeConfig)
 
+    def __hash__(self) -> int:
+        return hash(
+            tuple(
+                getattr(self, name)
+                for name in type(self).model_fields
+                if name != "annotation"
+            )
+        )
+
+    def __eq__(self, other: object) -> bool:
+        if type(self) is not type(other):
+            return NotImplemented
+
+        return all(
+            getattr(self, name) == getattr(other, name)
+            for name in type(self).model_fields
+            if name != "annotation"
+        )
+
 
 class BaseType(FrozenModel):
     annotation: TypeAnnotation = Field(default_factory=TypeAnnotation)

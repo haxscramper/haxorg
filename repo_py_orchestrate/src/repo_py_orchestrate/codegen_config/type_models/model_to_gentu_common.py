@@ -227,16 +227,9 @@ class ModelBundle:
     def get_index(self, name: ExternalT | str) -> ModelIndex:
         package = name if isinstance(name, str) else name.package
 
-        if isinstance(name, ExternalT) and name.package not in self.indexes:
+        if package not in self.indexes:
             raise KeyError(
-                f"Missing package index: type {name.qname.to_id()} "
-                f"with package {name.package!r} is not added to the indexes, "
-                f"known items are: {[i.model.package for i in self.indexes.values()]}."
-            )
-
-        elif name not in self.indexes:
-            raise KeyError(
-                f"Missing package index: package {package!r} is not added to the indexes, "
+                f"Missing package index: {name!r} is not added to the indexes, "
                 f"known items are: {[i.model.package for i in self.indexes.values()]}."
             )
 
@@ -282,7 +275,7 @@ class TypeTranslation(IndentLogger, icontract.DBC, ModelBundle):
     def get_cpp_namespace(self, package: str) -> tuple[str, ...]:
         if override := glom_check(
             tuple[str, ...] | None,
-            self.models,
+            self.bundle,
             glom.T.get_model(package).config.cpp.namespace,
             format_on_error=lambda it: (
                 "Failed checking for the model configuration when translating "
