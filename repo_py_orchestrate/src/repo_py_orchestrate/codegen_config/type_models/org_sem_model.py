@@ -27,7 +27,10 @@ from hstd_py_unidata.model_ir import (
 from repo_py_orchestrate.codegen_config.codegen_type_groups import OrgTypeGroup
 from repo_py_orchestrate.codegen_config.type_models.common_model import HstdModel
 from repo_py_orchestrate.codegen_config.type_models.org_parse_model import OrgParseModel
-from repo_py_orchestrate.codegen_config.type_models.org_shared_model import OrgSharedModel
+from repo_py_orchestrate.codegen_config.type_models.org_shared_model import (
+    LISP_VALUE_ANNOTATION,
+    OrgSharedModel,
+)
 
 OrgSemModel = get_dsl_model(
     "org.sem.model",
@@ -505,7 +508,7 @@ class Time(Org, OrgSemModel.Class):
         __config__(config=ClassConfig(cpp=CppClassConfig(default_constructor=True)))
 
     class Dynamic(OrgSemModel.Class):
-        expr: Annotated[object, OrgSharedModel._T["LispCode"]]
+        expr: Annotated[object, OrgSharedModel._T["LispCode"], LISP_VALUE_ANNOTATION]
         __config__(config=ClassConfig(cpp=CppClassConfig(default_constructor=True)))
 
     class TimeKind(OrgSemModel.Enum): ...

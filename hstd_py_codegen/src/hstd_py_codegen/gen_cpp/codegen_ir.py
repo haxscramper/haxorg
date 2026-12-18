@@ -1219,7 +1219,8 @@ class GenTuFunction:
     ParentClass: Optional["QualType"] = None
     """
     Optional specification for the parent struct -- might be set up by the codegen, is
-    not set up by the reflection tool.
+    not set up by the reflection tool. The parent class must be explicitly set for the
+    methods of the class.
     """
     OriginalPath: Optional[Path] = None
     "Path to the file where function was declared"

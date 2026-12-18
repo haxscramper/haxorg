@@ -11,18 +11,26 @@ import hstd_py_codegen.lang_build.duckdb_ast_builder as sql
 from beartype import beartype
 from beartype.typing import Optional
 from hstd_py_codegen.gen_cpp.codegen_ir import (
+    GenFiles,
+    GenTu,
     GenTuDoc,
     GenTuEnum,
     GenTuEnumField,
     GenTuField,
     GenTuFunction,
     GenTuIdent,
+    GenTuPass,
     GenTuStruct,
     GenTuTemplateParams,
+    GenUnit,
     QualType,
     parse_qual_type,
 )
-from hstd_py_codegen.gen_cpp.codegen_write import clear_generated_files, write_gen_ignore
+from hstd_py_codegen.gen_cpp.codegen_write import (
+    clear_generated_files,
+    gen_description_files,
+    write_gen_ignore,
+)
 from hstd_py_lib.indent_logging import (
     IndentedConfigInit,
     IndentLogger,
@@ -337,13 +345,55 @@ def _ordered_db_definitions(
     try:
         ordered = tuple(TopologicalSorter(dependencies).static_order())
     except CycleError as error:
+        cycle_nodes = set(error.args[1])
+        users = {}
+
+        for node, requirements in dependencies.items():
+            for requirement in requirements:
+                users.setdefault(requirement, set()).add(node)
+
+        distances = dict.fromkeys(cycle_nodes, 0)
+        frontier = cycle_nodes
+        distance = 0
+
+        while frontier:
+            distance += 1
+            next_frontier = {
+                node
+                for requirement in frontier
+                for node in users.get(requirement, ())
+                if node not in distances
+            }
+            distances.update(dict.fromkeys(next_frontier, distance))
+            frontier = next_frontier
+
+        usage_edges = sorted(
+            (
+                (node, requirement)
+                for requirement in distances
+                for node in users.get(requirement, ())
+                if node not in cycle_nodes
+            ),
+            key=lambda edge: (
+                distances[edge[0]],
+                type_text(edge[0]),
+                type_text(edge[1]),
+            ),
+        )
+
         cycle = " -> ".join(type_text(item) for item in error.args[1])
+        type_usages = "\n - ".join(type_text_debug(item) for item in error.args[1])
+        using_types = "\n".join(
+            f"- {type_text(node)} -> {type_text(requirement)}"
+            for node, requirement in usage_edges
+        )
+
         raise ValueError(
             "Cannot order database declarations because dependencies "
             f"contain a cycle: {cycle}; recursive SQL value types and "
             "mutually dependent table foreign keys cannot be created "
             "by this generator. Type usages:\n - "
-            f"{'\n - '.join(type_text_debug(it) for it in error.args[1])}"
+            f"{type_usages}\n\nUsing the types\n\n{using_types}"
         ) from error
 
     return tuple(declarations[key] for key in ordered)
@@ -372,7 +422,12 @@ class DbTranslator:
         """
         Generate the field name for the duckdb UNION type.
         """
-        return type_text(value).lower()
+        match value:
+            case ExternalT():
+                return value.qname.name.lower()
+
+            case _:
+                return type_text(value).lower()
 
 
 @beartype
@@ -623,6 +678,7 @@ class _DbGenerator(IndentLogger):
     def _conversion(
         self,
         declaration: RecordDef | EnumDef,
+        DeclClass: Optional[QualType],
     ) -> GenTuFunction:
         key = declaration.qname
         body: list[BlockId] = []
@@ -794,6 +850,7 @@ class _DbGenerator(IndentLogger):
                     )
                 )
 
+        assert DeclClass
         return GenTuFunction(
             Name="toValue",
             ReturnType=parse_qual_type("duckdb::Value"),
@@ -808,6 +865,7 @@ class _DbGenerator(IndentLogger):
                 ),
             ],
             Body=body,
+            ParentClass=DeclClass,
         )
 
     def generate(self) -> DbGeneration:
@@ -818,6 +876,8 @@ class _DbGenerator(IndentLogger):
         ]
         tables: list[RecordDef] = []
         methods: list[GenTuFunction] = []
+
+        DeclClass = QualType.ForName(self.accessor_name)
 
         for declaration in ordered:
             key = declaration.qname
@@ -833,36 +893,40 @@ class _DbGenerator(IndentLogger):
                             )
                         )
                     )
-                    methods.append(self._conversion(declaration))
+                    methods.append(self._conversion(declaration, DeclClass))
 
                 case RecordDef():
                     if declaration.config.duckdb.is_table:
                         tables.append(declaration)
                     else:
-                        schema_blocks.append(
-                            self.builder.line(
-                                [
-                                    self.builder.string("CREATE TYPE "),
-                                    self.builder.Name(name),
-                                    self.builder.string(" AS "),
-                                    self.builder.Type(
-                                        sql.StructType(
-                                            fields=[
-                                                sql.StructField(
-                                                    name=field.name,
-                                                    type=self._sql_type(field.type),
-                                                )
-                                                for field in self.bundle.effective_fields(
-                                                    declaration.qname
-                                                )
-                                            ]
-                                        )
-                                    ),
-                                    self.builder.string(";"),
-                                ]
+                        sfields = [
+                            sql.StructField(
+                                name=field.name,
+                                type=self._sql_type(field.type),
                             )
-                        )
-                        methods.append(self._conversion(declaration))
+                            for field in self.bundle.effective_fields(declaration.qname)
+                        ]
+
+                        if not sfields:
+                            # Empty fields are not supported, so generating an empty
+                            # bool struct
+                            sfields.append(
+                                sql.StructField(name="_unit", type=sql.ScalarType.Boolean)
+                            )
+
+                        with ExceptionContextNote(f"{declaration.qname}"):
+                            schema_blocks.append(
+                                self.builder.line(
+                                    [
+                                        self.builder.string("CREATE TYPE "),
+                                        self.builder.Name(name),
+                                        self.builder.string(" AS "),
+                                        self.builder.Type(sql.StructType(fields=sfields)),
+                                        self.builder.string(";"),
+                                    ]
+                                )
+                            )
+                            methods.append(self._conversion(declaration, DeclClass))
 
         for table in tables:
             schema_blocks.append(self.builder.Table(self._table(table)))
@@ -946,6 +1010,7 @@ class _DbGenerator(IndentLogger):
                         )
                     ],
                     Doc=GenTuDoc(f"Append one row to {self.sql_names[key]}."),
+                    ParentClass=DeclClass,
                 )
             )
 
@@ -974,13 +1039,17 @@ class _DbGenerator(IndentLogger):
                     )
                 ],
                 Body=constructor_body,
+                ParentClass=DeclClass,
             ),
         )
+
+        assert DeclClass
         methods.append(
             GenTuFunction(
                 Name="toValue",
                 Params=GenTuTemplateParams.FromTypeNameList(["T"]),
                 ReturnType=parse_qual_type("duckdb::Value"),
+                ParentClass=DeclClass,
                 Args=[
                     GenTuIdent(
                         Name="value",
@@ -1053,6 +1122,34 @@ def main(root_dir: Path, log_dir: Path) -> None:
         log_config=parse_logging_config(log_dir.joinpath("db.log")),
     ).generate()
 
+    files = GenFiles(
+        [
+            GenUnit(
+                header=GenTu(
+                    root_dir.joinpath(
+                        "haxorg_cpp_org_cli/src/haxorg_cpp_org_cli/db_schema.sql"
+                    ),
+                    entries=[GenTuPass(gen_resut.schema)],
+                )
+            ),
+            GenUnit(
+                header=GenTu(
+                    root_dir.joinpath(
+                        "haxorg_cpp_org_cli/src/haxorg_cpp_org_cli/db_sem_appender.hpp"
+                    ),
+                    entries=gen_resut.column_enums + [gen_resut.accessor],
+                ),
+                source=GenTu(
+                    root_dir.joinpath(
+                        "haxorg_cpp_org_cli/src/haxorg_cpp_org_cli/db_sem_appender.cpp"
+                    ),
+                    entries=[gen_resut.accessor],
+                ),
+            ),
+        ]
+    )
+
+    gen_description_files(files, cpp.ASTBuilder(layout), layout, "sem db")
     write_gen_ignore(root_dir / ".fdignore")
 
 

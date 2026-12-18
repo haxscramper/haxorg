@@ -865,6 +865,12 @@ class LispCode(OrgSharedModel.Class):
     ] = OrgSharedModel.Field(isVariant=True, kind=Kind)
 
 
+LISP_VALUE_ANNOTATION = TypeAnnotation(
+    config=TypeConfig(duckdb=DuckDbTypeConfig(schema_type_override="JSON"))
+)
+"Annotation object for all uses of the LispCode"
+
+
 class TimeValue(OrgSharedModel.Class):
     __config__(config=_CXX_SHARED_AGGREGATE)
 
@@ -876,7 +882,7 @@ class TimeValue(OrgSharedModel.Class):
     class DynamicTime(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
-        time: LispCode
+        time: Annotated[LispCode, LISP_VALUE_ANNOTATION]
 
     class Kind(OrgSharedModel.Enum): ...
 
@@ -1043,7 +1049,7 @@ class AttrValue(OrgSharedModel.Class):
     class LispValue(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
-        code: LispCode
+        code: Annotated[LispCode, LISP_VALUE_ANNOTATION]
 
     class Kind(OrgSharedModel.Enum): ...
 
@@ -1307,7 +1313,12 @@ class SubtreeLogHead(OrgSharedModel.Class):
         on: Annotated[object, HstdModel._T["UserTime"]] = OrgSharedModel.Field(
             doc="When the log was assigned"
         )
-        tag: HashTagText = OrgSharedModel.Field(doc="Tag in question")
+        tag: Annotated[
+            HashTagText,
+            TypeAnnotation(
+                config=TypeConfig(duckdb=DuckDbTypeConfig(schema_type_override="INTEGER"))
+            ),
+        ] = OrgSharedModel.Field(doc="Tag in question")
         added: bool = OrgSharedModel.Field(doc="Added/removed?", default=False)
 
     class Unknown(OrgSharedModel.Class):
@@ -1422,13 +1433,7 @@ class OrgCodeEvalInput(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
         name: str
-        value: Annotated[
-            object,
-            OrgNativeModel._T["OrgJson"],
-            TypeAnnotation(
-                config=TypeConfig(duckdb=DuckDbTypeConfig(schema_type_override="JSON"))
-            ),
-        ]
+        value: Annotated[object, OrgNativeModel._T["OrgJson"], LISP_VALUE_ANNOTATION]
 
     class ResultType(OrgSharedModel.Enum):
         """What context to use for results"""
@@ -1927,7 +1932,14 @@ class NamedProperty(OrgSharedModel.Class):
 
         __config__(config=_CXX_BACKEND)
 
-        hashtag: HashTagText
+        hashtag: Annotated[
+            HashTagText,
+            TypeAnnotation(
+                config=TypeConfig(
+                    duckdb=DuckDbTypeConfig(schema_type_override="INTEGER[]")
+                )
+            ),
+        ]
 
     class CustomArgs(OrgSharedModel.Class):
         """Custom property with unparsed arguments"""
@@ -1961,13 +1973,7 @@ class NamedProperty(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
         name: str
-        value: Annotated[
-            object,
-            OrgNativeModel._T["OrgJson"],
-            TypeAnnotation(
-                config=TypeConfig(duckdb=DuckDbTypeConfig(schema_type_override="JSON"))
-            ),
-        ]
+        value: Annotated[object, OrgNativeModel._T["OrgJson"], LISP_VALUE_ANNOTATION]
 
     class CustomSubtreeFlags(OrgSharedModel.Class):
         """Free-form flags"""

@@ -12,7 +12,9 @@ from hstd_py_unidata.model_frontend import Int32
 from hstd_py_unidata.model_ir import (
     ClassConfig,
     DuckDbClassConfig,
+    DuckDbFieldConfig,
     DuckDbTypeConfig,
+    FieldConfig,
     TypeAnnotation,
     TypeConfig,
 )
@@ -36,6 +38,10 @@ def _refs(target: str, field: str) -> TypeAnnotation:
     )
 
 
+def _primary() -> FieldConfig:
+    return FieldConfig(duckdb=DuckDbFieldConfig(is_primary_key=True))
+
+
 def _table() -> ClassConfig:
     return ClassConfig(duckdb=DuckDbClassConfig(is_table=True))
 
@@ -45,19 +51,19 @@ class Subtree(SemOrgDbModel.Class):
 
     # TODO: Automatically copy the documentation for the fields in the model; can be done
     # using `M.Field(doc=Other<field>??.doc)`
-    id: int
+    id: int = SemOrgDbModel.Field(config=_primary())
     level: Int32
     treeId: Optional[str]
     todo: Optional[str]
     completion: Optional[Annotated[object, OrgSharedModel._T["SubtreeCompletion"]]]
     description: Optional[int] = None
     tags: list[Annotated[int, _refs("HashTagFlat", "id")]]
-    title: Annotated[int, _refs("Paragraph", "id")]
+    title: Annotated[int, _refs("Paragraph", "node_id")]
     logbook: list[Annotated[int, _refs("SubtreeLogHead", "id")]]
     properties: list[Annotated[object, OrgSharedModel._T["NamedProperty"]]]
-    closed: Optional[Annotated[int, _refs("Time", "id")]]
-    deadline: Optional[Annotated[int, _refs("Time", "id")]]
-    scheduled: Optional[Annotated[int, _refs("Time", "id")]]
+    closed: Optional[Annotated[int, _refs("Time", "node_id")]]
+    deadline: Optional[Annotated[int, _refs("Time", "node_id")]]
+    scheduled: Optional[Annotated[int, _refs("Time", "node_id")]]
     isComment: bool
     isArchived: bool
     priority: Optional[str] = None
@@ -66,7 +72,7 @@ class Subtree(SemOrgDbModel.Class):
 class SubtreeLogHead(SemOrgDbModel.Class):
     __config__(config=_table())
 
-    id: int
+    id: int = SemOrgDbModel.Field(config=_primary())
     subtree_id: Annotated[int, _refs("Subtree", "id")]
     index: int
     kind: Annotated[object, OrgSharedModel._T["SubtreeLogHead.Kind"]]
@@ -75,7 +81,7 @@ class SubtreeLogHead(SemOrgDbModel.Class):
 class Paragraph(SemOrgDbModel.Class):
     __config__(config=_table())
 
-    node_id: Annotated[int, _refs("Node", "id")]
+    node_id: Annotated[int, _refs("Node", "id")] = SemOrgDbModel.Field(config=_primary())
     text: str
     timestamp_id: Optional[Annotated[int, _refs("Time", "id")]]
     admonition: Optional[str]
@@ -85,7 +91,7 @@ class Paragraph(SemOrgDbModel.Class):
 class Node(SemOrgDbModel.Class):
     __config__(config=_table())
 
-    id: int
+    id: int = SemOrgDbModel.Field(config=_primary())
     kind: str  # TODO: Replace with the org sem kind enum -- move the enums definition
     # from the nested layers of the codegen into the model definition
 

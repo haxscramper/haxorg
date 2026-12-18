@@ -178,7 +178,20 @@ class TypeConfig(FrozenModel):
 
 @beartype
 class TypeAnnotation(FrozenModel):
-    "Backend-specific annotations for the type usage"
+    """
+    Backend-specific annotations for the type usage. Each individual instance of type
+    usage must have its own annotation object -- there is no class-level configuration
+    field that will configure/replicate how each individual usage is done.
+
+    In case the same usage configuration is applied to all instances of the type, define
+    a global constant and use it in the `Annotated[Type, TYPE_NAME_ANNOTATION]` or
+    `Annotated[object, Model._T["Type"], TYPE_NAME_ANNOTATION]` for external usage.
+
+    .. code-block:: python
+
+        TYPE_NAME_ANNOTATION = TypeAnnotation()
+
+    """
 
     config: TypeConfig = Field(default_factory=TypeConfig)
 
