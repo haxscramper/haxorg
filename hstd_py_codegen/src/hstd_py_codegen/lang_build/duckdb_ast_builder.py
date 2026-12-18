@@ -101,6 +101,22 @@ class StructType:
 
 @beartype
 @dataclass
+class UnionField:
+    name: str
+    """Unquoted union member name."""
+    type: "DuckDBDataType"
+    """Type of the union member."""
+
+
+@beartype
+@dataclass
+class UnionType:
+    fields: list[UnionField]
+    """Ordered members of the union type."""
+
+
+@beartype
+@dataclass
 class TypeExpression:
     """Trusted SQL type expression supplied by backend configuration."""
 
@@ -115,6 +131,7 @@ type DuckDBDataType = (
     | ArrayType
     | MapType
     | StructType
+    | UnionType
     | QualifiedName
     | TypeExpression
 )
@@ -420,33 +437,17 @@ class DuckDBAstBuilder(base.AstbuilderBase):
                 )
 
             case StructType():
-                if not type_.fields:
-                    raise ValueError(
-                        "Cannot emit STRUCT with no fields; provide at least "
-                        "one StructField"
-                    )
-
-                self._CheckDistinct(
-                    [item.name for item in type_.fields],
-                    "STRUCT fields",
+                return self._NamedTypeFields(
+                    "STRUCT",
+                    "StructField",
+                    type_.fields,
                 )
-                return self.line(
-                    [
-                        self.string("STRUCT("),
-                        self.csv(
-                            [
-                                self.line(
-                                    [
-                                        self.Identifier(item.name),
-                                        self.string(" "),
-                                        self.Type(item.type),
-                                    ]
-                                )
-                                for item in type_.fields
-                            ]
-                        ),
-                        self.string(")"),
-                    ]
+
+            case UnionType():
+                return self._NamedTypeFields(
+                    "UNION",
+                    "UnionField",
+                    type_.fields,
                 )
 
     def _CheckDistinct(self, names: list[str], context: str) -> None:
@@ -465,6 +466,40 @@ class DuckDBAstBuilder(base.AstbuilderBase):
                     f"with {seen[folded]!r} under DuckDB identifier comparison"
                 )
             seen[folded] = name
+
+    def _NamedTypeFields(
+        self,
+        keyword: str,
+        field_type: str,
+        fields: list[StructField] | list[UnionField],
+    ) -> BlockId:
+        if not fields:
+            raise ValueError(
+                f"Cannot emit {keyword} with no fields; provide at least one {field_type}"
+            )
+
+        self._CheckDistinct(
+            [item.name for item in fields],
+            f"{keyword} fields",
+        )
+        return self.line(
+            [
+                self.string(f"{keyword}("),
+                self.csv(
+                    [
+                        self.line(
+                            [
+                                self.Identifier(item.name),
+                                self.string(" "),
+                                self.Type(item.type),
+                            ]
+                        )
+                        for item in fields
+                    ]
+                ),
+                self.string(")"),
+            ]
+        )
 
     def _ColumnNames(self, columns: list[str], context: str) -> BlockId:
         if not columns:

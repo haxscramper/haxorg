@@ -213,18 +213,6 @@ def _cpp_string(value: str) -> str:
 
 
 @beartype
-def _cpp_identifier(value: str, context: str) -> str:
-    if re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", value) is None or value in _CPP_KEYWORDS:
-        raise ValueError(
-            f"Cannot use {value!r} as {context}: generated public C++ identifiers "
-            "must begin with an ASCII letter, contain only letters, digits, and "
-            "underscores, and cannot be C++ keywords"
-        )
-
-    return value
-
-
-@beartype
 def _fold_identifier(value: str) -> str:
     return value.translate(
         str.maketrans(
@@ -326,6 +314,26 @@ def _ordered_db_definitions(
 
 
 @beartype
+class DbTranslator:
+    def __init__(self, bundle: ModelBundle) -> None:
+        self.bundle = bundle
+
+    @beartype
+    def _cpp_identifier(self, value: str) -> str:
+        if (
+            re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", value) is None
+            or value in _CPP_KEYWORDS
+        ):
+            raise ValueError(
+                f"Cannot use {value!r}: generated public C++ identifiers "
+                "must begin with an ASCII letter, contain only letters, digits, and "
+                "underscores, and cannot be C++ keywords"
+            )
+
+        return value
+
+
+@beartype
 class _DbGenerator:
     def __init__(
         self,
@@ -334,10 +342,11 @@ class _DbGenerator:
         accessor_name: str,
         bundle: ModelBundle,
     ) -> None:
+        self.translator = DbTranslator(bundle)
         self.model = model
         self.bundle = bundle
         self.builder = sql.DuckDBAstBuilder(layout)
-        self.accessor_name = _cpp_identifier(accessor_name, "the accessor name")
+        self.accessor_name = self.translator._cpp_identifier(accessor_name)
         self.package = ".".join(model.get_package_tuple())
         self.cpp_type_translation = TypeTranslation(bundle=self.bundle)
 
@@ -539,10 +548,7 @@ class _DbGenerator:
             Name=QualType.ForName(enum_name),
             Fields=[
                 GenTuEnumField(
-                    Name=_cpp_identifier(
-                        field.name,
-                        f"a column enumerator for table {self.sql_names[key]!r}",
-                    ),
+                    Name=self.translator._cpp_identifier(field.name),
                     Doc=GenTuDoc(field.doc),
                     Value=index,
                 )
@@ -576,7 +582,7 @@ class _DbGenerator:
                         item.name,
                         item.name,
                     )
-                    _cpp_identifier(cpp_name, f"an enumerator of {key!r}")
+                    self.translator._cpp_identifier(cpp_name)
 
                     body.extend(
                         [
@@ -632,7 +638,7 @@ class _DbGenerator:
                 return enum_alias
 
             case RecordDef():
-                fields = self._fields(declaration.qname.qname)
+                fields = self.bundle.effective_fields(declaration.qname)
                 body.extend(
                     [
                         f"this->requireStruct(type, {len(fields)}, {_cpp_string(key)});",
@@ -747,7 +753,7 @@ class _DbGenerator:
         for table, column_enum in zip(tables, column_enums, strict=True):
             key = table.qname
             suffix = "_".join(table.qname.qname.parts())
-            _cpp_identifier(suffix, f"the accessor suffix for {key!r}")
+            self.translator._cpp_identifier(suffix)
 
             member_name = f"appender_{suffix}"
             fields.append(

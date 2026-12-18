@@ -125,11 +125,19 @@ class AstbuilderBase:
         return self.last_result
 
     def string(self, text: str) -> BlockId:
+        """
+        Direct code passthrough. This function is intended primarily for generating the
+        identifiers. Do not use it for the regular code generation -- it is an escape
+        hatch, not the go-to mechanism for writing the code. Using the `string()` to make
+        actual code leads to the ugly `def quote_cpp_string()` and reimplementation of
+        other functions that the ast builder already has for the respective languages.
+
+        """
         return self.b.text(text)
 
     def stack(self, *args: BlockId | List[BlockId]) -> BlockId:
         if any(isinstance(arg, list) for arg in args):
-            alist = list(itertools.chain(*args))
+            alist = list(itertools.chain(*args))  # type: ignore
             # assert 0 < len(alist)
             return self.b.stack(alist)
         else:
@@ -138,7 +146,7 @@ class AstbuilderBase:
 
     def line(self, *args: BlockId | List[BlockId]) -> BlockId:
         if any(isinstance(arg, list) for arg in args):
-            return self.b.line(list(itertools.chain(*args)))
+            return self.b.line(list(itertools.chain(*args)))  # type: ignore
         else:
             return self.b.line(args)
 
