@@ -9,7 +9,7 @@ from hstd_py_codegen.gen_cpp.iteration_macros import (
 from hstd_py_lib.indent_logging import (
     IndentedConfigInit,
     LoggingConfig,
-    read_logging_config,
+    parse_logging_config,
 )
 from hstd_py_lib.indent_logging import hstd_py_global_logger as logger
 from repo_py_orchestrate.codegen_config.codegen_type_groups import (
@@ -244,7 +244,7 @@ def gen_haxorg_source(
     def get_config(name: str, rel: str) -> LoggingConfig:
         if log_dir:
             logger.info(f"Writing {name} to log file {log_dir / rel}")
-            return read_logging_config(f"HAXORG_GEN_{name}", log_dir / rel)
+            return parse_logging_config(f"HAXORG_GEN_{name}", log_dir / rel)
 
         else:
             return LoggingConfig()

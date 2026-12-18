@@ -167,3 +167,7 @@ class ColText(HstdModel.Class):
     runes: list[ColRune] = HstdModel.Field(
         config=FieldConfig(cpp=CppFieldConfig(getter="getRunes", setter="setRunes"))
     )
+
+
+class UserTime(HstdModel.Class):
+    pass

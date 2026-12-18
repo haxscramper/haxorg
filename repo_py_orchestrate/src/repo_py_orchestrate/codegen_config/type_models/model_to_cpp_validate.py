@@ -12,7 +12,7 @@ from hstd_py_codegen.gen_cpp.codegen_ir import (
 from hstd_py_lib.indent_logging import (
     IndentLogger,
     LoggingConfig,
-    read_logging_config,
+    parse_logging_config,
     trace_indented,
 )
 from hstd_py_lib.script_logging import exception_note
@@ -42,7 +42,9 @@ class UnidataValidationGenerator(IndentLogger):
         *,
         ast: cpp.ASTBuilder,
         type_translation_class: type[TypeTranslation] = TypeTranslation,
-        log_config: LoggingConfig = read_logging_config("HAXORG_REPO_MODEL_TO_GENTU_LOG"),
+        log_config: LoggingConfig = parse_logging_config(
+            "HAXORG_REPO_MODEL_TO_GENTU_LOG"
+        ),
         dependencies: Sequence[ModelDef] = (),
     ) -> None:
         super().__init__(log_config=log_config)

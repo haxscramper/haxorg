@@ -23,8 +23,17 @@ from hstd_py_codegen.gen_cpp.codegen_ir import (
     parse_qual_type,
 )
 from hstd_py_codegen.gen_cpp.codegen_write import clear_generated_files, write_gen_ignore
+from hstd_py_lib.indent_logging import (
+    IndentedConfigInit,
+    IndentLogger,
+    parse_logging_config,
+)
 from hstd_py_lib.os_utils import ensure_clean_dir
-from hstd_py_lib.script_logging import TracebackFormatConfig, get_custom_traceback_handler
+from hstd_py_lib.script_logging import (
+    ExceptionContextNote,
+    TracebackFormatConfig,
+    get_custom_traceback_handler,
+)
 from hstd_py_text_layout.base.wrap import BlockId, TextLayout
 from hstd_py_unidata.model_ir import (
     ArrayT,
@@ -40,7 +49,9 @@ from hstd_py_unidata.model_ir import (
     RecordDef,
     TupleT,
     TypeRef,
+    VariantT,
     type_text,
+    type_text_debug,
 )
 
 from repo_py_orchestrate.codegen_config.db_models import sem_org_db_model
@@ -48,6 +59,7 @@ from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import
     ModelBundle,
     TypeTranslation,
 )
+from repo_py_orchestrate.codegen_config.type_models.org_native_model import OrgNativeModel
 from repo_py_orchestrate.codegen_config.type_models.org_sem_model import OrgSemModel
 from repo_py_orchestrate.codegen_config.type_models.org_shared_model import OrgSharedModel
 
@@ -84,6 +96,14 @@ _PRIMITIVE_TYPES: dict[PrimKind, sql.ScalarType] = {
 
 def _field_ref(f: FieldDef) -> Optional[tuple[ExternalT, str]]:
     return f.type.annotation.config.duckdb.reference
+
+
+def _override_type(f: FieldDef | TypeRef) -> Optional[str]:
+    if isinstance(f, FieldDef):
+        return _override_type(f.type)
+
+    else:
+        return f.annotation.config.duckdb.schema_type_override
 
 
 def is_not_null(f: FieldDef) -> bool:
@@ -246,6 +266,12 @@ def _db_type_dependencies(type_: TypeRef, bundle: ModelBundle) -> set[ExternalT]
                 result.update(_db_type_dependencies(element, bundle))
             return result
 
+        case VariantT():
+            result: set[ExternalT] = set()
+            for element in type_.cases:
+                result.update(_db_type_dependencies(element, bundle))
+            return result
+
         case _:
             return set()
 
@@ -297,8 +323,11 @@ def _ordered_db_definitions(
         dependencies[key] = required
 
         for reference in sorted(required, key=type_text):
-            if reference not in declarations:
-                pending.append(bundle.record_or_enum(reference))
+            if reference not in declarations and _override_type(reference) is None:
+                with ExceptionContextNote(
+                    f"{type_text_debug(reference)} {reference.annotation}"
+                ):
+                    pending.append(bundle.record_or_enum(reference))
 
     try:
         ordered = tuple(TopologicalSorter(dependencies).static_order())
@@ -333,16 +362,24 @@ class DbTranslator:
 
         return value
 
+    def union_conditional_field_for_type(self, value: TypeRef) -> str:
+        """
+        Generate the field name for the duckdb UNION type.
+        """
+        return type_text(value).lower()
+
 
 @beartype
-class _DbGenerator:
+class _DbGenerator(IndentLogger):
     def __init__(
         self,
         model: ModelDef,
         layout: TextLayout,
         accessor_name: str,
         bundle: ModelBundle,
+        log_config: IndentedConfigInit,
     ) -> None:
+        super().__init__(log_config=log_config)
         self.translator = DbTranslator(bundle)
         self.model = model
         self.bundle = bundle
@@ -357,6 +394,7 @@ class _DbGenerator:
         claimed_names: dict[str, ExternalT] = {}
 
         for declaration in self.definitions:
+            self.info(f"{declaration}")
             key = declaration.qname
             if key in self.sql_names:
                 raise ValueError(
@@ -398,7 +436,7 @@ class _DbGenerator:
                 self.cpp.string(config.name or field.name),
             )
 
-    def _sql_type(self, type_: TypeRef, context: str) -> sql.DuckDBDataType:
+    def _sql_type(self, type_: TypeRef) -> sql.DuckDBDataType:
         override = type_.annotation.config.duckdb.schema_type_override
         if override is not None:
             return sql.TypeExpression(override)
@@ -407,7 +445,7 @@ class _DbGenerator:
             case PrimT():
                 if type_.prim not in _PRIMITIVE_TYPES:
                     raise ValueError(
-                        f"Cannot generate SQL type for {context}: primitive "
+                        f"Cannot generate SQL type for primitive "
                         f"{type_.prim.value!r} has no concrete storage mapping. "
                         "Provide duckdb.schema_type_override and a compatible "
                         "C++ value conversion"
@@ -416,21 +454,21 @@ class _DbGenerator:
                 return _PRIMITIVE_TYPES[type_.prim]
 
             case OptT():
-                return self._sql_type(type_.elem, context)
+                return self._sql_type(type_.elem)
 
             case ListT():
-                return sql.ListType(self._sql_type(type_.elem, context))
+                return sql.ListType(self._sql_type(type_.elem))
 
             case ArrayT():
                 return sql.ArrayType(
-                    element=self._sql_type(type_.elem, context),
+                    element=self._sql_type(type_.elem),
                     size=type_.size,
                 )
 
             case MapT():
                 return sql.MapType(
-                    key=self._sql_type(type_.key, context),
-                    value=self._sql_type(type_.value, context),
+                    key=self._sql_type(type_.key),
+                    value=self._sql_type(type_.value),
                 )
 
             case TupleT():
@@ -438,7 +476,7 @@ class _DbGenerator:
                     fields=[
                         sql.StructField(
                             name=f"item_{index}",
-                            type=self._sql_type(element, context),
+                            type=self._sql_type(element),
                         )
                         for index, element in enumerate(type_.elems)
                     ]
@@ -447,9 +485,20 @@ class _DbGenerator:
             case ExternalT():
                 return sql.QualifiedName(self.sql_names[type_])
 
+            case VariantT():
+                return sql.UnionType(
+                    [
+                        sql.UnionField(
+                            name=self.translator.union_conditional_field_for_type(f),
+                            type=self._sql_type(f),
+                        )
+                        for f in type_.cases
+                    ]
+                )
+
             case _:
                 raise ValueError(
-                    f"Cannot generate SQL type for {context}: "
+                    f"Cannot generate SQL type for "
                     f"{type_text(type_)!r} has no unambiguous DuckDB storage "
                     "representation. Provide duckdb.schema_type_override and "
                     "a compatible C++ value conversion"
@@ -537,7 +586,7 @@ class _DbGenerator:
             columns=[
                 sql.ColumnParams(
                     name=field.name,
-                    type=self._sql_type(field.type, f"{key}.{field.name}"),
+                    type=self._sql_type(field.type),
                     not_null=is_not_null(field),
                     unique=field.config.duckdb.is_unique,
                 )
@@ -559,7 +608,9 @@ class _DbGenerator:
                     Doc=GenTuDoc(field.doc),
                     Value=index,
                 )
-                for index, field in enumerate(self._fields(declaration.qname.qname))
+                for index, field in enumerate(
+                    self.bundle.effective_fields(declaration.qname)
+                )
             ],
         )
 
@@ -793,10 +844,7 @@ class _DbGenerator:
                                             fields=[
                                                 sql.StructField(
                                                     name=field.name,
-                                                    type=self._sql_type(
-                                                        field.type,
-                                                        f"{key}.{field.name}",
-                                                    ),
+                                                    type=self._sql_type(field.type),
                                                 )
                                                 for field in self.bundle.effective_fields(
                                                     declaration.qname
@@ -986,9 +1034,13 @@ def main(root_dir: Path, log_dir: Path) -> None:
             [
                 typed_model,
                 OrgSemModel.get_typed(),
-                OrgSharedModel.get_typed(),
+                OrgSharedModel.get_typed(
+                    log_config=parse_logging_config(log_dir.joinpath("shared_model.log"))
+                ),
+                OrgNativeModel.get_typed(),
             ]
         ),
+        log_config=parse_logging_config(log_dir.joinpath("db.log")),
     ).generate()
 
     write_gen_ignore(root_dir / ".fdignore")

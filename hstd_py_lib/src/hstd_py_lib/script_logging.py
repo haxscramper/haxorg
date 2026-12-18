@@ -343,6 +343,7 @@ def should_ignore_traceback_frame(frame: FrameType) -> bool:
 class TracebackFormatConfig:
     truncate_value: bool = True
     show_args: bool = False
+    show_self_arg: bool = False
     show_argument_type_annotated: bool = False
     show_argument_type_runtime: bool = False
     use_python_syntax: bool = field(default_factory=lambda: sys.stdout.isatty())
@@ -371,6 +372,9 @@ def collect_traceback_frames(
                 arg_names = frame.f_code.co_varnames[: frame.f_code.co_argcount]
 
                 for arg_name in arg_names:
+                    if arg_name in ["self"] and not config.show_self_arg:
+                        continue
+
                     if arg_name in frame.f_locals:
                         arg_value = frame.f_locals[arg_name]
                         args[arg_name] = arg_value

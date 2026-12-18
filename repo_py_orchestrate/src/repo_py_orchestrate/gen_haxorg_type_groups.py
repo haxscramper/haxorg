@@ -23,7 +23,7 @@ from hstd_py_lib.indent_logging import (
     IndentedConfigInit,
     LoggingConfig,
     beartype,
-    read_logging_config,
+    parse_logging_config,
 )
 from hstd_py_lib.indent_logging import (
     hstd_py_global_logger as logger,
@@ -249,7 +249,9 @@ class OrgModelToGentu(ModelToGenTu):
         *,
         ast: cpp.ASTBuilder,
         type_translation_class: type[TypeTranslation],
-        log_config: LoggingConfig = read_logging_config("HAXORG_REPO_MODEL_TO_GENTU_LOG"),
+        log_config: LoggingConfig = parse_logging_config(
+            "HAXORG_REPO_MODEL_TO_GENTU_LOG"
+        ),
         dependencies: Sequence[ModelDef] = (),
     ) -> None:
         super().__init__(
@@ -298,7 +300,7 @@ def get_pyhaxorg_type_groups_via_dsl(
                 parse_typed,
             ],
             type_translation_class=OrgTypeTranslation,
-            log_config=read_logging_config(
+            log_config=parse_logging_config(
                 "HAXORG_SEM_SHARED_MODEL_CONVERT",
                 log_file=log_dir.joinpath("sem_shared_model_convert.log")
                 if log_dir
@@ -314,7 +316,7 @@ def get_pyhaxorg_type_groups_via_dsl(
             ],
             ast=ast,
             type_translation_class=OrgTypeTranslation,
-            log_config=read_logging_config(
+            log_config=parse_logging_config(
                 "HAXORG_SEM_ORG_MODEL_CONVERT",
                 log_file=log_dir.joinpath("sem_org_model_convert.log")
                 if log_dir

@@ -286,7 +286,11 @@ class AnnotationResolver(IndentLogger):
                 and (args := get_args(ann))
                 and isinstance(args[1], ExternalT)
             ):
-                return self.resolve(args[1], scope, globals_map, type_params)
+                result = self.resolve(args[1], scope, globals_map, type_params)
+                if 2 < len(args) and isinstance(args[2], TypeAnnotation):
+                    result = model_update(result, annotation=args[2])
+
+                return result
 
             case PrimT() | ExternalT() | TypeParamT():
                 return ann
@@ -399,7 +403,7 @@ class AnnotationResolver(IndentLogger):
         return self.resolve(value, scope, module_globals, type_params)
 
     @trace_indented_callbacks(
-        lambda logger, args: logger.debug(f"mapped {ast.unparse(args['node'])}"),
+        lambda logger, args: logger.debug(f"expr to type {ast.unparse(args['node'])}"),
         lambda logger, args, result: logger.debug(f"-> {type_text_debug(result)}"),
     )
     def expr_to_type(
@@ -509,7 +513,7 @@ class AnnotationResolver(IndentLogger):
                     and elts[0].id == "object"
                     and (annotation_value := try_eval_as_annotation(elts[2]))
                 ):
-                    # self.debug(f"Found annotated type {ast.unparse(node)}")
+                    self.debug(f"Found annotated type {ast.unparse(node)}")
                     # Annotated[object, M.T_["Ext"], TypeAnnotation()] for external
                     # types that also need annotation at the usage location.
                     result = apply_annotation(

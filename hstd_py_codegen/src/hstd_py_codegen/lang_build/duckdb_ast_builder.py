@@ -4,6 +4,7 @@ from enum import Enum
 
 import hstd_py_text_layout.astbuilder.astbuilder_base as base
 from beartype import beartype
+from hstd_py_lib.type_utils import beartype_dataclasses
 from hstd_py_text_layout.base.wrap import BlockId, TextLayout
 
 
@@ -49,7 +50,6 @@ class ScalarType(Enum):
     UUID = "UUID"
 
 
-@beartype
 @dataclass
 class DecimalType:
     precision: int = 18
@@ -58,14 +58,12 @@ class DecimalType:
     """Number of fractional digits, from zero through precision."""
 
 
-@beartype
 @dataclass
 class ListType:
     element: "DuckDBDataType"
     """Type of each element in a variable-length list."""
 
 
-@beartype
 @dataclass
 class ArrayType:
     element: "DuckDBDataType"
@@ -74,7 +72,6 @@ class ArrayType:
     """Positive number of elements in the array."""
 
 
-@beartype
 @dataclass
 class MapType:
     key: "DuckDBDataType"
@@ -83,7 +80,6 @@ class MapType:
     """Type of map values."""
 
 
-@beartype
 @dataclass
 class StructField:
     name: str
@@ -92,14 +88,12 @@ class StructField:
     """Type of the nested field."""
 
 
-@beartype
 @dataclass
 class StructType:
     fields: list[StructField]
     """Ordered fields of the struct."""
 
 
-@beartype
 @dataclass
 class UnionField:
     name: str
@@ -108,14 +102,12 @@ class UnionField:
     """Type of the union member."""
 
 
-@beartype
 @dataclass
 class UnionType:
     fields: list[UnionField]
     """Ordered members of the union type."""
 
 
-@beartype
 @dataclass
 class TypeExpression:
     """Trusted SQL type expression supplied by backend configuration."""
@@ -135,6 +127,8 @@ type DuckDBDataType = (
     | QualifiedName
     | TypeExpression
 )
+
+beartype_dataclasses(globals())
 
 
 @beartype

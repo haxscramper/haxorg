@@ -172,8 +172,9 @@ def parse_logging_rules(content: str) -> tuple[CategoryRule, ...]:
 # something like "get the logging config for this class" based on the class name. The
 # logging directory is still required, but the rest has sensible defaults.
 @beartype
-def read_logging_config(
-    env_var_prefix: str, log_file: Optional[Path] = None
+def parse_logging_config(
+    log_file: Optional[Path] = None,
+    env_var_prefix: str = "HSTD_PY_INDENTED",
 ) -> LoggingConfig:
     """
     Read the `{env_var_prefix}_(RULES|LOG_FILE|NAME)` variables to create
@@ -753,7 +754,7 @@ def global_indented_call[**P, R](
     return decorate
 
 
-hstd_py_global_logger = IndentLogger(read_logging_config("HSTD_PY_GLOBAL_LOG"))
+hstd_py_global_logger = IndentLogger(parse_logging_config(None, "HSTD_PY_GLOBAL_LOG"))
 """
 Global logger instance. Note; the 'HSTD_PY_GLOBAL_LOG' will configure the global
 logger instance, it *will not apply the config globally* -- each indented logger

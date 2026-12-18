@@ -16,6 +16,7 @@ from hstd_py_unidata.model_ir import (
     CppModelConfig,
     CppTypeConfig,
     CppVariantConfig,
+    DuckDbTypeConfig,
     EnumConfig,
     FieldConfig,
     MethodConfig,
@@ -1421,7 +1422,13 @@ class OrgCodeEvalInput(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
         name: str
-        value: Annotated[object, OrgNativeModel._T["OrgJson"]]
+        value: Annotated[
+            object,
+            OrgNativeModel._T["OrgJson"],
+            TypeAnnotation(
+                config=TypeConfig(duckdb=DuckDbTypeConfig(schema_type_override="JSON"))
+            ),
+        ]
 
     class ResultType(OrgSharedModel.Enum):
         """What context to use for results"""
@@ -1954,7 +1961,13 @@ class NamedProperty(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
         name: str
-        value: Annotated[object, OrgNativeModel._T["OrgJson"]]
+        value: Annotated[
+            object,
+            OrgNativeModel._T["OrgJson"],
+            TypeAnnotation(
+                config=TypeConfig(duckdb=DuckDbTypeConfig(schema_type_override="JSON"))
+            ),
+        ]
 
     class CustomSubtreeFlags(OrgSharedModel.Class):
         """Free-form flags"""
