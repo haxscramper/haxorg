@@ -290,6 +290,21 @@ class IndentFormatter(logging.Formatter):
                 return format_suffix_line(f"{prefix}{message}", suffix)
 
 
+@beartype
+@dataclass(frozen=True)
+class IndentedLogLocation:
+    """Source location used in place of the logging statement's location."""
+
+    filename: str
+    """Source filename, as recorded in the log record."""
+
+    line: int
+    """One-based source line number."""
+
+    function: str
+    """Name of the function containing the source location."""
+
+
 class IndentLogger:
     """
     Per-object logging with the indentation support.
@@ -382,10 +397,17 @@ class IndentLogger:
         severity: LogSeverity,
         message: str,
         category: str,
+        *,
+        loc: IndentedLogLocation | None = None,
     ) -> None:
-        filename, line, function, _stack = self.backend.findCaller(
-            stacklevel=3,
-        )
+        if loc is None:
+            filename, line, function, _stack = self.backend.findCaller(
+                stacklevel=3,
+            )
+        else:
+            filename = loc.filename
+            line = loc.line
+            function = loc.function
 
         record = self.backend.makeRecord(
             name=self.backend.name,
@@ -407,26 +429,68 @@ class IndentLogger:
         if self.backend.handlers:
             self.backend.handle(record)
 
-    def trace(self, message: str, *, category: str = "default") -> None:
-        self.emit(LogSeverity.TRACE, message, category)
+    def trace(
+        self,
+        message: str,
+        *,
+        category: str = "default",
+        loc: IndentedLogLocation | None = None,
+    ) -> None:
+        self.emit(LogSeverity.TRACE, message, category, loc=loc)
 
-    def debug(self, message: str, *, category: str = "default") -> None:
-        self.emit(LogSeverity.DEBUG, message, category)
+    def debug(
+        self,
+        message: str,
+        *,
+        category: str = "default",
+        loc: IndentedLogLocation | None = None,
+    ) -> None:
+        self.emit(LogSeverity.DEBUG, message, category, loc=loc)
 
-    def info(self, message: str, *, category: str = "default") -> None:
-        self.emit(LogSeverity.INFO, message, category)
+    def info(
+        self,
+        message: str,
+        *,
+        category: str = "default",
+        loc: IndentedLogLocation | None = None,
+    ) -> None:
+        self.emit(LogSeverity.INFO, message, category, loc=loc)
 
-    def warning(self, message: str, *, category: str = "default") -> None:
-        self.emit(LogSeverity.WARNING, message, category)
+    def warning(
+        self,
+        message: str,
+        *,
+        category: str = "default",
+        loc: IndentedLogLocation | None = None,
+    ) -> None:
+        self.emit(LogSeverity.WARNING, message, category, loc=loc)
 
-    def error(self, message: str, *, category: str = "default") -> None:
-        self.emit(LogSeverity.ERROR, message, category)
+    def error(
+        self,
+        message: str,
+        *,
+        category: str = "default",
+        loc: IndentedLogLocation | None = None,
+    ) -> None:
+        self.emit(LogSeverity.ERROR, message, category, loc=loc)
 
-    def fatal(self, message: str, *, category: str = "default") -> None:
-        self.emit(LogSeverity.FATAL, message, category)
+    def fatal(
+        self,
+        message: str,
+        *,
+        category: str = "default",
+        loc: IndentedLogLocation | None = None,
+    ) -> None:
+        self.emit(LogSeverity.FATAL, message, category, loc=loc)
 
-    def critical(self, message: str, *, category: str = "default") -> None:
-        self.emit(LogSeverity.FATAL, message, category)
+    def critical(
+        self,
+        message: str,
+        *,
+        category: str = "default",
+        loc: IndentedLogLocation | None = None,
+    ) -> None:
+        self.emit(LogSeverity.FATAL, message, category, loc=loc)
 
     def flush(self) -> None:
         for handler in self.backend.handlers:
@@ -524,13 +588,157 @@ def indentation_scope(logger: IndentLogger) -> Iterator[None]:
         logger.on_dedent()
 
 
+class IndentedCallLocation(StrEnum):
+    CalledAt = "called_at"
+    CalledBy = "called_by"
+
+
+@beartype
+def _capture_indented_call_location(
+    show_location: IndentedCallLocation,
+    *,
+    filter_frames: bool,
+) -> IndentedLogLocation:
+    from .script_logging import should_ignore_traceback_frame
+
+    remaining = 0 if show_location == IndentedCallLocation.CalledAt else 1
+    frame = inspect.currentframe()
+
+    try:
+        while frame is not None:
+            internal = frame.f_globals.get("__name__") == __name__
+            ignored = filter_frames and should_ignore_traceback_frame(frame)
+
+            if not internal and not ignored:
+                if remaining == 0:
+                    return IndentedLogLocation(
+                        filename=frame.f_code.co_filename,
+                        line=frame.f_lineno,
+                        function=frame.f_code.co_name,
+                    )
+
+                remaining -= 1
+
+            frame = frame.f_back
+
+        raise RuntimeError(
+            f"Cannot capture logging location {show_location.value!r}: "
+            f"the stack has no matching caller with filter_frames={filter_frames}"
+        )
+    finally:
+        del frame
+
+
+@beartype
+@dataclass
+class IndentedCallContext:
+    """Arguments, result, and location-aware logging for one decorated call."""
+
+    logger: IndentLogger
+    """Underlying logger used to emit callback messages."""
+
+    arguments: dict[str, Any]
+    """Explicitly supplied arguments bound to their parameter names."""
+
+    loc: IndentedLogLocation | None = None
+    """Captured invocation location, or None to use each logging statement."""
+
+    filter_frames: bool = True
+    """Whether automatic location capture excludes traceback noise."""
+
+    def __getitem__(self, name: str) -> Any:
+        return self.arguments[name]
+
+    def emit(
+        self,
+        severity: LogSeverity,
+        message: str,
+        category: str = "default",
+        *,
+        loc: IndentedLogLocation | None = None,
+    ) -> None:
+        location = loc if loc is not None else self.loc
+        if location is None:
+            location = _capture_indented_call_location(
+                IndentedCallLocation.CalledAt,
+                filter_frames=self.filter_frames,
+            )
+
+        self.logger.emit(severity, message, category, loc=location)
+
+    def trace(
+        self,
+        message: str,
+        *,
+        category: str = "default",
+        loc: IndentedLogLocation | None = None,
+    ) -> None:
+        self.emit(LogSeverity.TRACE, message, category, loc=loc)
+
+    def debug(
+        self,
+        message: str,
+        *,
+        category: str = "default",
+        loc: IndentedLogLocation | None = None,
+    ) -> None:
+        self.emit(LogSeverity.DEBUG, message, category, loc=loc)
+
+    def info(
+        self,
+        message: str,
+        *,
+        category: str = "default",
+        loc: IndentedLogLocation | None = None,
+    ) -> None:
+        self.emit(LogSeverity.INFO, message, category, loc=loc)
+
+    def warning(
+        self,
+        message: str,
+        *,
+        category: str = "default",
+        loc: IndentedLogLocation | None = None,
+    ) -> None:
+        self.emit(LogSeverity.WARNING, message, category, loc=loc)
+
+    def error(
+        self,
+        message: str,
+        *,
+        category: str = "default",
+        loc: IndentedLogLocation | None = None,
+    ) -> None:
+        self.emit(LogSeverity.ERROR, message, category, loc=loc)
+
+    def fatal(
+        self,
+        message: str,
+        *,
+        category: str = "default",
+        loc: IndentedLogLocation | None = None,
+    ) -> None:
+        self.emit(LogSeverity.FATAL, message, category, loc=loc)
+
+    def critical(
+        self,
+        message: str,
+        *,
+        category: str = "default",
+        loc: IndentedLogLocation | None = None,
+    ) -> None:
+        self.emit(LogSeverity.FATAL, message, category, loc=loc)
+
+
 @beartype
 def decorate_indented[**P, R](
     function: Callable[P, R],
     resolve_logger: Callable[[tuple[Any, ...]], IndentLogger],
-    callback: Callable[[IndentLogger, dict[str, Any]], Any] | None = None,
+    callback: Callable[[IndentedCallContext], Any] | None = None,
     *,
-    after: Callable[[IndentLogger, dict[str, Any], Any], Any] | None = None,
+    after: Callable[[IndentedCallContext, Any], Any] | None = None,
+    show_location: IndentedCallLocation | None = None,
+    filter_frames: bool = True,
 ) -> Callable[P, R]:
     if inspect.isgeneratorfunction(function) or inspect.isasyncgenfunction(function):
         raise TypeError(
@@ -541,21 +749,33 @@ def decorate_indented[**P, R](
 
     signature = inspect.signature(function)
 
-    def prepare_logger(
+    def _prepare_context(
         args: tuple[Any, ...],
         kwargs: dict[str, Any],
-    ) -> IndentLogger:
+    ) -> IndentedCallContext:
         logger = resolve_logger(args)
+        context = IndentedCallContext(
+            logger=logger,
+            arguments=dict(signature.bind(*args, **kwargs).arguments),
+            loc=(
+                _capture_indented_call_location(
+                    show_location,
+                    filter_frames=filter_frames,
+                )
+                if show_location is not None
+                else None
+            ),
+            filter_frames=filter_frames,
+        )
+
         if callback is not None:
-            callback(logger, signature.bind(*args, **kwargs).arguments)
+            callback(context)
 
-        return logger
+        return context
 
-    def report_result[T](
-        logger: IndentLogger, args: tuple[Any, ...], kwargs: dict[str, Any], result: T
-    ) -> T:
+    def _report_result[T](context: IndentedCallContext, result: T) -> T:
         if after is not None:
-            after(logger, signature.bind(*args, **kwargs).arguments, result)
+            after(context, result)
 
         return result
 
@@ -563,22 +783,22 @@ def decorate_indented[**P, R](
 
         @wraps(function)
         async def __wrapped_skip_asynchronous(*args: P.args, **kwargs: P.kwargs) -> Any:
-            logger = prepare_logger(args, kwargs)
-            with logger.trace_indent():
+            context = _prepare_context(args, kwargs)
+            with context.logger.trace_indent():
                 result = await cast(Awaitable[Any], function(*args, **kwargs))
 
-            return report_result(logger, args, kwargs, result)
+            return _report_result(context, result)
 
         return cast(Callable[P, R], __wrapped_skip_asynchronous)
     else:
 
         @wraps(function)
         def __wrapped_skip_synchronous(*args: P.args, **kwargs: P.kwargs) -> R:
-            logger = prepare_logger(args, kwargs)
-            with logger.trace_indent():
+            context = _prepare_context(args, kwargs)
+            with context.logger.trace_indent():
                 result = function(*args, **kwargs)
 
-            return report_result(logger, args, kwargs, result)
+            return _report_result(context, result)
 
         return __wrapped_skip_synchronous
 
@@ -597,14 +817,23 @@ def get_object_logger(args: tuple[Any, ...]) -> IndentLogger:
 
 @beartype
 def trace_indented[**P, R](
-    callback: Callable[[IndentLogger, dict[str, Any]], Any] | None = None,
+    callback: Callable[[IndentedCallContext], Any] | None = None,
+    *,
+    show_location: IndentedCallLocation | None = None,
+    filter_frames: bool = True,
 ) -> Callable[[Callable[P, R]], Callable[P, R]]:
-    """Indent the receiving object's logger for a synchronous or async method."""
+    """Indent an instance method and optionally report its call context."""
 
-    def decorate(function: Callable[P, R]) -> Callable[P, R]:
-        return decorate_indented(function, get_object_logger, callback)
+    def _decorate(function: Callable[P, R]) -> Callable[P, R]:
+        return decorate_indented(
+            function,
+            get_object_logger,
+            callback,
+            show_location=show_location,
+            filter_frames=filter_frames,
+        )
 
-    return decorate
+    return _decorate
 
 
 def global_indent() -> AbstractContextManager[None]:
@@ -613,53 +842,75 @@ def global_indent() -> AbstractContextManager[None]:
 
 @beartype
 def global_indented[**P, R](
-    callback: Callable[[IndentLogger, dict[str, Any]], Any] | None = None,
+    callback: Callable[[IndentedCallContext], Any] | None = None,
+    *,
+    show_location: IndentedCallLocation | None = None,
+    filter_frames: bool = True,
 ) -> Callable[[Callable[P, R]], Callable[P, R]]:
-    """Indent the global logger for a synchronous or async function."""
+    """Indent a function globally and optionally report its call context."""
 
-    def decorate(function: Callable[P, R]) -> Callable[P, R]:
+    def _decorate(function: Callable[P, R]) -> Callable[P, R]:
         return decorate_indented(
             function,
             lambda args: hstd_py_global_logger,
             callback,
+            show_location=show_location,
+            filter_frames=filter_frames,
         )
 
-    return decorate
+    return _decorate
 
 
 @beartype
 def trace_indented_callbacks[**P, R](
-    before: Optional[Callable[[IndentLogger, dict[str, Any]], Any]] = None,
-    after: Optional[Callable[[IndentLogger, dict[str, Any], R], Any]] = None,
+    before: Callable[[IndentedCallContext], Any] | None = None,
+    after: Callable[[IndentedCallContext, Any], Any] | None = None,
+    *,
+    show_location: IndentedCallLocation | None = None,
+    filter_frames: bool = True,
 ) -> Callable[[Callable[P, R]], Callable[P, R]]:
     """Report supplied arguments and successful results on the receiving logger."""
 
-    def decorate(function: Callable[P, R]) -> Callable[P, R]:
-        return decorate_indented(function, get_object_logger, before, after=after)
+    def _decorate(function: Callable[P, R]) -> Callable[P, R]:
+        return decorate_indented(
+            function,
+            get_object_logger,
+            before,
+            after=after,
+            show_location=show_location,
+            filter_frames=filter_frames,
+        )
 
-    return decorate
+    return _decorate
 
 
 @beartype
 def global_indented_callbacks[**P, R](
-    before: Optional[Callable[[IndentLogger, dict[str, Any]], Any]] = None,
-    after: Optional[Callable[[IndentLogger, dict[str, Any], Any], Any]] = None,
+    before: Callable[[IndentedCallContext], Any] | None = None,
+    after: Callable[[IndentedCallContext, Any], Any] | None = None,
+    *,
+    show_location: IndentedCallLocation | None = None,
+    filter_frames: bool = True,
 ) -> Callable[[Callable[P, R]], Callable[P, R]]:
     """Report supplied arguments and successful results on the global logger."""
 
-    def decorate(function: Callable[P, R]) -> Callable[P, R]:
+    def _decorate(function: Callable[P, R]) -> Callable[P, R]:
         return decorate_indented(
             function,
             lambda args: hstd_py_global_logger,
             before,
             after=after,
+            show_location=show_location,
+            filter_frames=filter_frames,
         )
 
-    return decorate
+    return _decorate
 
 
 @runtime_checkable
 class IndentLogMethod(Protocol):
+    """Unbound logging method accepting an explicit source location."""
+
     def __call__(
         self,
         logger: IndentLogger,
@@ -667,30 +918,33 @@ class IndentLogMethod(Protocol):
         /,
         *,
         category: str = "default",
-    ) -> None: ...
+        loc: IndentedLogLocation | None = None,
+    ) -> None:
+        """Emit a message, optionally replacing its detected source location."""
+        ...
 
 
 def _call_messages[**P, R](
     function: Callable[P, R],
     log: IndentLogMethod,
-    exclude_args: list[str],
-    filter_call: Optional[Callable[[dict[str, Any]], bool]],
+    exclude_args: tuple[str, ...],
+    filter_call: Callable[[dict[str, Any]], bool] | None,
 ) -> tuple[
-    Callable[[IndentLogger, dict[str, Any]], None],
-    Callable[[IndentLogger, Any], None],
+    Callable[[IndentedCallContext], None],
+    Callable[[IndentedCallContext, Any], None],
 ]:
     from .script_logging import format_named_value
 
     name = function.__qualname__
     width = 90
 
-    def before(logger: IndentLogger, arguments: dict[str, Any]) -> None:
-        if filter_call and not filter_call(arguments):
+    def _before(context: IndentedCallContext) -> None:
+        if filter_call is not None and not filter_call(context.arguments):
             return
 
         lines = [f"{name}()"]
-        name_width = max(map(len, arguments), default=0)
-        for argument, value in arguments.items():
+        name_width = max(map(len, context.arguments), default=0)
+        for argument, value in context.arguments.items():
             if argument in exclude_args:
                 continue
 
@@ -702,56 +956,78 @@ def _call_messages[**P, R](
                     name_width=name_width,
                 )
             )
-        log(logger, "\n".join(lines))
 
-    def after(logger: IndentLogger, result: Any) -> None:
+        log(context.logger, "\n".join(lines), loc=context.loc)
+
+    def _after(context: IndentedCallContext, result: Any) -> None:
         lines = [f"{name} returned"]
         lines.extend(
-            format_named_value("result", result, width=width, name_width=len("result"))
+            format_named_value(
+                "result",
+                result,
+                width=width,
+                name_width=len("result"),
+            )
         )
-        log(logger, "\n".join(lines))
+        log(context.logger, "\n".join(lines), loc=context.loc)
 
-    return before, after
+    return _before, _after
 
 
 @beartype
 def trace_indented_call[**P, R](
     log: IndentLogMethod = IndentLogger.debug,
-    exclude_args: list[str] = list(),
-    filter_call: Optional[Callable[[dict[str, Any]], bool]] = None,
+    exclude_args: list[str] | None = None,
+    filter_call: Callable[[dict[str, Any]], bool] | None = None,
+    *,
+    show_location: IndentedCallLocation | None = None,
+    filter_frames: bool = True,
 ) -> Callable[[Callable[P, R]], Callable[P, R]]:
     """Log a method's supplied arguments and successful result."""
 
-    def decorate(function: Callable[P, R]) -> Callable[P, R]:
+    def _decorate(function: Callable[P, R]) -> Callable[P, R]:
         before, after = _call_messages(
             function,
             log,
-            exclude_args=exclude_args,
+            exclude_args=tuple(exclude_args) if exclude_args is not None else (),
             filter_call=filter_call,
         )
-        return trace_indented_callbacks(before, after)(function)
+        return trace_indented_callbacks(
+            before,
+            after,
+            show_location=show_location,
+            filter_frames=filter_frames,
+        )(function)
 
-    return decorate
+    return _decorate
 
 
 @beartype
 def global_indented_call[**P, R](
     log: IndentLogMethod = IndentLogger.debug,
-    exclude_args: list[str] = list(),
-    filter_call: Optional[Callable[[dict[str, Any]], bool]] = None,
+    exclude_args: list[str] | None = None,
+    filter_call: Callable[[dict[str, Any]], bool] | None = None,
+    *,
+    show_location: IndentedCallLocation | None = None,
+    filter_frames: bool = True,
 ) -> Callable[[Callable[P, R]], Callable[P, R]]:
     """Log a function's supplied arguments and successful result globally."""
 
-    def decorate(function: Callable[P, R]) -> Callable[P, R]:
+    def _decorate(function: Callable[P, R]) -> Callable[P, R]:
         before, after = _call_messages(
             function,
             log,
-            exclude_args=exclude_args,
+            exclude_args=tuple(exclude_args) if exclude_args is not None else (),
             filter_call=filter_call,
         )
-        return global_indented_callbacks(before, after)(function)
+        return global_indented_callbacks(
+            before,
+            after,
+            show_location=show_location,
+            filter_frames=filter_frames,
+        )(function)
 
-    return decorate
+    return _decorate
 
 
 hstd_py_global_logger = IndentLogger(parse_logging_config(None, "HSTD_PY_GLOBAL_LOG"))

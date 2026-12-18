@@ -154,6 +154,8 @@ class KindEnumFieldConfig(FrozenModel):
 
 @beartype
 class DuckDbTypeConfig(FrozenModel):
+    comment: Optional[str] = None
+    "Additional comment generated for the type usage"
     schema_type_override: Optional[str] = None
     "Override the type of the generated duckdb column"
     reference: Optional[tuple[ExternalT, str]] = None

@@ -55,6 +55,7 @@ from hstd_py_unidata.model_ir import (
 )
 
 from repo_py_orchestrate.codegen_config.db_models import sem_org_db_model
+from repo_py_orchestrate.codegen_config.type_models.common_model import HstdModel
 from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import (
     ModelBundle,
     TypeTranslation,
@@ -302,7 +303,11 @@ def _ordered_db_definitions(
                 required.update(_db_type_dependencies(field.type, bundle))
 
                 reference = _field_ref(field)
-                if declaration.config.duckdb.is_table and reference is not None:
+                if (
+                    declaration.config.duckdb.is_table
+                    and reference is not None
+                    and _override_type(field) is None
+                ):
                     target_ref, target_name = reference
                     target = bundle.record_or_enum(target_ref)
 
@@ -337,7 +342,8 @@ def _ordered_db_definitions(
             "Cannot order database declarations because dependencies "
             f"contain a cycle: {cycle}; recursive SQL value types and "
             "mutually dependent table foreign keys cannot be created "
-            "by this generator"
+            "by this generator. Type usages:\n - "
+            f"{'\n - '.join(type_text_debug(it) for it in error.args[1])}"
         ) from error
 
     return tuple(declarations[key] for key in ordered)
@@ -1017,6 +1023,7 @@ class _DbGenerator(IndentLogger):
 @click.argument("log_dir", type=Path, default=Path("/tmp/haxorg_tests/codegen"))
 def main(root_dir: Path, log_dir: Path) -> None:
     root_dir = root_dir.resolve()
+
     log_dir = log_dir.resolve()
 
     clear_generated_files()
@@ -1033,11 +1040,14 @@ def main(root_dir: Path, log_dir: Path) -> None:
         bundle=ModelBundle(
             [
                 typed_model,
-                OrgSemModel.get_typed(),
+                OrgSemModel.get_typed(
+                    log_config=parse_logging_config(log_dir.joinpath("sem_model.log"))
+                ),
                 OrgSharedModel.get_typed(
                     log_config=parse_logging_config(log_dir.joinpath("shared_model.log"))
                 ),
                 OrgNativeModel.get_typed(),
+                HstdModel.get_typed(),
             ]
         ),
         log_config=parse_logging_config(log_dir.joinpath("db.log")),

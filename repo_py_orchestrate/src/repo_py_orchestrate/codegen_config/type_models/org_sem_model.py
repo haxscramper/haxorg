@@ -16,10 +16,13 @@ from hstd_py_unidata.model_ir import (
     CppModelConfig,
     CppSectionCode,
     CppVariantConfig,
+    DuckDbTypeConfig,
     FieldConfig,
     MethodConfig,
     ModelConfig,
     ModelDef,
+    TypeAnnotation,
+    TypeConfig,
 )
 from repo_py_orchestrate.codegen_config.codegen_type_groups import OrgTypeGroup
 from repo_py_orchestrate.codegen_config.type_models.common_model import HstdModel
@@ -427,7 +430,13 @@ class BlockCode(Block, OrgSemModel.Class):
 
 
 class HashTag(Inline, OrgSemModel.Class):
-    text: Annotated[object, OrgSharedModel._T["HashTagText"]]
+    text: Annotated[
+        object,
+        OrgSharedModel._T["HashTagText"],
+        TypeAnnotation(
+            config=TypeConfig(duckdb=DuckDbTypeConfig(schema_type_override="INTEGER[]"))
+        ),
+    ]
 
     __config__(config=_SEM_NODE_CONFIG)
 
