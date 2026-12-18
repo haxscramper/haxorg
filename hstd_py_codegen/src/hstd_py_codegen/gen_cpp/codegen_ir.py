@@ -1069,7 +1069,7 @@ class GenTuIdent:
 @beartype
 @dataclass
 class GenTuDoc:
-    brief: str
+    brief: str = ""
     full: str = ""
 
 
@@ -1120,8 +1120,8 @@ class GenTuEnum:
     "IR for enum"
 
     Name: QualType
-    Doc: GenTuDoc
     Fields: List[GenTuEnumField]
+    Doc: GenTuDoc = field(default_factory=lambda: GenTuDoc())
     Base: Optional[str] = "short int"
     IsForwardDecl: bool = False
     OriginalPath: Optional[Path] = None
