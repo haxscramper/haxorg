@@ -23,8 +23,12 @@ from hstd_py_codegen.gen_cpp.codegen_ir import (
     GenTuInclude,
     GenTuPass,
     GenTuStruct,
+    GenTuTemplateGroup,
+    GenTuTemplateParams,
+    GenTuTemplateTypename,
     GenUnit,
     QualType,
+    TemplateParamKind,
     parse_qual_type,
 )
 from hstd_py_codegen.gen_cpp.codegen_write import (
@@ -720,7 +724,7 @@ class _DbGenerator(IndentLogger):
                     [
                         self.cpp.XCallPtr(
                             self.cpp.string("this"),
-                            "toValue",
+                            "convertValue",
                             [
                                 self._field_access(field),
                                 self.cpp.CallStatic(
@@ -983,17 +987,6 @@ class _DbGenerator(IndentLogger):
                 Bases=[self.base_type],
                 Fields=fields,
                 Methods=methods,
-                Nested=[
-                    GenTuPass(
-                        self.cpp.line(
-                            [
-                                self.cpp.string("using "),
-                                self.cpp.Type(self.base_type),
-                                self.cpp.string("::toValue;"),
-                            ]
-                        )
-                    )
-                ],
             ),
         )
 
@@ -1013,7 +1006,7 @@ def main(root_dir: Path, log_dir: Path) -> None:
 
     layout = TextLayout()
 
-    gen_resut = _DbGenerator(
+    gen = _DbGenerator(
         typed_model,
         layout,
         "DbAccessor",
@@ -1031,7 +1024,10 @@ def main(root_dir: Path, log_dir: Path) -> None:
             ]
         ),
         log_config=parse_logging_config(log_dir.joinpath("db.log")),
-    ).generate()
+    )
+    gen_resut = gen.generate()
+
+    Space = parse_qual_type("hstd::ext::db")
 
     files = GenFiles(
         [
@@ -1049,10 +1045,45 @@ def main(root_dir: Path, log_dir: Path) -> None:
                         "haxorg_cpp_org_cli/src/haxorg_cpp_org_cli/db_sem_appender.hpp"
                     ),
                     entries=[
+                        GenTuPass("#pragma once"),
                         GenTuInclude("haxorg_cpp_org_cli/db_appender_base.hpp"),
+                        GenTuInclude("haxorg_cpp_org_cli/db_appender_org_utils.hpp"),
                         GenTuInclude("haxorg_cpp_org_lib/sem/SemOrgTypes.hpp"),
                         *gen_resut.column_enums,
                         gen_resut.accessor,
+                        GenTuStruct(
+                            Name=cpp.QualType.ForName(
+                                "DuckDbConverter",
+                                Spaces=[Space],
+                            ),
+                            IsTemplateRecord=True,
+                            Bases=[
+                                cpp.QualType.ForName(
+                                    "DuckDbConverterViaAppender",
+                                    Params=[gen_resut.accessor.Name],
+                                    Spaces=[Space],
+                                )
+                            ],
+                            IsExplicitInstantiation=True,
+                            ExplicitTemplateParams=[QualType(Name="T")],
+                            TemplateParams=GenTuTemplateParams(
+                                Stacks=[
+                                    GenTuTemplateGroup(
+                                        Params=[
+                                            GenTuTemplateTypename(
+                                                Kind=TemplateParamKind.Type,
+                                                TypeExpr=QualType(Name="T"),
+                                                Concept=QualType(
+                                                    Name="DuckConvertibleByAppender",
+                                                    Params=[gen_resut.accessor.Name],
+                                                    Spaces=[Space],
+                                                ),
+                                            )
+                                        ]
+                                    )
+                                ]
+                            ),
+                        ),
                     ],
                 ),
                 source=GenTu(

@@ -1,5 +1,9 @@
 #pragma once
 
+#include <hstd_cpp_lib/stdlib/Str.hpp>
+#include <hstd_cpp_lib/stdlib/containers/Map.hpp>
+#include <hstd_cpp_lib/stdlib/containers/Vec.hpp>
+
 #include <duckdb.hpp>
 #include <fmt/format.h>
 #include <fmt/ranges.h>
@@ -23,6 +27,7 @@
 
 #include <hstd_cpp_lib/system/reflection.hpp>
 
+
 namespace hstd::ext::db {
 
 /// Detect an explicit appender conversion overload for T.
@@ -37,14 +42,7 @@ concept DuckConvertibleByAppender = requires(
 /// Specialize explicitly for each supported C++ type.
 template <typename T>
 struct DuckDbConverter {
-    /// Reject types without a registered converter specialization.
-    template <typename Appender>
-    static duckdb::Value convert(Appender&, T const&, duckdb::LogicalType const&) {
-        static_assert(
-            std::is_same_v<T, void>,
-            "No DuckDB conversion exists for this C++ type. "
-            "Provide a DuckDbConverter<T> specialization.");
-    }
+    HSTD_BASE_TEMPLATE_CLASS_ERR(DuckDbConverter);
 };
 
 /// Delegate conversion to the selected appender's explicit overloads.
@@ -112,9 +110,10 @@ struct DuckDbConverterViaMap {
         Map const&                 value,
         duckdb::LogicalType const& type) {
         if (type.id() != duckdb::LogicalTypeId::MAP) {
-            throw std::invalid_argument{fmt::format(
-                "Cannot convert a C++ map to SQL type {}; expected MAP",
-                type.ToString())};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "Cannot convert a C++ map to SQL type {}; expected MAP",
+                    type.ToString()));
         }
 
         auto const& keyType   = duckdb::MapType::KeyType(type);
@@ -188,22 +187,24 @@ struct DuckDbConverterViaRange {
                 auto        values      = convertElements(elementType);
 
                 if (values.size() != duckdb::ArrayType::GetSize(type)) {
-                    throw std::invalid_argument{fmt::format(
-                        "Cannot convert a C++ range to {}: "
-                        "expected {} elements, received {}",
-                        type.ToString(),
-                        duckdb::ArrayType::GetSize(type),
-                        values.size())};
+                    throw hstd::invalid_argument::init(
+                        hstd::fmt(
+                            "Cannot convert a C++ range to {}: "
+                            "expected {} elements, received {}",
+                            type.ToString(),
+                            duckdb::ArrayType::GetSize(type),
+                            values.size()));
                 }
 
                 return duckdb::Value::ARRAY(elementType, std::move(values));
             }
 
             default: {
-                throw std::invalid_argument{fmt::format(
-                    "Cannot convert a C++ range to SQL type {}; "
-                    "expected LIST or ARRAY",
-                    type.ToString())};
+                throw hstd::invalid_argument::init(
+                    hstd::fmt(
+                        "Cannot convert a C++ range to SQL type {}; "
+                        "expected LIST or ARRAY",
+                        type.ToString()));
             }
         }
     }
@@ -259,6 +260,10 @@ template <>
 struct DuckDbConverter<std::string> : DuckDbConverterViaString {};
 
 template <>
+struct DuckDbConverter<hstd::Str> : DuckDbConverterViaString {};
+
+
+template <>
 struct DuckDbConverter<std::string_view> : DuckDbConverterViaString {};
 
 template <>
@@ -294,6 +299,43 @@ template <typename Key, typename Value, typename Hash, typename Equal, typename 
 struct DuckDbConverter<std::unordered_map<Key, Value, Hash, Equal, Allocator>>
     : DuckDbConverterViaMap<std::unordered_map<Key, Value, Hash, Equal, Allocator>> {};
 
+template <typename Key, typename Value, typename Hash>
+struct DuckDbConverter<hstd::UnorderedMap<Key, Value, Hash>>
+    : DuckDbConverterViaMap<hstd::UnorderedMap<Key, Value, Hash>> {};
+
+template <typename... Items>
+struct DuckDbConverter<std::variant<Items...>> {
+    template <typename Appender>
+    static duckdb::Value convert(
+        Appender&                     appender,
+        std::variant<Items...> const& value,
+        duckdb::LogicalType const&    target_type) {
+
+        duckdb::vector<duckdb::pair<duckdb::Identifier, duckdb::LogicalType>> members{};
+
+        members.reserve(sizeof...(Items));
+
+        for (int index{0}; index < static_cast<int>(sizeof...(Items)); ++index) {
+            members.emplace_back(
+                duckdb::UnionType::GetMemberName(target_type, index),
+                duckdb::UnionType::GetMemberType(target_type, index));
+        }
+
+        return std::visit(
+            [&](auto const& active_value) -> duckdb::Value {
+                auto const tag{static_cast<uint8_t>(value.index())};
+
+                return duckdb::Value::UNION(
+                    std::move(members),
+                    tag,
+                    appender.convertValue(
+                        active_value,
+                        duckdb::UnionType::GetMemberType(target_type, tag)));
+            },
+            value);
+    }
+};
+
 template <typename... Items>
 struct DuckDbConverter<std::tuple<Items...>>
     : DuckDbConverterViaTuple<std::tuple<Items...>> {};
@@ -305,6 +347,21 @@ struct DuckDbConverter<std::pair<First, Second>>
 template <typename T, typename Allocator>
 struct DuckDbConverter<std::vector<T, Allocator>>
     : DuckDbConverterViaRange<std::vector<T, Allocator>> {};
+
+template <typename T>
+struct DuckDbConverter<hstd::Vec<T>> : DuckDbConverterViaRange<hstd::Vec<T>> {};
+
+template <hstd::DescribedEnum E>
+struct DuckDbConverter<E> {
+    template <typename Appender>
+    static duckdb::Value convert(
+        Appender&                  appender,
+        E const&                   value,
+        duckdb::LogicalType const& type) {
+        return hstd::ext::db::DuckDbConverterViaString::convert(
+            appender, hstd::fmt1(value), type);
+    }
+};
 
 template <typename T, auto Size>
 struct DuckDbConverter<std::array<T, Size>>
@@ -379,11 +436,12 @@ struct DbAppenderBase : DbAppenderStorage {
         auto& state = getAppenderState(appender);
 
         if (static_cast<int>(sizeof...(Args)) != static_cast<int>(state.types.size())) {
-            throw std::invalid_argument{fmt::format(
-                "Cannot append to {}: expected {} values, received {}",
-                state.target,
-                state.types.size(),
-                sizeof...(Args))};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "Cannot append to {}: expected {} values, received {}",
+                    state.target,
+                    state.types.size(),
+                    sizeof...(Args)));
         }
 
         try {

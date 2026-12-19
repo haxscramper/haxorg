@@ -750,7 +750,7 @@ class GenTuTemplateTypename:
     "Name/definition of the template type, `typename N` -- this field will hold `N`"
     Variadic: bool = False
     "Whether template type parameter was declared as variadic"
-    Concept: Optional[str] = None
+    Concept: Optional[QualType] = None
     "Constraining concept for the template type"
     Default: Optional[QualType] = None
     "Default type for the parameter"

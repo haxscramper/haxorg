@@ -1,7 +1,9 @@
 #include "db_appender_base.hpp"
 
+#include <fmt/ranges.h>
 #include <fstream>
 #include <iterator>
+
 
 namespace hstd::ext::db {
 
@@ -9,10 +11,11 @@ namespace {
 
 std::string quoteIdentifier(std::string const& value) {
     if (value.empty() || value.find('\0') != std::string::npos) {
-        throw std::invalid_argument{fmt::format(
-            "Invalid DuckDB identifier {:?}: identifiers must be "
-            "nonempty and cannot contain NUL characters",
-            value)};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Invalid DuckDB identifier {:?}: identifiers must be "
+                "nonempty and cannot contain NUL characters",
+                value));
     }
 
     std::string result{"\""};
@@ -35,27 +38,30 @@ DbAppenderStorage::DbAppenderStorage(
     : db{databasePath.string()}, conn{db} {
     std::ifstream input{schemaPath, std::ios::binary};
     if (!input) {
-        throw std::runtime_error{fmt::format(
-            "Cannot open DuckDB schema file {:?}; provide a readable "
-            "SQL schema file",
-            schemaPath.string())};
+        throw hstd::runtime_error::init(
+            hstd::fmt(
+                "Cannot open DuckDB schema file {:?}; provide a readable "
+                "SQL schema file",
+                schemaPath.string()));
     }
 
     std::string schema{
         std::istreambuf_iterator<char>{input}, std::istreambuf_iterator<char>{}};
 
     if (input.bad()) {
-        throw std::runtime_error{fmt::format(
-            "Failed while reading DuckDB schema file {:?}", schemaPath.string())};
+        throw hstd::runtime_error::init(
+            hstd::fmt(
+                "Failed while reading DuckDB schema file {:?}", schemaPath.string()));
     }
 
     auto result = conn.Query(schema);
     if (result->HasError()) {
-        throw std::runtime_error{fmt::format(
-            "Cannot initialize DuckDB database {:?} using schema {:?}: {}",
-            databasePath.string(),
-            schemaPath.string(),
-            result->GetError())};
+        throw hstd::runtime_error::init(
+            hstd::fmt(
+                "Cannot initialize DuckDB database {:?} using schema {:?}: {}",
+                databasePath.string(),
+                schemaPath.string(),
+                result->GetError()));
     }
 }
 
@@ -63,10 +69,11 @@ duckdb::Appender* DbAppenderStorage::createAppender(
     std::string const&              table,
     std::vector<std::string> const& columns) {
     if (columns.empty()) {
-        throw std::invalid_argument{fmt::format(
-            "Cannot create an appender for table {:?}: "
-            "the ordered column list is empty",
-            table)};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Cannot create an appender for table {:?}: "
+                "the ordered column list is empty",
+                table));
     }
 
     std::vector<std::string> quotedColumns;
@@ -77,16 +84,17 @@ duckdb::Appender* DbAppenderStorage::createAppender(
 
     auto query = fmt::format(
         "SELECT {} FROM {} LIMIT 0",
-        fmt::join(quotedColumns, ", "),
+        hstd::join(", "_str_view, quotedColumns),
         quoteIdentifier(table));
 
     auto result = conn.Query(query);
     if (result->HasError()) {
-        throw std::runtime_error{fmt::format(
-            "Cannot resolve appender columns for {} ({}): {}",
-            table,
-            fmt::join(columns, ", "),
-            result->GetError())};
+        throw hstd::runtime_error::init(
+            hstd::fmt(
+                "Cannot resolve appender columns for {} ({}): {}",
+                table,
+                hstd::join(", "_str_view, columns),
+                result->GetError()));
     }
 
     auto const&                      resultTypes = result->GetTypes();
@@ -104,7 +112,7 @@ duckdb::Appender* DbAppenderStorage::createAppender(
     appenders.push_back(
         AppenderState{
             .appender = std::move(appender),
-            .target   = fmt::format("{} ({})", table, fmt::join(columns, ", ")),
+            .target   = fmt::format("{} ({})", table, hstd::join(", ", columns)),
             .types    = std::move(types),
         });
     appenderIndices.insert_or_assign(pointer, index);
@@ -142,24 +150,26 @@ void DbAppenderStorage::requireStruct(
     int                        expectedFields,
     std::string_view           context) {
     if (type.id() != duckdb::LogicalTypeId::STRUCT) {
-        throw std::invalid_argument{fmt::format(
-            "Cannot convert {} to SQL type {}; expected STRUCT "
-            "with {} fields",
-            context,
-            type.ToString(),
-            expectedFields)};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Cannot convert {} to SQL type {}; expected STRUCT "
+                "with {} fields",
+                context,
+                type.ToString(),
+                expectedFields));
     }
 
     int actualFields = static_cast<int>(duckdb::StructType::GetChildCount(type));
 
     if (actualFields != expectedFields) {
-        throw std::invalid_argument{fmt::format(
-            "Cannot convert {} to {}: expected {} struct fields, "
-            "received {}",
-            context,
-            type.ToString(),
-            expectedFields,
-            actualFields)};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Cannot convert {} to {}: expected {} struct fields, "
+                "received {}",
+                context,
+                type.ToString(),
+                expectedFields,
+                actualFields));
     }
 }
 
