@@ -1,10 +1,14 @@
 -- AUTOGEN FILE DO NOT EDIT MANUALLY
 /* clang-format off */
 LOAD json;
+CREATE TYPE LinkTarget_Kind AS ENUM ('Raw', 'Id', 'CustomId', 'SubtreeTitle', 'Person', 'UserProtocol', 'Internal', 'Footnote', 'File', 'Attachment');
+
 CREATE TYPE SubtreeCompletion AS
             STRUCT(done INTEGER,
                    "full" INTEGER,
                    isPercent BOOLEAN);
+
+COMMENT ON TYPE SubtreeCompletion IS 'Completion status of the subtree list element; Non-recursive';
 
 CREATE TYPE SubtreeLogHead_Kind AS ENUM ('Priority', 'Note', 'Refile', 'Clock', 'State', 'Deadline', 'Schedule', 'Tag', 'Unknown');
 
@@ -23,6 +27,43 @@ CREATE TYPE AttrValue_LispValue AS
 
 CREATE TYPE AttrValue_TextValue AS
             STRUCT("value" VARCHAR);
+
+CREATE TYPE LinkTarget_Attachment AS
+            STRUCT(file VARCHAR);
+
+CREATE TYPE LinkTarget_CustomId AS
+            STRUCT("text" VARCHAR);
+
+COMMENT ON TYPE LinkTarget_CustomId IS 'Link to the `CUSTOM_ID`';
+
+CREATE TYPE LinkTarget_File AS
+            STRUCT(file VARCHAR);
+
+CREATE TYPE LinkTarget_Footnote AS
+            STRUCT("target" VARCHAR);
+
+CREATE TYPE LinkTarget_Id AS
+            STRUCT("text" VARCHAR);
+
+COMMENT ON TYPE LinkTarget_Id IS 'Subtree `ID` target';
+
+CREATE TYPE LinkTarget_Internal AS
+            STRUCT("target" VARCHAR);
+
+CREATE TYPE LinkTarget_Person AS
+            STRUCT("name" VARCHAR);
+
+CREATE TYPE LinkTarget_Raw AS
+            STRUCT("text" VARCHAR);
+
+COMMENT ON TYPE LinkTarget_Raw IS 'URL/URI link that does not fit org''s built-in protocols, or HTTP(s) link';
+
+CREATE TYPE LinkTarget_UserProtocol AS
+            STRUCT(protocol VARCHAR,
+                   "target" VARCHAR);
+
+CREATE TYPE SubtreePath AS
+            STRUCT(path VARCHAR[]);
 
 CREATE TYPE NamedProperty_ArchiveCategory AS
             STRUCT(category VARCHAR);
@@ -43,13 +84,19 @@ CREATE TYPE NamedProperty_Blocker AS
 CREATE TYPE NamedProperty_CustomId AS
             STRUCT("value" VARCHAR);
 
+COMMENT ON TYPE NamedProperty_CustomId IS 'Custom property with unparsed arguments';
+
 CREATE TYPE NamedProperty_CustomRaw AS
             STRUCT("name" VARCHAR,
                    "value" VARCHAR);
 
+COMMENT ON TYPE NamedProperty_CustomRaw IS 'Custom property with unparsed arguments';
+
 CREATE TYPE NamedProperty_CustomSubtreeJson AS
             STRUCT("name" VARCHAR,
                    "value" JSON);
+
+COMMENT ON TYPE NamedProperty_CustomSubtreeJson IS 'Free-form JSON';
 
 CREATE TYPE NamedProperty_Effort AS
             STRUCT("hours" INTEGER,
@@ -74,6 +121,8 @@ CREATE TYPE NamedProperty_ExportOptions AS
 CREATE TYPE NamedProperty_HashtagDef AS
             STRUCT(hashtag INTEGER[]);
 
+COMMENT ON TYPE NamedProperty_HashtagDef IS 'Definition of a hashtag entry';
+
 CREATE TYPE NamedProperty_Nonblocking AS
             STRUCT(isBlocking BOOLEAN);
 
@@ -83,16 +132,17 @@ CREATE TYPE NamedProperty_Ordered AS
 CREATE TYPE NamedProperty_RadioId AS
             STRUCT(words VARCHAR[]);
 
+COMMENT ON TYPE NamedProperty_RadioId IS 'Radio target ID';
+
 CREATE TYPE NamedProperty_Trigger AS
             STRUCT(_unit BOOLEAN);
 
 CREATE TYPE NamedProperty_Unnumbered AS
             STRUCT(_unit BOOLEAN);
 
-CREATE TYPE SubtreePath AS
-            STRUCT(path VARCHAR[]);
-
 CREATE TYPE SubtreeTodoSource AS ENUM ('Checkbox', 'Todo', 'Both');
+
+COMMENT ON TYPE SubtreeTodoSource IS 'Where to take todo completion statistics from';
 
 CREATE TYPE NamedProperty_Visibility_Level AS ENUM ('Folded', 'Children', 'Content', 'All');
 
@@ -112,6 +162,10 @@ CREATE TYPE AttrValue AS
                                 filereference AttrValue_FileReference,
                                 lispvalue AttrValue_LispValue));
 
+CREATE TYPE LinkTarget_SubtreeTitle AS
+            STRUCT(title SubtreePath,
+                   "level" INTEGER);
+
 CREATE TYPE NamedProperty_ArchiveOlpath AS
             STRUCT(path SubtreePath);
 
@@ -123,6 +177,8 @@ CREATE TYPE NamedProperty_CookieData AS
             STRUCT(isRecursive BOOLEAN,
                    "source" SubtreeTodoSource);
 
+COMMENT ON TYPE NamedProperty_CookieData IS '`:COOKIE_DATA:` for the subtree completion calculation';
+
 CREATE TYPE NamedProperty_Visibility AS
             STRUCT("level" NamedProperty_Visibility_Level);
 
@@ -133,6 +189,18 @@ CREATE TYPE TimeValue AS
 
 CREATE TYPE AttrList AS
             STRUCT(items AttrValue[]);
+
+CREATE TYPE LinkTarget AS
+            STRUCT("data" UNION(raw LinkTarget_Raw,
+                                id LinkTarget_Id,
+                                customid LinkTarget_CustomId,
+                                subtreetitle LinkTarget_SubtreeTitle,
+                                person LinkTarget_Person,
+                                userprotocol LinkTarget_UserProtocol,
+                                internal LinkTarget_Internal,
+                                footnote LinkTarget_Footnote,
+                                file LinkTarget_File,
+                                attachment LinkTarget_Attachment));
 
 CREATE TYPE NamedProperty_Created AS
             STRUCT("time" TimeValue);
@@ -146,9 +214,13 @@ CREATE TYPE NamedProperty_CustomArgs AS
                    sub VARCHAR,
                    attrs AttrGroup);
 
+COMMENT ON TYPE NamedProperty_CustomArgs IS 'Custom property with unparsed arguments';
+
 CREATE TYPE NamedProperty_CustomSubtreeFlags AS
             STRUCT("name" VARCHAR,
                    "value" AttrGroup);
+
+COMMENT ON TYPE NamedProperty_CustomSubtreeFlags IS 'Free-form flags';
 
 CREATE TYPE NamedProperty AS
             STRUCT("data" UNION(nonblocking NamedProperty_Nonblocking,
@@ -179,6 +251,8 @@ CREATE TYPE NamedProperty AS
                                 customsubtreejson NamedProperty_CustomSubtreeJson,
                                 customsubtreeflags NamedProperty_CustomSubtreeFlags));
 
+COMMENT ON TYPE NamedProperty IS 'Single subtree property';
+
 CREATE TABLE Node (
   id INTEGER NOT NULL,
   kind VARCHAR NOT NULL,
@@ -187,6 +261,8 @@ CREATE TABLE Node (
   file_id INTEGER,
   PRIMARY KEY (id)
 );
+COMMENT ON TABLE Node IS 'Main table of all nodes; all other tables reuse the same ID as the node primary key.
+None of the individual tables for the nodes declare a new primary IDs.';
 
 CREATE TABLE HashTagFlat (
   id INTEGER NOT NULL,
@@ -194,11 +270,13 @@ CREATE TABLE HashTagFlat (
   PRIMARY KEY (id)
 );
 
+
 CREATE TABLE "Source" (
   id INTEGER NOT NULL,
   path VARCHAR,
   PRIMARY KEY (id)
 );
+
 
 CREATE TABLE Attached (
   owner_id INTEGER NOT NULL,
@@ -210,6 +288,7 @@ CREATE TABLE Attached (
   PRIMARY KEY (owner_id, node_id)
 );
 
+
 CREATE TABLE Cell (
   node_id INTEGER NOT NULL,
   "index" INTEGER NOT NULL,
@@ -218,6 +297,7 @@ CREATE TABLE Cell (
   FOREIGN KEY (node_id) REFERENCES Node (id)
 );
 
+
 CREATE TABLE Directory (
   node_id INTEGER NOT NULL,
   rel_path VARCHAR NOT NULL,
@@ -225,6 +305,7 @@ CREATE TABLE Directory (
   PRIMARY KEY (node_id),
   FOREIGN KEY (node_id) REFERENCES Node (id)
 );
+
 
 CREATE TABLE File (
   node_id INTEGER NOT NULL,
@@ -235,6 +316,7 @@ CREATE TABLE File (
   FOREIGN KEY (node_id) REFERENCES Node (id)
 );
 
+
 CREATE TABLE List (
   node_id INTEGER NOT NULL,
   is_description BOOLEAN NOT NULL,
@@ -242,6 +324,7 @@ CREATE TABLE List (
   PRIMARY KEY (node_id),
   FOREIGN KEY (node_id) REFERENCES Node (id)
 );
+
 
 CREATE TABLE ListItem (
   node_id INTEGER NOT NULL,
@@ -253,6 +336,7 @@ CREATE TABLE ListItem (
   FOREIGN KEY (node_id) REFERENCES Node (id)
 );
 
+
 CREATE TABLE Nesting (
   from_id INTEGER NOT NULL,
   to_id INTEGER NOT NULL,
@@ -260,6 +344,7 @@ CREATE TABLE Nesting (
   FOREIGN KEY (to_id) REFERENCES Node (id),
   PRIMARY KEY (from_id, to_id)
 );
+COMMENT ON TABLE Nesting IS 'Direct nesting between nodes.';
 
 CREATE TABLE Paragraph (
   node_id INTEGER NOT NULL,
@@ -267,9 +352,11 @@ CREATE TABLE Paragraph (
   timestamp_id BIGINT,
   admonition VARCHAR,
   tags INTEGER[] NOT NULL,
+  links INTEGER[] NOT NULL,
   PRIMARY KEY (node_id),
   FOREIGN KEY (node_id) REFERENCES Node (id)
 );
+
 
 CREATE TABLE "Row" (
   node_id INTEGER NOT NULL,
@@ -278,12 +365,14 @@ CREATE TABLE "Row" (
   FOREIGN KEY (node_id) REFERENCES Node (id)
 );
 
+
 CREATE TABLE "Table" (
   node_id INTEGER NOT NULL,
   is_block BOOLEAN NOT NULL,
   PRIMARY KEY (node_id),
   FOREIGN KEY (node_id) REFERENCES Node (id)
 );
+
 
 CREATE TABLE "Time" (
   node_id INTEGER NOT NULL,
@@ -292,6 +381,7 @@ CREATE TABLE "Time" (
   FOREIGN KEY (node_id) REFERENCES Node (id)
 );
 
+
 CREATE TABLE HashTagNode (
   node_id INTEGER NOT NULL,
   hashtag_id INTEGER NOT NULL,
@@ -299,6 +389,7 @@ CREATE TABLE HashTagNode (
   FOREIGN KEY (hashtag_id) REFERENCES HashTagFlat (id),
   PRIMARY KEY (node_id, hashtag_id)
 );
+
 
 CREATE TABLE Subtree (
   id INTEGER NOT NULL,
@@ -319,12 +410,14 @@ CREATE TABLE Subtree (
   FOREIGN KEY (title) REFERENCES Paragraph (node_id)
 );
 
+
 CREATE TABLE TimeDynamic (
   node_id INTEGER NOT NULL,
   expr VARCHAR NOT NULL,
   PRIMARY KEY (node_id),
   FOREIGN KEY (node_id) REFERENCES "Time" (node_id)
 );
+
 
 CREATE TABLE TimeStatic (
   node_id INTEGER NOT NULL,
@@ -334,6 +427,7 @@ CREATE TABLE TimeStatic (
   PRIMARY KEY (node_id),
   FOREIGN KEY (node_id) REFERENCES "Time" (node_id)
 );
+
 
 CREATE TABLE SubtreeLogHead (
   subtree_id INTEGER NOT NULL,
@@ -348,6 +442,22 @@ CREATE TABLE SubtreeLogHead (
   PRIMARY KEY (subtree_id, index)
 );
 
+
+CREATE TABLE Link (
+  node_id INTEGER NOT NULL,
+  parent_paragraph INTEGER NOT NULL,
+  description_paragraph INTEGER,
+  link_kind LinkTarget_Kind NOT NULL,
+  link_target LinkTarget NOT NULL,
+  PRIMARY KEY (node_id),
+  FOREIGN KEY (node_id) REFERENCES Node (id),
+  FOREIGN KEY (parent_paragraph) REFERENCES Node (id)
+);
+
+COMMENT ON COLUMN Link.node_id IS 'ID of the link node itself';
+COMMENT ON COLUMN Link.parent_paragraph IS 'ID of the parent paragraph node.';
+COMMENT ON COLUMN Link.description_paragraph IS 'Optional paragraph used as a description for the link';
+
 CREATE TABLE SubtreeProperties (
   subtree_id INTEGER NOT NULL,
   "index" INTEGER NOT NULL,
@@ -356,5 +466,6 @@ CREATE TABLE SubtreeProperties (
   FOREIGN KEY (subtree_id) REFERENCES Subtree (id),
   PRIMARY KEY (subtree_id, index)
 );
+
 
 /* clang-format on */

@@ -544,14 +544,14 @@ void Exporter<V, R>::visit(R& res, sem::OrgDiagnostics::InternalError const& obj
 
 template <typename V, typename R>
 void Exporter<V, R>::visitNoNode(R& res, In<sem::NoNode> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
 }
 
 template <typename V, typename R>
 void Exporter<V, R>::visitErrorItem(R& res, In<sem::ErrorItem> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, diag);
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
@@ -559,7 +559,7 @@ void Exporter<V, R>::visitErrorItem(R& res, In<sem::ErrorItem> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitErrorGroup(R& res, In<sem::ErrorGroup> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, diagnostics);
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
@@ -567,7 +567,7 @@ void Exporter<V, R>::visitErrorGroup(R& res, In<sem::ErrorGroup> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitStmt(R& res, In<sem::Stmt> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, attached);
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
@@ -575,28 +575,28 @@ void Exporter<V, R>::visitStmt(R& res, In<sem::Stmt> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitInline(R& res, In<sem::Inline> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
 }
 
 template <typename V, typename R>
 void Exporter<V, R>::visitStmtList(R& res, In<sem::StmtList> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
 }
 
 template <typename V, typename R>
 void Exporter<V, R>::visitEmpty(R& res, In<sem::Empty> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
 }
 
 template <typename V, typename R>
 void Exporter<V, R>::visitCmd(R& res, In<sem::Cmd> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, attrs);
   __org_field(res, object, attached);
   __org_field(res, object, loc);
@@ -605,7 +605,7 @@ void Exporter<V, R>::visitCmd(R& res, In<sem::Cmd> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitBlock(R& res, In<sem::Block> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, attrs);
   __org_field(res, object, attached);
   __org_field(res, object, loc);
@@ -614,7 +614,7 @@ void Exporter<V, R>::visitBlock(R& res, In<sem::Block> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitLineCommand(R& res, In<sem::LineCommand> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, attrs);
   __org_field(res, object, attached);
   __org_field(res, object, loc);
@@ -623,7 +623,7 @@ void Exporter<V, R>::visitLineCommand(R& res, In<sem::LineCommand> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitAttached(R& res, In<sem::Attached> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, attrs);
   __org_field(res, object, attached);
   __org_field(res, object, loc);
@@ -632,7 +632,7 @@ void Exporter<V, R>::visitAttached(R& res, In<sem::Attached> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitLeaf(R& res, In<sem::Leaf> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, text);
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
@@ -640,7 +640,7 @@ void Exporter<V, R>::visitLeaf(R& res, In<sem::Leaf> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitCmdCaption(R& res, In<sem::CmdCaption> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, text);
   __org_field(res, object, attrs);
   __org_field(res, object, attached);
@@ -650,7 +650,7 @@ void Exporter<V, R>::visitCmdCaption(R& res, In<sem::CmdCaption> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitCmdCreator(R& res, In<sem::CmdCreator> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, text);
   __org_field(res, object, attrs);
   __org_field(res, object, attached);
@@ -660,7 +660,7 @@ void Exporter<V, R>::visitCmdCreator(R& res, In<sem::CmdCreator> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitCmdAuthor(R& res, In<sem::CmdAuthor> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, text);
   __org_field(res, object, attrs);
   __org_field(res, object, attached);
@@ -670,7 +670,7 @@ void Exporter<V, R>::visitCmdAuthor(R& res, In<sem::CmdAuthor> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitCmdEmail(R& res, In<sem::CmdEmail> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, text);
   __org_field(res, object, attrs);
   __org_field(res, object, attached);
@@ -680,7 +680,7 @@ void Exporter<V, R>::visitCmdEmail(R& res, In<sem::CmdEmail> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitCmdLanguage(R& res, In<sem::CmdLanguage> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, text);
   __org_field(res, object, attrs);
   __org_field(res, object, attached);
@@ -690,7 +690,7 @@ void Exporter<V, R>::visitCmdLanguage(R& res, In<sem::CmdLanguage> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitCmdColumns(R& res, In<sem::CmdColumns> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, view);
   __org_field(res, object, attrs);
   __org_field(res, object, attached);
@@ -700,7 +700,7 @@ void Exporter<V, R>::visitCmdColumns(R& res, In<sem::CmdColumns> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitCmdName(R& res, In<sem::CmdName> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, name);
   __org_field(res, object, attrs);
   __org_field(res, object, attached);
@@ -710,7 +710,7 @@ void Exporter<V, R>::visitCmdName(R& res, In<sem::CmdName> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitCmdCustomArgs(R& res, In<sem::CmdCustomArgs> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, name);
   __org_field(res, object, isAttached);
   __org_field(res, object, attrs);
@@ -721,7 +721,7 @@ void Exporter<V, R>::visitCmdCustomArgs(R& res, In<sem::CmdCustomArgs> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitCmdCustomRaw(R& res, In<sem::CmdCustomRaw> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, name);
   __org_field(res, object, isAttached);
   __org_field(res, object, text);
@@ -732,7 +732,7 @@ void Exporter<V, R>::visitCmdCustomRaw(R& res, In<sem::CmdCustomRaw> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitCmdCustomText(R& res, In<sem::CmdCustomText> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, name);
   __org_field(res, object, isAttached);
   __org_field(res, object, text);
@@ -743,7 +743,7 @@ void Exporter<V, R>::visitCmdCustomText(R& res, In<sem::CmdCustomText> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitCmdCall(R& res, In<sem::CmdCall> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, name);
   __org_field(res, object, fileName);
   __org_field(res, object, insideHeaderAttrs);
@@ -758,7 +758,7 @@ void Exporter<V, R>::visitCmdCall(R& res, In<sem::CmdCall> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitCmdTblfm(R& res, In<sem::CmdTblfm> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, expr);
   __org_field(res, object, attrs);
   __org_field(res, object, attached);
@@ -768,7 +768,7 @@ void Exporter<V, R>::visitCmdTblfm(R& res, In<sem::CmdTblfm> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitBlockCenter(R& res, In<sem::BlockCenter> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, attrs);
   __org_field(res, object, attached);
   __org_field(res, object, loc);
@@ -777,7 +777,7 @@ void Exporter<V, R>::visitBlockCenter(R& res, In<sem::BlockCenter> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitBlockQuote(R& res, In<sem::BlockQuote> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, attrs);
   __org_field(res, object, attached);
   __org_field(res, object, loc);
@@ -786,7 +786,7 @@ void Exporter<V, R>::visitBlockQuote(R& res, In<sem::BlockQuote> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitBlockComment(R& res, In<sem::BlockComment> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, attached);
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
@@ -794,7 +794,7 @@ void Exporter<V, R>::visitBlockComment(R& res, In<sem::BlockComment> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitBlockVerse(R& res, In<sem::BlockVerse> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, attrs);
   __org_field(res, object, attached);
   __org_field(res, object, loc);
@@ -803,7 +803,7 @@ void Exporter<V, R>::visitBlockVerse(R& res, In<sem::BlockVerse> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitBlockDynamicFallback(R& res, In<sem::BlockDynamicFallback> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, name);
   __org_field(res, object, attrs);
   __org_field(res, object, attached);
@@ -813,7 +813,7 @@ void Exporter<V, R>::visitBlockDynamicFallback(R& res, In<sem::BlockDynamicFallb
 
 template <typename V, typename R>
 void Exporter<V, R>::visitBlockExample(R& res, In<sem::BlockExample> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, attrs);
   __org_field(res, object, attached);
   __org_field(res, object, loc);
@@ -822,7 +822,7 @@ void Exporter<V, R>::visitBlockExample(R& res, In<sem::BlockExample> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitBlockExport(R& res, In<sem::BlockExport> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, exporter);
   __org_field(res, object, content);
   __org_field(res, object, attrs);
@@ -833,7 +833,7 @@ void Exporter<V, R>::visitBlockExport(R& res, In<sem::BlockExport> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitBlockAdmonition(R& res, In<sem::BlockAdmonition> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, attrs);
   __org_field(res, object, attached);
   __org_field(res, object, loc);
@@ -842,7 +842,7 @@ void Exporter<V, R>::visitBlockAdmonition(R& res, In<sem::BlockAdmonition> objec
 
 template <typename V, typename R>
 void Exporter<V, R>::visitBlockCodeEvalResult(R& res, In<sem::BlockCodeEvalResult> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, raw);
   __org_field(res, object, node);
   __org_field(res, object, attrs);
@@ -853,7 +853,7 @@ void Exporter<V, R>::visitBlockCodeEvalResult(R& res, In<sem::BlockCodeEvalResul
 
 template <typename V, typename R>
 void Exporter<V, R>::visitBlockCode(R& res, In<sem::BlockCode> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, lang);
   __org_field(res, object, result);
   __org_field(res, object, lines);
@@ -866,7 +866,7 @@ void Exporter<V, R>::visitBlockCode(R& res, In<sem::BlockCode> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitHashTag(R& res, In<sem::HashTag> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, text);
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
@@ -874,7 +874,7 @@ void Exporter<V, R>::visitHashTag(R& res, In<sem::HashTag> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitInlineFootnote(R& res, In<sem::InlineFootnote> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, tag);
   __org_field(res, object, definition);
   __org_field(res, object, loc);
@@ -883,7 +883,7 @@ void Exporter<V, R>::visitInlineFootnote(R& res, In<sem::InlineFootnote> object)
 
 template <typename V, typename R>
 void Exporter<V, R>::visitInlineExport(R& res, In<sem::InlineExport> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, exporter);
   __org_field(res, object, content);
   __org_field(res, object, loc);
@@ -892,7 +892,7 @@ void Exporter<V, R>::visitInlineExport(R& res, In<sem::InlineExport> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitTime(R& res, In<sem::Time> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, isActive);
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
@@ -917,7 +917,7 @@ void Exporter<V, R>::visit(R& res, sem::Time::Dynamic const& object) { __obj_fie
 
 template <typename V, typename R>
 void Exporter<V, R>::visitTimeRange(R& res, In<sem::TimeRange> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, from);
   __org_field(res, object, to);
   __org_field(res, object, loc);
@@ -926,7 +926,7 @@ void Exporter<V, R>::visitTimeRange(R& res, In<sem::TimeRange> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitMacro(R& res, In<sem::Macro> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, name);
   __org_field(res, object, attrs);
   __org_field(res, object, loc);
@@ -935,7 +935,7 @@ void Exporter<V, R>::visitMacro(R& res, In<sem::Macro> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitSymbol(R& res, In<sem::Symbol> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, name);
   __org_field(res, object, parameters);
   __org_field(res, object, positional);
@@ -951,7 +951,7 @@ void Exporter<V, R>::visit(R& res, sem::Symbol::Param const& object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitEscaped(R& res, In<sem::Escaped> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, text);
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
@@ -959,7 +959,7 @@ void Exporter<V, R>::visitEscaped(R& res, In<sem::Escaped> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitNewline(R& res, In<sem::Newline> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, text);
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
@@ -967,7 +967,7 @@ void Exporter<V, R>::visitNewline(R& res, In<sem::Newline> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitSpace(R& res, In<sem::Space> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, text);
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
@@ -975,7 +975,7 @@ void Exporter<V, R>::visitSpace(R& res, In<sem::Space> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitWord(R& res, In<sem::Word> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, text);
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
@@ -983,7 +983,7 @@ void Exporter<V, R>::visitWord(R& res, In<sem::Word> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitAtMention(R& res, In<sem::AtMention> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, text);
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
@@ -991,7 +991,7 @@ void Exporter<V, R>::visitAtMention(R& res, In<sem::AtMention> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitRawText(R& res, In<sem::RawText> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, text);
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
@@ -999,7 +999,7 @@ void Exporter<V, R>::visitRawText(R& res, In<sem::RawText> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitPunctuation(R& res, In<sem::Punctuation> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, text);
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
@@ -1007,7 +1007,7 @@ void Exporter<V, R>::visitPunctuation(R& res, In<sem::Punctuation> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitPlaceholder(R& res, In<sem::Placeholder> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, text);
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
@@ -1015,7 +1015,7 @@ void Exporter<V, R>::visitPlaceholder(R& res, In<sem::Placeholder> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitBigIdent(R& res, In<sem::BigIdent> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, text);
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
@@ -1023,7 +1023,7 @@ void Exporter<V, R>::visitBigIdent(R& res, In<sem::BigIdent> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitTextTarget(R& res, In<sem::TextTarget> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, text);
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
@@ -1031,7 +1031,7 @@ void Exporter<V, R>::visitTextTarget(R& res, In<sem::TextTarget> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitErrorSkipToken(R& res, In<sem::ErrorSkipToken> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, text);
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
@@ -1039,7 +1039,7 @@ void Exporter<V, R>::visitErrorSkipToken(R& res, In<sem::ErrorSkipToken> object)
 
 template <typename V, typename R>
 void Exporter<V, R>::visitErrorSkipGroup(R& res, In<sem::ErrorSkipGroup> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, skipped);
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
@@ -1047,70 +1047,70 @@ void Exporter<V, R>::visitErrorSkipGroup(R& res, In<sem::ErrorSkipGroup> object)
 
 template <typename V, typename R>
 void Exporter<V, R>::visitMarkup(R& res, In<sem::Markup> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
 }
 
 template <typename V, typename R>
 void Exporter<V, R>::visitBold(R& res, In<sem::Bold> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
 }
 
 template <typename V, typename R>
 void Exporter<V, R>::visitUnderline(R& res, In<sem::Underline> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
 }
 
 template <typename V, typename R>
 void Exporter<V, R>::visitMonospace(R& res, In<sem::Monospace> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
 }
 
 template <typename V, typename R>
 void Exporter<V, R>::visitMarkQuote(R& res, In<sem::MarkQuote> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
 }
 
 template <typename V, typename R>
 void Exporter<V, R>::visitVerbatim(R& res, In<sem::Verbatim> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
 }
 
 template <typename V, typename R>
 void Exporter<V, R>::visitItalic(R& res, In<sem::Italic> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
 }
 
 template <typename V, typename R>
 void Exporter<V, R>::visitStrike(R& res, In<sem::Strike> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
 }
 
 template <typename V, typename R>
 void Exporter<V, R>::visitPar(R& res, In<sem::Par> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
 }
 
 template <typename V, typename R>
 void Exporter<V, R>::visitRadioTarget(R& res, In<sem::RadioTarget> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, words);
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
@@ -1118,14 +1118,14 @@ void Exporter<V, R>::visitRadioTarget(R& res, In<sem::RadioTarget> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitLatex(R& res, In<sem::Latex> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
 }
 
 template <typename V, typename R>
 void Exporter<V, R>::visitLink(R& res, In<sem::Link> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, description);
   __org_field(res, object, target);
   __org_field(res, object, attached);
@@ -1135,7 +1135,7 @@ void Exporter<V, R>::visitLink(R& res, In<sem::Link> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitSubtreeLog(R& res, In<sem::SubtreeLog> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, head);
   __org_field(res, object, desc);
   __org_field(res, object, loc);
@@ -1144,7 +1144,7 @@ void Exporter<V, R>::visitSubtreeLog(R& res, In<sem::SubtreeLog> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitSubtree(R& res, In<sem::Subtree> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, level);
   __org_field(res, object, treeId);
   __org_field(res, object, todo);
@@ -1166,7 +1166,7 @@ void Exporter<V, R>::visitSubtree(R& res, In<sem::Subtree> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitCell(R& res, In<sem::Cell> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, isBlock);
   __org_field(res, object, attrs);
   __org_field(res, object, attached);
@@ -1176,7 +1176,7 @@ void Exporter<V, R>::visitCell(R& res, In<sem::Cell> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitRow(R& res, In<sem::Row> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, cells);
   __org_field(res, object, isBlock);
   __org_field(res, object, attrs);
@@ -1187,7 +1187,7 @@ void Exporter<V, R>::visitRow(R& res, In<sem::Row> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitTable(R& res, In<sem::Table> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, rows);
   __org_field(res, object, isBlock);
   __org_field(res, object, attrs);
@@ -1198,7 +1198,7 @@ void Exporter<V, R>::visitTable(R& res, In<sem::Table> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitParagraph(R& res, In<sem::Paragraph> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, attached);
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
@@ -1206,14 +1206,14 @@ void Exporter<V, R>::visitParagraph(R& res, In<sem::Paragraph> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitColonExample(R& res, In<sem::ColonExample> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
 }
 
 template <typename V, typename R>
 void Exporter<V, R>::visitCmdAttr(R& res, In<sem::CmdAttr> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, target);
   __org_field(res, object, attrs);
   __org_field(res, object, attached);
@@ -1223,7 +1223,7 @@ void Exporter<V, R>::visitCmdAttr(R& res, In<sem::CmdAttr> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitCmdExport(R& res, In<sem::CmdExport> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, exporter);
   __org_field(res, object, content);
   __org_field(res, object, attrs);
@@ -1234,7 +1234,7 @@ void Exporter<V, R>::visitCmdExport(R& res, In<sem::CmdExport> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitCall(R& res, In<sem::Call> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, name);
   __org_field(res, object, attrs);
   __org_field(res, object, isCommand);
@@ -1244,7 +1244,7 @@ void Exporter<V, R>::visitCall(R& res, In<sem::Call> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitList(R& res, In<sem::List> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, attached);
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
@@ -1252,7 +1252,7 @@ void Exporter<V, R>::visitList(R& res, In<sem::List> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitListItem(R& res, In<sem::ListItem> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, checkbox);
   __org_field(res, object, header);
   __org_field(res, object, bullet);
@@ -1262,7 +1262,7 @@ void Exporter<V, R>::visitListItem(R& res, In<sem::ListItem> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitDocumentOptions(R& res, In<sem::DocumentOptions> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, initialVisibility);
   __org_field(res, object, properties);
   __org_field(res, object, exportConfig);
@@ -1282,7 +1282,7 @@ void Exporter<V, R>::visitDocumentOptions(R& res, In<sem::DocumentOptions> objec
 
 template <typename V, typename R>
 void Exporter<V, R>::visitDocumentFragment(R& res, In<sem::DocumentFragment> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, baseLine);
   __org_field(res, object, baseCol);
   __org_field(res, object, loc);
@@ -1291,7 +1291,7 @@ void Exporter<V, R>::visitDocumentFragment(R& res, In<sem::DocumentFragment> obj
 
 template <typename V, typename R>
 void Exporter<V, R>::visitCriticMarkup(R& res, In<sem::CriticMarkup> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, kind);
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
@@ -1299,7 +1299,7 @@ void Exporter<V, R>::visitCriticMarkup(R& res, In<sem::CriticMarkup> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitDocument(R& res, In<sem::Document> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, title);
   __org_field(res, object, author);
   __org_field(res, object, creator);
@@ -1314,7 +1314,7 @@ void Exporter<V, R>::visitDocument(R& res, In<sem::Document> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitFileTarget(R& res, In<sem::FileTarget> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, path);
   __org_field(res, object, line);
   __org_field(res, object, searchTarget);
@@ -1327,21 +1327,21 @@ void Exporter<V, R>::visitFileTarget(R& res, In<sem::FileTarget> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitTextSeparator(R& res, In<sem::TextSeparator> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
 }
 
 template <typename V, typename R>
 void Exporter<V, R>::visitDocumentGroup(R& res, In<sem::DocumentGroup> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, loc);
   __org_field(res, object, subnodes);
 }
 
 template <typename V, typename R>
 void Exporter<V, R>::visitFile(R& res, In<sem::File> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, relPath);
   __org_field(res, object, absPath);
   __org_field(res, object, loc);
@@ -1359,7 +1359,7 @@ void Exporter<V, R>::visit(R& res, sem::File::Source const& object) {  }
 
 template <typename V, typename R>
 void Exporter<V, R>::visitDirectory(R& res, In<sem::Directory> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, relPath);
   __org_field(res, object, absPath);
   __org_field(res, object, loc);
@@ -1368,7 +1368,7 @@ void Exporter<V, R>::visitDirectory(R& res, In<sem::Directory> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitSymlink(R& res, In<sem::Symlink> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, isDirectory);
   __org_field(res, object, absPath);
   __org_field(res, object, loc);
@@ -1377,7 +1377,7 @@ void Exporter<V, R>::visitSymlink(R& res, In<sem::Symlink> object) {
 
 template <typename V, typename R>
 void Exporter<V, R>::visitCmdInclude(R& res, In<sem::CmdInclude> object) {
-  auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));
+  OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));
   __org_field(res, object, path);
   __org_field(res, object, firstLine);
   __org_field(res, object, lastLine);

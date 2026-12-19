@@ -67,13 +67,14 @@ BOOST_DESCRIBE_ENUM_BEGIN(DbAccessor_Nesting_Column)
   BOOST_DESCRIBE_ENUM_ENTRY(DbAccessor_Nesting_Column, from_id)
   BOOST_DESCRIBE_ENUM_ENTRY(DbAccessor_Nesting_Column, to_id)
 BOOST_DESCRIBE_ENUM_END(DbAccessor_Nesting_Column)
-enum class DbAccessor_Paragraph_Column : short int { node_id, text, timestamp_id, admonition, tags, };
+enum class DbAccessor_Paragraph_Column : short int { node_id, text, timestamp_id, admonition, tags, links, };
 BOOST_DESCRIBE_ENUM_BEGIN(DbAccessor_Paragraph_Column)
   BOOST_DESCRIBE_ENUM_ENTRY(DbAccessor_Paragraph_Column, node_id)
   BOOST_DESCRIBE_ENUM_ENTRY(DbAccessor_Paragraph_Column, text)
   BOOST_DESCRIBE_ENUM_ENTRY(DbAccessor_Paragraph_Column, timestamp_id)
   BOOST_DESCRIBE_ENUM_ENTRY(DbAccessor_Paragraph_Column, admonition)
   BOOST_DESCRIBE_ENUM_ENTRY(DbAccessor_Paragraph_Column, tags)
+  BOOST_DESCRIBE_ENUM_ENTRY(DbAccessor_Paragraph_Column, links)
 BOOST_DESCRIBE_ENUM_END(DbAccessor_Paragraph_Column)
 enum class DbAccessor_Row_Column : short int { node_id, index, };
 BOOST_DESCRIBE_ENUM_BEGIN(DbAccessor_Row_Column)
@@ -132,6 +133,23 @@ BOOST_DESCRIBE_ENUM_BEGIN(DbAccessor_SubtreeLogHead_Column)
   BOOST_DESCRIBE_ENUM_ENTRY(DbAccessor_SubtreeLogHead_Column, time_to)
   BOOST_DESCRIBE_ENUM_ENTRY(DbAccessor_SubtreeLogHead_Column, description)
 BOOST_DESCRIBE_ENUM_END(DbAccessor_SubtreeLogHead_Column)
+enum class DbAccessor_Link_Column : short int {
+  /// \brief ID of the link node itself
+  node_id,
+  /// \brief ID of the parent paragraph node.
+  parent_paragraph,
+  /// \brief Optional paragraph used as a description for the link
+  description_paragraph,
+  link_kind,
+  link_target,
+};
+BOOST_DESCRIBE_ENUM_BEGIN(DbAccessor_Link_Column)
+  BOOST_DESCRIBE_ENUM_ENTRY(DbAccessor_Link_Column, node_id)
+  BOOST_DESCRIBE_ENUM_ENTRY(DbAccessor_Link_Column, parent_paragraph)
+  BOOST_DESCRIBE_ENUM_ENTRY(DbAccessor_Link_Column, description_paragraph)
+  BOOST_DESCRIBE_ENUM_ENTRY(DbAccessor_Link_Column, link_kind)
+  BOOST_DESCRIBE_ENUM_ENTRY(DbAccessor_Link_Column, link_target)
+BOOST_DESCRIBE_ENUM_END(DbAccessor_Link_Column)
 enum class DbAccessor_SubtreeProperties_Column : short int { subtree_id, index, kind, value, };
 BOOST_DESCRIBE_ENUM_BEGIN(DbAccessor_SubtreeProperties_Column)
   BOOST_DESCRIBE_ENUM_ENTRY(DbAccessor_SubtreeProperties_Column, subtree_id)
@@ -159,6 +177,7 @@ struct DbAccessor : public hstd::ext::db::DbAppenderBase<DbAccessor> {
                                                               , appender_TimeDynamic
                                                               , appender_TimeStatic
                                                               , appender_SubtreeLogHead
+                                                              , appender_Link
                                                               , appender_SubtreeProperties));
   duckdb::Appender* appender_Node = nullptr;
   duckdb::Appender* appender_HashTagFlat = nullptr;
@@ -179,6 +198,7 @@ struct DbAccessor : public hstd::ext::db::DbAppenderBase<DbAccessor> {
   duckdb::Appender* appender_TimeDynamic = nullptr;
   duckdb::Appender* appender_TimeStatic = nullptr;
   duckdb::Appender* appender_SubtreeLogHead = nullptr;
+  duckdb::Appender* appender_Link = nullptr;
   duckdb::Appender* appender_SubtreeProperties = nullptr;
   DbAccessor(std::filesystem::path const& databasePath, std::filesystem::path const& schemaPath);
   duckdb::Value toValue(org::sem::SubtreeCompletion const& value, duckdb::LogicalType const& type);
@@ -186,6 +206,16 @@ struct DbAccessor : public hstd::ext::db::DbAppenderBase<DbAccessor> {
   duckdb::Value toValue(org::sem::AttrValue::FileReference const& value, duckdb::LogicalType const& type);
   duckdb::Value toValue(org::sem::AttrValue::LispValue const& value, duckdb::LogicalType const& type);
   duckdb::Value toValue(org::sem::AttrValue::TextValue const& value, duckdb::LogicalType const& type);
+  duckdb::Value toValue(org::sem::LinkTarget::Attachment const& value, duckdb::LogicalType const& type);
+  duckdb::Value toValue(org::sem::LinkTarget::CustomId const& value, duckdb::LogicalType const& type);
+  duckdb::Value toValue(org::sem::LinkTarget::File const& value, duckdb::LogicalType const& type);
+  duckdb::Value toValue(org::sem::LinkTarget::Footnote const& value, duckdb::LogicalType const& type);
+  duckdb::Value toValue(org::sem::LinkTarget::Id const& value, duckdb::LogicalType const& type);
+  duckdb::Value toValue(org::sem::LinkTarget::Internal const& value, duckdb::LogicalType const& type);
+  duckdb::Value toValue(org::sem::LinkTarget::Person const& value, duckdb::LogicalType const& type);
+  duckdb::Value toValue(org::sem::LinkTarget::Raw const& value, duckdb::LogicalType const& type);
+  duckdb::Value toValue(org::sem::LinkTarget::UserProtocol const& value, duckdb::LogicalType const& type);
+  duckdb::Value toValue(org::sem::SubtreePath const& value, duckdb::LogicalType const& type);
   duckdb::Value toValue(org::sem::NamedProperty::ArchiveCategory const& value, duckdb::LogicalType const& type);
   duckdb::Value toValue(org::sem::NamedProperty::ArchiveFile const& value, duckdb::LogicalType const& type);
   duckdb::Value toValue(org::sem::NamedProperty::ArchiveTime const& value, duckdb::LogicalType const& type);
@@ -206,16 +236,17 @@ struct DbAccessor : public hstd::ext::db::DbAppenderBase<DbAccessor> {
   duckdb::Value toValue(org::sem::NamedProperty::RadioId const& value, duckdb::LogicalType const& type);
   duckdb::Value toValue(org::sem::NamedProperty::Trigger const& value, duckdb::LogicalType const& type);
   duckdb::Value toValue(org::sem::NamedProperty::Unnumbered const& value, duckdb::LogicalType const& type);
-  duckdb::Value toValue(org::sem::SubtreePath const& value, duckdb::LogicalType const& type);
   duckdb::Value toValue(org::sem::TimeValue::DynamicTime const& value, duckdb::LogicalType const& type);
   duckdb::Value toValue(org::sem::TimeValue::FixedTime const& value, duckdb::LogicalType const& type);
   duckdb::Value toValue(org::sem::AttrValue const& value, duckdb::LogicalType const& type);
+  duckdb::Value toValue(org::sem::LinkTarget::SubtreeTitle const& value, duckdb::LogicalType const& type);
   duckdb::Value toValue(org::sem::NamedProperty::ArchiveOlpath const& value, duckdb::LogicalType const& type);
   duckdb::Value toValue(org::sem::NamedProperty::ArchiveTarget const& value, duckdb::LogicalType const& type);
   duckdb::Value toValue(org::sem::NamedProperty::CookieData const& value, duckdb::LogicalType const& type);
   duckdb::Value toValue(org::sem::NamedProperty::Visibility const& value, duckdb::LogicalType const& type);
   duckdb::Value toValue(org::sem::TimeValue const& value, duckdb::LogicalType const& type);
   duckdb::Value toValue(org::sem::AttrList const& value, duckdb::LogicalType const& type);
+  duckdb::Value toValue(org::sem::LinkTarget const& value, duckdb::LogicalType const& type);
   duckdb::Value toValue(org::sem::NamedProperty::Created const& value, duckdb::LogicalType const& type);
   duckdb::Value toValue(org::sem::AttrGroup const& value, duckdb::LogicalType const& type);
   duckdb::Value toValue(org::sem::NamedProperty::CustomArgs const& value, duckdb::LogicalType const& type);
@@ -231,7 +262,7 @@ struct DbAccessor : public hstd::ext::db::DbAppenderBase<DbAccessor> {
   void insert_List(int const& node_id, bool const& is_description, bool const& is_numbered);
   void insert_ListItem(int const& node_id, int const& index, hstd::Str const& checkbox, hstd::Opt<hstd::Str> const& bullet, hstd::Opt<int> const& header);
   void insert_Nesting(int const& from_id, int const& to_id);
-  void insert_Paragraph(int const& node_id, hstd::Str const& text, hstd::Opt<int64_t> const& timestamp_id, hstd::Opt<hstd::Str> const& admonition, hstd::Vec<int> const& tags);
+  void insert_Paragraph(int const& node_id, hstd::Str const& text, hstd::Opt<int64_t> const& timestamp_id, hstd::Opt<hstd::Str> const& admonition, hstd::Vec<int> const& tags, hstd::Vec<int> const& links);
   void insert_Row(int const& node_id, int const& index);
   void insert_Table(int const& node_id, bool const& is_block);
   void insert_Time(int const& node_id, bool const& is_active);
@@ -240,6 +271,7 @@ struct DbAccessor : public hstd::ext::db::DbAppenderBase<DbAccessor> {
   void insert_TimeDynamic(int const& node_id, hstd::Str const& expr);
   void insert_TimeStatic(int const& node_id, hstd::UserTime const& timestamp, hstd::Opt<hstd::Str> const& repeat);
   void insert_SubtreeLogHead(int const& subtree_id, int const& index, org::sem::SubtreeLogHead::Kind const& kind, hstd::Opt<hstd::UserTime> const& time_from, hstd::Opt<hstd::UserTime> const& time_to, hstd::Opt<hstd::Str> const& description);
+  void insert_Link(int const& node_id, int const& parent_paragraph, hstd::Opt<int> const& description_paragraph, org::sem::LinkTarget::Kind const& link_kind, org::sem::LinkTarget const& link_target);
   void insert_SubtreeProperties(int const& subtree_id, int const& index, org::sem::NamedProperty::Kind const& kind, org::sem::NamedProperty const& value);
 };
 
