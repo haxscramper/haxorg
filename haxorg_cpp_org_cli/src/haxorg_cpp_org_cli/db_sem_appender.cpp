@@ -19,7 +19,7 @@ DbAccessor::DbAccessor(std::filesystem::path const& databasePath, std::filesyste
   appender_Table = this->createAppender("Table", {fmt::format("{}", DbAccessor_Table_Column::node_id), fmt::format("{}", DbAccessor_Table_Column::is_block)});
   appender_HashTagNode = this->createAppender("HashTagNode", {fmt::format("{}", DbAccessor_HashTagNode_Column::node_id), fmt::format("{}", DbAccessor_HashTagNode_Column::hashtag_id)});
   appender_TimeDynamic = this->createAppender("TimeDynamic", {fmt::format("{}", DbAccessor_TimeDynamic_Column::node_id), fmt::format("{}", DbAccessor_TimeDynamic_Column::expr)});
-  appender_TimeStatic = this->createAppender("TimeStatic", {fmt::format("{}", DbAccessor_TimeStatic_Column::node_id), fmt::format("{}", DbAccessor_TimeStatic_Column::year), fmt::format("{}", DbAccessor_TimeStatic_Column::month), fmt::format("{}", DbAccessor_TimeStatic_Column::day), fmt::format("{}", DbAccessor_TimeStatic_Column::hour), fmt::format("{}", DbAccessor_TimeStatic_Column::minute), fmt::format("{}", DbAccessor_TimeStatic_Column::second), fmt::format("{}", DbAccessor_TimeStatic_Column::timestamp), fmt::format("{}", DbAccessor_TimeStatic_Column::repeat)});
+  appender_TimeStatic = this->createAppender("TimeStatic", {fmt::format("{}", DbAccessor_TimeStatic_Column::node_id), fmt::format("{}", DbAccessor_TimeStatic_Column::timestamp), fmt::format("{}", DbAccessor_TimeStatic_Column::repeat)});
   appender_Subtree = this->createAppender("Subtree", {fmt::format("{}", DbAccessor_Subtree_Column::id), fmt::format("{}", DbAccessor_Subtree_Column::level), fmt::format("{}", DbAccessor_Subtree_Column::treeId), fmt::format("{}", DbAccessor_Subtree_Column::todo), fmt::format("{}", DbAccessor_Subtree_Column::completion), fmt::format("{}", DbAccessor_Subtree_Column::description), fmt::format("{}", DbAccessor_Subtree_Column::tags), fmt::format("{}", DbAccessor_Subtree_Column::title), fmt::format("{}", DbAccessor_Subtree_Column::closed), fmt::format("{}", DbAccessor_Subtree_Column::deadline), fmt::format("{}", DbAccessor_Subtree_Column::scheduled), fmt::format("{}", DbAccessor_Subtree_Column::isComment), fmt::format("{}", DbAccessor_Subtree_Column::isArchived), fmt::format("{}", DbAccessor_Subtree_Column::priority)});
   appender_SubtreeLogHead = this->createAppender("SubtreeLogHead", {fmt::format("{}", DbAccessor_SubtreeLogHead_Column::subtree_id), fmt::format("{}", DbAccessor_SubtreeLogHead_Column::index), fmt::format("{}", DbAccessor_SubtreeLogHead_Column::kind), fmt::format("{}", DbAccessor_SubtreeLogHead_Column::time_from), fmt::format("{}", DbAccessor_SubtreeLogHead_Column::time_to), fmt::format("{}", DbAccessor_SubtreeLogHead_Column::description)});
   appender_SubtreeProperties = this->createAppender("SubtreeProperties", {fmt::format("{}", DbAccessor_SubtreeProperties_Column::subtree_id), fmt::format("{}", DbAccessor_SubtreeProperties_Column::index), fmt::format("{}", DbAccessor_SubtreeProperties_Column::kind), fmt::format("{}", DbAccessor_SubtreeProperties_Column::value)});
@@ -33,27 +33,6 @@ duckdb::Value DbAccessor::toValue(org::sem::SubtreeCompletion const& value, duck
   values.push_back(this->convertValue(value.isPercent, duckdb::StructType::GetChildType(type, 2)));
   return duckdb::Value::STRUCT(type, std::move(values));
 }
-duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::Ordered const& value, duckdb::LogicalType const& type) {
-  this->requireStruct(type, 1, "org.sem.shared.NamedProperty::Ordered");
-  duckdb::vector<duckdb::Value> values;
-  values.reserve(1);
-  values.push_back(this->convertValue(value.isOrdered, duckdb::StructType::GetChildType(type, 0)));
-  return duckdb::Value::STRUCT(type, std::move(values));
-}
-duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::ExportLatexClassOptions const& value, duckdb::LogicalType const& type) {
-  this->requireStruct(type, 1, "org.sem.shared.NamedProperty::ExportLatexClassOptions");
-  duckdb::vector<duckdb::Value> values;
-  values.reserve(1);
-  values.push_back(this->convertValue(value.options, duckdb::StructType::GetChildType(type, 0)));
-  return duckdb::Value::STRUCT(type, std::move(values));
-}
-duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::Blocker const& value, duckdb::LogicalType const& type) {
-  this->requireStruct(type, 1, "org.sem.shared.NamedProperty::Blocker");
-  duckdb::vector<duckdb::Value> values;
-  values.reserve(1);
-  values.push_back(this->convertValue(value.blockers, duckdb::StructType::GetChildType(type, 0)));
-  return duckdb::Value::STRUCT(type, std::move(values));
-}
 duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::ArchiveCategory const& value, duckdb::LogicalType const& type) {
   this->requireStruct(type, 1, "org.sem.shared.NamedProperty::ArchiveCategory");
   duckdb::vector<duckdb::Value> values;
@@ -61,89 +40,10 @@ duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::ArchiveCategory const
   values.push_back(this->convertValue(value.category, duckdb::StructType::GetChildType(type, 0)));
   return duckdb::Value::STRUCT(type, std::move(values));
 }
-duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::RadioId const& value, duckdb::LogicalType const& type) {
-  this->requireStruct(type, 1, "org.sem.shared.NamedProperty::RadioId");
-  duckdb::vector<duckdb::Value> values;
-  values.reserve(1);
-  values.push_back(this->convertValue(value.words, duckdb::StructType::GetChildType(type, 0)));
-  return duckdb::Value::STRUCT(type, std::move(values));
-}
-duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::Effort const& value, duckdb::LogicalType const& type) {
-  this->requireStruct(type, 2, "org.sem.shared.NamedProperty::Effort");
-  duckdb::vector<duckdb::Value> values;
-  values.reserve(2);
-  values.push_back(this->convertValue(value.hours, duckdb::StructType::GetChildType(type, 0)));
-  values.push_back(this->convertValue(value.minutes, duckdb::StructType::GetChildType(type, 1)));
-  return duckdb::Value::STRUCT(type, std::move(values));
-}
 duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::Trigger const& value, duckdb::LogicalType const& type) {
   this->requireStruct(type, 0, "org.sem.shared.NamedProperty::Trigger");
   duckdb::vector<duckdb::Value> values;
   values.reserve(0);
-  return duckdb::Value::STRUCT(type, std::move(values));
-}
-duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::ArchiveFile const& value, duckdb::LogicalType const& type) {
-  this->requireStruct(type, 1, "org.sem.shared.NamedProperty::ArchiveFile");
-  duckdb::vector<duckdb::Value> values;
-  values.reserve(1);
-  values.push_back(this->convertValue(value.file, duckdb::StructType::GetChildType(type, 0)));
-  return duckdb::Value::STRUCT(type, std::move(values));
-}
-duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::Unnumbered const& value, duckdb::LogicalType const& type) {
-  this->requireStruct(type, 0, "org.sem.shared.NamedProperty::Unnumbered");
-  duckdb::vector<duckdb::Value> values;
-  values.reserve(0);
-  return duckdb::Value::STRUCT(type, std::move(values));
-}
-duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::CustomSubtreeJson const& value, duckdb::LogicalType const& type) {
-  this->requireStruct(type, 2, "org.sem.shared.NamedProperty::CustomSubtreeJson");
-  duckdb::vector<duckdb::Value> values;
-  values.reserve(2);
-  values.push_back(this->convertValue(value.name, duckdb::StructType::GetChildType(type, 0)));
-  values.push_back(this->convertValue(value.value, duckdb::StructType::GetChildType(type, 1)));
-  return duckdb::Value::STRUCT(type, std::move(values));
-}
-duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::ArchiveTodo const& value, duckdb::LogicalType const& type) {
-  this->requireStruct(type, 1, "org.sem.shared.NamedProperty::ArchiveTodo");
-  duckdb::vector<duckdb::Value> values;
-  values.reserve(1);
-  values.push_back(this->convertValue(value.todo, duckdb::StructType::GetChildType(type, 0)));
-  return duckdb::Value::STRUCT(type, std::move(values));
-}
-duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::ArchiveTime const& value, duckdb::LogicalType const& type) {
-  this->requireStruct(type, 1, "org.sem.shared.NamedProperty::ArchiveTime");
-  duckdb::vector<duckdb::Value> values;
-  values.reserve(1);
-  values.push_back(this->convertValue(value.time, duckdb::StructType::GetChildType(type, 0)));
-  return duckdb::Value::STRUCT(type, std::move(values));
-}
-duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::ExportLatexHeader const& value, duckdb::LogicalType const& type) {
-  this->requireStruct(type, 1, "org.sem.shared.NamedProperty::ExportLatexHeader");
-  duckdb::vector<duckdb::Value> values;
-  values.reserve(1);
-  values.push_back(this->convertValue(value.header, duckdb::StructType::GetChildType(type, 0)));
-  return duckdb::Value::STRUCT(type, std::move(values));
-}
-duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::HashtagDef const& value, duckdb::LogicalType const& type) {
-  this->requireStruct(type, 1, "org.sem.shared.NamedProperty::HashtagDef");
-  duckdb::vector<duckdb::Value> values;
-  values.reserve(1);
-  values.push_back(this->convertValue(value.hashtag, duckdb::StructType::GetChildType(type, 0)));
-  return duckdb::Value::STRUCT(type, std::move(values));
-}
-duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::CustomRaw const& value, duckdb::LogicalType const& type) {
-  this->requireStruct(type, 2, "org.sem.shared.NamedProperty::CustomRaw");
-  duckdb::vector<duckdb::Value> values;
-  values.reserve(2);
-  values.push_back(this->convertValue(value.name, duckdb::StructType::GetChildType(type, 0)));
-  values.push_back(this->convertValue(value.value, duckdb::StructType::GetChildType(type, 1)));
-  return duckdb::Value::STRUCT(type, std::move(values));
-}
-duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::Nonblocking const& value, duckdb::LogicalType const& type) {
-  this->requireStruct(type, 1, "org.sem.shared.NamedProperty::Nonblocking");
-  duckdb::vector<duckdb::Value> values;
-  values.reserve(1);
-  values.push_back(this->convertValue(value.isBlocking, duckdb::StructType::GetChildType(type, 0)));
   return duckdb::Value::STRUCT(type, std::move(values));
 }
 duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::ExportLatexClass const& value, duckdb::LogicalType const& type) {
@@ -161,11 +61,97 @@ duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::ExportOptions const& 
   values.push_back(this->convertValue(value.values, duckdb::StructType::GetChildType(type, 1)));
   return duckdb::Value::STRUCT(type, std::move(values));
 }
-duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::CustomId const& value, duckdb::LogicalType const& type) {
-  this->requireStruct(type, 1, "org.sem.shared.NamedProperty::CustomId");
+duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::ArchiveFile const& value, duckdb::LogicalType const& type) {
+  this->requireStruct(type, 1, "org.sem.shared.NamedProperty::ArchiveFile");
   duckdb::vector<duckdb::Value> values;
   values.reserve(1);
-  values.push_back(this->convertValue(value.value, duckdb::StructType::GetChildType(type, 0)));
+  values.push_back(this->convertValue(value.file, duckdb::StructType::GetChildType(type, 0)));
+  return duckdb::Value::STRUCT(type, std::move(values));
+}
+duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::ArchiveTime const& value, duckdb::LogicalType const& type) {
+  this->requireStruct(type, 1, "org.sem.shared.NamedProperty::ArchiveTime");
+  duckdb::vector<duckdb::Value> values;
+  values.reserve(1);
+  values.push_back(this->convertValue(value.time, duckdb::StructType::GetChildType(type, 0)));
+  return duckdb::Value::STRUCT(type, std::move(values));
+}
+duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::CustomSubtreeJson const& value, duckdb::LogicalType const& type) {
+  this->requireStruct(type, 2, "org.sem.shared.NamedProperty::CustomSubtreeJson");
+  duckdb::vector<duckdb::Value> values;
+  values.reserve(2);
+  values.push_back(this->convertValue(value.name, duckdb::StructType::GetChildType(type, 0)));
+  values.push_back(this->convertValue(value.value, duckdb::StructType::GetChildType(type, 1)));
+  return duckdb::Value::STRUCT(type, std::move(values));
+}
+duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::Effort const& value, duckdb::LogicalType const& type) {
+  this->requireStruct(type, 2, "org.sem.shared.NamedProperty::Effort");
+  duckdb::vector<duckdb::Value> values;
+  values.reserve(2);
+  values.push_back(this->convertValue(value.hours, duckdb::StructType::GetChildType(type, 0)));
+  values.push_back(this->convertValue(value.minutes, duckdb::StructType::GetChildType(type, 1)));
+  return duckdb::Value::STRUCT(type, std::move(values));
+}
+duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::Blocker const& value, duckdb::LogicalType const& type) {
+  this->requireStruct(type, 1, "org.sem.shared.NamedProperty::Blocker");
+  duckdb::vector<duckdb::Value> values;
+  values.reserve(1);
+  values.push_back(this->convertValue(value.blockers, duckdb::StructType::GetChildType(type, 0)));
+  return duckdb::Value::STRUCT(type, std::move(values));
+}
+duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::RadioId const& value, duckdb::LogicalType const& type) {
+  this->requireStruct(type, 1, "org.sem.shared.NamedProperty::RadioId");
+  duckdb::vector<duckdb::Value> values;
+  values.reserve(1);
+  values.push_back(this->convertValue(value.words, duckdb::StructType::GetChildType(type, 0)));
+  return duckdb::Value::STRUCT(type, std::move(values));
+}
+duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::CustomRaw const& value, duckdb::LogicalType const& type) {
+  this->requireStruct(type, 2, "org.sem.shared.NamedProperty::CustomRaw");
+  duckdb::vector<duckdb::Value> values;
+  values.reserve(2);
+  values.push_back(this->convertValue(value.name, duckdb::StructType::GetChildType(type, 0)));
+  values.push_back(this->convertValue(value.value, duckdb::StructType::GetChildType(type, 1)));
+  return duckdb::Value::STRUCT(type, std::move(values));
+}
+duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::Nonblocking const& value, duckdb::LogicalType const& type) {
+  this->requireStruct(type, 1, "org.sem.shared.NamedProperty::Nonblocking");
+  duckdb::vector<duckdb::Value> values;
+  values.reserve(1);
+  values.push_back(this->convertValue(value.isBlocking, duckdb::StructType::GetChildType(type, 0)));
+  return duckdb::Value::STRUCT(type, std::move(values));
+}
+duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::Ordered const& value, duckdb::LogicalType const& type) {
+  this->requireStruct(type, 1, "org.sem.shared.NamedProperty::Ordered");
+  duckdb::vector<duckdb::Value> values;
+  values.reserve(1);
+  values.push_back(this->convertValue(value.isOrdered, duckdb::StructType::GetChildType(type, 0)));
+  return duckdb::Value::STRUCT(type, std::move(values));
+}
+duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::Unnumbered const& value, duckdb::LogicalType const& type) {
+  this->requireStruct(type, 0, "org.sem.shared.NamedProperty::Unnumbered");
+  duckdb::vector<duckdb::Value> values;
+  values.reserve(0);
+  return duckdb::Value::STRUCT(type, std::move(values));
+}
+duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::ExportLatexClassOptions const& value, duckdb::LogicalType const& type) {
+  this->requireStruct(type, 1, "org.sem.shared.NamedProperty::ExportLatexClassOptions");
+  duckdb::vector<duckdb::Value> values;
+  values.reserve(1);
+  values.push_back(this->convertValue(value.options, duckdb::StructType::GetChildType(type, 0)));
+  return duckdb::Value::STRUCT(type, std::move(values));
+}
+duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::HashtagDef const& value, duckdb::LogicalType const& type) {
+  this->requireStruct(type, 1, "org.sem.shared.NamedProperty::HashtagDef");
+  duckdb::vector<duckdb::Value> values;
+  values.reserve(1);
+  values.push_back(this->convertValue(value.hashtag, duckdb::StructType::GetChildType(type, 0)));
+  return duckdb::Value::STRUCT(type, std::move(values));
+}
+duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::ExportLatexHeader const& value, duckdb::LogicalType const& type) {
+  this->requireStruct(type, 1, "org.sem.shared.NamedProperty::ExportLatexHeader");
+  duckdb::vector<duckdb::Value> values;
+  values.reserve(1);
+  values.push_back(this->convertValue(value.header, duckdb::StructType::GetChildType(type, 0)));
   return duckdb::Value::STRUCT(type, std::move(values));
 }
 duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::ExportLatexCompiler const& value, duckdb::LogicalType const& type) {
@@ -175,26 +161,18 @@ duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::ExportLatexCompiler c
   values.push_back(this->convertValue(value.compiler, duckdb::StructType::GetChildType(type, 0)));
   return duckdb::Value::STRUCT(type, std::move(values));
 }
-duckdb::Value DbAccessor::toValue(org::sem::AttrValue::TextValue const& value, duckdb::LogicalType const& type) {
-  this->requireStruct(type, 1, "org.sem.shared.AttrValue::TextValue");
+duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::CustomId const& value, duckdb::LogicalType const& type) {
+  this->requireStruct(type, 1, "org.sem.shared.NamedProperty::CustomId");
   duckdb::vector<duckdb::Value> values;
   values.reserve(1);
   values.push_back(this->convertValue(value.value, duckdb::StructType::GetChildType(type, 0)));
   return duckdb::Value::STRUCT(type, std::move(values));
 }
-duckdb::Value DbAccessor::toValue(org::sem::AttrValue::DimensionSpan const& value, duckdb::LogicalType const& type) {
-  this->requireStruct(type, 2, "org.sem.shared.AttrValue::DimensionSpan");
-  duckdb::vector<duckdb::Value> values;
-  values.reserve(2);
-  values.push_back(this->convertValue(value.first, duckdb::StructType::GetChildType(type, 0)));
-  values.push_back(this->convertValue(value.last, duckdb::StructType::GetChildType(type, 1)));
-  return duckdb::Value::STRUCT(type, std::move(values));
-}
-duckdb::Value DbAccessor::toValue(org::sem::AttrValue::LispValue const& value, duckdb::LogicalType const& type) {
-  this->requireStruct(type, 1, "org.sem.shared.AttrValue::LispValue");
+duckdb::Value DbAccessor::toValue(org::sem::NamedProperty::ArchiveTodo const& value, duckdb::LogicalType const& type) {
+  this->requireStruct(type, 1, "org.sem.shared.NamedProperty::ArchiveTodo");
   duckdb::vector<duckdb::Value> values;
   values.reserve(1);
-  values.push_back(this->convertValue(value.code, duckdb::StructType::GetChildType(type, 0)));
+  values.push_back(this->convertValue(value.todo, duckdb::StructType::GetChildType(type, 0)));
   return duckdb::Value::STRUCT(type, std::move(values));
 }
 duckdb::Value DbAccessor::toValue(org::sem::AttrValue::FileReference const& value, duckdb::LogicalType const& type) {
@@ -205,15 +183,37 @@ duckdb::Value DbAccessor::toValue(org::sem::AttrValue::FileReference const& valu
   values.push_back(this->convertValue(value.reference, duckdb::StructType::GetChildType(type, 1)));
   return duckdb::Value::STRUCT(type, std::move(values));
 }
-duckdb::Value DbAccessor::toValue(org::sem::TimeValue::FixedTime const& value, duckdb::LogicalType const& type) {
-  this->requireStruct(type, 1, "org.sem.shared.TimeValue::FixedTime");
+duckdb::Value DbAccessor::toValue(org::sem::AttrValue::TextValue const& value, duckdb::LogicalType const& type) {
+  this->requireStruct(type, 1, "org.sem.shared.AttrValue::TextValue");
+  duckdb::vector<duckdb::Value> values;
+  values.reserve(1);
+  values.push_back(this->convertValue(value.value, duckdb::StructType::GetChildType(type, 0)));
+  return duckdb::Value::STRUCT(type, std::move(values));
+}
+duckdb::Value DbAccessor::toValue(org::sem::AttrValue::LispValue const& value, duckdb::LogicalType const& type) {
+  this->requireStruct(type, 1, "org.sem.shared.AttrValue::LispValue");
+  duckdb::vector<duckdb::Value> values;
+  values.reserve(1);
+  values.push_back(this->convertValue(value.code, duckdb::StructType::GetChildType(type, 0)));
+  return duckdb::Value::STRUCT(type, std::move(values));
+}
+duckdb::Value DbAccessor::toValue(org::sem::AttrValue::DimensionSpan const& value, duckdb::LogicalType const& type) {
+  this->requireStruct(type, 2, "org.sem.shared.AttrValue::DimensionSpan");
+  duckdb::vector<duckdb::Value> values;
+  values.reserve(2);
+  values.push_back(this->convertValue(value.first, duckdb::StructType::GetChildType(type, 0)));
+  values.push_back(this->convertValue(value.last, duckdb::StructType::GetChildType(type, 1)));
+  return duckdb::Value::STRUCT(type, std::move(values));
+}
+duckdb::Value DbAccessor::toValue(org::sem::TimeValue::DynamicTime const& value, duckdb::LogicalType const& type) {
+  this->requireStruct(type, 1, "org.sem.shared.TimeValue::DynamicTime");
   duckdb::vector<duckdb::Value> values;
   values.reserve(1);
   values.push_back(this->convertValue(value.time, duckdb::StructType::GetChildType(type, 0)));
   return duckdb::Value::STRUCT(type, std::move(values));
 }
-duckdb::Value DbAccessor::toValue(org::sem::TimeValue::DynamicTime const& value, duckdb::LogicalType const& type) {
-  this->requireStruct(type, 1, "org.sem.shared.TimeValue::DynamicTime");
+duckdb::Value DbAccessor::toValue(org::sem::TimeValue::FixedTime const& value, duckdb::LogicalType const& type) {
+  this->requireStruct(type, 1, "org.sem.shared.TimeValue::FixedTime");
   duckdb::vector<duckdb::Value> values;
   values.reserve(1);
   values.push_back(this->convertValue(value.time, duckdb::StructType::GetChildType(type, 0)));
@@ -369,13 +369,13 @@ void DbAccessor::insert_HashTagNode(int const& node_id, int const& hashtag_id) {
 void DbAccessor::insert_TimeDynamic(int const& node_id, hstd::Str const& expr) {
   this->execute(*appender_TimeDynamic, node_id, expr);
 }
-void DbAccessor::insert_TimeStatic(int const& node_id, hstd::Opt<int> const& year, hstd::Opt<int> const& month, hstd::Opt<int> const& day, hstd::Opt<int> const& hour, hstd::Opt<int> const& minute, hstd::Opt<int> const& second, hstd::UserTime const& timestamp, hstd::Opt<hstd::Str> const& repeat) {
-  this->execute(*appender_TimeStatic, node_id, year, month, day, hour, minute, second, timestamp, repeat);
+void DbAccessor::insert_TimeStatic(int const& node_id, hstd::UserTime const& timestamp, hstd::Opt<hstd::Str> const& repeat) {
+  this->execute(*appender_TimeStatic, node_id, timestamp, repeat);
 }
 void DbAccessor::insert_Subtree(int const& id, int const& level, hstd::Opt<hstd::Str> const& treeId, hstd::Opt<hstd::Str> const& todo, hstd::Opt<org::sem::SubtreeCompletion> const& completion, hstd::Opt<int> const& description, hstd::Vec<int> const& tags, int const& title, hstd::Opt<int> const& closed, hstd::Opt<int> const& deadline, hstd::Opt<int> const& scheduled, bool const& isComment, bool const& isArchived, hstd::Opt<hstd::Str> const& priority) {
   this->execute(*appender_Subtree, id, level, treeId, todo, completion, description, tags, title, closed, deadline, scheduled, isComment, isArchived, priority);
 }
-void DbAccessor::insert_SubtreeLogHead(int const& subtree_id, int const& index, org::sem::SubtreeLogHead::Kind const& kind, hstd::UserTime const& time_from, hstd::Opt<hstd::UserTime> const& time_to, hstd::Opt<hstd::Str> const& description) {
+void DbAccessor::insert_SubtreeLogHead(int const& subtree_id, int const& index, org::sem::SubtreeLogHead::Kind const& kind, hstd::Opt<hstd::UserTime> const& time_from, hstd::Opt<hstd::UserTime> const& time_to, hstd::Opt<hstd::Str> const& description) {
   this->execute(*appender_SubtreeLogHead, subtree_id, index, kind, time_from, time_to, description);
 }
 void DbAccessor::insert_SubtreeProperties(int const& subtree_id, int const& index, org::sem::NamedProperty::Kind const& kind, org::sem::NamedProperty const& value) {

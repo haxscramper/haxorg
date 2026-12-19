@@ -10,57 +10,11 @@ CREATE TYPE SubtreeCompletion AS
 
 CREATE TYPE NamedProperty_Kind AS ENUM ('Nonblocking', 'ArchiveTime', 'ArchiveFile', 'ArchiveOlpath', 'ArchiveTarget', 'ArchiveCategory', 'ArchiveTodo', 'Trigger', 'ExportLatexClass', 'CookieData', 'ExportLatexClassOptions', 'ExportLatexHeader', 'ExportLatexCompiler', 'Ordered', 'Effort', 'Visibility', 'ExportOptions', 'Blocker', 'Unnumbered', 'Created', 'RadioId', 'HashtagDef', 'CustomArgs', 'CustomRaw', 'CustomId', 'CustomSubtreeJson', 'CustomSubtreeFlags');
 
-CREATE TYPE NamedProperty_Ordered AS
-            STRUCT(isOrdered BOOLEAN);
-
-CREATE TYPE NamedProperty_ExportLatexClassOptions AS
-            STRUCT("options" VARCHAR[]);
-
-CREATE TYPE NamedProperty_Blocker AS
-            STRUCT(blockers VARCHAR[]);
-
 CREATE TYPE NamedProperty_ArchiveCategory AS
             STRUCT(category VARCHAR);
 
-CREATE TYPE NamedProperty_RadioId AS
-            STRUCT(words VARCHAR[]);
-
-CREATE TYPE NamedProperty_Effort AS
-            STRUCT("hours" INTEGER,
-                   "minutes" INTEGER);
-
 CREATE TYPE NamedProperty_Trigger AS
             STRUCT(_unit BOOLEAN);
-
-CREATE TYPE NamedProperty_ArchiveFile AS
-            STRUCT(file VARCHAR);
-
-CREATE TYPE NamedProperty_Unnumbered AS
-            STRUCT(_unit BOOLEAN);
-
-CREATE TYPE NamedProperty_CustomSubtreeJson AS
-            STRUCT("name" VARCHAR,
-                   "value" JSON);
-
-CREATE TYPE NamedProperty_ArchiveTodo AS
-            STRUCT(todo VARCHAR);
-
-CREATE TYPE NamedProperty_ArchiveTime AS
-            STRUCT("time" /* UTC timestamp + optional zone */
-                          STRUCT(time TIMESTAMP_S, zone VARCHAR));
-
-CREATE TYPE NamedProperty_ExportLatexHeader AS
-            STRUCT("header" VARCHAR);
-
-CREATE TYPE NamedProperty_HashtagDef AS
-            STRUCT(hashtag INTEGER[]);
-
-CREATE TYPE NamedProperty_CustomRaw AS
-            STRUCT("name" VARCHAR,
-                   "value" VARCHAR);
-
-CREATE TYPE NamedProperty_Nonblocking AS
-            STRUCT(isBlocking BOOLEAN);
 
 CREATE TYPE NamedProperty_ExportLatexClass AS
             STRUCT(latexClass VARCHAR);
@@ -69,34 +23,80 @@ CREATE TYPE NamedProperty_ExportOptions AS
             STRUCT(backend VARCHAR,
                    "values" MAP(VARCHAR, VARCHAR));
 
-CREATE TYPE NamedProperty_CustomId AS
-            STRUCT("value" VARCHAR);
+CREATE TYPE NamedProperty_ArchiveFile AS
+            STRUCT(file VARCHAR);
+
+CREATE TYPE NamedProperty_ArchiveTime AS
+            STRUCT("time" /* UTC timestamp + optional zone */
+                          STRUCT(time TIMESTAMP_S, zone VARCHAR));
+
+CREATE TYPE NamedProperty_CustomSubtreeJson AS
+            STRUCT("name" VARCHAR,
+                   "value" JSON);
+
+CREATE TYPE NamedProperty_Effort AS
+            STRUCT("hours" INTEGER,
+                   "minutes" INTEGER);
+
+CREATE TYPE NamedProperty_Blocker AS
+            STRUCT(blockers VARCHAR[]);
+
+CREATE TYPE NamedProperty_RadioId AS
+            STRUCT(words VARCHAR[]);
+
+CREATE TYPE NamedProperty_CustomRaw AS
+            STRUCT("name" VARCHAR,
+                   "value" VARCHAR);
+
+CREATE TYPE NamedProperty_Nonblocking AS
+            STRUCT(isBlocking BOOLEAN);
+
+CREATE TYPE NamedProperty_Ordered AS
+            STRUCT(isOrdered BOOLEAN);
+
+CREATE TYPE NamedProperty_Unnumbered AS
+            STRUCT(_unit BOOLEAN);
+
+CREATE TYPE NamedProperty_ExportLatexClassOptions AS
+            STRUCT("options" VARCHAR[]);
+
+CREATE TYPE NamedProperty_HashtagDef AS
+            STRUCT(hashtag INTEGER[]);
+
+CREATE TYPE NamedProperty_ExportLatexHeader AS
+            STRUCT("header" VARCHAR);
 
 CREATE TYPE NamedProperty_ExportLatexCompiler AS
             STRUCT(compiler VARCHAR);
 
-CREATE TYPE NamedProperty_Visibility_Level AS ENUM ('Folded', 'Children', 'Content', 'All');
-
-CREATE TYPE AttrValue_TextValue AS
+CREATE TYPE NamedProperty_CustomId AS
             STRUCT("value" VARCHAR);
 
-CREATE TYPE AttrValue_DimensionSpan AS
-            STRUCT("first" INTEGER,
-                   "last" INTEGER);
+CREATE TYPE NamedProperty_ArchiveTodo AS
+            STRUCT(todo VARCHAR);
 
-CREATE TYPE AttrValue_LispValue AS
-            STRUCT(code JSON);
+CREATE TYPE NamedProperty_Visibility_Level AS ENUM ('Folded', 'Children', 'Content', 'All');
 
 CREATE TYPE AttrValue_FileReference AS
             STRUCT(file VARCHAR,
                    reference VARCHAR);
 
-CREATE TYPE TimeValue_FixedTime AS
-            STRUCT("time" /* UTC timestamp + optional zone */
-                          STRUCT(time TIMESTAMP_S, zone VARCHAR));
+CREATE TYPE AttrValue_TextValue AS
+            STRUCT("value" VARCHAR);
+
+CREATE TYPE AttrValue_LispValue AS
+            STRUCT(code JSON);
+
+CREATE TYPE AttrValue_DimensionSpan AS
+            STRUCT("first" INTEGER,
+                   "last" INTEGER);
 
 CREATE TYPE TimeValue_DynamicTime AS
             STRUCT("time" JSON);
+
+CREATE TYPE TimeValue_FixedTime AS
+            STRUCT("time" /* UTC timestamp + optional zone */
+                          STRUCT(time TIMESTAMP_S, zone VARCHAR));
 
 CREATE TYPE SubtreeTodoSource AS ENUM ('Checkbox', 'Todo', 'Both');
 
@@ -182,9 +182,9 @@ CREATE TYPE NamedProperty AS
 CREATE TABLE Node (
   id INTEGER NOT NULL,
   kind VARCHAR NOT NULL,
-  line INTEGER NOT NULL,
-  col INTEGER NOT NULL,
-  file_id INTEGER NOT NULL,
+  line INTEGER,
+  col INTEGER,
+  file_id INTEGER,
   PRIMARY KEY (id)
 );
 
@@ -196,7 +196,7 @@ CREATE TABLE HashTagFlat (
 
 CREATE TABLE "Source" (
   id INTEGER NOT NULL,
-  path VARCHAR NOT NULL,
+  path VARCHAR,
   PRIMARY KEY (id)
 );
 
@@ -221,7 +221,7 @@ CREATE TABLE Attached (
   owner_id INTEGER NOT NULL,
   node_id INTEGER NOT NULL,
   kind VARCHAR NOT NULL,
-  "text" VARCHAR NOT NULL,
+  "text" VARCHAR,
   FOREIGN KEY (owner_id) REFERENCES Node (id),
   FOREIGN KEY (node_id) REFERENCES Node (id),
   PRIMARY KEY (owner_id, node_id)
@@ -245,8 +245,8 @@ CREATE TABLE Nesting (
 CREATE TABLE Paragraph (
   node_id INTEGER NOT NULL,
   "text" VARCHAR NOT NULL,
-  timestamp_id BIGINT NOT NULL,
-  admonition VARCHAR NOT NULL,
+  timestamp_id BIGINT,
+  admonition VARCHAR,
   tags INTEGER[] NOT NULL,
   PRIMARY KEY (node_id),
   FOREIGN KEY (node_id) REFERENCES Node (id)
@@ -256,8 +256,8 @@ CREATE TABLE ListItem (
   node_id INTEGER NOT NULL,
   "index" INTEGER NOT NULL,
   checkbox VARCHAR NOT NULL,
-  bullet VARCHAR NOT NULL,
-  "header" INTEGER NOT NULL,
+  bullet VARCHAR,
+  "header" INTEGER,
   PRIMARY KEY (node_id),
   FOREIGN KEY (node_id) REFERENCES Node (id)
 );
@@ -309,15 +309,9 @@ CREATE TABLE TimeDynamic (
 
 CREATE TABLE TimeStatic (
   node_id INTEGER NOT NULL,
-  "year" INTEGER NOT NULL,
-  "month" INTEGER NOT NULL,
-  "day" INTEGER NOT NULL,
-  "hour" INTEGER NOT NULL,
-  "minute" INTEGER NOT NULL,
-  "second" INTEGER NOT NULL,
   "timestamp" /* UTC timestamp + optional zone */
               STRUCT(time TIMESTAMP_S, zone VARCHAR) NOT NULL,
-  repeat VARCHAR NOT NULL,
+  repeat VARCHAR,
   PRIMARY KEY (node_id),
   FOREIGN KEY (node_id) REFERENCES "Time" (node_id)
 );
@@ -325,18 +319,18 @@ CREATE TABLE TimeStatic (
 CREATE TABLE Subtree (
   id INTEGER NOT NULL,
   "level" INTEGER NOT NULL,
-  treeId VARCHAR NOT NULL,
-  todo VARCHAR NOT NULL,
-  completion SubtreeCompletion NOT NULL,
-  description INTEGER NOT NULL,
+  treeId VARCHAR,
+  todo VARCHAR,
+  completion SubtreeCompletion,
+  description INTEGER,
   tags INTEGER[] NOT NULL,
   title INTEGER NOT NULL,
-  closed INTEGER NOT NULL,
-  deadline INTEGER NOT NULL,
-  scheduled INTEGER NOT NULL,
+  closed INTEGER,
+  deadline INTEGER,
+  scheduled INTEGER,
   isComment BOOLEAN NOT NULL,
   isArchived BOOLEAN NOT NULL,
-  priority VARCHAR NOT NULL,
+  priority VARCHAR,
   PRIMARY KEY (id),
   FOREIGN KEY (title) REFERENCES Paragraph (node_id)
 );
@@ -346,10 +340,10 @@ CREATE TABLE SubtreeLogHead (
   "index" INTEGER NOT NULL,
   kind SubtreeLogHead_Kind NOT NULL,
   time_from /* UTC timestamp + optional zone */
-            STRUCT(time TIMESTAMP_S, zone VARCHAR) NOT NULL,
+            STRUCT(time TIMESTAMP_S, zone VARCHAR),
   time_to /* UTC timestamp + optional zone */
-          STRUCT(time TIMESTAMP_S, zone VARCHAR) NOT NULL,
-  description VARCHAR NOT NULL,
+          STRUCT(time TIMESTAMP_S, zone VARCHAR),
+  description VARCHAR,
   FOREIGN KEY (subtree_id) REFERENCES Subtree (id),
   PRIMARY KEY (subtree_id, index)
 );

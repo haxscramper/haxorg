@@ -100,15 +100,9 @@ BOOST_DESCRIBE_ENUM_BEGIN(DbAccessor_TimeDynamic_Column)
   BOOST_DESCRIBE_ENUM_ENTRY(DbAccessor_TimeDynamic_Column, node_id)
   BOOST_DESCRIBE_ENUM_ENTRY(DbAccessor_TimeDynamic_Column, expr)
 BOOST_DESCRIBE_ENUM_END(DbAccessor_TimeDynamic_Column)
-enum class DbAccessor_TimeStatic_Column : short int { node_id, year, month, day, hour, minute, second, timestamp, repeat, };
+enum class DbAccessor_TimeStatic_Column : short int { node_id, timestamp, repeat, };
 BOOST_DESCRIBE_ENUM_BEGIN(DbAccessor_TimeStatic_Column)
   BOOST_DESCRIBE_ENUM_ENTRY(DbAccessor_TimeStatic_Column, node_id)
-  BOOST_DESCRIBE_ENUM_ENTRY(DbAccessor_TimeStatic_Column, year)
-  BOOST_DESCRIBE_ENUM_ENTRY(DbAccessor_TimeStatic_Column, month)
-  BOOST_DESCRIBE_ENUM_ENTRY(DbAccessor_TimeStatic_Column, day)
-  BOOST_DESCRIBE_ENUM_ENTRY(DbAccessor_TimeStatic_Column, hour)
-  BOOST_DESCRIBE_ENUM_ENTRY(DbAccessor_TimeStatic_Column, minute)
-  BOOST_DESCRIBE_ENUM_ENTRY(DbAccessor_TimeStatic_Column, second)
   BOOST_DESCRIBE_ENUM_ENTRY(DbAccessor_TimeStatic_Column, timestamp)
   BOOST_DESCRIBE_ENUM_ENTRY(DbAccessor_TimeStatic_Column, repeat)
 BOOST_DESCRIBE_ENUM_END(DbAccessor_TimeStatic_Column)
@@ -188,32 +182,32 @@ struct DbAccessor : public hstd::ext::db::DbAppenderBase<DbAccessor> {
   duckdb::Appender* appender_SubtreeProperties = nullptr;
   DbAccessor(std::filesystem::path const& databasePath, std::filesystem::path const& schemaPath);
   duckdb::Value toValue(org::sem::SubtreeCompletion const& value, duckdb::LogicalType const& type);
-  duckdb::Value toValue(org::sem::NamedProperty::Ordered const& value, duckdb::LogicalType const& type);
-  duckdb::Value toValue(org::sem::NamedProperty::ExportLatexClassOptions const& value, duckdb::LogicalType const& type);
-  duckdb::Value toValue(org::sem::NamedProperty::Blocker const& value, duckdb::LogicalType const& type);
   duckdb::Value toValue(org::sem::NamedProperty::ArchiveCategory const& value, duckdb::LogicalType const& type);
-  duckdb::Value toValue(org::sem::NamedProperty::RadioId const& value, duckdb::LogicalType const& type);
-  duckdb::Value toValue(org::sem::NamedProperty::Effort const& value, duckdb::LogicalType const& type);
   duckdb::Value toValue(org::sem::NamedProperty::Trigger const& value, duckdb::LogicalType const& type);
-  duckdb::Value toValue(org::sem::NamedProperty::ArchiveFile const& value, duckdb::LogicalType const& type);
-  duckdb::Value toValue(org::sem::NamedProperty::Unnumbered const& value, duckdb::LogicalType const& type);
-  duckdb::Value toValue(org::sem::NamedProperty::CustomSubtreeJson const& value, duckdb::LogicalType const& type);
-  duckdb::Value toValue(org::sem::NamedProperty::ArchiveTodo const& value, duckdb::LogicalType const& type);
-  duckdb::Value toValue(org::sem::NamedProperty::ArchiveTime const& value, duckdb::LogicalType const& type);
-  duckdb::Value toValue(org::sem::NamedProperty::ExportLatexHeader const& value, duckdb::LogicalType const& type);
-  duckdb::Value toValue(org::sem::NamedProperty::HashtagDef const& value, duckdb::LogicalType const& type);
-  duckdb::Value toValue(org::sem::NamedProperty::CustomRaw const& value, duckdb::LogicalType const& type);
-  duckdb::Value toValue(org::sem::NamedProperty::Nonblocking const& value, duckdb::LogicalType const& type);
   duckdb::Value toValue(org::sem::NamedProperty::ExportLatexClass const& value, duckdb::LogicalType const& type);
   duckdb::Value toValue(org::sem::NamedProperty::ExportOptions const& value, duckdb::LogicalType const& type);
-  duckdb::Value toValue(org::sem::NamedProperty::CustomId const& value, duckdb::LogicalType const& type);
+  duckdb::Value toValue(org::sem::NamedProperty::ArchiveFile const& value, duckdb::LogicalType const& type);
+  duckdb::Value toValue(org::sem::NamedProperty::ArchiveTime const& value, duckdb::LogicalType const& type);
+  duckdb::Value toValue(org::sem::NamedProperty::CustomSubtreeJson const& value, duckdb::LogicalType const& type);
+  duckdb::Value toValue(org::sem::NamedProperty::Effort const& value, duckdb::LogicalType const& type);
+  duckdb::Value toValue(org::sem::NamedProperty::Blocker const& value, duckdb::LogicalType const& type);
+  duckdb::Value toValue(org::sem::NamedProperty::RadioId const& value, duckdb::LogicalType const& type);
+  duckdb::Value toValue(org::sem::NamedProperty::CustomRaw const& value, duckdb::LogicalType const& type);
+  duckdb::Value toValue(org::sem::NamedProperty::Nonblocking const& value, duckdb::LogicalType const& type);
+  duckdb::Value toValue(org::sem::NamedProperty::Ordered const& value, duckdb::LogicalType const& type);
+  duckdb::Value toValue(org::sem::NamedProperty::Unnumbered const& value, duckdb::LogicalType const& type);
+  duckdb::Value toValue(org::sem::NamedProperty::ExportLatexClassOptions const& value, duckdb::LogicalType const& type);
+  duckdb::Value toValue(org::sem::NamedProperty::HashtagDef const& value, duckdb::LogicalType const& type);
+  duckdb::Value toValue(org::sem::NamedProperty::ExportLatexHeader const& value, duckdb::LogicalType const& type);
   duckdb::Value toValue(org::sem::NamedProperty::ExportLatexCompiler const& value, duckdb::LogicalType const& type);
-  duckdb::Value toValue(org::sem::AttrValue::TextValue const& value, duckdb::LogicalType const& type);
-  duckdb::Value toValue(org::sem::AttrValue::DimensionSpan const& value, duckdb::LogicalType const& type);
-  duckdb::Value toValue(org::sem::AttrValue::LispValue const& value, duckdb::LogicalType const& type);
+  duckdb::Value toValue(org::sem::NamedProperty::CustomId const& value, duckdb::LogicalType const& type);
+  duckdb::Value toValue(org::sem::NamedProperty::ArchiveTodo const& value, duckdb::LogicalType const& type);
   duckdb::Value toValue(org::sem::AttrValue::FileReference const& value, duckdb::LogicalType const& type);
-  duckdb::Value toValue(org::sem::TimeValue::FixedTime const& value, duckdb::LogicalType const& type);
+  duckdb::Value toValue(org::sem::AttrValue::TextValue const& value, duckdb::LogicalType const& type);
+  duckdb::Value toValue(org::sem::AttrValue::LispValue const& value, duckdb::LogicalType const& type);
+  duckdb::Value toValue(org::sem::AttrValue::DimensionSpan const& value, duckdb::LogicalType const& type);
   duckdb::Value toValue(org::sem::TimeValue::DynamicTime const& value, duckdb::LogicalType const& type);
+  duckdb::Value toValue(org::sem::TimeValue::FixedTime const& value, duckdb::LogicalType const& type);
   duckdb::Value toValue(org::sem::SubtreePath const& value, duckdb::LogicalType const& type);
   duckdb::Value toValue(org::sem::NamedProperty::Visibility const& value, duckdb::LogicalType const& type);
   duckdb::Value toValue(org::sem::AttrValue const& value, duckdb::LogicalType const& type);
@@ -243,9 +237,9 @@ struct DbAccessor : public hstd::ext::db::DbAppenderBase<DbAccessor> {
   void insert_Table(int const& node_id, bool const& is_block);
   void insert_HashTagNode(int const& node_id, int const& hashtag_id);
   void insert_TimeDynamic(int const& node_id, hstd::Str const& expr);
-  void insert_TimeStatic(int const& node_id, hstd::Opt<int> const& year, hstd::Opt<int> const& month, hstd::Opt<int> const& day, hstd::Opt<int> const& hour, hstd::Opt<int> const& minute, hstd::Opt<int> const& second, hstd::UserTime const& timestamp, hstd::Opt<hstd::Str> const& repeat);
+  void insert_TimeStatic(int const& node_id, hstd::UserTime const& timestamp, hstd::Opt<hstd::Str> const& repeat);
   void insert_Subtree(int const& id, int const& level, hstd::Opt<hstd::Str> const& treeId, hstd::Opt<hstd::Str> const& todo, hstd::Opt<org::sem::SubtreeCompletion> const& completion, hstd::Opt<int> const& description, hstd::Vec<int> const& tags, int const& title, hstd::Opt<int> const& closed, hstd::Opt<int> const& deadline, hstd::Opt<int> const& scheduled, bool const& isComment, bool const& isArchived, hstd::Opt<hstd::Str> const& priority);
-  void insert_SubtreeLogHead(int const& subtree_id, int const& index, org::sem::SubtreeLogHead::Kind const& kind, hstd::UserTime const& time_from, hstd::Opt<hstd::UserTime> const& time_to, hstd::Opt<hstd::Str> const& description);
+  void insert_SubtreeLogHead(int const& subtree_id, int const& index, org::sem::SubtreeLogHead::Kind const& kind, hstd::Opt<hstd::UserTime> const& time_from, hstd::Opt<hstd::UserTime> const& time_to, hstd::Opt<hstd::Str> const& description);
   void insert_SubtreeProperties(int const& subtree_id, int const& index, org::sem::NamedProperty::Kind const& kind, org::sem::NamedProperty const& value);
 };
 
