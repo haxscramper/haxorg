@@ -12,8 +12,10 @@ void org::algo::Exporter<V, R>::visitField(
     R&                   arg,
     char const*          name,
     sem::SemId<sem::Org> org) {
-    auto __scope = trace_scope(
-        trace(VisitReport::Kind::VisitField).with_field(name).with_node(org));
+    OP_TRACER_SCOPED_EXPR(
+        this,
+        trace_scope(
+            trace(VisitReport::Kind::VisitField).with_field(name).with_node(org)));
     _this()->visit(arg, org);
 }
 
@@ -24,7 +26,7 @@ void org::algo::Exporter<V, R>::visitSubnode(R& tmp, int, sem::SemId<sem::Org> v
 
 template <typename V, typename R>
 void org::algo::Exporter<V, R>::visitDispatch(R& res, sem::SemId<sem::Org> arg) {
-    auto __scope = trace(VisitReport::Kind::VisitDispatch).with_node(arg);
+    OP_TRACER_SCOPED_EXPR(this, trace(VisitReport::Kind::VisitDispatch).with_node(arg));
 
     if (arg.isNil()) { return; }
 
@@ -49,7 +51,8 @@ void org::algo::Exporter<V, R>::visitDispatch(R& res, sem::SemId<sem::Org> arg) 
 
 template <typename V, typename R>
 R org::algo::Exporter<V, R>::evalTop(sem::SemId<sem::Org> org) {
-    auto __scope = trace_scope(trace(VisitReport::Kind::VisitTop).with_node(org));
+    OP_TRACER_SCOPED_EXPR(
+        this, trace_scope(trace(VisitReport::Kind::VisitTop).with_node(org)));
     _this()->visitStart(org);
     R tmp = _this()->newRes(org);
     _this()->visit(tmp, org);

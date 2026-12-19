@@ -305,28 +305,40 @@ struct DuckDbConverter<hstd::UnorderedMap<Key, Value, Hash>>
 
 template <typename... Items>
 struct DuckDbConverter<std::variant<Items...>> {
+    using Members = duckdb::vector<duckdb::pair<duckdb::Identifier, duckdb::LogicalType>>;
+
+    static Members const& getMembers(duckdb::LogicalType const& target_type) {
+
+        static Members const members{[&target_type]() -> Members {
+            Members result{};
+            result.reserve(sizeof...(Items));
+
+            for (int index{0}; index < static_cast<int>(sizeof...(Items)); ++index) {
+                result.emplace_back(
+                    duckdb::UnionType::GetMemberName(target_type, index),
+                    duckdb::UnionType::GetMemberType(target_type, index));
+            }
+
+            return result;
+        }()};
+
+        return members;
+    }
+
     template <typename Appender>
     static duckdb::Value convert(
         Appender&                     appender,
         std::variant<Items...> const& value,
         duckdb::LogicalType const&    target_type) {
 
-        duckdb::vector<duckdb::pair<duckdb::Identifier, duckdb::LogicalType>> members{};
-
-        members.reserve(sizeof...(Items));
-
-        for (int index{0}; index < static_cast<int>(sizeof...(Items)); ++index) {
-            members.emplace_back(
-                duckdb::UnionType::GetMemberName(target_type, index),
-                duckdb::UnionType::GetMemberType(target_type, index));
-        }
+        auto const& members{getMembers(target_type)};
 
         return std::visit(
             [&](auto const& active_value) -> duckdb::Value {
                 auto const tag{static_cast<uint8_t>(value.index())};
 
                 return duckdb::Value::UNION(
-                    std::move(members),
+                    members,
                     tag,
                     appender.convertValue(
                         active_value,
@@ -335,6 +347,7 @@ struct DuckDbConverter<std::variant<Items...>> {
             value);
     }
 };
+
 
 template <typename... Items>
 struct DuckDbConverter<std::tuple<Items...>>
@@ -384,8 +397,20 @@ struct DbAppenderStorage {
         /// is finished.
         std::vector<int> dependencies;
 
-        int counter;
+        int counter = 0;
     };
+
+
+    /// Single-threaded configuration: the appender path is serial, and idle
+    /// worker threads otherwise spin in the task scheduler semaphore.
+    ///
+    std::unique_ptr<duckdb::DBConfig>        config;
+    static std::unique_ptr<duckdb::DBConfig> getConfig() {
+        auto result                     = std::make_unique<duckdb::DBConfig>();
+        result->options.maximum_threads = 1;
+        return result;
+    };
+
 
     /// Database opened at construction.
     duckdb::DuckDB db;
@@ -420,20 +445,24 @@ struct DbAppenderStorage {
     void addDependency(std::string const& source, std::string const& target) {
         getAppenderState(source).dependencies.push_back(getAppenderIndex(target));
     }
-
     void flushAppender(duckdb::Appender& appender) {
-        // Flush the dependant appenders before the main one so the
-        // foreign key and other constraints are not violated.
-        for (int dep : getAppenderState(appender).dependencies) {
-            flushAppender(*appenders.at(dep).appender);
+        auto position = appenderIndices.find(&appender);
+        if (position == appenderIndices.end()) {
+            throw std::invalid_argument{
+                "Cannot flush an unregistered DuckDB appender; "
+                "create the appender through this accessor's createAppender()"};
         }
-        appender.Flush();
+
+        // Appenders are registered in table dependency order, so flushing
+        // every appender up to the target flushes all referenced tables first.
+        for (int i = 0; i <= position->second; ++i) { appenders.at(i).appender->Flush(); }
     }
 
     template <typename... ARGS>
     void executeAppendRow(AppenderState& state, ARGS... args) {
         if (duckdb::Appender::DEFAULT_FLUSH_COUNT <= ++state.counter) {
             flushAppender(*state.appender);
+            state.counter = 0;
         }
 
         state.appender->AppendRow(std::forward<ARGS>(args)...);

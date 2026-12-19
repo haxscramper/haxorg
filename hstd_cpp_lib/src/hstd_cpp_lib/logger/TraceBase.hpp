@@ -298,6 +298,21 @@ inline bool __can_trace(T const& t) {
     auto BOOST_PP_CAT(__scope, __COUNTER__) = OP_TRACER_MESSAGE_SCOPE_HANDLE(            \
         __tracer, __format __VA_OPT__(, ) __VA_ARGS__);
 
+
+/// \brief `auto <tmp variable> = <expr>` use for the non-message logger wrappers for the
+/// fast logger call exit.
+#define OP_TRACER_SCOPED_EXPR(__tracer, __expr)                                          \
+    auto BOOST_PP_CAT(                                                                   \
+        __scope, __COUNTER__) = ::hstd::tracer_detail::__can_trace(__tracer)             \
+                                  ? std::make_optional(__expr)                           \
+                                  : std::nullopt;
+
+#define OP_TRACER_SCOPED_EXPR_OR_NOP(__tracer, __expr, __no_expr)                        \
+    auto BOOST_PP_CAT(                                                                   \
+        __scope, __COUNTER__) = ::hstd::tracer_detail::__can_trace(__tracer)             \
+                                  ? __expr                                               \
+                                  : __no_expr;
+
 template <typename Derived, typename Msg>
 struct OperationsMsgBulder : CRTP_this_method<Derived> {
     using CRTP_this_method<Derived>::_this;

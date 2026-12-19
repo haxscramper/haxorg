@@ -181,11 +181,13 @@ struct Exporter : ExporterEventBase {
     void visitDispatchHook(R&, sem::SemId<sem::Org>) {}
     /// \brief Start of the top-level visit, triggered in `visitTop`
     void visitStart(sem::SemId<sem::Org> node) {
-        trace_instant(trace(VisitReport::Kind::VisitStart).with_node(node));
+        OP_TRACER_SCOPED_EXPR(
+            this, trace_instant(trace(VisitReport::Kind::VisitStart).with_node(node)));
     }
     /// \brief End of the top-level visit, triggered in the `visitTop`
     void visitEnd(sem::SemId<sem::Org> node) {
-        trace_instant(trace(VisitReport::Kind::VisitEnd).with_node(node));
+        OP_TRACER_SCOPED_EXPR(
+            this, trace_instant(trace(VisitReport::Kind::VisitEnd).with_node(node)));
     }
 
     /// \brief Main dispatch implementation for all sem types. Dispatch
@@ -207,11 +209,13 @@ struct Exporter : ExporterEventBase {
 
 
     void pushVisit(R& res, sem::SemId<sem::Org> arg) {
-        trace_instant(trace(VisitReport::Kind::PushVisit).with_node(arg));
+        OP_TRACER_SCOPED_EXPR(
+            this, trace_instant(trace(VisitReport::Kind::PushVisit).with_node(arg)));
     }
 
     void popVisit(R& res, sem::SemId<sem::Org> arg) {
-        trace_instant(trace(VisitReport::Kind::PopVisit).with_node(arg));
+        OP_TRACER_SCOPED_EXPR(
+            this, trace_instant(trace(VisitReport::Kind::PopVisit).with_node(arg)));
     }
 
     /// \brief Default implementation of the visitation function for sem
@@ -235,8 +239,10 @@ struct Exporter : ExporterEventBase {
 
     template <typename T>
     void visitFieldRedirect(R& res, char const* name, T const& value) {
-        auto __scope = trace_scope(
-            trace(VisitReport::Kind::VisitField).with_field(name).with_value(value));
+        OP_TRACER_SCOPED_EXPR(
+            this,
+            trace_scope(
+                trace(VisitReport::Kind::VisitField).with_field(name).with_value(value)));
         _this()->visitField(res, name, value);
     }
 

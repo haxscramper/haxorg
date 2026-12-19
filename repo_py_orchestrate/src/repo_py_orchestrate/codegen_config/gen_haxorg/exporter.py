@@ -90,7 +90,7 @@ def _get_exporter_methods(
                     Body=cond(
                         forward,
                         None,
-                        "auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));\n{}".format(
+                        "OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));\n{}".format(
                             "\n".join(
                                 [f"__org_field(res, object, {a.Name});" for a in fields]
                             ),

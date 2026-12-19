@@ -35,7 +35,7 @@ std::string quoteIdentifier(std::string const& value) {
 DbAppenderStorage::DbAppenderStorage(
     std::filesystem::path const& databasePath,
     std::filesystem::path const& schemaPath)
-    : db{databasePath.string()}, conn{db} {
+    : config{getConfig()}, db{databasePath.string(), config.get()}, conn{db} {
     std::ifstream input{schemaPath, std::ios::binary};
     if (!input) {
         throw hstd::runtime_error::init(

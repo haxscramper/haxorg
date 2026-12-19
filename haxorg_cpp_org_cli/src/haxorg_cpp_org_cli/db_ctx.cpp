@@ -1,5 +1,6 @@
 #include <haxorg_cpp_org_cli/db_ctx.hpp>
 #include <haxorg_cpp_org_cli/db_sem_appender.hpp>
+#include <haxorg_cpp_org_lib/exporters/ExporterUltraplain.hpp>
 #include <haxorg_cpp_org_lib/sem/SemOrgFormat.hpp>
 #include <hstd_cpp_lib/stdlib/Filesystem.hpp>
 #include <hstd_cpp_lib/stdlib/containers/MapSerde.hpp>
@@ -33,7 +34,7 @@ void org::cli::DbCommandContext::getSubcommand(argparse::ArgumentParser& diagram
 namespace {
 
 hstd::Str format_to_str(org::sem::OrgArg node) {
-    return org::algo::Formatter::format(node);
+    return org::algo::ExporterUltraplain::toStr(node);
 }
 
 hstd::Opt<hstd::UserTime> logEntryTime(sem::SubtreeLogHead const& head) {
@@ -64,7 +65,7 @@ struct DbContext {
     hstd::UnorderedMap<sem::Org*, int> nodeIds;
 
     /// Stable identifiers for flattened hashtag paths.
-    std::map<sem::HashTagFlat, int> hashtagIds;
+    hstd::UnorderedMap<sem::HashTagFlat, int> hashtagIds;
 
     /// Next identifier assigned to a flattened hashtag.
     int nextHashtagId = 0;
@@ -75,12 +76,10 @@ struct DbContext {
     /// Return the stable identifier assigned to a semantic node.
     template <typename T>
     int getOrCreateNodeId(sem::SemId<T> node) {
-        auto* pointer = node.get();
-        if (!nodeIds.contains(pointer)) {
-            int id = nextNodeId++;
-            nodeIds.insert_or_assign(pointer, id);
-        }
-        return nodeIds.at(pointer);
+        auto* pointer       = node.get();
+        auto [it, inserted] = nodeIds.try_emplace(pointer, nextNodeId);
+        if (inserted) { ++nextNodeId; }
+        return it->second;
     }
 
     /// Resolve an optional semantic reference without introducing a NULL value.
@@ -95,13 +94,12 @@ struct DbContext {
 
     /// Return the hashtag identifier, inserting its value on first use.
     int getOrCreateHashtagId(sem::HashTagFlat const& flat) {
-        auto it = hashtagIds.find(flat);
-        if (it != hashtagIds.end()) { return it->second; }
-
-        int id = nextHashtagId++;
-        hashtagIds.insert_or_assign(flat, id);
-        accessor.insert_HashTagFlat(id, flat.tags);
-        return id;
+        auto [it, inserted] = hashtagIds.try_emplace(flat, nextHashtagId);
+        if (inserted) {
+            ++nextHashtagId;
+            accessor.insert_HashTagFlat(it->second, flat.tags);
+        }
+        return it->second;
     }
 
     /// Insert the common node record with optional source coordinates.
@@ -126,7 +124,7 @@ struct DbContext {
 /// Shared visit logic for statement-attached semantic nodes.
 struct DbStmtVisitImpl {
     /// Record attached nodes using their stable identifiers and formatted text.
-    static void visitAttached(sem::SemId<sem::Stmt> node, DbContext& ctx, int id) {
+    static void visitAttached(sem::SemId<sem::Stmt> const& node, DbContext& ctx, int id) {
         for (auto const& attached : node->attached) {
             ctx.accessor.insert_Attached(
                 id,
@@ -163,19 +161,19 @@ struct DbValueVisitImpl<sem::HashTagText> {
 template <typename T>
 struct DbNodeVisitImpl {
     /// Nodes without dedicated records only receive common node metadata.
-    static void visit(sem::SemId<T>, DbContext&, int, int) {}
+    static void visit(sem::SemId<T> const&, DbContext&, int, int) {}
 };
 
 template <>
 struct DbNodeVisitImpl<sem::HashTag> {
-    static void visit(sem::SemId<sem::HashTag> node, DbContext& ctx, int id, int) {
+    static void visit(sem::SemId<sem::HashTag> const& node, DbContext& ctx, int id, int) {
         DbValueVisitImpl<sem::HashTagText>::visit(node->text, ctx, id);
     }
 };
 
 template <>
 struct DbNodeVisitImpl<sem::Subtree> {
-    static void visit(sem::SemId<sem::Subtree> node, DbContext& ctx, int id, int) {
+    static void visit(sem::SemId<sem::Subtree> const& node, DbContext& ctx, int id, int) {
         hstd::Vec<int> tagIds;
         for (auto const& tag : node->tags) {
             for (auto const& flat : tag->text.getFlatHashes()) {
@@ -222,40 +220,63 @@ struct DbNodeVisitImpl<sem::Subtree> {
 
 template <>
 struct DbNodeVisitImpl<sem::Paragraph> : DbStmtVisitImpl {
-    static void visit(sem::SemId<sem::Paragraph> node, DbContext& ctx, int id, int) {
+    static void visit(
+        sem::SemId<sem::Paragraph> const& node,
+        DbContext&                        ctx,
+        int                               id,
+        int) {
         visitAttached(node.as<sem::Stmt>(), ctx, id);
 
-        hstd::Opt<int64_t> timestampId;
-        auto               timestamps = node->getTimestampNodes();
-        if (!timestamps.empty()) {
-            timestampId = ctx.getOrCreateNodeId(timestamps.at(0));
-        }
+        bool leading = true;
 
+        hstd::Opt<int64_t>   timestampId;
         hstd::Opt<hstd::Str> admonition;
-        auto                 admonitions = node->getAdmonitions();
-        if (!admonitions.empty()) { admonition = admonitions.at(0); }
+        hstd::Vec<int>       tagIds;
 
-        hstd::Vec<int> tagIds;
-        for (auto const& tag : node->getLeadHashtags()) {
-            for (auto const& flat : tag->text.getFlatHashes()) {
-                tagIds.push_back(ctx.getOrCreateHashtagId(flat));
+        hstd::Str                     res;
+        org::algo::ExporterUltraplain exp;
+
+        for (auto const& sub : node) {
+            if (leading) {
+                switch (sub->getKind()) {
+                    case sem::OrgSemKind::HashTag: {
+                        for (auto const& flat :
+                             sub.as<sem::HashTag>()->text.getFlatHashes()) {
+                            tagIds.push_back(ctx.getOrCreateHashtagId(flat));
+                        }
+                        break;
+                    }
+
+                    case sem::OrgSemKind::Time: {
+                        timestampId = ctx.getOrCreateNodeId(sub.as<sem::Time>());
+                        break;
+                    }
+
+                    case sem::OrgSemKind::BigIdent: {
+                        admonition = sub.as<sem::BigIdent>()->text;
+                        break;
+                    }
+
+                    case sem::OrgSemKind::Space: break;
+
+                    default: leading = false;
+                }
             }
+
+            if (!leading) { exp.visit(res, sub); }
         }
 
-        ctx.accessor.insert_Paragraph(
-            id, format_to_str(node.asOrg()), timestampId, admonition, tagIds);
+        ctx.accessor.insert_Paragraph(id, res, timestampId, admonition, tagIds);
     }
 };
 
 template <>
 struct DbNodeVisitImpl<sem::Time> {
-    static void visit(sem::SemId<sem::Time> node, DbContext& ctx, int id, int) {
+    static void visit(sem::SemId<sem::Time> const& node, DbContext& ctx, int id, int) {
         ctx.accessor.insert_Time(id, node->isActive);
 
         if (node->isStatic()) {
             auto const& staticTime = node->getStatic();
-            auto        breakdown  = staticTime.time.getBreakdown();
-
             ctx.accessor.insert_TimeStatic(
                 id,
                 staticTime.time,
@@ -270,7 +291,7 @@ struct DbNodeVisitImpl<sem::Time> {
 
 template <>
 struct DbNodeVisitImpl<sem::Table> {
-    static void visit(sem::SemId<sem::Table> node, DbContext& ctx, int id, int) {
+    static void visit(sem::SemId<sem::Table> const& node, DbContext& ctx, int id, int) {
         ctx.accessor.insert_Table(id, node->isBlock);
 
         for (int i = 0; i < node->rows.size(); ++i) {
@@ -282,7 +303,7 @@ struct DbNodeVisitImpl<sem::Table> {
 
 template <>
 struct DbNodeVisitImpl<sem::Row> {
-    static void visit(sem::SemId<sem::Row> node, DbContext& ctx, int, int) {
+    static void visit(sem::SemId<sem::Row> const& node, DbContext& ctx, int, int) {
         for (int i = 0; i < node->cells.size(); ++i) {
             auto const& cell = node->cells.at(i);
             ctx.accessor.insert_Cell(
@@ -293,7 +314,7 @@ struct DbNodeVisitImpl<sem::Row> {
 
 template <>
 struct DbNodeVisitImpl<sem::List> : DbStmtVisitImpl {
-    static void visit(sem::SemId<sem::List> node, DbContext& ctx, int id, int) {
+    static void visit(sem::SemId<sem::List> const& node, DbContext& ctx, int id, int) {
         visitAttached(node.as<sem::Stmt>(), ctx, id);
 
         ctx.accessor.insert_List(id, node->isDescriptionList(), node->isNumberedList());
@@ -315,14 +336,14 @@ struct DbNodeVisitImpl<sem::List> : DbStmtVisitImpl {
 
 template <>
 struct DbNodeVisitImpl<sem::Link> : DbStmtVisitImpl {
-    static void visit(sem::SemId<sem::Link> node, DbContext& ctx, int id, int) {
+    static void visit(sem::SemId<sem::Link> const& node, DbContext& ctx, int id, int) {
         visitAttached(node.as<sem::Stmt>(), ctx, id);
     }
 };
 
 template <>
 struct DbNodeVisitImpl<sem::File> {
-    static void visit(sem::SemId<sem::File> node, DbContext& ctx, int id, int) {
+    static void visit(sem::SemId<sem::File> const& node, DbContext& ctx, int id, int) {
         ctx.accessor.insert_File(
             id, node->relPath, node->absPath, hstd::Str{hstd::fmt1(node->getFileKind())});
     }
@@ -330,15 +351,19 @@ struct DbNodeVisitImpl<sem::File> {
 
 template <>
 struct DbNodeVisitImpl<sem::Directory> {
-    static void visit(sem::SemId<sem::Directory> node, DbContext& ctx, int id, int) {
+    static void visit(
+        sem::SemId<sem::Directory> const& node,
+        DbContext&                        ctx,
+        int                               id,
+        int) {
         ctx.accessor.insert_Directory(id, node->relPath, node->absPath);
     }
 };
 
 template <typename T>
-void dbVisitNodeImpl(sem::SemId<T> node, DbContext& ctx, int parentId);
+void dbVisitNodeImpl(sem::SemId<T> const& node, DbContext& ctx, int parentId);
 
-void dbVisitNode(sem::SemId<sem::Org> node, DbContext& ctx, int parentId) {
+void dbVisitNode(sem::SemId<sem::Org> const& node, DbContext& ctx, int parentId) {
     if (node.isNil()) { return; }
 
 #define _case(__Kind)                                                                    \
@@ -369,7 +394,7 @@ void dbVisitField(hstd::Opt<T> const& value, DbContext& ctx, int parentId) {
 }
 
 template <typename T>
-void dbVisitNodeImpl(sem::SemId<T> node, DbContext& ctx, int parentId) {
+void dbVisitNodeImpl(sem::SemId<T> const& node, DbContext& ctx, int parentId) {
     if (node.isNil()) { return; }
 
     if constexpr (std::is_base_of_v<sem::Leaf, T> || std::is_base_of_v<sem::Markup, T>) {

@@ -448,21 +448,28 @@ struct [[refl(R"({"backend": {"target-backends": ["python"]}})")]] ExporterPytho
         org::sem::OrgSemKind kind = T::staticKind;
         auto                 ev   = trace(VK::VisitSpecificKind).with_node(node);
         if (visitAnyNodeIn) {
-            auto __scope = trace_scope(ev.with_loc().with_msg(
-                describe_use("has generic visitor callback", *visitAnyNodeIn)));
+            OP_TRACER_SCOPED_EXPR(
+                this,
+                trace_scope(ev.with_loc().with_msg(
+                    describe_use("has generic visitor callback", *visitAnyNodeIn))));
             visitAnyNodeIn->operator()(_self, res, node);
         } else if (visitIdInCb.contains(kind)) {
-            auto __scope = trace_scope(ev.with_loc().with_msg(
-                describe_use("has specifid visitor callback", visitIdInCb.at(kind))));
+            OP_TRACER_SCOPED_EXPR(
+                this,
+                trace_scope(ev.with_loc().with_msg(describe_use(
+                    "has specifid visitor callback", visitIdInCb.at(kind)))));
             visitIdInCb.at(kind)(_self, res, node);
         } else if (evalIdInCb.contains(kind)) {
-            auto __scope = trace_scope(ev.with_loc().with_msg(
-                describe_use("has specifid eval callback", evalIdInCb.at(kind))));
+            OP_TRACER_SCOPED_EXPR(
+                this,
+                trace_scope(ev.with_loc().with_msg(
+                    describe_use("has specifid eval callback", evalIdInCb.at(kind)))));
 
             res = evalIdInCb.at(kind)(_self, node);
         } else {
-            auto __scope = trace_scope(
-                ev.with_loc().with_msg("deferring to default visitor"));
+            OP_TRACER_SCOPED_EXPR(
+                this,
+                trace_scope(ev.with_loc().with_msg("deferring to default visitor")));
             switch (kind) {
 #define __case(__Kind)                                                                   \
     case org::sem::OrgSemKind::__Kind: {                                                 \
@@ -483,26 +490,36 @@ struct [[refl(R"({"backend": {"target-backends": ["python"]}})")]] ExporterPytho
         auto ev = trace(VK::VisitField).with_node(value.asOrg()).with_field(name);
 
         if (visitAnyField) {
-            auto __scope = trace_scope(
-                ev.with_loc().with_msg(describe_use("has universal CB", *visitAnyField)));
+            OP_TRACER_SCOPED_EXPR(
+                this,
+                trace_scope(ev.with_loc().with_msg(
+                    describe_use("has universal CB", *visitAnyField))));
             visitAnyField->operator()(_self, res, name, value);
         } else if (visitOrgFieldCb.contains(kind)) {
-            auto __scope = trace_scope(ev.with_loc().with_msg(
-                describe_use("has specific visitor CB", visitOrgFieldCb.at(kind))));
+            OP_TRACER_SCOPED_EXPR(
+                this,
+                trace_scope(ev.with_loc().with_msg(
+                    describe_use("has specific visitor CB", visitOrgFieldCb.at(kind)))));
             visitOrgFieldCb.at(kind)(_self, res, name, value);
         } else if (evalOrgFieldCb.contains(kind)) {
-            auto __scope = trace_scope(ev.with_loc().with_msg(
-                describe_use("has specific eval CB", evalOrgFieldCb.at(kind))));
+            OP_TRACER_SCOPED_EXPR(
+                this,
+                trace_scope(ev.with_loc().with_msg(
+                    describe_use("has specific eval CB", evalOrgFieldCb.at(kind)))));
 
             res = evalOrgFieldCb.at(kind)(_self, name, value);
         } else {
-            auto __scope = trace_scope(ev.with_loc().with_msg("using default visit"));
+            OP_TRACER_SCOPED_EXPR(
+                this, trace_scope(ev.with_loc().with_msg("using default visit")));
             visit(res, value);
         }
     }
 
 #define __fallback_visit(__msg)                                                          \
-    auto __scope = trace_scope(trace(VK::VisitField).with_field(name).with_msg(__msg));
+    OP_TRACER_SCOPED_EXPR_OR_NOP(                                                        \
+        this,                                                                            \
+        trace_scope(trace(VK::VisitField).with_field(name).with_msg(__msg)),             \
+        (VisitScope{this, VisitReport{}}));
 
 
     template <typename T>
