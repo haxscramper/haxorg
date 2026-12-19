@@ -23,6 +23,12 @@ dev = [
   "pytest>=9",
   "ruff>=0.13.2",
   "conan==2.34.0",
+  "jupyterlab>=4.7.0",
+  "ipykernel>=7.4.0",
+  "duckdb>=2.0.1",
+  "duckdb-engine>=0.17.0",
+  "jupysql>=0.11.1",
+  "pandas>=3.1.1",
 ]
 
 [tool.pytest.ini_options]

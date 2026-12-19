@@ -590,3 +590,4 @@ deactivate_conanrun*
 collector
 *.csv
 result.json
+.virtual_documents
