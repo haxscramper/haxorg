@@ -91,7 +91,7 @@ class SubtreeLogHead(SemOrgDbModel.Class):
     subtree_id: Annotated[Int32, _refs("Subtree", "id")]
     index: Int32
     kind: Annotated[object, OrgSharedModel._T["SubtreeLogHead.Kind"]]
-    time_from: Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION]
+    time_from: Optional[Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION]]
     time_to: Optional[Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION]]
     description: Optional[str]
 
@@ -219,12 +219,6 @@ class TimeStatic(SemOrgDbModel.Class):
     node_id: Annotated[Int32, _refs("Time", "node_id")] = SemOrgDbModel.Field(
         config=_primary()
     )
-    year: Optional[Int32]
-    month: Optional[Int32]
-    day: Optional[Int32]
-    hour: Optional[Int32]
-    minute: Optional[Int32]
-    second: Optional[Int32]
     timestamp: Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION]
     # TODO: replace with the proper STRUCT
     repeat: Optional[str]

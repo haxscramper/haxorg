@@ -659,7 +659,7 @@ class _DbGenerator(IndentLogger):
                 sql.ColumnParams(
                     name=field.name,
                     type=self._sql_type(field.type),
-                    not_null=is_not_null(field),
+                    not_null=not isinstance(field.type, OptT),
                     unique=field.config.duckdb.is_unique,
                 )
                 for field in fields

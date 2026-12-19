@@ -203,19 +203,6 @@ struct DbNodeVisitImpl<sem::Subtree> {
             auto const& log  = node->logbook.at(i);
             auto        time = logEntryTime(log->head);
 
-            if (!time) {
-                throw hstd::runtime_error::init(
-                    fmt::format(
-                        "Cannot export logbook entry {} for subtree {}: "
-                        "entry kind '{}' has no start timestamp, but "
-                        "DbAccessor::insert_SubtreeLogHead requires time_from; "
-                        "provide an entry timestamp or make time_from optional "
-                        "in the generated database API",
-                        i,
-                        id,
-                        hstd::fmt1(log->head.getLogKind())));
-            }
-
             hstd::Opt<hstd::Str> description;
             if (log->desc) { description = format_to_str(log->desc->asOrg()); }
 
@@ -223,7 +210,7 @@ struct DbNodeVisitImpl<sem::Subtree> {
             if (log->head.isClock()) { timeTo = log->head.getClock().to; }
 
             ctx.accessor.insert_SubtreeLogHead(
-                id, i, log->head.getLogKind(), *time, timeTo, description);
+                id, i, log->head.getLogKind(), time, timeTo, description);
         }
 
         for (int i = 0; i < node->properties.size(); ++i) {
@@ -271,12 +258,6 @@ struct DbNodeVisitImpl<sem::Time> {
 
             ctx.accessor.insert_TimeStatic(
                 id,
-                breakdown.year,
-                breakdown.month,
-                breakdown.day,
-                breakdown.hour,
-                breakdown.minute,
-                breakdown.second,
                 staticTime.time,
                 hstd::Str{hstd::to_json_eval(staticTime.repeat).dump()});
         } else {

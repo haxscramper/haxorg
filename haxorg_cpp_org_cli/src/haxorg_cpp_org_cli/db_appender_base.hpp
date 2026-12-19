@@ -444,17 +444,16 @@ struct DbAppenderBase : DbAppenderStorage {
                     sizeof...(Args)));
         }
 
-        try {
-            int  index  = 0;
-            auto values = std::tuple{convertValue(args, state.types.at(index++))...};
+        // try {
+        int  index  = 0;
+        auto values = std::tuple{convertValue(args, state.types.at(index++))...};
 
-            std::apply(
-                [&](auto const&... value) { appender.AppendRow(value...); }, values);
-        } catch (duckdb::Exception const& error) {
-            std::throw_with_nested(
-                std::runtime_error{fmt::format(
-                    "DuckDB append failed for {}: {}", state.target, error.what())});
-        }
+        std::apply([&](auto const&... value) { appender.AppendRow(value...); }, values);
+        // } catch (duckdb::Exception const& error) {
+        //     std::throw_with_nested(
+        //         std::runtime_error{fmt::format(
+        //             "DuckDB append failed for {}: {}", state.target, error.what())});
+        // }
     }
 
     /// Convert a value through its explicitly registered specialization.

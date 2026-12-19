@@ -30,12 +30,13 @@ struct hstd::ext::db::DuckDbConverter<hstd::UserTime> {
         return duckdb::Value::STRUCT(
             type,
             duckdb::vector<duckdb::Value>{
-                // time
-                appender.convertValue(
-                    breakdown.zone, duckdb::StructType::GetChildType(type, 0)),
                 // zone
                 duckdb::Value::TIMESTAMPSEC(
                     duckdb::timestamp_sec_t{value.toUnixTimestamp()}),
+                // time
+                appender.convertValue(
+                    breakdown.zone, duckdb::StructType::GetChildType(type, 1)),
+
             });
     }
 };
