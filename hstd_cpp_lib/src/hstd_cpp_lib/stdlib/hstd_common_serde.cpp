@@ -45,5 +45,17 @@ void hstd::serde::proto_serde<hstd::common::proto::ColText, hstd::ColText>::read
   proto_record_reader<hstd::common::proto::ColText, hstd::ColText>::read(out, in, &read_fields);
 }
 
+void hstd::serde::proto_serde<hstd::common::proto::UserTime, hstd::UserTime>::write(hstd::common::proto::UserTime* out, hstd::UserTime const& in) {
+
+}
+
+void hstd::serde::proto_serde<hstd::common::proto::UserTime, hstd::UserTime>::read_fields(hstd::common::proto::UserTime const& out, proto_write_accessor<hstd::UserTime> in) {
+
+}
+
+void hstd::serde::proto_serde<hstd::common::proto::UserTime, hstd::UserTime>::read(hstd::common::proto::UserTime const& out, proto_write_accessor<hstd::UserTime> in) {
+  proto_record_reader<hstd::common::proto::UserTime, hstd::UserTime>::read(out, in, &read_fields);
+}
+
 #endif
 /* clang-format on */

@@ -238,6 +238,6 @@ struct ElkGroupLayoutAttributePayloadBase {
 };
 
 void __unidata_register_hstd_ext_graph_elk(hstd::ext::unidata::UnidataRegistrationGuard& guard);
-HSTD_REGISTER_UNIDATA_INIT(__unidata_register_hstd_ext_graph_elk, "hstd.ext.graph.elk", {"builtins", "hstd.ext.graph.layout", "hstd.ext.geometry"})
+HSTD_REGISTER_UNIDATA_INIT(__unidata_register_hstd_ext_graph_elk, "hstd.ext.graph.elk", {"builtins", "hstd.ext.geometry", "hstd.ext.graph.layout"})
 }
 /* clang-format on */

@@ -9,6 +9,7 @@
 #include <hstd_cpp_lib/extra/error_format/error_write.hpp>
 #include <hstd_cpp_lib/stdlib/containers/Vec.hpp>
 #include <hstd_cpp_lib/stdlib/formatting/ColText.hpp>
+#include <hstd_cpp_lib/stdlib/Time.hpp>
 #include <hstd_cpp_lib/stdlib/containers/Opt.hpp>
 #include <hstd_cpp_lib/error_write.pb.h>
 DECL_PROTO_TYPE_CONVERSION_PAIR(hstd::ext::error_write::proto::ReportSourceId, hstd::ext::ReportSourceId)

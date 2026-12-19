@@ -55,4 +55,8 @@ message ColText {
   repeated hstd.common.proto.ColRune runes = 1;
 }
 
+message UserTime {
+
+}
+
 /* clang-format on */

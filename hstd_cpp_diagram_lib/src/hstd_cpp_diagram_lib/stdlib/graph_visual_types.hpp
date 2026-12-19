@@ -62,6 +62,6 @@ struct IVertexVisualAttributePayload {
 };
 
 void __unidata_register_hstd_ext_graph_layout(hstd::ext::unidata::UnidataRegistrationGuard& guard);
-HSTD_REGISTER_UNIDATA_INIT(__unidata_register_hstd_ext_graph_layout, "hstd.ext.graph.layout", {"builtins", "hstd.ext.visual", "hstd.ext.geometry"})
+HSTD_REGISTER_UNIDATA_INIT(__unidata_register_hstd_ext_graph_layout, "hstd.ext.graph.layout", {"builtins", "hstd.ext.geometry", "hstd.ext.visual"})
 }
 /* clang-format on */

@@ -168,6 +168,6 @@ struct DiaGraphMetadata {
 };
 
 void __unidata_register_hstd_ext_graph_diagram(hstd::ext::unidata::UnidataRegistrationGuard& guard);
-HSTD_REGISTER_UNIDATA_INIT(__unidata_register_hstd_ext_graph_diagram, "hstd.ext.graph.diagram", {"builtins", "hstd.ext.graph.kw", "hstd.ext.geometry", "hstd.ext.graph.gv", "hstd.ext.graph.elk"})
+HSTD_REGISTER_UNIDATA_INIT(__unidata_register_hstd_ext_graph_diagram, "hstd.ext.graph.diagram", {"builtins", "hstd.ext.geometry", "hstd.ext.graph.elk", "hstd.ext.graph.gv", "hstd.ext.graph.kw"})
 }
 /* clang-format on */

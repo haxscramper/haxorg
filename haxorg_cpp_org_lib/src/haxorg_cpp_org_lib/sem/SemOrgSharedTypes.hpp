@@ -1299,7 +1299,7 @@ struct NamedProperty {
     BOOST_DESCRIBE_CLASS(CookieData, (), (), (), (isRecursive, source));
     static constexpr std::string_view const unidata_id = "NamedProperty::CookieData";
     bool isRecursive;
-    org::sem::SubtreeTodoSource source;
+    org::sem::SubtreeTodoSource source = org::sem::SubtreeTodoSource::Checkbox;
     bool operator==(org::sem::NamedProperty::CookieData const& other) const;
   };
 
