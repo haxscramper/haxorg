@@ -22,10 +22,11 @@ OptionsBase merge_options(OptionsBase const& initial, OptionsBase const& overrid
         Options::init(result);
 
         if (!overrides.data.is_object()) {
-            throw std::invalid_argument{fmt::format(
-                "Cannot merge ELK layout options: the overriding value "
-                "is {}, but an object or null is required",
-                overrides.data.type_name())};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "Cannot merge ELK layout options: the overriding value "
+                    "is {}, but an object or null is required",
+                    overrides.data.type_name()));
         }
 
         for (auto const& [key, value] : overrides.data.items()) {
@@ -129,11 +130,12 @@ struct State {
             run->getGroup(id));
 
         if (group == nullptr) {
-            throw std::invalid_argument{fmt::format(
-                "Cannot collect native ELK group {}: a group without "
-                "an independent layout algorithm must have an "
-                "ElkGroupVisualAttribute",
-                run->getDebug(id))};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "Cannot collect native ELK group {}: a group without "
+                    "an independent layout algorithm must have an "
+                    "ElkGroupVisualAttribute",
+                    run->getDebug(id)));
         }
 
         NodeElkLayoutDataBase result = group->data;
@@ -225,19 +227,21 @@ void validate(GraphElkLayoutDataBase const& graph) {
 
     auto register_shape = [&](Str const& id, std::string description) {
         if (id.empty()) {
-            throw std::invalid_argument{fmt::format(
-                "{} has an empty ID; ELK nodes and ports require "
-                "nonempty stable IDs",
-                description)};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "{} has an empty ID; ELK nodes and ports require "
+                    "nonempty stable IDs",
+                    description));
         }
 
         if (shapes.contains(id)) {
-            throw std::invalid_argument{fmt::format(
-                "ELK shape ID {:?} is used by both {} and {}; "
-                "node and port IDs must be globally unique",
-                id,
-                shapes.at(id).description,
-                description)};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "ELK shape ID {:?} is used by both {} and {}; "
+                    "node and port IDs must be globally unique",
+                    id,
+                    shapes.at(id).description,
+                    description));
         }
 
         shapes.insert_or_assign(id, ShapeLocation{.description = std::move(description)});
@@ -268,61 +272,67 @@ void validate(GraphElkLayoutDataBase const& graph) {
     auto require_shape =
         [&](ElkEdgeDataBase const& edge, Str const& endpoint, char const* role) {
             if (!shapes.contains(endpoint)) {
-                throw std::invalid_argument{fmt::format(
-                    "ELK edge {:?} references unknown {} {:?}; "
-                    "the endpoint is not a declared node or port",
-                    edge.id,
-                    role,
-                    endpoint)};
+                throw hstd::invalid_argument::init(
+                    hstd::fmt(
+                        "ELK edge {:?} references unknown {} {:?}; "
+                        "the endpoint is not a declared node or port",
+                        edge.id,
+                        role,
+                        endpoint));
             }
         };
 
     auto require_port =
         [&](ElkEdgeDataBase const& edge, Str const& port, char const* role) {
             if (!ports.contains(port)) {
-                throw std::invalid_argument{fmt::format(
-                    "ELK edge {:?} references unknown {} {:?}; "
-                    "the ID is not a declared port",
-                    edge.id,
-                    role,
-                    port)};
+                throw hstd::invalid_argument::init(
+                    hstd::fmt(
+                        "ELK edge {:?} references unknown {} {:?}; "
+                        "the ID is not a declared port",
+                        edge.id,
+                        role,
+                        port));
             }
         };
 
     auto validate_edges = [&](Vec<ElkEdgeDataBase> const& collection, Str const& owner) {
         for (auto const& edge : collection) {
             if (edge.id.empty()) {
-                throw std::invalid_argument{fmt::format(
-                    "An ELK edge in node {:?} has an empty ID; "
-                    "each edge requires a stable ID",
-                    owner)};
+                throw hstd::invalid_argument::init(
+                    hstd::fmt(
+                        "An ELK edge in node {:?} has an empty ID; "
+                        "each edge requires a stable ID",
+                        owner));
             }
 
             if (edges.contains(edge.id)) {
-                throw std::invalid_argument{fmt::format(
-                    "ELK edge ID {:?} occurs in both {} and node {:?}; "
-                    "edge IDs must be globally unique",
-                    edge.id,
-                    edges.at(edge.id),
-                    owner)};
+                throw hstd::invalid_argument::init(
+                    hstd::fmt(
+                        "ELK edge ID {:?} occurs in both {} and node {:?}; "
+                        "edge IDs must be globally unique",
+                        edge.id,
+                        edges.at(edge.id),
+                        owner));
             }
 
             edges.insert_or_assign(edge.id, fmt::format("node {:?}", owner));
 
             if (!edge.source.has_value() && edge.sources.empty()) {
-                throw std::invalid_argument{fmt::format(
-                    "ELK edge {:?} in node {:?} has no source; "
-                    "set source or provide at least one entry in sources",
-                    edge.id,
-                    owner)};
+                throw hstd::invalid_argument::init(
+                    hstd::fmt(
+                        "ELK edge {:?} in node {:?} has no source; "
+                        "set source or provide at least one entry in sources",
+                        edge.id,
+                        owner));
             }
 
             if (!edge.target.has_value() && edge.targets.empty()) {
-                throw std::invalid_argument{fmt::format(
-                    "ELK edge {:?} in node {:?} has no target; "
-                    "set target or provide at least one entry in targets",
-                    edge.id,
-                    owner)};
+                throw hstd::invalid_argument::init(
+                    hstd::fmt(
+                        "ELK edge {:?} in node {:?} has no target; "
+                        "set target or provide at least one entry in targets",
+                        edge.id,
+                        owner));
             }
 
             if (edge.source.has_value()) {
@@ -398,10 +408,11 @@ layout::IPlacementAlgorithm::Result run_single_layout(
     ElkLayoutAlgorithmPayloadBase const& configuration,
     VertexID const&                      root_id) {
     if (manager == nullptr) {
-        throw std::invalid_argument{fmt::format(
-            "Cannot execute ELK layout for group {}: "
-            "the layout manager is null",
-            run->getDebug(root_id))};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Cannot execute ELK layout for group {}: "
+                "the layout manager is null",
+                run->getDebug(root_id)));
     }
 
     State state{run};

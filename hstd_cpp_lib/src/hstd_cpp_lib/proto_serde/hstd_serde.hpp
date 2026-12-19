@@ -687,12 +687,11 @@ bool register_any_mapping() {
                                             Proto message{};
 
                                             if (!input.UnpackTo(&message)) {
-                                                throw std::invalid_argument{fmt::format(
-                                                    "Cannot unpack Any with type URL '{}' as '{}': "
-                                                    "the message type does not match or its payload "
-                                                    "is malformed",
-                                                    input.type_url(),
-                                                    Proto::descriptor()->full_name())};
+                                                throw hstd::invalid_argument::init(hstd::fmt("Cannot unpack Any with type URL '{}' as '{}': "
+                                                "the message type does not match or its payload "
+                                                "is malformed",
+                                                input.type_url(),
+                                                Proto::descriptor()->full_name()));
                                             }
 
                                             return std::any{hstd::serde::read_serde<T, Proto>(message)};
@@ -704,10 +703,9 @@ bool register_any_mapping() {
                                                 hstd::serde::write_serde<Proto, T>(std::any_cast<T const&>(input));
 
                                             if (!output.PackFrom(message)) {
-                                                throw std::runtime_error{fmt::format(
-                                                    "Cannot pack protobuf message '{}' into Any: "
-                                                    "message serialization failed",
-                                                    Proto::descriptor()->full_name())};
+                                                throw hstd::runtime_error::init(hstd::fmt("Cannot pack protobuf message '{}' into Any: "
+                                                "message serialization failed",
+                                                Proto::descriptor()->full_name()));
                                             }
                                         },
                                         });

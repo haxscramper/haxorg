@@ -39,11 +39,12 @@ struct PayloadApi : Payload {
 struct AnchorSpec : PayloadApi<AnchorSpecBase> {
     AnchorSpec(Anchor x = Anchor::LEFT, Anchor y = Anchor::TOP) {
         if (anchor_axis(x) != Axis::X || anchor_axis(y) != Axis::Y) {
-            throw std::invalid_argument{fmt::format(
-                "Cannot construct AnchorSpec: x anchor {} and y anchor {} "
-                "must belong to the X and Y axes, respectively",
-                static_cast<int>(x),
-                static_cast<int>(y))};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "Cannot construct AnchorSpec: x anchor {} and y anchor {} "
+                    "must belong to the X and Y axes, respectively",
+                    static_cast<int>(x),
+                    static_cast<int>(y)));
         }
 
         this->x = x;
@@ -300,11 +301,12 @@ struct Rect : PayloadApi<RectBase> {
             case Anchor::BOTTOM: return expr(RectAttr::BOTTOM);
         }
 
-        throw std::invalid_argument{fmt::format(
-            "Cannot construct anchor expression for rectangle {:?}: "
-            "unknown anchor {}",
-            rect_id,
-            static_cast<int>(anchor))};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Cannot construct anchor expression for rectangle {:?}: "
+                "unknown anchor {}",
+                rect_id,
+                static_cast<int>(anchor)));
     }
 
     BOOST_DESCRIBE_CLASS(Rect, (PayloadApi<RectBase>), (), (), ());

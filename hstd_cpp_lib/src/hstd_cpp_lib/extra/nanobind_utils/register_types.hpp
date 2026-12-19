@@ -353,7 +353,7 @@ void init_fields_from_kwargs(R& value, nb::kwargs const& kwargs) {
         for (auto const& it : kwargs) {
             passed_kwargs.incl(hstd::Str(nb::str(it.first).c_str()));
         }
-        throw std::logic_error(
+        throw hstd::logic_error::init(
             hstd::fmt("Passed unknown field name {}", (passed_kwargs - used_kwargs)));
     }
 }

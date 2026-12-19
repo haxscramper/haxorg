@@ -2002,8 +2002,8 @@ TokenAlignmentReport validateOrgFillTokens(
     int                                   maxFailures,
     org::parse::SourceFileId              file_id) {
     if (maxFailures <= 0) {
-        throw std::invalid_argument{
-            fmt::format("maxFailures must be positive, got {}", maxFailures)};
+        throw hstd::invalid_argument::init(
+            hstd::fmt("maxFailures must be positive, got {}", maxFailures));
     }
 
     TokenAlignmentReport report{

@@ -108,10 +108,11 @@ std::int64_t checked_integer(UniValue const& value) {
     auto const& number = value.get_as<T>();
 
     if (!std::in_range<std::int64_t>(number)) {
-        throw std::out_of_range{fmt::format(
-            "Native integer {} of type {} does not fit the DSL int64 domain",
-            number,
-            typeid(T).name())};
+        throw hstd::out_of_range::init(
+            hstd::fmt(
+                "Native integer {} of type {} does not fit the DSL int64 domain",
+                number,
+                typeid(T).name()));
     }
 
     return static_cast<std::int64_t>(number);

@@ -299,16 +299,18 @@ struct Codec {
                 for (const auto& branch : branches) {
                     expected.push_back(branch.at("name"));
                 }
-                throw std::invalid_argument{fmt::format(
-                    "{}.head {} is not a constructor of {}; expected {}",
-                    path,
-                    value.at("head").dump(),
-                    type,
-                    expected.dump())};
+                throw hstd::invalid_argument::init(
+                    hstd::fmt(
+                        "{}.head {} is not a constructor of {}; expected {}",
+                        path,
+                        value.at("head").dump(),
+                        type,
+                        expected.dump()));
             }
             default: {
-                throw std::invalid_argument{fmt::format(
-                    "{} has unsupported compiler type qualifier '{}'", path, type)};
+                throw hstd::invalid_argument::init(
+                    hstd::fmt(
+                        "{} has unsupported compiler type qualifier '{}'", path, type));
             }
         }
     }
@@ -370,8 +372,9 @@ struct Codec {
                     {"fields", encode_fields(values, branch, path)}};
             }
             default: {
-                throw std::invalid_argument{fmt::format(
-                    "{} has unsupported compiler type qualifier '{}'", path, type)};
+                throw hstd::invalid_argument::init(
+                    hstd::fmt(
+                        "{} has unsupported compiler type qualifier '{}'", path, type));
             }
         }
     }

@@ -402,7 +402,7 @@ auto Formatter::toString(SemId<Document> id, Context const& ctx) -> Res {
                     break;
                 }
                 default: {
-                    throw std::logic_error(
+                    throw hstd::logic_error::init(
                         hstd::fmt(
                             "Unexpected document-level property: {}", prop.getKind()));
                 }

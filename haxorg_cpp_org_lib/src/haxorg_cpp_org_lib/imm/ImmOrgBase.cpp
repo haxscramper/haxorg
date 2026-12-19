@@ -106,10 +106,10 @@ const T* org::imm::ImmOrg::as() const {
     auto res = dyn_cast<T>();
     if (res == nullptr) {
         if constexpr (std::is_abstract_v<T>) {
-            throw std::logic_error(
+            throw hstd::logic_error::init(
                 hstd::fmt("Cannot cast node of kind {}", this->getKind()));
         } else {
-            throw std::logic_error(
+            throw hstd::logic_error::init(
                 hstd::fmt(
                     "Cannot cast node of kind {} to kind {}",
                     this->getKind(),

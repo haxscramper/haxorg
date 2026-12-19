@@ -83,9 +83,10 @@ void setNativeAttribute(Agraph_t* graph, void* object, Str const& key, Str const
         char* html = agstrdup_html(graph, const_cast<char*>(value.c_str()));
 
         if (html == nullptr) {
-            throw std::runtime_error{fmt::format(
-                "Cannot set Graphviz attribute '{}': HTML string allocation failed",
-                key)};
+            throw hstd::runtime_error::init(
+                hstd::fmt(
+                    "Cannot set Graphviz attribute '{}': HTML string allocation failed",
+                    key));
         }
 
         status = agsafeset(
@@ -101,11 +102,12 @@ void setNativeAttribute(Agraph_t* graph, void* object, Str const& key, Str const
     }
 
     if (status != 0) {
-        throw std::runtime_error{fmt::format(
-            "Cannot set Graphviz attribute '{}' to '{}': cgraph returned {}",
-            key,
-            value,
-            status)};
+        throw hstd::runtime_error::init(
+            hstd::fmt(
+                "Cannot set Graphviz attribute '{}' to '{}': cgraph returned {}",
+                key,
+                value,
+                status));
     }
 }
 
@@ -135,20 +137,22 @@ Str attributeText(T const& value, Str const& key) {
             case gv::NodeDir::NODEDIR_BOTH: return "both";
             case gv::NodeDir::NODEDIR_NONE: return "none";
         }
-        throw std::invalid_argument{fmt::format(
-            "Cannot write Graphviz attribute '{}': invalid direction {}",
-            key,
-            static_cast<int>(value))};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Cannot write Graphviz attribute '{}': invalid direction {}",
+                key,
+                static_cast<int>(value)));
     } else if constexpr (std::is_same_v<T, gv::Splines>) {
         switch (value) {
             case gv::Splines::Ortho: return "ortho";
             case gv::Splines::Polyline: return "polyline";
             case gv::Splines::Curved: return "curved";
         }
-        throw std::invalid_argument{fmt::format(
-            "Cannot write Graphviz attribute '{}': invalid spline kind {}",
-            key,
-            static_cast<int>(value))};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Cannot write Graphviz attribute '{}': invalid spline kind {}",
+                key,
+                static_cast<int>(value)));
     } else if constexpr (std::is_same_v<T, gv::NodeArrowSize>) {
         switch (value) {
             case gv::NodeArrowSize::tiny: return "0.5";
@@ -157,10 +161,11 @@ Str attributeText(T const& value, Str const& key) {
             case gv::NodeArrowSize::large: return "1.5";
             case gv::NodeArrowSize::huge: return "2";
         }
-        throw std::invalid_argument{fmt::format(
-            "Cannot write Graphviz attribute '{}': invalid arrow size {}",
-            key,
-            static_cast<int>(value))};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Cannot write Graphviz attribute '{}': invalid arrow size {}",
+                key,
+                static_cast<int>(value)));
     } else if constexpr (std::is_same_v<T, gv::NodeShape>) {
         switch (value) {
             case gv::NodeShape::mdiamond: return "Mdiamond";
@@ -213,9 +218,10 @@ void applyAttributes(Payload const& payload, Agraph_t* graph, void* object) {
             setNativeAttribute(graph, object, key, clusterIdentifier(value));
         } else if (key == "root") {
             if (value.empty()) {
-                throw std::invalid_argument{fmt::format(
-                    "Cannot set Graphviz 'root' attribute: the value is "
-                    "empty, it must name a node from the group")};
+                throw hstd::invalid_argument::init(
+                    hstd::fmt(
+                        "Cannot set Graphviz 'root' attribute: the value is "
+                        "empty, it must name a node from the group"));
             }
 
             setNativeAttribute(graph, object, key, nativeIdentifier(value));
@@ -235,8 +241,9 @@ void applyDefaults(Payload const& payload, Agraph_t* graph, int kind) {
                 const_cast<char*>(key.c_str()),
                 const_cast<char*>(value.c_str()))
             == nullptr) {
-            throw std::runtime_error{fmt::format(
-                "Cannot define default Graphviz attribute '{}' as '{}'", key, value)};
+            throw hstd::runtime_error::init(
+                hstd::fmt(
+                    "Cannot define default Graphviz attribute '{}' as '{}'", key, value));
         }
     });
 }
@@ -257,9 +264,10 @@ gv::GroupAttributePayload::Common commonAttributes(
 
 void applyGroup(gv::GraphGroup const& description, Agraph_t* graph) {
     if (description.layout.valueless_by_exception()) {
-        throw std::invalid_argument{fmt::format(
-            "Cannot construct Graphviz group '{}': no layout is selected",
-            description.name())};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Cannot construct Graphviz group '{}': no layout is selected",
+                description.name()));
     }
 
     std::visit(
@@ -285,9 +293,10 @@ void applyGroup(gv::GraphGroup const& description, Agraph_t* graph) {
                 const_cast<char*>("color"),
                 const_cast<char*>(common.defaultNodeColor->c_str()))
             == nullptr) {
-            throw std::runtime_error{fmt::format(
-                "Cannot set default node color for Graphviz group '{}'",
-                description.name())};
+            throw hstd::runtime_error::init(
+                hstd::fmt(
+                    "Cannot set default node color for Graphviz group '{}'",
+                    description.name()));
         }
     }
 
@@ -298,9 +307,10 @@ void applyGroup(gv::GraphGroup const& description, Agraph_t* graph) {
                 const_cast<char*>("color"),
                 const_cast<char*>(common.defaultEdgeColor->c_str()))
             == nullptr) {
-            throw std::runtime_error{fmt::format(
-                "Cannot set default edge color for Graphviz group '{}'",
-                description.name())};
+            throw hstd::runtime_error::init(
+                hstd::fmt(
+                    "Cannot set default edge color for Graphviz group '{}'",
+                    description.name()));
         }
     }
 }
@@ -310,22 +320,24 @@ void validateDimensions(
     Str const&                      context,
     bool                            required) {
     if (required && (!payload.width || !payload.height)) {
-        throw std::invalid_argument{fmt::format(
-            "Cannot use Graphviz node '{}': width and height must both be "
-            "specified in points; width present={}, height present={}",
-            context,
-            payload.width.has_value(),
-            payload.height.has_value())};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Cannot use Graphviz node '{}': width and height must both be "
+                "specified in points; width present={}, height present={}",
+                context,
+                payload.width.has_value(),
+                payload.height.has_value()));
     }
 
     auto validate = [&](Opt<double> const& value, Str const& field) {
         if (value && (!std::isfinite(*value) || *value < 0.0)) {
-            throw std::invalid_argument{fmt::format(
-                "Cannot use Graphviz node '{}': {} must be finite and "
-                "nonnegative, got {}",
-                context,
-                field,
-                *value)};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "Cannot use Graphviz node '{}': {} must be finite and "
+                    "nonnegative, got {}",
+                    context,
+                    field,
+                    *value));
         }
     };
 
@@ -385,11 +397,12 @@ visual::VisColor parseColor(Str const& value) {
             auto const   parsed = std::from_chars(begin, end, result, 16);
 
             if (parsed.ec != std::errc{} || parsed.ptr != end) {
-                throw std::invalid_argument{fmt::format(
-                    "Cannot materialize Graphviz color '{}': characters "
-                    "at offset {} are not a hexadecimal byte",
-                    value,
-                    offset)};
+                throw hstd::invalid_argument::init(
+                    hstd::fmt(
+                        "Cannot materialize Graphviz color '{}': characters "
+                        "at offset {} are not a hexadecimal byte",
+                        value,
+                        offset));
             }
 
             return static_cast<uint8_t>(result);
@@ -402,11 +415,12 @@ visual::VisColor parseColor(Str const& value) {
             value.size() == 9 ? component(7) : uint8_t{255},
         };
     } else {
-        throw std::invalid_argument{fmt::format(
-            "Cannot materialize Graphviz color '{}': supported colors are "
-            "#RRGGBB, #RRGGBBAA, black, white, red, green, blue, "
-            "transparent, and none",
-            value)};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Cannot materialize Graphviz color '{}': supported colors are "
+                "#RRGGBB, #RRGGBBAA, black, white, red, green, blue, "
+                "transparent, and none",
+                value));
     }
 }
 
@@ -553,11 +567,12 @@ visual::VisGroup materializeNode(Agnode_t* node, Str const& name, boxf const& ro
         auto const* polygon = static_cast<polygon_t*>(info->shape_info);
 
         if (polygon == nullptr || polygon->vertices == nullptr || polygon->sides <= 0) {
-            throw std::runtime_error{fmt::format(
-                "Cannot materialize Graphviz node '{}': shape '{}' "
-                "has no polygon vertices after layout",
-                name,
-                shape)};
+            throw hstd::runtime_error::init(
+                hstd::fmt(
+                    "Cannot materialize Graphviz node '{}': shape '{}' "
+                    "has no polygon vertices after layout",
+                    name,
+                    shape));
         }
 
         visual::VisElement::PolygonShape polygonShape;
@@ -645,11 +660,12 @@ gv::GvPointPath materializeSpline(
         bezier const& segment = spline->list[index];
 
         if (segment.list == nullptr || segment.size < 1 || segment.size % 3 != 1) {
-            throw std::runtime_error{fmt::format(
-                "Cannot materialize Graphviz edge spline segment {}: "
-                "expected 1 + 3*n control points, got {}",
-                index,
-                segment.size)};
+            throw hstd::runtime_error::init(
+                hstd::fmt(
+                    "Cannot materialize Graphviz edge spline segment {}: "
+                    "expected 1 + 3*n control points, got {}",
+                    index,
+                    segment.size));
         }
 
         result.moveTo(taggedPoint(toPoint(segment.list[0], root) - origin));
@@ -742,10 +758,11 @@ MaterializedEdge materializeEdge(
             bezier const& segment = info->spl->list[index];
 
             if (segment.list == nullptr || segment.size < 1) {
-                throw std::runtime_error{fmt::format(
-                    "Cannot materialize Graphviz arrow on spline segment "
-                    "{}: no control points are available",
-                    index)};
+                throw hstd::runtime_error::init(
+                    hstd::fmt(
+                        "Cannot materialize Graphviz arrow on spline segment "
+                        "{}: no control points are available",
+                        index));
             }
 
             // Preserve the existing handler's triangular arrow representation.
@@ -795,10 +812,11 @@ struct NativeSession {
         context = gvContext();
 
         if (context == nullptr) {
-            throw std::runtime_error{fmt::format(
-                "Cannot create Graphviz session for '{}': "
-                "gvContext returned null",
-                name)};
+            throw hstd::runtime_error::init(
+                hstd::fmt(
+                    "Cannot create Graphviz session for '{}': "
+                    "gvContext returned null",
+                    name));
         }
 
         Str const identifier = nativeIdentifier(name);
@@ -808,8 +826,9 @@ struct NativeSession {
             gvFreeContext(context);
             context = nullptr;
 
-            throw std::runtime_error{fmt::format(
-                "Cannot create Graphviz graph '{}': agopen returned null", name)};
+            throw hstd::runtime_error::init(
+                hstd::fmt(
+                    "Cannot create Graphviz graph '{}': agopen returned null", name));
         }
     }
 
@@ -829,20 +848,22 @@ struct NativeSession {
         gv::GraphGroup const& description,
         Str const&            name) {
         if (namedGroups.contains(name)) {
-            throw std::invalid_argument{fmt::format(
-                "Cannot construct Graphviz subgroup '{}': "
-                "another subgroup already uses that name",
-                name)};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "Cannot construct Graphviz subgroup '{}': "
+                    "another subgroup already uses that name",
+                    name));
         }
 
         Str const identifier = clusterIdentifier(name);
         Agraph_t* nested     = agsubg(parent, const_cast<char*>(identifier.c_str()), 1);
 
         if (nested == nullptr) {
-            throw std::runtime_error{fmt::format(
-                "Cannot construct Graphviz subgroup '{}': "
-                "agsubg returned null",
-                name)};
+            throw hstd::runtime_error::init(
+                hstd::fmt(
+                    "Cannot construct Graphviz subgroup '{}': "
+                    "agsubg returned null",
+                    name));
         }
 
         namedGroups.insert_or_assign(name, nested);
@@ -855,10 +876,11 @@ struct NativeSession {
         gv::NodeAttributePayload const& description,
         Str const&                      name) {
         if (namedNodes.contains(name)) {
-            throw std::invalid_argument{fmt::format(
-                "Cannot construct Graphviz node '{}': "
-                "another node already uses that name",
-                name)};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "Cannot construct Graphviz node '{}': "
+                    "another node already uses that name",
+                    name));
         }
 
         validateDimensions(description, name, false);
@@ -867,8 +889,9 @@ struct NativeSession {
         Agnode_t* node       = agnode(owner, const_cast<char*>(identifier.c_str()), 1);
 
         if (node == nullptr) {
-            throw std::runtime_error{fmt::format(
-                "Cannot construct Graphviz node '{}': agnode returned null", name)};
+            throw hstd::runtime_error::init(
+                hstd::fmt(
+                    "Cannot construct Graphviz node '{}': agnode returned null", name));
         }
 
         namedNodes.insert_or_assign(name, node);
@@ -896,10 +919,11 @@ struct NativeSession {
             owner, source, target, const_cast<char*>(name.c_str()), 1);
 
         if (edge == nullptr) {
-            throw std::runtime_error{fmt::format(
-                "Cannot construct Graphviz edge '{}': "
-                "agedge returned null",
-                name)};
+            throw hstd::runtime_error::init(
+                hstd::fmt(
+                    "Cannot construct Graphviz edge '{}': "
+                    "agedge returned null",
+                    name));
         }
 
         applyAttributes(description, graph, edge);
@@ -911,10 +935,11 @@ struct NativeSession {
         int const status    = gvLayout(context, graph, algorithm.c_str());
 
         if (status != 0) {
-            throw std::runtime_error{fmt::format(
-                "Cannot compute Graphviz '{}' layout: gvLayout returned {}",
-                algorithm,
-                status)};
+            throw hstd::runtime_error::init(
+                hstd::fmt(
+                    "Cannot compute Graphviz '{}' layout: gvLayout returned {}",
+                    algorithm,
+                    status));
         }
 
         laidOut = true;
@@ -923,11 +948,12 @@ struct NativeSession {
         int const renderStatus = gvRender(context, graph, "xdot", nullptr);
 
         if (renderStatus != 0) {
-            throw std::runtime_error{fmt::format(
-                "Cannot position Graphviz labels after '{}' layout: "
-                "gvRender returned {}",
-                algorithm,
-                renderStatus)};
+            throw hstd::runtime_error::init(
+                hstd::fmt(
+                    "Cannot position Graphviz labels after '{}' layout: "
+                    "gvRender returned {}",
+                    algorithm,
+                    renderStatus));
         }
     }
 
@@ -936,24 +962,28 @@ struct NativeSession {
             std::unique_ptr<FILE, FileCloser> output{std::fopen(path.c_str(), "w")};
 
             if (!output) {
-                throw std::runtime_error{fmt::format(
-                    "Cannot write Graphviz DOT file '{}': fopen failed", path.native())};
+                throw hstd::runtime_error::init(
+                    hstd::fmt(
+                        "Cannot write Graphviz DOT file '{}': fopen failed",
+                        path.native()));
             }
 
             int const writeStatus = agwrite(graph, output.get());
 
             if (writeStatus != 0) {
-                throw std::runtime_error{fmt::format(
-                    "Cannot write Graphviz DOT file '{}': agwrite returned {}",
-                    path.native(),
-                    writeStatus)};
+                throw hstd::runtime_error::init(
+                    hstd::fmt(
+                        "Cannot write Graphviz DOT file '{}': agwrite returned {}",
+                        path.native(),
+                        writeStatus));
             }
 
             FILE* file = output.release();
             if (std::fclose(file) != 0) {
-                throw std::runtime_error{fmt::format(
-                    "Cannot finish Graphviz DOT file '{}': fclose failed",
-                    path.native())};
+                throw hstd::runtime_error::init(
+                    hstd::fmt(
+                        "Cannot finish Graphviz DOT file '{}': fclose failed",
+                        path.native()));
             }
         } else {
             Str const renderer = gv::renderFormatToString(format);
@@ -961,12 +991,13 @@ struct NativeSession {
                 context, graph, renderer.c_str(), path.c_str());
 
             if (status != 0) {
-                throw std::runtime_error{fmt::format(
-                    "Cannot render Graphviz file '{}' as '{}': "
-                    "gvRenderFilename returned {}",
-                    path.native(),
-                    renderer,
-                    status)};
+                throw hstd::runtime_error::init(
+                    hstd::fmt(
+                        "Cannot render Graphviz file '{}' as '{}': "
+                        "gvRenderFilename returned {}",
+                        path.native(),
+                        renderer,
+                        status));
             }
         }
     }
@@ -982,12 +1013,13 @@ void buildStandaloneNodes(
 
     for (auto const& nested : description.nestedGroups) {
         if (nested->hasAlgorithm()) {
-            throw std::invalid_argument{fmt::format(
-                "Cannot render standalone Graphviz group '{}': nested "
-                "group '{}' has an independent algorithm; independent "
-                "nested layouts require LayoutRun",
-                description.name(),
-                nested->name())};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "Cannot render standalone Graphviz group '{}': nested "
+                    "group '{}' has an independent algorithm; independent "
+                    "nested layouts require LayoutRun",
+                    description.name(),
+                    nested->name()));
         }
 
         Agraph_t* nestedNative = session.addGroup(native, *nested, nested->name());
@@ -1003,23 +1035,25 @@ void buildStandaloneEdges(
     int&                  edgeIndex) {
     for (auto const& edge : description.edges) {
         if (!session.namedNodes.contains(edge->sourceName)) {
-            throw std::invalid_argument{fmt::format(
-                "Cannot construct Graphviz edge '{} -> {}' in group '{}': "
-                "source node '{}' is not in the description",
-                edge->sourceName,
-                edge->targetName,
-                description.name(),
-                edge->sourceName)};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "Cannot construct Graphviz edge '{} -> {}' in group '{}': "
+                    "source node '{}' is not in the description",
+                    edge->sourceName,
+                    edge->targetName,
+                    description.name(),
+                    edge->sourceName));
         }
 
         if (!session.namedNodes.contains(edge->targetName)) {
-            throw std::invalid_argument{fmt::format(
-                "Cannot construct Graphviz edge '{} -> {}' in group '{}': "
-                "target node '{}' is not in the description",
-                edge->sourceName,
-                edge->targetName,
-                description.name(),
-                edge->targetName)};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "Cannot construct Graphviz edge '{} -> {}' in group '{}': "
+                    "target node '{}' is not in the description",
+                    edge->sourceName,
+                    edge->targetName,
+                    description.name(),
+                    edge->targetName));
         }
 
         session.addEdge(
@@ -1181,10 +1215,11 @@ struct RunDescription {
 
         while (std::ranges::find(sourceChain, target) == sourceChain.end()) {
             if (!groupParents.contains(target)) {
-                throw std::logic_error{fmt::format(
-                    "Cannot assign Graphviz edge owner: endpoint groups "
-                    "do not share layout root {}",
-                    root)};
+                throw hstd::logic_error::init(
+                    hstd::fmt(
+                        "Cannot assign Graphviz edge owner: endpoint groups "
+                        "do not share layout root {}",
+                        root));
             }
 
             target = groupParents.at(target);
@@ -1201,14 +1236,15 @@ struct RunDescription {
             VertexID const target = graph->getTarget(id);
 
             if (!nativeNodes.contains(source) || !nativeNodes.contains(target)) {
-                throw std::invalid_argument{fmt::format(
-                    "Cannot construct Graphviz edge {}: source {} or "
-                    "target {} is not a node managed by layout root {}; "
-                    "native subgroup vertices cannot be used as node endpoints",
-                    graph->getDebug(id),
-                    graph->getDebug(source),
-                    graph->getDebug(target),
-                    graph->getDebug(root))};
+                throw hstd::invalid_argument::init(
+                    hstd::fmt(
+                        "Cannot construct Graphviz edge {}: source {} or "
+                        "target {} is not a node managed by layout root {}; "
+                        "native subgroup vertices cannot be used as node endpoints",
+                        graph->getDebug(id),
+                        graph->getDebug(source),
+                        graph->getDebug(target),
+                        graph->getDebug(root)));
             }
 
             VertexID const owner = commonOwner(
@@ -1550,8 +1586,10 @@ Str gv::layoutTypeToString(LayoutType type) {
         case LayoutType::patchwork: return "patchwork";
     }
 
-    throw std::invalid_argument{fmt::format(
-        "Cannot select Graphviz layout: invalid LayoutType {}", static_cast<int>(type))};
+    throw hstd::invalid_argument::init(
+        hstd::fmt(
+            "Cannot select Graphviz layout: invalid LayoutType {}",
+            static_cast<int>(type)));
 }
 
 Str gv::renderFormatToString(RenderFormat format) {
@@ -1568,9 +1606,10 @@ Str gv::renderFormatToString(RenderFormat format) {
         case RenderFormat::DOT: return "dot";
     }
 
-    throw std::invalid_argument{fmt::format(
-        "Cannot select Graphviz renderer: invalid RenderFormat {}",
-        static_cast<int>(format))};
+    throw hstd::invalid_argument::init(
+        hstd::fmt(
+            "Cannot select Graphviz renderer: invalid RenderFormat {}",
+            static_cast<int>(format)));
 }
 
 gv::NodeAttribute* gv::NodeAttribute::setFixedPointWH(
@@ -1629,9 +1668,10 @@ gv::EdgeAttribute* gv::EdgeAttribute::setEdgeDir(EdgeDir value) {
             break;
         }
         default: {
-            throw std::invalid_argument{fmt::format(
-                "Cannot set Graphviz edge direction: invalid EdgeDir {}",
-                static_cast<int>(value))};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "Cannot set Graphviz edge direction: invalid EdgeDir {}",
+                    static_cast<int>(value)));
         }
     }
 
@@ -1667,10 +1707,11 @@ gv::GraphGroup::GraphGroup(GroupContext context, Str const& name, bool independe
 
 gv::LayoutType gv::GraphGroup::getLayout() const {
     if (layout.valueless_by_exception()) {
-        throw std::invalid_argument{fmt::format(
-            "Cannot select layout for Graphviz group '{}': "
-            "the layout variant has no value",
-            graphName)};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Cannot select layout for Graphviz group '{}': "
+                "the layout variant has no value",
+                graphName));
     }
 
     return std::visit(
@@ -1744,10 +1785,11 @@ gv::GraphGroup* gv::GraphGroup::setLayout(LayoutType type) {
             break;
         }
         default: {
-            throw std::invalid_argument{fmt::format(
-                "Cannot configure Graphviz group '{}': invalid LayoutType {}",
-                graphName,
-                static_cast<int>(type))};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "Cannot configure Graphviz group '{}': invalid LayoutType {}",
+                    graphName,
+                    static_cast<int>(type)));
         }
     }
 
@@ -1758,11 +1800,12 @@ gv::GraphGroup* gv::GraphGroup::setDirectionLR() {
     auto* configuration = std::get_if<GroupAttributePayload::Dot>(&layout);
 
     if (configuration == nullptr) {
-        throw std::invalid_argument{fmt::format(
-            "Cannot set rank direction for Graphviz group '{}': "
-            "rankdir requires dot, selected layout is '{}'",
-            graphName,
-            layoutTypeToString(getLayout()))};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Cannot set rank direction for Graphviz group '{}': "
+                "rankdir requires dot, selected layout is '{}'",
+                graphName,
+                layoutTypeToString(getLayout())));
     }
 
     configuration->rankdir = RankDirection::LR;
@@ -1786,11 +1829,12 @@ gv::GraphGroup* gv::GraphGroup::setSplines(Splines value) {
 SPtr<gv::NodeAttribute> gv::GraphGroup::node(Str const& name) {
     for (auto const& existing : nodes) {
         if (existing->name() == name) {
-            throw std::invalid_argument{fmt::format(
-                "Cannot add Graphviz node '{}' to group '{}': "
-                "the group already contains that node name",
-                name,
-                graphName)};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "Cannot add Graphviz node '{}' to group '{}': "
+                    "the group already contains that node name",
+                    name,
+                    graphName));
         }
     }
 
@@ -1810,11 +1854,12 @@ SPtr<gv::EdgeAttribute> gv::GraphGroup::edge(
 SPtr<gv::GraphGroup> gv::GraphGroup::newSubgraph(Str const& name) {
     for (auto const& existing : nestedGroups) {
         if (existing->name() == name) {
-            throw std::invalid_argument{fmt::format(
-                "Cannot add Graphviz subgroup '{}' to group '{}': "
-                "the group already contains that subgroup name",
-                name,
-                graphName)};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "Cannot add Graphviz subgroup '{}' to group '{}': "
+                    "the group already contains that subgroup name",
+                    name,
+                    graphName));
         }
     }
 
@@ -1827,10 +1872,11 @@ SPtr<gv::GraphGroup> gv::GraphGroup::newSubgraph(Str const& name) {
 
 SPtr<gv::NodeAttribute> gv::GraphGroup::addVertex(EdgeID const& edge) {
     if (!run) {
-        throw std::logic_error{fmt::format(
-            "Cannot add graph vertex to Graphviz group '{}': "
-            "the group has no LayoutRun",
-            graphName)};
+        throw hstd::logic_error::init(
+            hstd::fmt(
+                "Cannot add graph vertex to Graphviz group '{}': "
+                "the group has no LayoutRun",
+                graphName));
     }
 
     VertexID const id     = run->getNestedVertex(edge);
@@ -1846,10 +1892,11 @@ SPtr<gv::NodeAttribute> gv::GraphGroup::addVertex(EdgeID const& edge) {
 
 SPtr<gv::EdgeAttribute> gv::GraphGroup::addEdge(EdgeID const& id) {
     if (!run) {
-        throw std::logic_error{fmt::format(
-            "Cannot add graph edge to Graphviz group '{}': "
-            "the group has no LayoutRun",
-            graphName)};
+        throw hstd::logic_error::init(
+            hstd::fmt(
+                "Cannot add graph edge to Graphviz group '{}': "
+                "the group has no LayoutRun",
+                graphName));
     }
 
     auto const graph = run->getGraph();
@@ -1866,10 +1913,11 @@ SPtr<gv::GraphGroup> gv::GraphGroup::addNewNativeSubgroup(
     EdgeID const& edge,
     bool          withAlgorithm) {
     if (!run) {
-        throw std::logic_error{fmt::format(
-            "Cannot add nested graph group to Graphviz group '{}': "
-            "the group has no LayoutRun",
-            graphName)};
+        throw hstd::logic_error::init(
+            hstd::fmt(
+                "Cannot add nested graph group to Graphviz group '{}': "
+                "the group has no LayoutRun",
+                graphName));
     }
 
     VertexID const id   = run->getNestedVertex(edge);
@@ -1923,11 +1971,12 @@ void gv::GraphGroup::writeSerial(IAttributeBase* out, IGraph const* graph) const
     if (hasAlgorithm()) {
         payload.parent_stable_id = std::nullopt;
     } else if (!payload.parent_stable_id) {
-        throw std::invalid_argument{fmt::format(
-            "Cannot serialize native Graphviz subgroup '{}': "
-            "parent_stable_id is required because the group has "
-            "no independent layout algorithm",
-            graphName)};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Cannot serialize native Graphviz subgroup '{}': "
+                "parent_stable_id is required because the group has "
+                "no independent layout algorithm",
+                graphName));
     }
 
     out->payload = std::move(payload);
@@ -1949,18 +1998,20 @@ void gv::GraphGroup::readSerial(
     GroupAttributePayload payload = in->payload.Get<GroupAttributePayload>();
 
     if (payload.layout.valueless_by_exception()) {
-        throw std::invalid_argument{fmt::format(
-            "Cannot deserialize Graphviz group '{}': "
-            "no layout configuration is present",
-            graphVertex->getStableId())};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Cannot deserialize Graphviz group '{}': "
+                "no layout configuration is present",
+                graphVertex->getStableId()));
     }
 
     if (payload.parent_stable_id) {
         if (payload.parent_stable_id->empty()) {
-            throw std::invalid_argument{fmt::format(
-                "Cannot deserialize native Graphviz subgroup '{}': "
-                "parent_stable_id is present but empty",
-                graphVertex->getStableId())};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "Cannot deserialize native Graphviz subgroup '{}': "
+                    "parent_stable_id is present but empty",
+                    graphVertex->getStableId()));
         }
 
         std::ignore = graph->getVertexIDByStableId(*payload.parent_stable_id);
@@ -1986,11 +2037,12 @@ layout::IPlacementAlgorithm::Result gv::Layout::runSingleLayout(VertexID const& 
     auto description = run->getGroup<GraphGroup>(root);
 
     if (!description->hasAlgorithm()) {
-        throw std::invalid_argument{fmt::format(
-            "Cannot execute Graphviz layout for group '{}': "
-            "the group participates in its parent's layout and "
-            "does not own an algorithm",
-            run->getGraph()->getDebug(root))};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Cannot execute Graphviz layout for group '{}': "
+                "the group participates in its parent's layout and "
+                "does not own an algorithm",
+                run->getGraph()->getDebug(root)));
     }
 
     NativeSession session{description->name()};

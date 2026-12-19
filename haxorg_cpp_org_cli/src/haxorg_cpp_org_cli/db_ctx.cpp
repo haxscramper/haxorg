@@ -137,13 +137,13 @@ hstd::Opt<hstd::UserTime> logEntryTime(sem::SubtreeLogHead const& head) {
 void createDbSchema(duckdb::Connection& conn) {
     auto schemaPath = __CURRENT_FILE_DIR__ / "db_schema.sql";
     if (!hstd::fs::exists(schemaPath)) {
-        throw std::runtime_error(
+        throw hstd::runtime_error::init(
             hstd::fmt("DuckDB schema file '{}' does not exist", schemaPath.native()));
     }
 
     std::ifstream file{schemaPath};
     if (!file.is_open()) {
-        throw std::runtime_error(
+        throw hstd::runtime_error::init(
             hstd::fmt("Failed to open DuckDB schema file '{}'", schemaPath.native()));
     }
 
@@ -858,7 +858,7 @@ void org::cli::DbCommandContext::run(SharedContext& shared) {
     if (hstd::fs::is_directory(input)) {
         auto parsed = shared.parseContext->parseDirectoryOpts(input, directoryParams);
         if (!parsed) {
-            throw std::runtime_error(
+            throw hstd::runtime_error::init(
                 hstd::fmt("Failed to parse directory {}", input.native()));
         }
         node = *parsed;
