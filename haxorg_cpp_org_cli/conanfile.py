@@ -50,6 +50,9 @@ class HaxorgCppOrgCliConan(ConanFile):
         self.requires("argparse/[>=3.2 <4]")
         self.requires("duckdb/[>=2 <3]")
 
+    def configure(self):
+        self.options["duckdb"].shared = True
+
     def haxorg_configure_toolchain(self, toolchain: CMakeToolchain):
         self.set_cmake_var(
             toolchain, "HAXORG_CLI_WITH_DIAGRAM", bool(self.options.with_diagram)

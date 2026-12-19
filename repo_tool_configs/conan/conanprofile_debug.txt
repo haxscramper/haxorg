@@ -43,7 +43,11 @@ pango/*:tools.build:cxxflags=[]
 
 # Disable C++ module scanning and import std support for DuckDB to avoid
 # failures in CMake's synthetic standard-library module target.
-duckdb/*:tools.cmake.cmaketoolchain:extra_variables={"CMAKE_CXX_MODULE_STD": False, "CMAKE_CXX_SCAN_FOR_MODULES": False}
+#
+# Duck DB does not expose the option to enable the extensions and other capabilities as a
+# part of the recipe, they must be configured as a part of the profile.
+duckdb/*:tools.cmake.cmaketoolchain:extra_variables={"CMAKE_CXX_MODULE_STD": False, "CMAKE_CXX_SCAN_FOR_MODULES": False, "ENABLE_EXTENSION_LOAD": True, "ENABLE_BUILTIN_HTTPLIB": True, "DUCKDB_CAPABILITIES": "httplib loadable_extensions"}
+
 
 [options]
 # required for onetbb dependency for the haxdex target

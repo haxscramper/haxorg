@@ -1042,7 +1042,10 @@ def main(root_dir: Path, log_dir: Path) -> None:
             GenUnit(
                 header=GenTu(
                     duck_file,
-                    entries=[GenTuPass(gen_resut.schema)],
+                    entries=[
+                        GenTuPass("LOAD json;"),
+                        GenTuPass(gen_resut.schema),
+                    ],
                 )
             ),
             GenUnit(

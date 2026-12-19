@@ -71,6 +71,7 @@ SUPPRESSION_FILE := HAXORG_ROOT / "repo_tool_configs/clang_suppressions.supp"
 CONAN_PYTHON_CONFIG := shell("uv run hstd_py_lib/src/hstd_py_lib/project_utils/get_python_config.py") \
     + " -c " + quote("user.haxorg:uv_project=" + HAXORG_ROOT)
 
+
 conan_info_package_path package:
   conan graph info {{package}} --format=html > /tmp/graph.html
   echo /tmp/graph.html
@@ -153,7 +154,10 @@ conan_clean_total_validate target: conan_update_local_deps conan_update_external
 conan_clean_local_validate target: conan_update_local_deps
   just conan_validate {{target}} --no-editable
 
+HAXORG_CONAN_BUILD_TYPE := env("HAXORG_CONAN_BUILD_TYPE")
+
 # Run this command for the top-level cmake dependencies sync (qtcreator or other IDE)
+# NOTE: `HAXORG_CONAN_BUILD_TYPE` must match the intended build target. See `.envrc`
 # Conan workspace monolithic install
 conan_workspace_install_monorepo:
   conan workspace super-install \
@@ -161,7 +165,8 @@ conan_workspace_install_monorepo:
     --build=missing \
     {{CONAN_PYTHON_CONFIG}} \
     -c tools.build:skip_test=True \
-    --profile:all={{CONAN_PROFILE}}
+    --profile:all={{CONAN_PROFILE}} \
+    -s build_type={{HAXORG_CONAN_BUILD_TYPE}}
 
 # Run super-install to configure/create presets for the top-level monorepo
 # project CMakeLists.txt to run.
