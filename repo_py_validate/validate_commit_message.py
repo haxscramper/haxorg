@@ -51,6 +51,7 @@ SCOPES: dict[str, str] = {
     "export": "Export pipelines (HTML, Tex, Pandoc, etc.)",
     "gen": "General generation tasks (e.g., sources)",
     "gui": "GUI components (Qt/imgui examples)",
+    "db": "Database integration for CLI and codegen",
     "hstd": "hstd library (C++ utilities)",
     "js": "JavaScript bindings",
     "lex": "Lexer implementation",
