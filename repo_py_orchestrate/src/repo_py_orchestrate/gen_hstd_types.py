@@ -481,6 +481,7 @@ def main(root_dir: Path, log_dir: Path) -> None:
             ],
             hstd_typed.package: [
                 "hstd_cpp_lib/stdlib/formatting/ColText.hpp",
+                "hstd_cpp_lib/stdlib/Time.hpp",
             ],
             error_write_typed.package: [
                 "hstd_cpp_lib/extra/error_format/error_write.hpp",

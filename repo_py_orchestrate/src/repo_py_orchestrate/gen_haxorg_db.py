@@ -349,7 +349,11 @@ def _ordered_db_definitions(
                     pending.append(bundle.record_or_enum(reference))
 
     try:
-        ordered = tuple(TopologicalSorter(dependencies).static_order())
+        stable_dependencies = {
+            key: sorted(dependencies[key], key=type_text)
+            for key in sorted(dependencies, key=type_text)
+        }
+        ordered = tuple(TopologicalSorter(stable_dependencies).static_order())
     except CycleError as error:
         cycle_nodes = set(error.args[1])
         users = {}
