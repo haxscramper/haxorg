@@ -207,7 +207,7 @@ def staged_files_error(commit_type: str | None) -> str | None:
     paths = changed_paths.removesuffix(b"\0").split(b"\0")
     regular_paths = set(paths) - generated_paths
     exempt_path = [
-        b"hstd_py_codegen/src/hstd_py_codegen/gen_cpp/codegen_cpp.py",
+        b"hstd_py_codegen/src/hstd_py_codegen/gen_cpp/codegen_write.py",
         b"repo_py_validate/validate_commit_message.py",
     ]
 

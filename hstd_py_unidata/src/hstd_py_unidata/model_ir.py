@@ -608,6 +608,9 @@ class DuckDbClassConfig(FrozenModel):
     table_name: Optional[str] = None
     "Override the generated table name"
 
+    pre_table_extra: list[str] = Field(default_factory=list)
+    post_table_extra: list[str] = Field(default_factory=list)
+
 
 @beartype
 class ProtoFieldConfig(FrozenModel):

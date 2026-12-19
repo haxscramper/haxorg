@@ -7,6 +7,7 @@ from functools import cache
 import duckdb
 import hstd_py_text_layout.astbuilder.astbuilder_base as base
 from beartype import beartype
+from beartype.typing import Optional
 from hstd_py_lib.type_utils import beartype_dataclasses
 from hstd_py_text_layout.base.wrap import BlockId, TextLayout
 
@@ -22,6 +23,7 @@ class QualifiedName:
     """Optional containing schema."""
     catalog: str | None = None
     """Optional containing catalog; requires a schema."""
+    comment: Optional[str] = None
 
 
 class ScalarType(Enum):
@@ -59,12 +61,14 @@ class DecimalType:
     """Total number of decimal digits, from 1 through 38."""
     scale: int = 3
     """Number of fractional digits, from zero through precision."""
+    comment: Optional[str] = None
 
 
 @dataclass
 class ListType:
     element: "DuckDBDataType"
     """Type of each element in a variable-length list."""
+    comment: Optional[str] = None
 
 
 @dataclass
@@ -73,6 +77,7 @@ class ArrayType:
     """Type of each element in a fixed-length array."""
     size: int
     """Positive number of elements in the array."""
+    comment: Optional[str] = None
 
 
 @dataclass
@@ -81,6 +86,7 @@ class MapType:
     """Type of map keys."""
     value: "DuckDBDataType"
     """Type of map values."""
+    comment: Optional[str] = None
 
 
 @dataclass
@@ -89,12 +95,14 @@ class StructField:
     """Unquoted field name."""
     type: "DuckDBDataType"
     """Type of the nested field."""
+    comment: Optional[str] = None
 
 
 @dataclass
 class StructType:
     fields: list[StructField]
     """Ordered fields of the struct."""
+    comment: Optional[str] = None
 
 
 @dataclass
@@ -103,12 +111,14 @@ class UnionField:
     """Unquoted union member name."""
     type: "DuckDBDataType"
     """Type of the union member."""
+    comment: Optional[str] = None
 
 
 @dataclass
 class UnionType:
     fields: list[UnionField]
     """Ordered members of the union type."""
+    comment: Optional[str] = None
 
 
 @dataclass
@@ -117,6 +127,7 @@ class TypeExpression:
 
     sql: str
     """Complete SQL type expression, such as DECIMAL(18, 4)."""
+    comment: Optional[str] = None
 
 
 type DuckDBDataType = (
@@ -201,6 +212,9 @@ class TableParams:
     temporary: bool = False
     """Create a connection-local temporary table."""
 
+    pre_extra: list[str] = field(default_factory=list)
+    post_extra: list[str] = field(default_factory=list)
+
 
 @beartype
 @dataclass
@@ -284,11 +298,8 @@ class SchemaFileParams:
 @cache
 def _reserved_duckdb_keywords() -> frozenset[str]:
     return frozenset(
-        row[0]
-        for row in duckdb.sql(
-            "SELECT keyword_name FROM duckdb_keywords() "
-            "WHERE keyword_category = 'reserved'"
-        ).fetchall()
+        row[0].lower()
+        for row in duckdb.sql("SELECT keyword_name FROM duckdb_keywords()").fetchall()
     )
 
 
@@ -400,13 +411,21 @@ class DuckDBAstBuilder(base.AstbuilderBase):
             ]
         )
 
+    def WithComment(self, value: BlockId, comment: Optional[str]) -> BlockId:
+        "Place an inline comment after the expression/block"
+        if comment:
+            return self.stack([self.string(f"/* {comment} */"), value])
+
+        else:
+            return value
+
     def Type(self, type_: DuckDBDataType) -> BlockId:
         match type_:
             case ScalarType():
-                return self.string(type_.value)
+                result = self.string(type_.value)
 
             case QualifiedName():
-                return self.Name(type_)
+                result = self.Name(type_)
 
             case TypeExpression():
                 if not type_.sql.strip() or "\x00" in type_.sql:
@@ -415,7 +434,7 @@ class DuckDBAstBuilder(base.AstbuilderBase):
                         "nonempty trusted SQL type expression without NUL characters"
                     )
 
-                return self.Expr(type_.sql)
+                result = self.Expr(type_.sql)
 
             case DecimalType():
                 if not (
@@ -427,10 +446,10 @@ class DuckDBAstBuilder(base.AstbuilderBase):
                         "between zero and precision"
                     )
 
-                return self.string(f"DECIMAL({type_.precision}, {type_.scale})")
+                result = self.string(f"DECIMAL({type_.precision}, {type_.scale})")
 
             case ListType():
-                return self.line([self.Type(type_.element), self.string("[]")])
+                result = self.line([self.Type(type_.element), self.string("[]")])
 
             case ArrayType():
                 if type_.size <= 0:
@@ -439,7 +458,7 @@ class DuckDBAstBuilder(base.AstbuilderBase):
                         "fixed-length arrays require a positive size"
                     )
 
-                return self.line(
+                result = self.line(
                     [
                         self.Type(type_.element),
                         self.string(f"[{type_.size}]"),
@@ -447,7 +466,7 @@ class DuckDBAstBuilder(base.AstbuilderBase):
                 )
 
             case MapType():
-                return self.line(
+                result = self.line(
                     [
                         self.string("MAP("),
                         self.Type(type_.key),
@@ -458,18 +477,24 @@ class DuckDBAstBuilder(base.AstbuilderBase):
                 )
 
             case StructType():
-                return self._NamedTypeFields(
+                result = self._NamedTypeFields(
                     "STRUCT",
                     "StructField",
                     type_.fields,
                 )
 
             case UnionType():
-                return self._NamedTypeFields(
+                result = self._NamedTypeFields(
                     "UNION",
                     "UnionField",
                     type_.fields,
                 )
+
+        if not isinstance(type_, ScalarType):
+            return self.WithComment(result, type_.comment)
+
+        else:
+            return result
 
     def _CheckDistinct(self, names: list[str], context: str) -> None:
         seen: dict[str, str] = {}
@@ -679,9 +704,12 @@ class DuckDBAstBuilder(base.AstbuilderBase):
         )
 
         entries = [
+            *[self.string(t) for t in params.pre_extra],
             *[self.Column(column) for column in params.columns],
             *[self.Constraint(constraint) for constraint in params.constraints],
+            *[self.string(t) for t in params.post_extra],
         ]
+
         body = self.stack(
             [
                 self.line(

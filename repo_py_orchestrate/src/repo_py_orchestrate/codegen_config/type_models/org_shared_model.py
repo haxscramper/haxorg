@@ -25,7 +25,10 @@ from hstd_py_unidata.model_ir import (
     TypeConfig,
 )
 from repo_py_orchestrate.codegen_config.codegen_type_groups import OrgTypeGroup
-from repo_py_orchestrate.codegen_config.type_models.common_model import HstdModel
+from repo_py_orchestrate.codegen_config.type_models.common_model import (
+    USER_TIME_ANNOTATION,
+    HstdModel,
+)
 from repo_py_orchestrate.codegen_config.type_models.org_native_model import OrgNativeModel
 from repo_py_orchestrate.codegen_config.type_models.org_parse_model import OrgParseModel
 
@@ -877,7 +880,7 @@ class TimeValue(OrgSharedModel.Class):
     class FixedTime(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
-        time: Annotated[object, HstdModel._T["UserTime"]]
+        time: Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION]
 
     class DynamicTime(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
@@ -1226,8 +1229,8 @@ class SubtreeLogHead(OrgSharedModel.Class):
         newPriority: Optional[str] = OrgSharedModel.Field(
             doc="New priority for change and addition"
         )
-        on: Annotated[object, HstdModel._T["UserTime"]] = OrgSharedModel.Field(
-            doc="When priority was changed"
+        on: Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION] = (
+            OrgSharedModel.Field(doc="When priority was changed")
         )
         action: Action = OrgSharedModel.Field(doc="Which action taken")
 
@@ -1236,8 +1239,8 @@ class SubtreeLogHead(OrgSharedModel.Class):
 
         __config__(config=_CXX_SHARED_AGGREGATE)
 
-        on: Annotated[object, HstdModel._T["UserTime"]] = OrgSharedModel.Field(
-            doc="Where log was taken"
+        on: Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION] = (
+            OrgSharedModel.Field(doc="Where log was taken")
         )
 
     class Refile(OrgSharedModel.Class):
@@ -1245,8 +1248,8 @@ class SubtreeLogHead(OrgSharedModel.Class):
 
         __config__(config=_CXX_SHARED_AGGREGATE)
 
-        on: Annotated[object, HstdModel._T["UserTime"]] = OrgSharedModel.Field(
-            doc="When the refiling happened"
+        on: Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION] = (
+            OrgSharedModel.Field(doc="When the refiling happened")
         )
         from_: LinkTarget = OrgSharedModel.Field(
             doc="Link to the original subtree",
@@ -1258,13 +1261,15 @@ class SubtreeLogHead(OrgSharedModel.Class):
 
         __config__(config=_CXX_SHARED_AGGREGATE)
 
-        from_: Annotated[object, HstdModel._T["UserTime"]] = OrgSharedModel.Field(
-            doc="Clock start time",
-            config=FieldConfig(cpp=CppFieldConfig(name="from")),
+        from_: Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION] = (
+            OrgSharedModel.Field(
+                doc="Clock start time",
+                config=FieldConfig(cpp=CppFieldConfig(name="from")),
+            )
         )
-        to: Optional[Annotated[object, HstdModel._T["UserTime"]]] = OrgSharedModel.Field(
-            doc="Optional end of the clock", default=None
-        )
+        to: Optional[
+            Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION]
+        ] = OrgSharedModel.Field(doc="Optional end of the clock", default=None)
 
     class State(OrgSharedModel.Class):
         """Change of the subtree state -- `- State "WIP" from "TODO" [2023-04-30 Sun 13:29:04]`"""
@@ -1275,43 +1280,43 @@ class SubtreeLogHead(OrgSharedModel.Class):
             config=FieldConfig(cpp=CppFieldConfig(name="from"))
         )
         to: str
-        on: Annotated[object, HstdModel._T["UserTime"]]
+        on: Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION]
 
     class Deadline(OrgSharedModel.Class):
         """Change of the subtree deadline"""
 
         __config__(config=_CXX_SHARED_AGGREGATE)
 
-        from_: Optional[Annotated[object, HstdModel._T["UserTime"]]] = (
-            OrgSharedModel.Field(
-                default=None,
-                config=FieldConfig(cpp=CppFieldConfig(name="from")),
-            )
+        from_: Optional[
+            Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION]
+        ] = OrgSharedModel.Field(
+            default=None,
+            config=FieldConfig(cpp=CppFieldConfig(name="from")),
         )
-        to: Annotated[object, HstdModel._T["UserTime"]]
-        on: Annotated[object, HstdModel._T["UserTime"]]
+        to: Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION]
+        on: Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION]
 
     class Schedule(OrgSharedModel.Class):
         """Change of the subtree Schedule"""
 
         __config__(config=_CXX_SHARED_AGGREGATE)
 
-        from_: Optional[Annotated[object, HstdModel._T["UserTime"]]] = (
-            OrgSharedModel.Field(
-                default=None,
-                config=FieldConfig(cpp=CppFieldConfig(name="from")),
-            )
+        from_: Optional[
+            Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION]
+        ] = OrgSharedModel.Field(
+            default=None,
+            config=FieldConfig(cpp=CppFieldConfig(name="from")),
         )
-        to: Annotated[object, HstdModel._T["UserTime"]]
-        on: Annotated[object, HstdModel._T["UserTime"]]
+        to: Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION]
+        on: Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION]
 
     class Tag(OrgSharedModel.Class):
         """Assign tag to the subtree `- Tag "project##haxorg" Added on [2023-04-30 Sun 13:29:06]`"""
 
         __config__(config=_CXX_SHARED_AGGREGATE)
 
-        on: Annotated[object, HstdModel._T["UserTime"]] = OrgSharedModel.Field(
-            doc="When the log was assigned"
+        on: Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION] = (
+            OrgSharedModel.Field(doc="When the log was assigned")
         )
         tag: Annotated[
             HashTagText,
@@ -1796,12 +1801,14 @@ class SubtreePeriod(OrgSharedModel.Class):
     kind: Kind = OrgSharedModel.Field(
         doc="Time period kind -- not associated with point/range distinction"
     )
-    from_: Annotated[object, HstdModel._T["UserTime"]] = OrgSharedModel.Field(
-        doc="Clock start time",
-        config=FieldConfig(cpp=CppFieldConfig(name="from")),
+    from_: Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION] = (
+        OrgSharedModel.Field(
+            doc="Clock start time",
+            config=FieldConfig(cpp=CppFieldConfig(name="from")),
+        )
     )
-    to: Optional[Annotated[object, HstdModel._T["UserTime"]]] = OrgSharedModel.Field(
-        doc="Optional end of the clock", default=None
+    to: Optional[Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION]] = (
+        OrgSharedModel.Field(doc="Optional end of the clock", default=None)
     )
 
 
@@ -1818,7 +1825,7 @@ class NamedProperty(OrgSharedModel.Class):
     class ArchiveTime(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
-        time: Annotated[object, HstdModel._T["UserTime"]]
+        time: Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION]
 
     class ArchiveFile(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)

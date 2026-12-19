@@ -25,7 +25,10 @@ from hstd_py_unidata.model_ir import (
     TypeConfig,
 )
 from repo_py_orchestrate.codegen_config.codegen_type_groups import OrgTypeGroup
-from repo_py_orchestrate.codegen_config.type_models.common_model import HstdModel
+from repo_py_orchestrate.codegen_config.type_models.common_model import (
+    USER_TIME_ANNOTATION,
+    HstdModel,
+)
 from repo_py_orchestrate.codegen_config.type_models.org_parse_model import OrgParseModel
 from repo_py_orchestrate.codegen_config.type_models.org_shared_model import (
     LISP_VALUE_ANNOTATION,
@@ -504,7 +507,7 @@ class Time(Org, OrgSemModel.Class):
     class Static(OrgSemModel.Class):
         repeat: ListType["Time.Repeat"]
         warn: Optional["Time.Repeat"] = None
-        time: Annotated[object, HstdModel._T["UserTime"]]
+        time: Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION]
         __config__(config=ClassConfig(cpp=CppClassConfig(default_constructor=True)))
 
     class Dynamic(OrgSemModel.Class):

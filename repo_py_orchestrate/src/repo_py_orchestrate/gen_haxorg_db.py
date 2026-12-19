@@ -7,6 +7,7 @@ from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
 
 import click
+import duckdb
 import hstd_py_codegen.lang_build.astbuilder_cpp as cpp
 import hstd_py_codegen.lang_build.astbuilder_duckdb as sql
 from beartype import beartype
@@ -504,8 +505,9 @@ class _DbGenerator(IndentLogger):
 
     def _sql_type(self, type_: TypeRef) -> sql.DuckDBDataType:
         override = type_.annotation.config.duckdb.schema_type_override
+        comment = type_.annotation.config.duckdb.comment
         if override is not None:
-            return sql.TypeExpression(override)
+            return sql.TypeExpression(override, comment=comment)
 
         match type_:
             case PrimT():
@@ -523,18 +525,20 @@ class _DbGenerator(IndentLogger):
                 return self._sql_type(type_.elem)
 
             case ListT():
-                return sql.ListType(self._sql_type(type_.elem))
+                return sql.ListType(self._sql_type(type_.elem), comment=comment)
 
             case ArrayT():
                 return sql.ArrayType(
                     element=self._sql_type(type_.elem),
                     size=type_.size,
+                    comment=comment,
                 )
 
             case MapT():
                 return sql.MapType(
                     key=self._sql_type(type_.key),
                     value=self._sql_type(type_.value),
+                    comment=comment,
                 )
 
             case TupleT():
@@ -545,11 +549,12 @@ class _DbGenerator(IndentLogger):
                             type=self._sql_type(element),
                         )
                         for index, element in enumerate(type_.elems)
-                    ]
+                    ],
+                    comment=comment,
                 )
 
             case ExternalT():
-                return sql.QualifiedName(self.sql_names[type_])
+                return sql.QualifiedName(self.sql_names[type_], comment=comment)
 
             case VariantT():
                 return sql.UnionType(
@@ -559,7 +564,8 @@ class _DbGenerator(IndentLogger):
                             type=self._sql_type(f),
                         )
                         for f in type_.cases
-                    ]
+                    ],
+                    comment=comment,
                 )
 
             case _:
@@ -659,6 +665,8 @@ class _DbGenerator(IndentLogger):
                 for field in fields
             ],
             constraints=constraints,
+            pre_extra=declaration.config.duckdb.pre_table_extra,
+            post_extra=declaration.config.duckdb.post_table_extra,
         )
 
     def _column_enum(self, declaration: RecordDef) -> GenTuEnum:
@@ -872,9 +880,6 @@ class _DbGenerator(IndentLogger):
                     Name=member_name,
                     Type=parse_qual_type("duckdb::Appender").asPtr(),
                     Value="nullptr",
-                    Doc=GenTuDoc(
-                        f"Appender owned by the base for {self.sql_names[key]}."
-                    ),
                 )
             )
 
@@ -938,7 +943,6 @@ class _DbGenerator(IndentLogger):
                             Stmt=True,
                         )
                     ],
-                    Doc=GenTuDoc(f"Append one row to {self.sql_names[key]}."),
                     ParentClass=DeclClass,
                 )
             )
@@ -1029,13 +1033,15 @@ def main(root_dir: Path, log_dir: Path) -> None:
 
     Space = parse_qual_type("hstd::ext::db")
 
+    duck_file = root_dir.joinpath(
+        "haxorg_cpp_org_cli/src/haxorg_cpp_org_cli/db_schema.sql"
+    )
+
     files = GenFiles(
         [
             GenUnit(
                 header=GenTu(
-                    root_dir.joinpath(
-                        "haxorg_cpp_org_cli/src/haxorg_cpp_org_cli/db_schema.sql"
-                    ),
+                    duck_file,
                     entries=[GenTuPass(gen_resut.schema)],
                 )
             ),
@@ -1102,6 +1108,12 @@ def main(root_dir: Path, log_dir: Path) -> None:
 
     gen_description_files(files, cpp.ASTBuilder(layout), layout, "sem db")
     write_gen_ignore(root_dir / ".fdignore")
+
+    with duckdb.connect() as connection:
+        try:
+            connection.execute(duck_file.read_text())
+        except duckdb.Error as error:
+            raise RuntimeError(f"SQL file {duck_file}:\n{error}") from error
 
 
 if __name__ == "__main__":
