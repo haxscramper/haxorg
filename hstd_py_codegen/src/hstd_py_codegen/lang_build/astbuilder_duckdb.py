@@ -1,5 +1,6 @@
 import math
 import re
+import typing
 from dataclasses import dataclass, field
 from enum import Enum
 from functools import cache
@@ -160,6 +161,7 @@ class ColumnParams:
     """Whether this column has a single-column uniqueness constraint."""
     default: BlockId | None = None
     """Default-value SQL expression."""
+    comment: Optional[str] = None
 
 
 @beartype
@@ -214,6 +216,7 @@ class TableParams:
 
     pre_extra: list[str] = field(default_factory=list)
     post_extra: list[str] = field(default_factory=list)
+    comment: Optional[str] = None
 
 
 @beartype
@@ -232,6 +235,8 @@ class EnumParams:
     """Name of the user-defined enum type."""
     values: list[str]
     """Distinct enum labels in their comparison order."""
+
+    comment: Optional[str] = None
 
 
 @beartype
@@ -640,6 +645,58 @@ class DuckDBAstBuilder(base.AstbuilderBase):
             ]
         )
 
+    def CommentOn(
+        self,
+        entry: BlockId,
+        kind: typing.Literal["TYPE", "COLUMN", "TABLE"],
+        comment: Optional[str],
+    ) -> BlockId:
+        if comment:
+            return self.line(
+                [
+                    self.string("COMMENT ON "),
+                    self.string(kind),
+                    self.string(" "),
+                    entry,
+                    self.string(" IS "),
+                    self.StringLiteral(comment),
+                    self.string(";"),
+                ]
+            )
+        else:
+            return self.string("")
+
+    def CreateNamedComment(
+        self,
+        name: QualifiedName,
+        kind: typing.Literal["TYPE", "COLUMN", "TABLE"],
+        definition: list[BlockId],
+        comment: Optional[str],
+    ) -> BlockId:
+        result = self.line(
+            [
+                self.string(f"CREATE {kind} "),
+                self.Name(name),
+                *definition,
+                self.string(";"),
+            ]
+        )
+
+        if comment:
+            return self.stack(
+                [
+                    result,
+                    self.CommentOn(
+                        self.Name(name),
+                        kind=kind,
+                        comment=comment,
+                    ),
+                ]
+            )
+
+        else:
+            return result
+
     def Enum(self, params: EnumParams) -> BlockId:
         if not params.values:
             raise ValueError(
@@ -656,14 +713,14 @@ class DuckDBAstBuilder(base.AstbuilderBase):
                 )
             seen.add(value)
 
-        return self.line(
+        return self.CreateNamedComment(
+            params.name,
+            "TYPE",
             [
-                self.string("CREATE TYPE "),
-                self.Name(params.name),
                 self.string(" AS ENUM "),
                 self.pars(self.csv([self.StringLiteral(v) for v in params.values])),
-                self.string(";"),
-            ]
+            ],
+            params.comment,
         )
 
     def Sequence(self, params: SequenceParams) -> BlockId:
@@ -736,6 +793,24 @@ class DuckDBAstBuilder(base.AstbuilderBase):
                 ),
                 self.b.indent(2, body),
                 self.string(");"),
+                self.CommentOn(
+                    self.Name(params.name), kind="TABLE", comment=params.comment
+                ),
+                *[
+                    self.CommentOn(
+                        self.line(
+                            [
+                                self.Name(params.name),
+                                self.string("."),
+                                self.Identifier(c.name),
+                            ]
+                        ),
+                        "COLUMN",
+                        c.comment,
+                    )
+                    for c in params.columns
+                    if c.comment
+                ],
             ]
         )
 

@@ -2594,7 +2594,10 @@ OrgParser::ParseResult OrgParser::parseStmtListItem(OrgLexer& lex) {
                 // [fn:first] Definition of the first note
                 // [fn:second] Definition of the second note
                 // ```
-                return lex.at(otk::Newline) && lex.at(otk::FootnoteLinked, +1);
+                return lex.at(otk::Newline)
+                    && (lex.at(otk::FootnoteLinked, +1)
+                        || (lex.at(otk::LeadingSpace, +1)
+                            && lex.at(otk::FootnoteLinked, +2)));
             };
 
             while (lex.can_search(ParagraphTerminator) && !is_at_footnote_start(lex)) {

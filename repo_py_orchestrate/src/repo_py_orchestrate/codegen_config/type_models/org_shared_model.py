@@ -1135,18 +1135,22 @@ class LinkTarget(OrgSharedModel.Class):
     __config__(config=_CXX_SHARED_AGGREGATE)
 
     class Raw(OrgSharedModel.Class):
+        "URL/URI link that does not fit org's built-in protocols, or HTTP(s) link"
+
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         text: str
 
     class Id(OrgSharedModel.Class):
-        "Subtree ID target"
+        "Subtree `ID` target"
 
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         text: str
 
     class CustomId(OrgSharedModel.Class):
+        "Link to the `CUSTOM_ID`"
+
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         text: str
@@ -1361,7 +1365,7 @@ class SubtreeLogHead(OrgSharedModel.Class):
 
 
 class SubtreeCompletion(OrgSharedModel.Class):
-    """Completion status of the subtree list element"""
+    """Completion status of the subtree list element; Non-recursive"""
 
     __config__(config=_CXX_SHARED_AGGREGATE)
 

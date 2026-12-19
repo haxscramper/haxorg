@@ -184,6 +184,11 @@ class Link(SemOrgDbModel.Class):
 
 
 class Node(SemOrgDbModel.Class):
+    """
+    Main table of all nodes; all other tables reuse the same ID as the node primary key.
+    None of the individual tables for the nodes declare a new primary IDs.
+    """
+
     __config__(config=_table())
 
     id: Int32 = SemOrgDbModel.Field(config=_primary())
@@ -197,6 +202,10 @@ class Node(SemOrgDbModel.Class):
 
 
 class Nesting(SemOrgDbModel.Class):
+    """
+    Direct nesting between nodes.
+    """
+
     __config__(config=_table(["PRIMARY KEY (from_id, to_id)"]))
     from_id: Annotated[Int32, _refs("Node", "id")]
     to_id: Annotated[Int32, _refs("Node", "id")]

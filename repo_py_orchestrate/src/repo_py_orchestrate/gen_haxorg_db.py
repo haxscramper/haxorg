@@ -659,12 +659,14 @@ class _DbGenerator(IndentLogger):
 
         return sql.TableParams(
             name=sql.QualifiedName(self.sql_names[key]),
+            comment=declaration.doc,
             columns=[
                 sql.ColumnParams(
                     name=field.name,
                     type=self._sql_type(field.type),
                     not_null=not isinstance(field.type, OptT),
                     unique=field.config.duckdb.is_unique,
+                    comment=field.doc,
                 )
                 for field in fields
             ],
@@ -814,6 +816,15 @@ class _DbGenerator(IndentLogger):
                         )
                     )
 
+                    if declaration.doc:
+                        schema_blocks.append(
+                            self.builder.CommentOn(
+                                self.builder.Name(name),
+                                "TYPE",
+                                declaration.doc,
+                            )
+                        )
+
                 case RecordDef():
                     if declaration.config.duckdb.is_table:
                         tables.append(declaration)
@@ -860,6 +871,15 @@ class _DbGenerator(IndentLogger):
                                 )
                             )
                             methods.append(self._conversion(declaration, DeclClass))
+
+                            if declaration.doc:
+                                schema_blocks.append(
+                                    self.builder.CommentOn(
+                                        self.builder.Name(name),
+                                        "TYPE",
+                                        declaration.doc,
+                                    )
+                                )
 
         for table in tables:
             schema_blocks.append(self.builder.Table(self._table(table)))
