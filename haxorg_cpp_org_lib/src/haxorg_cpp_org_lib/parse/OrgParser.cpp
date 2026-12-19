@@ -2583,7 +2583,23 @@ OrgParser::ParseResult OrgParser::parseStmtListItem(OrgLexer& lex) {
         }
         default: {
             SubLexer sub{lex};
-            while (lex.can_search(ParagraphTerminator)) { sub.add(lex.pop()); }
+
+            auto is_at_footnote_start = [](OrgLexer& lex) {
+                // Multiple footnote paragraphs must be parsed into separate entries even
+                // if they are placed adjacent to each other. Footnote at the very start
+                // of the paragraph is a definition footnote, anywhere else it is a
+                // reference footnote.
+                //
+                // ```
+                // [fn:first] Definition of the first note
+                // [fn:second] Definition of the second note
+                // ```
+                return lex.at(otk::Newline) && lex.at(otk::FootnoteLinked, +1);
+            };
+
+            while (lex.can_search(ParagraphTerminator) && !is_at_footnote_start(lex)) {
+                sub.add(lex.pop());
+            }
 
             if (sub.empty()) {
                 lex.next();
