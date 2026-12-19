@@ -43,7 +43,7 @@ class UnidataValidationGenerator(IndentLogger):
         ast: cpp.ASTBuilder,
         type_translation_class: type[TypeTranslation] = TypeTranslation,
         log_config: LoggingConfig = parse_logging_config(
-            "HAXORG_REPO_MODEL_TO_GENTU_LOG"
+            None, "HAXORG_REPO_MODEL_TO_GENTU_LOG"
         ),
         dependencies: Sequence[ModelDef] = (),
     ) -> None:
@@ -78,7 +78,7 @@ class UnidataValidationGenerator(IndentLogger):
         if scope is None:
             spaces = list(data_type.Spaces)
         else:
-            index = self.indexes[item.qname.package]
+            index = self.bundle.get_index(item.qname.package)
             enclosing_record = index.record(scope)
             spaces = [self.validation_type(enclosing_record)]
 
@@ -206,10 +206,10 @@ class UnidataValidationGenerator(IndentLogger):
         return impl_functions
 
     @trace_indented(
-        lambda logger, args: logger.info(
+        lambda ctx: ctx.info(
             f"Converting validation for record "
-            f"{args['item'].qname.qname.to_id()} "
-            f"at {args['item'].loc.render()}"
+            f"{ctx['item'].qname.qname.to_id()} "
+            f"at {ctx['item'].loc.render()}"
         )
     )
     @exception_note(
@@ -252,8 +252,8 @@ class UnidataValidationGenerator(IndentLogger):
         )
 
     @trace_indented(
-        lambda logger, args: logger.info(
-            f"Converting validation for package {args['self'].model.package}"
+        lambda ctx: ctx.info(
+            f"Converting validation for package {ctx['self'].model.package}"
         )
     )
     @exception_note(

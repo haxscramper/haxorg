@@ -65,6 +65,15 @@ DbAppenderStorage::DbAppenderStorage(
     }
 }
 
+/// Keeps automatic row-count flushing outside practical batch sizes.
+struct ScheduledAppender : duckdb::Appender {
+    ScheduledAppender(duckdb::Connection& connection, duckdb::Identifier const& table)
+        : duckdb::Appender{connection, table} {
+        flush_count = std::numeric_limits<duckdb::idx_t>::max();
+    }
+};
+
+
 duckdb::Appender* DbAppenderStorage::createAppender(
     std::string const&              table,
     std::vector<std::string> const& columns) {
@@ -100,7 +109,7 @@ duckdb::Appender* DbAppenderStorage::createAppender(
     auto const&                      resultTypes = result->GetTypes();
     std::vector<duckdb::LogicalType> types{resultTypes.begin(), resultTypes.end()};
 
-    auto appender = std::make_unique<duckdb::Appender>(conn, duckdb::Identifier{table});
+    auto appender = std::make_unique<ScheduledAppender>(conn, duckdb::Identifier{table});
 
     for (auto const& column : columns) {
         appender->AddColumn(duckdb::Identifier{column});
@@ -134,6 +143,7 @@ DbAppenderStorage::AppenderState& DbAppenderStorage::getAppenderState(
 void DbAppenderStorage::closeAppenders() {
     for (auto& state : appenders) {
         try {
+            flushAppender(*state.appender);
             state.appender->Close();
         } catch (duckdb::Exception const& error) {
             std::throw_with_nested(

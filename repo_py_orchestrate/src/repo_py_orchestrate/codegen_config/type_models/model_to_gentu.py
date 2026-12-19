@@ -59,8 +59,8 @@ from hstd_py_unidata.model_ir import (
 from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import (
     DSL_CONFIG_ATTR,
     DSL_DEF_ATTR,
+    ModelBundle,
     TypeTranslation,
-    _build_model_indexes,
     cpp_config,
     enum_member_name,
     named_cpp_type,
@@ -78,7 +78,7 @@ class ModelToGenTu(IndentLogger):
         ast: cpp.ASTBuilder,
         type_translation_class: type[TypeTranslation] = TypeTranslation,
         log_config: LoggingConfig = parse_logging_config(
-            "HAXORG_REPO_MODEL_TO_GENTU_LOG"
+            None, "HAXORG_REPO_MODEL_TO_GENTU_LOG"
         ),
         dependencies: Sequence[ModelDef] = (),
     ) -> None:
@@ -86,16 +86,14 @@ class ModelToGenTu(IndentLogger):
         self.info(f"Mapping package {model.package}")
         self.model = model
         self.ast = ast
-        self.indexes = _build_model_indexes([model, *dependencies])
-        self.models = {package: index.model for package, index in self.indexes.items()}
+        self.bundle = ModelBundle([model, *dependencies])
 
         # print(log_config)
         # self.info(f"using log config {log_config}")
         # assert log_config.log_file is not None
 
         self.type_map = type_translation_class(
-            indexes=self.indexes,
-            models=self.models,
+            bundle=self.bundle,
             is_internal_codegen=False,
             log_config=self,
         )
@@ -104,8 +102,8 @@ class ModelToGenTu(IndentLogger):
         return item.config.cpp.name or item.name
 
     @trace_indented(
-        lambda logger, args: logger.info(
-            f"Converting field {args['item'].name!r} at {args['item'].loc.render()}"
+        lambda ctx: ctx.info(
+            f"Converting field {ctx['item'].name!r} at {ctx['item'].loc.render()}"
         )
     )
     def field(
@@ -151,7 +149,7 @@ class ModelToGenTu(IndentLogger):
             case PrimT():
                 return typ.prim in {PrimKind.STRING, PrimKind.PATH}
             case ExternalT():
-                return not self.type_map.is_enum(typ)
+                return not self.type_map.bundle.is_enum(typ)
             case TypeParamT():
                 return False
             case _:
@@ -264,7 +262,7 @@ class ModelToGenTu(IndentLogger):
             # variant
             types=[self.type_map.get_cpp_type(case) for case in variant_type.cases],
             enumName=self.type_map.get_cpp_type(item.kind_enum),
-            enumNames=[f.name for f in self.get_enum(item.kind_enum).enum_values],
+            enumNames=[f.name for f in self.bundle.get_enum(item.kind_enum).enum_values],
             genEnum=False,
             variantName=self.type_map.variant_type(owner.qname, item.name),
             variantField=item.name,
@@ -316,12 +314,12 @@ class ModelToGenTu(IndentLogger):
         return functions, fields
 
     @trace_indented(
-        lambda logger, args: logger.info(
-            f"Converting record {args['item'].qname.qname.to_id()} at {args['item'].loc.render()}"
+        lambda ctx: ctx.info(
+            f"Converting record {ctx['item'].qname.qname.to_id()} at {ctx['item'].loc.render()}"
         )
     )
     def _gen_unidata_record(self, item: RecordDef) -> GenTuStruct:
-        index = self.indexes[item.qname.package]
+        index = self.bundle.get_index(item.qname.package)
         options = cpp_config(item)
         DeclClass = self.type_map.get_cpp_type(item.qname)
 
@@ -838,7 +836,7 @@ class ModelToGenTu(IndentLogger):
                         self.ast.StringLiteral(self.model.package),
                         self.ast.init_list(
                             [self.ast.StringLiteral("builtins")]
-                            + [self.ast.StringLiteral(d) for d in external_uses]
+                            + [self.ast.StringLiteral(d) for d in sorted(external_uses)]
                         ),
                     ],
                 ),
@@ -847,9 +845,7 @@ class ModelToGenTu(IndentLogger):
         ]
 
     @trace_indented(
-        lambda logger, args: logger.info(
-            f"Converting package {args['self'].model.package}"
-        )
+        lambda ctx: ctx.info(f"Converting package {ctx['self'].model.package}")
     )
     @exception_note(
         lambda args: f"Converting package {args['self'].model.package} to the C++ model"

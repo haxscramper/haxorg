@@ -244,7 +244,7 @@ def gen_haxorg_source(
     def get_config(name: str, rel: str) -> LoggingConfig:
         if log_dir:
             logger.info(f"Writing {name} to log file {log_dir / rel}")
-            return parse_logging_config(f"HAXORG_GEN_{name}", log_dir / rel)
+            return parse_logging_config(log_dir / rel, f"HAXORG_GEN_{name}")
 
         else:
             return LoggingConfig()

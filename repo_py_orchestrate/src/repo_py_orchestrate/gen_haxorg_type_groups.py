@@ -2,7 +2,6 @@ from pathlib import Path
 from typing import Optional, Sequence
 
 import hstd_py_codegen.lang_build.astbuilder_cpp as cpp
-from beartype.typing import Dict
 from hstd_py_codegen.gen_cpp import codegen_ir
 from hstd_py_codegen.gen_cpp.codegen_ir import (
     GenTuDoc,
@@ -28,7 +27,6 @@ from hstd_py_lib.indent_logging import (
 from hstd_py_lib.indent_logging import (
     hstd_py_global_logger as logger,
 )
-from hstd_py_unidata.model_index import ModelIndex
 from hstd_py_unidata.model_ir import (
     EnumConfig,
     EnumDef,
@@ -53,6 +51,7 @@ from repo_py_orchestrate.codegen_config.type_models.model_to_gentu import (
 from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import (
     DSL_CONFIG_ATTR,
     DSL_DEF_ATTR,
+    ModelBundle,
     TypeTranslation,
     cpp_config,
     cpp_type_text,
@@ -64,20 +63,18 @@ from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import
 class OrgTypeTranslation(TypeTranslation):
     def __init__(
         self,
-        indexes: Dict[str, ModelIndex],
-        models: dict[str, ModelDef],
+        bundle: ModelBundle,
         is_internal_codegen: bool,
         log_config: IndentedConfigInit = None,
     ) -> None:
         super().__init__(
-            indexes=indexes,
-            models=models,
+            bundle=bundle,
             is_internal_codegen=is_internal_codegen,
             log_config=log_config,
         )
         self.ast_records: set[tuple[str, QName]] = set()
 
-        for package, index in self.indexes.items():
+        for package, index in self.bundle.indexes.items():
             roots = [
                 record.qname.qname
                 for record in index.model.records
@@ -250,7 +247,7 @@ class OrgModelToGentu(ModelToGenTu):
         ast: cpp.ASTBuilder,
         type_translation_class: type[TypeTranslation],
         log_config: LoggingConfig = parse_logging_config(
-            "HAXORG_REPO_MODEL_TO_GENTU_LOG"
+            None, "HAXORG_REPO_MODEL_TO_GENTU_LOG"
         ),
         dependencies: Sequence[ModelDef] = (),
     ) -> None:
@@ -301,10 +298,8 @@ def get_pyhaxorg_type_groups_via_dsl(
             ],
             type_translation_class=OrgTypeTranslation,
             log_config=parse_logging_config(
+                log_dir.joinpath("sem_shared_model_convert.log") if log_dir else None,
                 "HAXORG_SEM_SHARED_MODEL_CONVERT",
-                log_file=log_dir.joinpath("sem_shared_model_convert.log")
-                if log_dir
-                else None,
             ),
         ),
         OrgModelToGentu(
@@ -317,10 +312,8 @@ def get_pyhaxorg_type_groups_via_dsl(
             ast=ast,
             type_translation_class=OrgTypeTranslation,
             log_config=parse_logging_config(
+                log_dir.joinpath("sem_org_model_convert.log") if log_dir else None,
                 "HAXORG_SEM_ORG_MODEL_CONVERT",
-                log_file=log_dir.joinpath("sem_org_model_convert.log")
-                if log_dir
-                else None,
             ),
         ),
     ]
@@ -364,7 +357,6 @@ def get_pyhaxorg_type_groups_via_dsl(
 
     osk_enum = codegen_ir.GenTuEnum(
         named_cpp_type(AST_KIND_NAME),
-        codegen_ir.GenTuDoc(""),
         Fields=[
             codegen_ir.GenTuEnumField(struct.Name.Name, codegen_ir.GenTuDoc(""))
             for struct in get_concrete_types(result.sem_node_definitions)

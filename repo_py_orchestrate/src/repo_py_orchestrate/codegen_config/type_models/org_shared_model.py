@@ -1868,7 +1868,9 @@ class NamedProperty(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         isRecursive: bool
-        source: SubtreeTodoSource
+        source: SubtreeTodoSource = OrgSharedModel.Field(
+            default=SubtreeTodoSource.Checkbox
+        )
 
     class ExportLatexClassOptions(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)

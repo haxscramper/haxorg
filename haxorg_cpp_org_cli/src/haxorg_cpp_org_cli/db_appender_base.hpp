@@ -379,6 +379,12 @@ struct DbAppenderStorage {
 
         /// Expected SQL types in the appender's explicit column order.
         std::vector<duckdb::LogicalType> types;
+
+        /// \brief appenders that need to be flushed before the main one
+        /// is finished.
+        std::vector<int> dependencies;
+
+        int counter;
     };
 
     /// Database opened at construction.
@@ -403,6 +409,36 @@ struct DbAppenderStorage {
     DbAppenderStorage(DbAppenderStorage&&)                 = delete;
     DbAppenderStorage& operator=(DbAppenderStorage&&)      = delete;
 
+    int getAppenderIndex(std::string const& target) {
+        for (int i = 0; i < appenders.size(); ++i) {
+            if (appenders.at(i).target == target) { return i; }
+        }
+        throw hstd::invalid_argument::init(hstd::fmt("Cannot get appender '{}'", target));
+    }
+
+    /// \brief Make `target` flush before the `source`
+    void addDependency(std::string const& source, std::string const& target) {
+        getAppenderState(source).dependencies.push_back(getAppenderIndex(target));
+    }
+
+    void flushAppender(duckdb::Appender& appender) {
+        // Flush the dependant appenders before the main one so the
+        // foreign key and other constraints are not violated.
+        for (int dep : getAppenderState(appender).dependencies) {
+            flushAppender(*appenders.at(dep).appender);
+        }
+        appender.Flush();
+    }
+
+    template <typename... ARGS>
+    void executeAppendRow(AppenderState& state, ARGS... args) {
+        if (duckdb::Appender::DEFAULT_FLUSH_COUNT <= ++state.counter) {
+            flushAppender(*state.appender);
+        }
+
+        state.appender->AppendRow(std::forward<ARGS>(args)...);
+    }
+
     /// Create an owned appender and resolve its ordered SQL column types.
     duckdb::Appender* createAppender(
         std::string const&              table,
@@ -413,6 +449,9 @@ struct DbAppenderStorage {
 
     /// Obtain metadata for an appender created by this storage object.
     AppenderState& getAppenderState(duckdb::Appender& appender);
+    AppenderState& getAppenderState(std::string const& target) {
+        return appenders.at(getAppenderIndex(target));
+    }
 
     /// Validate the physical representation expected by a record converter.
     void requireStruct(
@@ -444,16 +483,11 @@ struct DbAppenderBase : DbAppenderStorage {
                     sizeof...(Args)));
         }
 
-        // try {
         int  index  = 0;
         auto values = std::tuple{convertValue(args, state.types.at(index++))...};
 
-        std::apply([&](auto const&... value) { appender.AppendRow(value...); }, values);
-        // } catch (duckdb::Exception const& error) {
-        //     std::throw_with_nested(
-        //         std::runtime_error{fmt::format(
-        //             "DuckDB append failed for {}: {}", state.target, error.what())});
-        // }
+        std::apply(
+            [&](auto const&... value) { executeAppendRow(state, value...); }, values);
     }
 
     /// Convert a value through its explicitly registered specialization.

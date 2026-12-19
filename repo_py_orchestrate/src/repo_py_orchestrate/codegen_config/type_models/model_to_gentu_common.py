@@ -258,7 +258,7 @@ class ModelBundle:
 
 
 @beartype
-class TypeTranslation(IndentLogger, icontract.DBC, ModelBundle):
+class TypeTranslation(IndentLogger, icontract.DBC):
     def __init__(
         self,
         bundle: ModelBundle,
@@ -530,7 +530,7 @@ class TypeTranslation(IndentLogger, icontract.DBC, ModelBundle):
     ) -> str:
         # TODO: Refactor the `self.index[typ.package]` pattern into the
         # commonly used method.
-        enum_def = self.indexes[typ.package].enums[typ.qname]
+        enum_def = self.bundle.get_enum(typ)
         cpp_name = cpp_type_text(self.get_cpp_type(typ))
 
         if value is None:
@@ -550,7 +550,7 @@ class TypeTranslation(IndentLogger, icontract.DBC, ModelBundle):
             case OptT():
                 return "std::nullopt"
 
-            case ExternalT() if self.is_enum(typ):
+            case ExternalT() if self.bundle.is_enum(typ):
                 return self.enum_default(typ, None)
 
             case _:
@@ -581,7 +581,7 @@ class TypeTranslation(IndentLogger, icontract.DBC, ModelBundle):
                 )
                 return f"{cpp_type_text(self.get_type_usage(typ))}{{{inner}}}"
 
-            case ExternalT() if self.is_enum(typ):
+            case ExternalT() if self.bundle.is_enum(typ):
                 return self.enum_default(typ, value)
 
             case PrimT():
