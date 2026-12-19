@@ -161,6 +161,26 @@ class Paragraph(SemOrgDbModel.Class):
     timestamp_id: Optional[Annotated[int, _refs("Time", "id")]]
     admonition: Optional[str]
     tags: list[Annotated[Int32, _refs("HashTagFlat", "id")]]
+    links: list[Annotated[Int32, _refs("Link", "id")]]
+
+
+class Link(SemOrgDbModel.Class):
+    __config__(config=_table())
+
+    node_id: Annotated[Int32, _refs("Node", "id")] = SemOrgDbModel.Field(
+        config=_primary(), doc="ID of the link node itself"
+    )
+    # Not using `Paragraph.id` because it would cause the cyclic foreign key dependency
+    parent_paragraph: Annotated[Int32, _refs("Node", "id")] = SemOrgDbModel.Field(
+        doc="ID of the parent paragraph node."
+    )
+
+    description_paragraph: Optional[Annotated[Int32, _refs("Node", "id")]] = (
+        SemOrgDbModel.Field(doc="Optional paragraph used as a description for the link")
+    )
+
+    link_kind: Annotated[object, OrgSharedModel._T["LinkTarget.Kind"]]
+    link_target: Annotated[object, OrgSharedModel._T["LinkTarget"]]
 
 
 class Node(SemOrgDbModel.Class):

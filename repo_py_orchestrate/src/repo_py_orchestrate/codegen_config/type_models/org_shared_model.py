@@ -1140,6 +1140,8 @@ class LinkTarget(OrgSharedModel.Class):
         text: str
 
     class Id(OrgSharedModel.Class):
+        "Subtree ID target"
+
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         text: str

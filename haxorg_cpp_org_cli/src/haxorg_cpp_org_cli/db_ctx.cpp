@@ -1,3 +1,4 @@
+#include "hstd_cpp_lib/stdlib/formatting/Debug.hpp"
 #include <haxorg_cpp_org_cli/db_ctx.hpp>
 #include <haxorg_cpp_org_cli/db_sem_appender.hpp>
 #include <haxorg_cpp_org_lib/exporters/ExporterUltraplain.hpp>
@@ -62,7 +63,7 @@ struct DbContext {
     int nextNodeId = 0;
 
     /// Stable identifiers shared by all references to the same semantic node.
-    hstd::UnorderedMap<sem::Org*, int> nodeIds;
+    hstd::UnorderedMap<sem::Org const*, int> nodeIds;
 
     /// Stable identifiers for flattened hashtag paths.
     hstd::UnorderedMap<sem::HashTagFlat, int> hashtagIds;
@@ -75,11 +76,16 @@ struct DbContext {
 
     /// Return the stable identifier assigned to a semantic node.
     template <typename T>
-    int getOrCreateNodeId(sem::SemId<T> node) {
+    int getOrCreateNodeId(sem::SemId<T> const& node) {
+        return getOrCreateNodeIdCheckCreated(node).first;
+    }
+
+    template <typename T>
+    hstd::Pair<int, bool> getOrCreateNodeIdCheckCreated(sem::SemId<T> const& node) {
         auto* pointer       = node.get();
         auto [it, inserted] = nodeIds.try_emplace(pointer, nextNodeId);
         if (inserted) { ++nextNodeId; }
-        return it->second;
+        return {it->second, inserted};
     }
 
     /// Resolve an optional semantic reference without introducing a NULL value.
@@ -223,15 +229,16 @@ struct DbNodeVisitImpl<sem::Paragraph> : DbStmtVisitImpl {
     static void visit(
         sem::SemId<sem::Paragraph> const& node,
         DbContext&                        ctx,
-        int                               id,
+        int                               paragraph_id,
         int) {
-        visitAttached(node.as<sem::Stmt>(), ctx, id);
+        visitAttached(node.as<sem::Stmt>(), ctx, paragraph_id);
 
         bool leading = true;
 
         hstd::Opt<int64_t>   timestampId;
         hstd::Opt<hstd::Str> admonition;
         hstd::Vec<int>       tagIds;
+        hstd::Vec<int>       linkIds;
 
         hstd::Str                     res;
         org::algo::ExporterUltraplain exp;
@@ -253,7 +260,10 @@ struct DbNodeVisitImpl<sem::Paragraph> : DbStmtVisitImpl {
                     }
 
                     case sem::OrgSemKind::BigIdent: {
-                        admonition = sub.as<sem::BigIdent>()->text;
+                        auto bi = sub.as<sem::BigIdent>()->text;
+                        if (1 < bi.size()) { // "I" at the start of the paragraph
+                            admonition = bi;
+                        }
                         break;
                     }
 
@@ -263,10 +273,38 @@ struct DbNodeVisitImpl<sem::Paragraph> : DbStmtVisitImpl {
                 }
             }
 
-            if (!leading) { exp.visit(res, sub); }
+            if (!leading) {
+                exp.visit(res, sub);
+                org::eachSubnodeRec(sub, [&](sem::SemId<sem::Org> const& node) {
+                    if (node->getKind() != sem::OrgSemKind::Link) { return; }
+                    auto link               = node.asOpt<org::sem::Link>();
+                    auto [link_id, created] = ctx.getOrCreateNodeIdCheckCreated(node);
+
+                    if (created) {
+                        // [[https://something.com][https://something.com]]` will be
+                        // walked over multiple times, since the description paragraph
+                        // itself is a valid paragraph.
+                        hstd::Opt<int> description_paragraph;
+                        if (link->description) {
+                            description_paragraph = ctx.getOrCreateNodeId(
+                                link->description.value());
+                        }
+
+                        ctx.accessor.insert_Link(
+                            link_id,
+                            paragraph_id,
+                            description_paragraph,
+                            link->target.getKind(),
+                            link->target);
+                    }
+
+                    linkIds.push_back(link_id);
+                });
+            }
         }
 
-        ctx.accessor.insert_Paragraph(id, res, timestampId, admonition, tagIds);
+        ctx.accessor.insert_Paragraph(
+            paragraph_id, res, timestampId, admonition, tagIds, linkIds);
     }
 };
 
