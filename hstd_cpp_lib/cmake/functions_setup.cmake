@@ -79,6 +79,9 @@ function(haxorg_set_target_flags_impl)
             # "-Werror=lifetime-safety-validations"
             "-Werror=dangling"
             "-Werror=implicit-fallthrough"
+        # "-Rpass-missed=inline"
+        # "-Rpass-analysis=inline"
+        # "-fsave-optimization-record"
     )
 
     set_target_properties(

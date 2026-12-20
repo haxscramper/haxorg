@@ -149,7 +149,28 @@ struct [[refl]] OperationsTracer {
     struct ScopeHandle {
         OperationsTracer* tracer;
         Opt<std::string>  scope_name = std::nullopt;
-        void              start(
+
+        explicit ScopeHandle(OperationsTracer* tracer) : tracer(tracer) {}
+
+        ScopeHandle(ScopeHandle const&)            = delete;
+        ScopeHandle& operator=(ScopeHandle const&) = delete;
+
+        ScopeHandle(ScopeHandle&& other) noexcept
+            : tracer(other.tracer), scope_name(std::move(other.scope_name)) {
+            other.tracer = nullptr;
+        }
+
+        ScopeHandle& operator=(ScopeHandle&& other) noexcept {
+            if (this != &other) {
+                if (tracer != nullptr) { end(std::nullopt, nullptr, -1, nullptr); }
+                tracer       = other.tracer;
+                scope_name   = std::move(other.scope_name);
+                other.tracer = nullptr;
+            }
+            return *this;
+        }
+
+        void start(
             Opt<std::string> const& value      = std::nullopt,
             Opt<std::string> const& scope_name = std::nullopt,
             char const*             function   = __builtin_FUNCTION(),

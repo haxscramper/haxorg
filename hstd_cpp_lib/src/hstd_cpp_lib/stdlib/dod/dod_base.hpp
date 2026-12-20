@@ -158,7 +158,7 @@ struct [[nodiscard]] Id {
     /// \brief Check whether provided value is nil or not
     auto isNil() const noexcept -> bool { return getUnmasked() == 0; }
 
-    [[gnu::noinline, noreturn]] void raiseNil() const {
+    [[gnu::noinline, gnu::cold, noreturn]] void raiseNil() const {
         throw hstd::range_error::init("Cannot perform operation for Nil ID");
     }
 

@@ -280,7 +280,7 @@ struct Cursor {
         int         line     = __builtin_LINE(),
         char const* function = __builtin_FUNCTION()) {
         if (p.canTrace()) {
-            auto               __scope = p.begin_scope(std::nullopt, "lexy");
+            OP_TRACER_SCOPED_EXPR(p, p.begin_scope(std::nullopt, "lexy"));
             std::string        str;
             lexy::string_input input = lexy_input(offset);
 
@@ -690,7 +690,7 @@ struct org_ident {
 
 void switch_command(Cursor& c) {
     __perf_trace("tokens", "command");
-    auto __scope = c.p.begin_scope("switch command");
+    OP_TRACER_SCOPED_EXPR(c.p, c.p.begin_scope("switch command"));
     c.token1(otk::LineCommand, &advance_count, 2);
     c.token0(otk::Word, [](Cursor& c) {
         advance_ident(c);
@@ -1346,8 +1346,8 @@ static std::optional<int> find_monospace_close(Cursor& c, char delim) {
     return std::nullopt;
 }
 bool switch_start_of_the_line(Cursor& c) {
-    auto __scope = c.p.begin_scope("switch start of the line:");
-    int  skip    = 0;
+    OP_TRACER_SCOPED_EXPR(c.p, c.p.begin_scope("switch start of the line:"));
+    int skip = 0;
 
     auto leading_space = [&](int         line     = __builtin_LINE(),
                              char const* function = __builtin_FUNCTION()) {
@@ -1594,7 +1594,7 @@ void switch_regular_char(Cursor& c) {
         if (switch_start_of_the_line(c)) { return; }
     }
 
-    auto __scope = c.p.begin_scope("switch regular char");
+    OP_TRACER_SCOPED_EXPR(c.p, c.p.begin_scope("switch regular char"));
     switch (c.get()) {
         case '*': {
             if (c.col == 0

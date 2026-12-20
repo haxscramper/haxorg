@@ -2877,7 +2877,8 @@ OrgParser::ParseOk OrgParser::NodeGuard::end(
     char const*        function) {
     LOGIC_ASSERTION_CHECK_FMT(!startId.isNil(), "Trying to close nil tree");
     auto result = parser->end_impl(
-        desc + (debug.empty() ? "" : " for guard '" + debug + "'"), line, function);
+        (debug.empty() ? desc : desc + " for guard '" + debug + "'"), line, function);
+
     LOGIC_ASSERTION_CHECK_FMT(
         parser->treeDepth() == startingDepth,
         "{} != {} at {}:{}",

@@ -115,9 +115,9 @@ struct RecombineState {
     void report(OrgTokenizer::Report const& report) { d->report(report); }
 
     finally_std trace(
-        std::optional<std::string> msg      = std::nullopt,
-        int                        line     = __builtin_LINE(),
-        char const*                function = __builtin_FUNCTION()) {
+        std::optional<std::string> const& msg      = std::nullopt,
+        int                               line     = __builtin_LINE(),
+        char const*                       function = __builtin_FUNCTION()) {
         if (d->canTrace()) {
             ::OrgTokenizer::Report rep;
             rep.line     = line;

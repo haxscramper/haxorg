@@ -241,10 +241,10 @@ struct Builder : OperationsMsgBulder<Builder, OrgConverter::Report> {
 };
 
 finally_std OrgConverter::trace(
-    Opt<In>     adapter,
-    Opt<Str>    subname,
-    int         line,
-    char const* function) {
+    Opt<In> const&  adapter,
+    Opt<Str> const& subname,
+    int             line,
+    char const*     function) {
     if (canTrace()) {
         report(Builder(OrgConverter::ReportKind::Enter, nullptr, line, function)
                    .with_node(adapter)
