@@ -106,18 +106,20 @@ struct [[refl]] SemId {
 
     [[refl]] int size() const;
 
+    /// \brief Attempt to convert the node to the target type and return the nullopt if
+    /// the conversion fails.
     template <typename T>
     SemId<T> asOpt() const {
-        if constexpr (std::is_abstract_v<T>) {
-            auto dyna = getAs<T>();
-            if (dyna == nullptr) {
+        if constexpr (std::is_convertible_v<O*, T*>) {
+            return as<T>();
+        } else if constexpr (std::is_abstract_v<T>) {
+            auto* converted = dynamic_cast<T*>(value.get());
+            if (converted == nullptr) {
                 return SemId<T>::Nil();
             } else {
-                return as<T>();
+                return SemId<T>{hstd::SPtr<T>{value, converted}};
             }
-
         } else {
-
             if (isNil() || value->getKind() != T::staticKind) {
                 return SemId<T>::Nil();
             } else {
@@ -125,6 +127,7 @@ struct [[refl]] SemId {
             }
         }
     }
+
 
     template <typename T>
     T* getAs() {
@@ -140,15 +143,25 @@ struct [[refl]] SemId {
     /// \brief Convert this node to one with specified kind
     template <typename T>
     SemId<T> as() const {
-        if constexpr (!std::is_abstract_v<T>) {
+        if constexpr (std::is_same_v<O, T>) {
+            return *this;
+        } else if constexpr (std::is_convertible_v<O*, T*>) {
+            return SemId<T>{std::static_pointer_cast<T>(value)};
+        } else if constexpr (!std::is_abstract_v<T>) {
             LOGIC_ASSERTION_CHECK_FMT(
                 value->getKind() == T::staticKind,
                 "Cannot get node kind {} from the adapter kind {}",
                 T::staticKind,
                 value->getKind());
-        }
 
-        return SemId<T>{std::dynamic_pointer_cast<T>(value)};
+            if constexpr (requires(O* pointer) { static_cast<T*>(pointer); }) {
+                return SemId<T>{std::static_pointer_cast<T>(value)};
+            } else {
+                return SemId<T>{std::dynamic_pointer_cast<T>(value)};
+            }
+        } else {
+            return SemId<T>{std::dynamic_pointer_cast<T>(value)};
+        }
     }
 
     template <typename T>
