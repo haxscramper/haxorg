@@ -275,31 +275,31 @@ struct DbNodeVisitImpl<sem::Paragraph> : DbStmtVisitImpl {
 
             if (!leading) {
                 exp.visit(res, sub);
-                org::eachSubnodeRec(sub, [&](sem::SemId<sem::Org> const& node) {
-                    if (node->getKind() != sem::OrgSemKind::Link) { return; }
-                    auto link               = node.asOpt<org::sem::Link>();
-                    auto [link_id, created] = ctx.getOrCreateNodeIdCheckCreated(node);
+                org::eachSubnodeRec(
+                    sub, sem::OrgSemKind::Link, [&](sem::SemId<sem::Org> const& node) {
+                        auto link               = node.asOpt<org::sem::Link>();
+                        auto [link_id, created] = ctx.getOrCreateNodeIdCheckCreated(node);
 
-                    if (created) {
-                        // [[https://something.com][https://something.com]]` will be
-                        // walked over multiple times, since the description paragraph
-                        // itself is a valid paragraph.
-                        hstd::Opt<int> description_paragraph;
-                        if (link->description) {
-                            description_paragraph = ctx.getOrCreateNodeId(
-                                link->description.value());
+                        if (created) {
+                            // [[https://something.com][https://something.com]]` will be
+                            // walked over multiple times, since the description paragraph
+                            // itself is a valid paragraph.
+                            hstd::Opt<int> description_paragraph;
+                            if (link->description) {
+                                description_paragraph = ctx.getOrCreateNodeId(
+                                    link->description.value());
+                            }
+
+                            ctx.accessor.insert_Link(
+                                link_id,
+                                paragraph_id,
+                                description_paragraph,
+                                link->target.getKind(),
+                                link->target);
                         }
 
-                        ctx.accessor.insert_Link(
-                            link_id,
-                            paragraph_id,
-                            description_paragraph,
-                            link->target.getKind(),
-                            link->target);
-                    }
-
-                    linkIds.push_back(link_id);
-                });
+                        linkIds.push_back(link_id);
+                    });
             }
         }
 

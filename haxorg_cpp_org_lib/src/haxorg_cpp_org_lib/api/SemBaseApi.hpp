@@ -242,8 +242,20 @@ using SemSubnodeVisitor           = hstd::Func<void(org::sem::OrgArg)>;
 using SemSubnodeVisitorSimplePath = hstd::Func<
     void(sem::SemId<sem::Org> const&, hstd::Vec<sem::SemId<sem::Org>> const& path)>;
 /// \brief Recursively visit each subnode in the tree and apply the
-/// provided callback
+/// provided callback. Callbacks must not add, remove, or replace nodes.
 void eachSubnodeRec(org::sem::OrgArg id, SemSubnodeVisitor cb);
+
+/// \brief Traverse the entire tree, invoking the callback only for matching nodes.
+/// Callbacks must not add, remove, or replace nodes.
+void eachSubnodeRec(org::sem::OrgArg id, org::sem::OrgSemKind kind, SemSubnodeVisitor cb);
+
+/// \brief Traverse the entire tree, invoking the callback only for matching nodes.
+/// Callbacks must not add, remove, or replace nodes.
+void eachSubnodeRec(
+    org::sem::OrgArg                          id,
+    hstd::IntSet<org::sem::OrgSemKind> const& kinds,
+    SemSubnodeVisitor                         cb);
+
 void eachSubnodeRecSimplePath(org::sem::OrgArg id, SemSubnodeVisitorSimplePath cb);
 
 

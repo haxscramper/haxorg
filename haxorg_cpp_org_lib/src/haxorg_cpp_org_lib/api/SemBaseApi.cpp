@@ -141,72 +141,104 @@ std::string org::formatToString(sem::SemId<sem::Org> arg) {
 }
 
 namespace {
+template <typename Filter>
 void eachSubnodeRecImpl(
     org::SemSubnodeVisitor const& visitor,
-    org::sem::OrgArg              org,
-    bool                          originalBase);
+    org::sem::OrgArg              node,
+    Filter const&                 filter);
 
-template <sem::NotOrg T>
-void visitField(org::SemSubnodeVisitor const&, T const&) {}
+template <sem::NotOrg T, typename Filter>
+void visitField(org::SemSubnodeVisitor const&, T const&, Filter const&) {}
 
-
-void visitField(org::SemSubnodeVisitor const& visitor, org::sem::OrgArg node) {
-    if (!node.isNil()) { eachSubnodeRecImpl(visitor, node, true); }
+template <typename Filter>
+void visitField(
+    org::SemSubnodeVisitor const& visitor,
+    org::sem::OrgArg              node,
+    Filter const&                 filter) {
+    if (!node.isNil()) { eachSubnodeRecImpl(visitor, node, filter); }
 }
 
-template <sem::IsOrg T>
-void visitField(org::SemSubnodeVisitor const& visitor, T const& node) {
-    visitField(visitor, node.asOrg());
+template <sem::IsOrg T, typename Filter>
+void visitField(
+    org::SemSubnodeVisitor const& visitor,
+    T const&                      node,
+    Filter const&                 filter) {
+    visitField(visitor, node.asOrg(), filter);
 }
 
-
-template <typename T>
-void visitField(org::SemSubnodeVisitor const& visitor, CVec<T> value) {
-    for (const auto& it : value) { visitField(visitor, it); }
+template <typename T, typename Filter>
+void visitField(
+    org::SemSubnodeVisitor const& visitor,
+    CVec<T>                       value,
+    Filter const&                 filter) {
+    for (auto const& it : value) { visitField(visitor, it, filter); }
 }
 
-
-template <typename T>
-void visitField(org::SemSubnodeVisitor const& visitor, Opt<T> const& value) {
-    if (value) { visitField(visitor, *value); }
+template <typename T, typename Filter>
+void visitField(
+    org::SemSubnodeVisitor const& visitor,
+    Opt<T> const&                 value,
+    Filter const&                 filter) {
+    if (value) { visitField(visitor, *value, filter); }
 }
 
-template <typename T>
+template <typename T, typename Filter>
 void recVisitOrgNodesImpl(
     org::SemSubnodeVisitor const& visitor,
-    org::sem::OrgArgT<T>          tree,
-    bool                          originalBase) {
-    if (tree.isNil()) { return; }
-    if (originalBase) { visitor(tree.asOrg()); }
+    T const*                      node,
+    Filter const&                 filter) {
     using Bd = describe_bases<T, mod_any_access>;
     using Md = describe_members<T, mod_any_access>;
+
     mp_for_each<Bd>([&](auto Base) {
         using BaseType = typename decltype(Base)::type;
-        recVisitOrgNodesImpl<BaseType>(visitor, tree.template as<BaseType>(), false);
+        recVisitOrgNodesImpl(visitor, static_cast<BaseType const*>(node), filter);
     });
 
     mp_for_each<Md>(
-        [&](auto const& field) { visitField(visitor, tree.get()->*field.pointer); });
+        [&](auto const& field) { visitField(visitor, node->*field.pointer, filter); });
 }
 
-
+template <typename Filter>
 void eachSubnodeRecImpl(
     org::SemSubnodeVisitor const& visitor,
-    org::sem::OrgArgT<Org>        org,
-    bool                          originalBase) {
+    org::sem::OrgArg              node,
+    Filter const&                 filter) {
+    if (node.isNil()) { return; }
+
+    auto const kind = node->getKind();
+
+    if (filter(kind)) { visitor(node); }
 
 #define __case(__Kind)                                                                   \
     case org::sem::OrgSemKind::__Kind:                                                   \
-        return recVisitOrgNodesImpl(visitor, org.as<__Kind>(), originalBase);
+        return recVisitOrgNodesImpl(                                                     \
+            visitor, static_cast<org::sem::__Kind const*>(node.get()), filter);
 
-    switch (org->getKind()) { EACH_SEM_ORG_KIND(__case) }
+    switch (kind) { EACH_SEM_ORG_KIND(__case) }
 #undef __case
 }
 } // namespace
 
+void org::eachSubnodeRec(org::sem::OrgArg id, SemSubnodeVisitor cb) {
+    eachSubnodeRecImpl(cb, id, [](org::sem::OrgSemKind) { return true; });
+}
 
-void org::eachSubnodeRec(SemId<Org> const& id, org::SemSubnodeVisitor cb) {
-    eachSubnodeRecImpl(cb, id, true);
+void org::eachSubnodeRec(
+    org::sem::OrgArg     id,
+    org::sem::OrgSemKind kind,
+    SemSubnodeVisitor    cb) {
+    eachSubnodeRecImpl(
+        cb, id, [kind](org::sem::OrgSemKind candidate) { return candidate == kind; });
+}
+
+void org::eachSubnodeRec(
+    org::sem::OrgArg                          id,
+    hstd::IntSet<org::sem::OrgSemKind> const& kinds,
+    SemSubnodeVisitor                         cb) {
+    eachSubnodeRecImpl(cb, id, [&kinds](org::sem::OrgSemKind candidate) {
+        return kinds.contains(candidate);
+    });
 }
 
 
