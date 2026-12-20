@@ -1188,7 +1188,7 @@ def build_protobuf_all(
                         codegen_ir.GenTuPass("#pragma once"),
                     ]
                     if config.header_guard
-                    else []
+                    else [codegen_ir.GenTuPass("#pragma once")]
                 )
                 + [
                     codegen_ir.GenTuInclude(it, isSystem=True)

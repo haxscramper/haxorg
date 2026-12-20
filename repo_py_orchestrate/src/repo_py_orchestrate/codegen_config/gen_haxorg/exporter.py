@@ -130,6 +130,7 @@ def gen_exporter_template(
         header=GenTu(
             out_file,
             [
+                codegen_ir.GenTuPass("#pragma once"),
                 *_get_exporter_methods(False, groups.shared_types, type_map=type_map),
                 *_get_exporter_methods(
                     False, groups.sem_node_definitions, type_map=type_map

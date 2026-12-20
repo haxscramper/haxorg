@@ -1,3 +1,5 @@
+#pragma once
+
 #include <haxorg_cpp_org_lib/exporters/Exporter.hpp>
 
 namespace org::algo {

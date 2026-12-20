@@ -6,6 +6,14 @@ project(
         CXX
 )
 
+option(
+    HAXORG_UNITY_BUILD
+    "Enable CMake unity builds for the monolithic workspace build"
+    OFF
+)
+set(CMAKE_UNITY_BUILD ${HAXORG_UNITY_BUILD})
+set(CMAKE_UNITY_BUILD_BATCH_SIZE 16)
+
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)

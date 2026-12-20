@@ -377,6 +377,14 @@ function(haxorg_add_protobuf)
     )
 
     target_sources("${HAP_TARGET}" PRIVATE ${HAP_GENERATED_FILES})
+
+    set_source_files_properties(
+        ${HAP_GENERATED_FILES}
+        PROPERTIES
+            SKIP_UNITY_BUILD_INCLUSION
+                ON
+    )
+
     target_include_directories(
         "${HAP_TARGET}"
         PUBLIC

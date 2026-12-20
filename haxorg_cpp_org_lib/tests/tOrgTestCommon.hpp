@@ -1,3 +1,5 @@
+#pragma once
+
 #include <hstd_cpp_lib/extra/error_format/gtest_utils.hpp>
 
 #include <haxorg_cpp_org_lib/parse/OrgParser.hpp>
