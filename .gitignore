@@ -591,3 +591,5 @@ collector
 *.csv
 result.json
 .virtual_documents
+1
+1.wal

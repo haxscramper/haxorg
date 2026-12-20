@@ -158,10 +158,12 @@ struct [[nodiscard]] Id {
     /// \brief Check whether provided value is nil or not
     auto isNil() const noexcept -> bool { return getUnmasked() == 0; }
 
-    [[gnu::noinline]] void checkNotNil(IdType const& value) const {
-        if (value == 0) {
-            throw hstd::range_error::init("Cannot get index for nil value of DOD ID");
-        }
+    [[gnu::noinline, noreturn]] void raiseNil() const {
+        throw hstd::range_error::init("Cannot perform operation for Nil ID");
+    }
+
+    void checkNotNil(IdType const& value) const {
+        if (value == 0) { raiseNil(); }
     }
 
     /// Get value stored in the ID  - this one should be used in cases

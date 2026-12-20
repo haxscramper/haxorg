@@ -49,7 +49,7 @@ profile_valgrind_view path:
     kcachegrind "$tmpdir/profile"
 
 profile_callgrind_annotate out_file *files:
-  callgrind_annotate --auto=no {{out_file}} {{files}} > build/haxorg_callgrind_annotate.txt
+  callgrind_annotate --auto=yes --show-percs=yes {{out_file}} {{files}} > build/haxorg_callgrind_annotate.txt
 
 profile_perf_view:
   hotspot perf.data
