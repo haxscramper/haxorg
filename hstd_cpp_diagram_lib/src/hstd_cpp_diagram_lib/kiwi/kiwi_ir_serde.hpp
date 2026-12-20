@@ -1,6 +1,7 @@
 // AUTOGEN FILE DO NOT EDIT MANUALLY
 /* clang-format off */
 /* Auto-generated file for model hstd.ext.kiwi_ir */
+#pragma once
 #include <hstd_cpp_lib/proto_serde/hstd_serde.hpp>
 #include <hstd_cpp_diagram_lib/kiwi/kiwi_ir_types.hpp>
 #include <hstd_cpp_lib/system/basic_templates.hpp>

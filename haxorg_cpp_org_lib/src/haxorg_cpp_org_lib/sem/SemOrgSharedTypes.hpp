@@ -503,6 +503,7 @@ struct SubtreePath {
 };
 
 struct LinkTarget {
+  /// \brief URL/URI link that does not fit org's built-in protocols, or HTTP(s) link
   struct Raw {
     BOOST_DESCRIBE_CLASS(Raw, (), (), (), (text));
     static constexpr std::string_view const unidata_id = "LinkTarget::Raw";
@@ -510,6 +511,7 @@ struct LinkTarget {
     bool operator==(org::sem::LinkTarget::Raw const& other) const;
   };
 
+  /// \brief Subtree `ID` target
   struct Id {
     BOOST_DESCRIBE_CLASS(Id, (), (), (), (text));
     static constexpr std::string_view const unidata_id = "LinkTarget::Id";
@@ -517,6 +519,7 @@ struct LinkTarget {
     bool operator==(org::sem::LinkTarget::Id const& other) const;
   };
 
+  /// \brief Link to the `CUSTOM_ID`
   struct CustomId {
     BOOST_DESCRIBE_CLASS(CustomId, (), (), (), (text));
     static constexpr std::string_view const unidata_id = "LinkTarget::CustomId";
@@ -773,7 +776,7 @@ struct SubtreeLogHead {
   org::sem::SubtreeLogHead::Kind sub_variant_get_kind() const { return getLogKind(); }
 };
 
-/// \brief Completion status of the subtree list element
+/// \brief Completion status of the subtree list element; Non-recursive
 struct SubtreeCompletion {
   BOOST_DESCRIBE_CLASS(SubtreeCompletion, (), (), (), (done, full, isPercent));
   static constexpr std::string_view const unidata_id = "SubtreeCompletion";
