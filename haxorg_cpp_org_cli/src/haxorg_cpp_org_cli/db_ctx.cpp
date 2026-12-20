@@ -62,6 +62,9 @@ struct DbContext {
     /// Next identifier assigned to a semantic node.
     int nextNodeId = 0;
 
+    /// Link identifiers whose database records have already been inserted.
+    hstd::UnorderedSet<int> insertedLinkIds;
+
     /// Stable identifiers shared by all references to the same semantic node.
     hstd::UnorderedMap<sem::Org const*, int> nodeIds;
 
@@ -276,11 +279,13 @@ struct DbNodeVisitImpl<sem::Paragraph> : DbStmtVisitImpl {
             if (!leading) {
                 exp.visit(res, sub);
                 org::eachSubnodeRec(
-                    sub, sem::OrgSemKind::Link, [&](sem::SemId<sem::Org> const& node) {
-                        auto link               = node.asOpt<org::sem::Link>();
-                        auto [link_id, created] = ctx.getOrCreateNodeIdCheckCreated(node);
+                    sub,
+                    org::sem::OrgSemKind::Link,
+                    [&](sem::SemId<sem::Org> const& node) {
+                        auto link    = node.as<org::sem::Link>();
+                        int  link_id = ctx.getOrCreateNodeId(node);
 
-                        if (created) {
+                        if (!ctx.insertedLinkIds.contains(link_id)) {
                             // [[https://something.com][https://something.com]]` will be
                             // walked over multiple times, since the description paragraph
                             // itself is a valid paragraph.
@@ -296,6 +301,8 @@ struct DbNodeVisitImpl<sem::Paragraph> : DbStmtVisitImpl {
                                 description_paragraph,
                                 link->target.getKind(),
                                 link->target);
+
+                            ctx.insertedLinkIds.incl(link_id);
                         }
 
                         linkIds.push_back(link_id);
@@ -311,6 +318,7 @@ struct DbNodeVisitImpl<sem::Paragraph> : DbStmtVisitImpl {
 template <>
 struct DbNodeVisitImpl<sem::Time> {
     static void visit(sem::SemId<sem::Time> const& node, DbContext& ctx, int id, int) {
+        hstd::logic_assertion_check_not_nil(node);
         ctx.accessor.insert_Time(id, node->isActive);
 
         if (node->isStatic()) {

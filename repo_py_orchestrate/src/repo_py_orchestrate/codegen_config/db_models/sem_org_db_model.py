@@ -198,6 +198,7 @@ class Node(SemOrgDbModel.Class):
     # line/colum/file_id might be NULL if the node is generated or is a file/doc node
     line: Optional[Int32]
     col: Optional[Int32]
+    # FIXME: Why this is not generated as a reference in the code?
     file_id: Optional[Annotated[Int32, _refs("Source", "id")]]
 
 
@@ -223,7 +224,9 @@ class HashTagFlat(SemOrgDbModel.Class):
     __config__(config=_table())
 
     id: Int32 = SemOrgDbModel.Field(config=_primary())
-    tags: list[str]
+    tags: list[str] = SemOrgDbModel.Field(
+        doc="Flat list of normalized tags, e.g. `[programming, test]`"
+    )
 
 
 class HashTagNode(SemOrgDbModel.Class):

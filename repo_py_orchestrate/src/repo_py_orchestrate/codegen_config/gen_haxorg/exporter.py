@@ -92,6 +92,9 @@ def _get_exporter_methods(
                         None,
                         "OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));\n{}".format(
                             "\n".join(
+                                # FIXME: Potential bug coming from the usage of the
+                                # `IsExposedForWrap` in the `fields` object -- need to
+                                # check if this is working as supposed.
                                 [f"__org_field(res, object, {a.Name});" for a in fields]
                             ),
                         ),

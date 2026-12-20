@@ -35,10 +35,10 @@ void org::algo::Exporter<V, R>::visitDispatch(R& res, org::sem::OrgArgT<sem::Org
 #define __case(__Kind)                                                                   \
     case org::sem::OrgSemKind::__Kind: {                                                 \
         In<sem::__Kind> tmp = arg.as<sem::__Kind>();                                     \
-        _this()->pushVisit(res, tmp.asOrg());                                            \
+        _this()->pushVisit(res, arg);                                                    \
         _this()->visitDispatchHook(res, arg);                                            \
         _this()->visit##__Kind(res, tmp);                                                \
-        _this()->popVisit(res, tmp.asOrg());                                             \
+        _this()->popVisit(res, arg);                                                     \
         break;                                                                           \
     }
 
