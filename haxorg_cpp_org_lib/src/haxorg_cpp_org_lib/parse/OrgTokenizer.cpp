@@ -87,7 +87,10 @@ auto in_set(T const& value, Args&&... args) -> bool {
     return set.contains(value);
 }
 
-OrgFill fill(OrgLexer& lex) { return OrgFill{lex.tok()->text(), lex.tok()->loc}; }
+OrgFill fill(OrgLexer& lex) {
+    auto const& t = lex.tok();
+    return OrgFill{t->text(), t->loc};
+}
 
 template <typename T>
 struct fmt::formatter<rs::subrange<T>> {
@@ -275,21 +278,31 @@ struct RecombineState {
         auto prev = prev_token();
         auto next = next_token();
 
-        auto [open, close, unknown] = //
-            UnorderedMap<otk, std::tuple<otk, otk, otk>>{
-                {otk::Asterisk, {otk::BoldBegin, otk::BoldEnd, otk::BoldUnknown}},
-                {otk::ForwardSlash,
-                 {otk::ItalicBegin, otk::ItalicEnd, otk::ItalicUnknown}},
-                {otk::Underline,
-                 {otk::UnderlineBegin, otk::UnderlineEnd, otk::UnderlineUnknown}},
-                {otk::Equals,
-                 {otk::VerbatimBegin, otk::VerbatimEnd, otk::VerbatimUnknown}},
-                {otk::Plus, {otk::StrikeBegin, otk::StrikeEnd, otk::StrikeUnknown}},
-                {otk::Tilda,
-                 {otk::MonospaceBegin, otk::MonospaceEnd, otk::MonospaceUnknown}},
-            }
-                .at(lex.kind());
+        std::tuple<otk, otk, otk> triple;
 
+        switch (lex.kind()) {
+            case otk::Asterisk:
+                triple = {otk::BoldBegin, otk::BoldEnd, otk::BoldUnknown};
+                break;
+            case otk::ForwardSlash:
+                triple = {otk::ItalicBegin, otk::ItalicEnd, otk::ItalicUnknown};
+                break;
+            case otk::Underline:
+                triple = {otk::UnderlineBegin, otk::UnderlineEnd, otk::UnderlineUnknown};
+                break;
+            case otk::Equals:
+                triple = {otk::VerbatimBegin, otk::VerbatimEnd, otk::VerbatimUnknown};
+                break;
+            case otk::Plus:
+                triple = {otk::StrikeBegin, otk::StrikeEnd, otk::StrikeUnknown};
+                break;
+            case otk::Tilda:
+                triple = {otk::MonospaceBegin, otk::MonospaceEnd, otk::MonospaceUnknown};
+                break;
+            default: throw hstd::logic_unreachable_error::init("");
+        }
+
+        auto [open, close, unknown] = triple;
 
         bool prev_empty = !prev || EmptyToken.contains(prev->kind);
         bool next_empty = !next || EmptyToken.contains(next->kind);
@@ -412,7 +425,7 @@ struct RecombineState {
         OrgToken const& tok      = lex.tok();
         OrgFill const&  val      = tok.value;
         StrView         str      = tok.value.text();
-        auto            map_kind = lex.kind();
+        auto            map_kind = tok.kind;
 
         switch (map_kind) {
             case otk::LineCommand: map_line_command(); break;
