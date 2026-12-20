@@ -82,18 +82,32 @@ struct ExporterEventBase : hstd::OperationsTracer {
     struct VisitScope {
         ExporterEventBase* exp;
         VisitReport        event;
+        bool               active = false;
+
         VisitScope(ExporterEventBase* exporter, VisitReport event)
             : exp(exporter), event(event) {
             if (exp->canTrace()) {
-                event.level   = exp->getLevel();
-                event.isStart = true;
-                exp->report(event);
+                active              = true;
+                this->event.level   = exp->getLevel();
+                this->event.isStart = true;
+                exp->report(this->event);
                 exp->incLevel();
             }
         }
 
+        VisitScope(VisitScope const&)            = delete;
+        VisitScope& operator=(VisitScope const&) = delete;
+
+        VisitScope(VisitScope&& other) noexcept
+            : exp(other.exp), event(other.event), active(other.active) {
+            other.exp    = nullptr;
+            other.active = false;
+        }
+
+        VisitScope& operator=(VisitScope&&) = delete;
+
         ~VisitScope() {
-            if (exp->canTrace()) {
+            if (active && exp != nullptr) {
                 exp->decLevel();
                 if (!event.instant) {
                     event.level   = exp->getLevel();
@@ -103,6 +117,7 @@ struct ExporterEventBase : hstd::OperationsTracer {
             }
         }
     };
+
 
     VisitScope trace_instant(VisitReport report) {
         report.instant = true;
