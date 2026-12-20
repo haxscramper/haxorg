@@ -34,7 +34,15 @@ profile_heaptrack_cli bin opts_path:
 #
 # e.g. `callgrind <path/to/haxorg_cpp_org_cli> @/tmp/example/commands.txt`
 profile_valgrind tool bin opts_path:
-    valgrind --tool={{tool}}  --{{tool}}-out-file=build/{{tool}}.out.haxorg_cli {{bin}} {{opts_path}}
+    valgrind \
+      --tool={{tool}} \
+      --dump-instr=yes \
+      --collect-jumps=yes \
+      --{{tool}}-out-file=build/{{tool}}.out.haxorg_cli \
+      {{bin}} \
+      {{opts_path}}
+
+
 
 # by default, kcachegrind is incapable of properly reading the specified path verbatim -- it tries
 # to read everything around it, some things like `build/callgrind.out.haxorg_cli-2026-08-29T19:09:31+04:00`
