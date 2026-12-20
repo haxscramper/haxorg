@@ -1,0 +1,31 @@
+id: sem-id-by-copy-error
+language: Cpp
+severity: error
+rule:
+  any:
+    - pattern:
+        context: "void ast_grep_match(org::sem::SemId<$TARGET>);"
+        selector: qualified_identifier
+        strictness: cst
+    - pattern:
+        context: "void ast_grep_match(sem::SemId<$TARGET>);"
+        selector: qualified_identifier
+        strictness: cst
+    - pattern:
+        context: "void ast_grep_match(SemId<$TARGET>);"
+        selector: template_type
+        strictness: cst
+  inside:
+    kind: parameter_declaration
+    field: type
+    not:
+      any:
+        - has:
+            kind: type_qualifier
+        - has:
+            field: declarator
+            not:
+              kind: identifier
+
+
+fix: "org::sem::OrgArgT<$TARGET>"

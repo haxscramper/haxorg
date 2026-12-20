@@ -1,0 +1,44 @@
+id: simplify-org-arg
+language: Cpp
+severity: warning
+rule:
+  any:
+    - pattern:
+        context: "using AstGrepMatch = org::sem::OrgArgT<$TARGET>;"
+        selector: qualified_identifier
+        strictness: cst
+    - pattern:
+        context: "using AstGrepMatch = sem::OrgArgT<$TARGET>;"
+        selector: qualified_identifier
+        strictness: cst
+    - pattern:
+        context: "using AstGrepMatch = OrgArgT<$TARGET>;"
+        selector: template_type
+        strictness: cst
+  not:
+    inside:
+      kind: qualified_identifier
+      field: name
+
+constraints:
+  TARGET:
+    kind: type_descriptor
+    has:
+      field: type
+      any:
+        - pattern:
+            context: "Org ast_grep_match;"
+            selector: type_identifier
+            strictness: cst
+        - pattern:
+            context: "sem::Org ast_grep_match;"
+            selector: qualified_identifier
+            strictness: cst
+        - pattern:
+            context: "org::sem::Org ast_grep_match;"
+            selector: qualified_identifier
+            strictness: cst
+
+
+
+fix: "org::sem::OrgArg"
