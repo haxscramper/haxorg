@@ -76,13 +76,16 @@ struct [[refl]] SemId {
     /// \name Get pointer to the associated sem org node from ID
     ///
     /// {@
-    [[refl]] O*                   get();
-    [[refl]] O const*             get() const;
-    O*                            operator->();
-    O const*                      operator->() const;
-    O&                            operator*();
-    O const&                      operator*() const;
-    [[refl]] SemId<sem::Org>      asOrg() const;
+    [[refl]] O*       get() { return value.get(); }
+    [[refl]] O const* get() const { return value.get(); }
+
+    O const* operator->() const { return get(); }
+    O const& operator*() const { return *value; }
+    O*       operator->() { return get(); }
+    O&       operator*() { return *value; }
+
+
+    [[refl]] SemId<sem::Org>      asOrg() const { return as<sem::Org>(); }
     [[refl]] org::sem::OrgSemKind getNodeKind() const;
 
     [[refl(R"({"unique-name": "atIndex"})")]] SemId<sem::Org>          at(int idx);
@@ -157,8 +160,11 @@ struct [[refl]] SemId {
     operator bool() const { return !isNil(); }
 };
 
-using SemIdOrg  = sem::SemId<sem::Org>;
-using OrgArg    = SemIdOrg const&;
+using SemIdOrg = sem::SemId<sem::Org>;
+
+template <typename T = sem::Org>
+using OrgArgT   = sem::SemId<T> const&;
+using OrgArg    = sem::SemId<sem::Org> const&;
 using OrgVecArg = hstd::Vec<SemIdOrg> const&;
 
 template <typename T>

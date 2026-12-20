@@ -22,7 +22,7 @@ namespace org {
 /// Intended to be used for `asOneNode(parseString("some paragraph"))` --
 /// remove the outer `Document` node and get to the actual paragraph entry
 /// at hand.
-[[refl]] sem::SemId<sem::Org> asOneNode(org::sem::SemId<org::sem::Org> const& arg);
+[[refl]] sem::SemId<sem::Org> asOneNode(org::sem::OrgArgT<org::sem::Org> arg);
 
 [[refl]] std::string formatToString(sem::SemId<sem::Org> arg);
 
@@ -42,15 +42,15 @@ struct [[refl]] OrgYamlExportOpts {
 };
 
 [[refl]] std::string exportToYamlString(
-    sem::SemId<sem::Org> const& node,
-    OrgYamlExportOpts const&    opts);
+    org::sem::OrgArg         node,
+    OrgYamlExportOpts const& opts);
 [[refl]] void exportToYamlFile(
-    sem::SemId<sem::Org> const& node,
-    std::string                 path,
-    OrgYamlExportOpts const&    opts);
+    org::sem::OrgArg         node,
+    std::string              path,
+    OrgYamlExportOpts const& opts);
 
-[[refl]] std::string exportToJsonString(sem::SemId<sem::Org> const& node);
-[[refl]] void        exportToJsonFile(sem::SemId<sem::Org> const& node, std::string path);
+[[refl]] std::string exportToJsonString(org::sem::OrgArg node);
+[[refl]] void        exportToJsonFile(org::sem::OrgArg node, std::string path);
 
 [[refl]] sem::SemId<sem::Document> readProtobufFile(std::string const& file);
 
@@ -82,13 +82,13 @@ struct [[refl]] OrgTreeExportOpts {
 };
 
 [[refl]] std::string exportToTreeString(
-    sem::SemId<sem::Org> const& node,
-    OrgTreeExportOpts const&    opts);
+    org::sem::OrgArg         node,
+    OrgTreeExportOpts const& opts);
 
 [[refl]] void exportToTreeFile(
-    sem::SemId<sem::Org> const& node,
-    std::string                 path,
-    OrgTreeExportOpts const&    opts);
+    org::sem::OrgArg         node,
+    std::string              path,
+    OrgTreeExportOpts const& opts);
 
 /// \brief Full path to an AST tracking target.
 struct [[refl]] AstTrackingPath {
@@ -238,17 +238,17 @@ struct [[refl]] AstTrackingMap {
     sem::SemId<sem::Org>  node,
     AstTrackingMap const& map);
 
-using SemSubnodeVisitor           = hstd::Func<void(sem::SemId<sem::Org> const&)>;
+using SemSubnodeVisitor           = hstd::Func<void(org::sem::OrgArg)>;
 using SemSubnodeVisitorSimplePath = hstd::Func<
     void(sem::SemId<sem::Org> const&, hstd::Vec<sem::SemId<sem::Org>> const& path)>;
 /// \brief Recursively visit each subnode in the tree and apply the
 /// provided callback
-void eachSubnodeRec(sem::SemId<sem::Org> id, SemSubnodeVisitor cb);
-void eachSubnodeRecSimplePath(sem::SemId<sem::Org> id, SemSubnodeVisitorSimplePath cb);
+void eachSubnodeRec(org::sem::OrgArg id, SemSubnodeVisitor cb);
+void eachSubnodeRecSimplePath(org::sem::OrgArg id, SemSubnodeVisitorSimplePath cb);
 
 
 template <typename Func>
-void switch_node_id(org::sem::SemId<org::sem::Org> id, Func const& cb) {
+void switch_node_id(org::sem::OrgArg id, Func const& cb) {
     switch (id->getKind()) {
 #define _case(__Kind)                                                                    \
     case org::sem::OrgSemKind::__Kind: {                                                 \
@@ -267,9 +267,9 @@ using ImmSubnodeVisitor = hstd::Func<void(imm::ImmAdapter const&)>;
 void eachSubnodeRec(org::imm::ImmAdapter const& id, bool withPath, ImmSubnodeVisitor cb);
 
 template <typename T, typename Func>
-hstd::Vec<T> getDfsFuncEval(sem::SemId<sem::Org> id, Func const& cb) {
+hstd::Vec<T> getDfsFuncEval(org::sem::OrgArg id, Func const& cb) {
     hstd::Vec<T> dfs;
-    eachSubnodeRec(id, [&](sem::SemId<sem::Org> const& sub) {
+    eachSubnodeRec(id, [&](org::sem::OrgArg sub) {
         hstd::Opt<T> res = cb(sub);
         if (res.has_value()) { dfs.push_back(res.value()); }
     });
@@ -288,11 +288,11 @@ hstd::Vec<T> getDfsFuncEval(org::imm::ImmAdapter id, bool withPath, Func const& 
 
 hstd::Vec<hstd::Str> getDfsLeafText(sem::SemId<sem::Org> id, SemSet const& filter);
 hstd::Vec<hstd::Str> getDfsLeafText(org::imm::ImmAdapter const& id, SemSet const& filter);
-hstd::Str            getCleanText(sem::SemId<sem::Org> const& id);
+hstd::Str            getCleanText(org::sem::OrgArg id);
 hstd::Str            getCleanText(imm::ImmAdapter const& id);
 
 /// \brief Get index of the list item with given text
-int getListHeaderIndex(sem::SemId<sem::List> const& it, hstd::Str const& text);
+int getListHeaderIndex(org::sem::OrgArgT<sem::List> it, hstd::Str const& text);
 /// \brief Assign body to the list item at the given position.
 void setListItemBody(
     sem::SemId<sem::List>           id,
@@ -339,7 +339,7 @@ hstd::Vec<T> getSubtreeProperties(org::imm::ImmSubtree const& subtree) {
 }
 
 
-hstd::Opt<hstd::UserTime> getCreationTime(sem::SemId<sem::Org> const& node);
+hstd::Opt<hstd::UserTime> getCreationTime(org::sem::OrgArg node);
 
 hstd::Opt<sem::NamedProperty> getFinalProperty(
     hstd::Vec<sem::SemId<sem::Org>> const& nodes,

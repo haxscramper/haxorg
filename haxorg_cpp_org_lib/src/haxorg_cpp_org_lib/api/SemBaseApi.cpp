@@ -143,14 +143,14 @@ std::string org::formatToString(sem::SemId<sem::Org> arg) {
 namespace {
 void eachSubnodeRecImpl(
     org::SemSubnodeVisitor const& visitor,
-    SemId<Org>                    org,
+    org::sem::OrgArg              org,
     bool                          originalBase);
 
 template <sem::NotOrg T>
 void visitField(org::SemSubnodeVisitor const&, T const&) {}
 
 
-void visitField(org::SemSubnodeVisitor const& visitor, SemId<Org> node) {
+void visitField(org::SemSubnodeVisitor const& visitor, org::sem::OrgArg node) {
     if (!node.isNil()) { eachSubnodeRecImpl(visitor, node, true); }
 }
 
@@ -174,10 +174,10 @@ void visitField(org::SemSubnodeVisitor const& visitor, Opt<T> const& value) {
 template <typename T>
 void recVisitOrgNodesImpl(
     org::SemSubnodeVisitor const& visitor,
-    SemId<T>                      tree,
+    org::sem::OrgArgT<T>          tree,
     bool                          originalBase) {
     if (tree.isNil()) { return; }
-    if (originalBase) { visitor(tree); }
+    if (originalBase) { visitor(tree.asOrg()); }
     using Bd = describe_bases<T, mod_any_access>;
     using Md = describe_members<T, mod_any_access>;
     mp_for_each<Bd>([&](auto Base) {
@@ -192,7 +192,7 @@ void recVisitOrgNodesImpl(
 
 void eachSubnodeRecImpl(
     org::SemSubnodeVisitor const& visitor,
-    SemId<Org>                    org,
+    org::sem::OrgArgT<Org>        org,
     bool                          originalBase) {
 
 #define __case(__Kind)                                                                   \
@@ -205,7 +205,7 @@ void eachSubnodeRecImpl(
 } // namespace
 
 
-void org::eachSubnodeRec(SemId<Org> id, org::SemSubnodeVisitor cb) {
+void org::eachSubnodeRec(SemId<Org> const& id, org::SemSubnodeVisitor cb) {
     eachSubnodeRecImpl(cb, id, true);
 }
 
@@ -352,7 +352,7 @@ sem::SemId<Time> org::newSemTimeStatic(
     return result;
 }
 
-sem::SemId<Org> org::asOneNode(org::sem::SemId<org::sem::Org> const& arg) {
+sem::SemId<Org> org::asOneNode(org::sem::OrgArgT<org::sem::Org> arg) {
     switch (arg->getKind()) {
         case osk::StmtList:
         case osk::Document:
@@ -402,7 +402,9 @@ void org::insertListItemBody(sem::SemId<List> id, int index, Vec<sem::SemId<Org>
     id->subnodes.insert(id->subnodes.begin() + index, item);
 }
 
-void org::eachSubnodeRecSimplePath(SemId<Org> id, org::SemSubnodeVisitorSimplePath cb) {
+void org::eachSubnodeRecSimplePath(
+    org::sem::OrgArgT<Org>           id,
+    org::SemSubnodeVisitorSimplePath cb) {
     Func<void(sem::OrgArg, OrgVecArg path)> aux;
 
     aux = [&](sem::OrgArg node, OrgVecArg path) {

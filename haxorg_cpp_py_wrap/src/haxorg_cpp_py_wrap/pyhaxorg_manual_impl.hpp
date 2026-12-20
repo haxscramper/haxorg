@@ -566,13 +566,14 @@ struct [[refl(R"({"backend": {"target-backends": ["python"]}})")]] ExporterPytho
     }
 
     template <org::sem::IsOrg T>
-    void visitDispatchHook(Res& res, org::sem::SemId<T> id) {
+    void visitDispatchHook(Res& res, org::sem::OrgArgT<T> id) {
         if (visitAnyHookCb) {
             auto __scope = trace_scoped(
-                VK::VisitDispatchHook, id, "universal", *visitAnyHookCb);
+                VK::VisitDispatchHook, id.asOrg(), "universal", *visitAnyHookCb);
             visitAnyHookCb->operator()(_self, res, id);
         } else if (auto cb = visitIdHookCb.get(T::staticKind)) {
-            auto __scope = trace_scoped(VK::VisitDispatchHook, id, "cb for kind", *cb);
+            auto __scope = trace_scoped(
+                VK::VisitDispatchHook, id.asOrg(), "cb for kind", *cb);
             cb.value()(_self, res, id);
         } else {
             // trace_no_cb(VK::VisitDispatchHook, id);
@@ -582,25 +583,23 @@ struct [[refl(R"({"backend": {"target-backends": ["python"]}})")]] ExporterPytho
     void pushVisitImpl(Res& res, org::sem::OrgArg id);
 
     template <org::sem::IsOrg T>
-    void pushVisit(Res& res, org::sem::SemId<T> id) {
-        pushVisitImpl(res, id);
+    void pushVisit(Res& res, org::sem::OrgArgT<T> id) {
+        pushVisitImpl(res, id.asOrg());
     }
 
     void popVisitImpl(Res& res, org::sem::OrgArg id);
 
     template <org::sem::IsOrg T>
-    void popVisit(Res& res, org::sem::SemId<T> id) {
-        popVisitImpl(res, id);
+    void popVisit(Res& res, org::sem::OrgArgT<T> id) {
+        popVisitImpl(res, id.asOrg());
     }
 
     template <org::sem::IsOrg T>
-    void visit(Res& res, org::sem::SemId<T> node) {
+    void visit(Res& res, org::sem::OrgArgT<T> node) {
         visitOrgNodeAround(res, node);
     }
 
-    void visit(Res& res, org::sem::SemId<org::sem::Org> node) {
-        _this()->visitDispatch(res, node);
-    }
+    void visit(Res& res, org::sem::OrgArg node) { _this()->visitDispatch(res, node); }
 
     void visit(Res& res, org::sem::Symbol::Param const&) {}
     void visit(Res& res, org::sem::NamedProperty const&) {}
@@ -614,7 +613,7 @@ struct [[refl(R"({"backend": {"target-backends": ["python"]}})")]] ExporterPytho
     void visit(Res& res, org::sem::BlockVisibility const&) {}
 
     template <org::sem::IsOrg T>
-    void visitField(Res& res, char const* name, org::sem::SemId<T> value) {
+    void visitField(Res& res, char const* name, org::sem::OrgArgT<T> value) {
         visitOrgField(res, name, value);
     }
 
@@ -623,11 +622,11 @@ struct [[refl(R"({"backend": {"target-backends": ["python"]}})")]] ExporterPytho
         visitOrgField(res, name, value);
     }
 
-    void visitField(Res& res, char const* name, org::sem::SemId<org::sem::Org> value);
+    void visitField(Res& res, char const* name, org::sem::OrgArg value);
 
-    [[refl]] Res evalTop(org::sem::SemId<org::sem::Org> org);
+    [[refl]] Res evalTop(org::sem::OrgArg org);
 
-    [[refl]] Res eval(org::sem::SemId<org::sem::Org> org) {
+    [[refl]] Res eval(org::sem::OrgArg org) {
         Res tmp = _this()->newRes(org);
         _this()->visit(tmp, org);
         return tmp;

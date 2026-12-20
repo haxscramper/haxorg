@@ -9,7 +9,10 @@
 #include <haxorg_cpp_org_lib/exporters/Exporter.cpp>
 template class org::algo::Exporter<ExporterTree, int>;
 
-void ExporterTree::visitField(int& arg, char const* name, sem::SemId<sem::Org> org) {
+void ExporterTree::visitField(
+    int&                        arg,
+    char const*                 name,
+    org::sem::OrgArgT<sem::Org> org) {
 
     __scope();
     indent();
@@ -35,18 +38,18 @@ void ExporterTree::visitField(int& i, char const* name, CVec<sem::SemId<sem::Org
         __scope();
         indent();
         os << "[" << fmt1(idx) << "]:\n";
-        visit(i, sub);
+        this->visit(i, sub);
     }
 }
 
-ColText ExporterTree::treeRepr(sem::SemId<sem::Org> org) {
+ColText ExporterTree::treeRepr(org::sem::OrgArg org) {
     ColStream    os{};
     ExporterTree exp{os};
     exp.evalTop(org);
     return os.getBuffer();
 }
 
-void ExporterTree::treeRepr(sem::SemId<sem::Org> org, std::filesystem::path const& path) {
+void ExporterTree::treeRepr(org::sem::OrgArg org, std::filesystem::path const& path) {
     std::ofstream file{path.native()};
     if (file.is_open()) {
         ColStream os{file};
@@ -58,7 +61,7 @@ void ExporterTree::treeRepr(sem::SemId<sem::Org> org, std::filesystem::path cons
     }
 }
 
-ColText ExporterTree::treeRepr(sem::SemId<sem::Org> org, TreeReprConf const& conf) {
+ColText ExporterTree::treeRepr(org::sem::OrgArg org, TreeReprConf const& conf) {
     ColStream    os{};
     ExporterTree exporter{os};
     exporter.conf = conf;
@@ -66,7 +69,7 @@ ColText ExporterTree::treeRepr(sem::SemId<sem::Org> org, TreeReprConf const& con
     return os.getBuffer();
 }
 
-void ExporterTree::init(sem::SemId<sem::Org> org) {
+void ExporterTree::init(org::sem::OrgArg org) {
     auto ctx = stack.back();
     indent();
     os << os.green() << fmt::format("{}", org->getKind()) << os.end();
@@ -131,12 +134,12 @@ void ExporterTree::visitField(int& arg, char const* name, T const& value) {
 }
 
 template <typename T>
-void ExporterTree::visitField(int& arg, char const* name, sem::SemId<T> org) {
+void ExporterTree::visitField(int& arg, char const* name, org::sem::OrgArgT<T> org) {
     visitField(arg, name, org.asOrg());
 }
 
 template <typename T>
-void ExporterTree::visit(int& arg, sem::SemId<T> org) {
+void ExporterTree::visit(int& arg, org::sem::OrgArgT<T> org) {
     if (skipAsTooNested()) {
         writeSkip("too nested");
         return;

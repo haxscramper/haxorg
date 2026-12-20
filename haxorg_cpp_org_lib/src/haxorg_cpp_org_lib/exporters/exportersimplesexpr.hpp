@@ -25,7 +25,7 @@ struct ExporterSimpleSExpr : public Exporter<ExporterSimpleSExpr, hstd::layout::
 
     Res string(std::string const& str) { return b.text(store.str(str)); }
 
-    void visit(Res& res, sem::SemId<sem::Org> org);
+    void visit(Res& res, org::sem::OrgArgT<sem::Org> org);
 
     template <sem::IsOrg T>
     void visit(Res& res, T const& value) {

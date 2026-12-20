@@ -6990,12 +6990,12 @@ NB_MODULE(haxorg_cpp_py_wrap, m) {
     )
     .def(
       "evalTop",
-      static_cast<org::bind::python::ExporterPython::Res(org::bind::python::ExporterPython::*)(org::sem::SemId<org::sem::Org>)>(&org::bind::python::ExporterPython::evalTop),
+      static_cast<org::bind::python::ExporterPython::Res(org::bind::python::ExporterPython::*)(org::sem::SemId<org::sem::Org> const&)>(&org::bind::python::ExporterPython::evalTop),
       nanobind::arg("org")
     )
     .def(
       "eval",
-      static_cast<org::bind::python::ExporterPython::Res(org::bind::python::ExporterPython::*)(org::sem::SemId<org::sem::Org>)>(&org::bind::python::ExporterPython::eval),
+      static_cast<org::bind::python::ExporterPython::Res(org::bind::python::ExporterPython::*)(org::sem::SemId<org::sem::Org> const&)>(&org::bind::python::ExporterPython::eval),
       nanobind::arg("org")
     )
     .def("__repr__", [](org::bind::python::ExporterPython const& _self) -> std::string {

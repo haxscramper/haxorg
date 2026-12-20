@@ -12,7 +12,7 @@ struct SemNodeStore : hstd::ext::diff::NodeStore {
     using value_type = hstd::Opt<hstd::Str>;
     using node_type  = sem::Org;
 
-    SemNodeStore(sem::SemId<sem::Org> root) : root{root} {}
+    SemNodeStore(org::sem::OrgArgT<sem::Org> root) : root{root} {}
 
     hstd::Opt<hstd::Str> getNodeValue(NodeStore::Id const& id) {
         auto node = get(id);

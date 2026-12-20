@@ -36,7 +36,7 @@ std::string FormatPath(org::sem::SubtreePath const& path) {
 
 } // namespace
 
-auto Formatter::toString(SemId<Org> id, Context const& ctx) -> Res {
+auto Formatter::toString(org::sem::OrgArg id, Context const& ctx) -> Res {
     if (id.isNil()) { return str("<nil>"); }
     if (id.isNil()) {
         return str("");

@@ -9,9 +9,9 @@
 
 template <typename V, typename R>
 void org::algo::Exporter<V, R>::visitField(
-    R&                   arg,
-    char const*          name,
-    sem::SemId<sem::Org> org) {
+    R&                          arg,
+    char const*                 name,
+    org::sem::OrgArgT<sem::Org> org) {
     OP_TRACER_SCOPED_EXPR(
         this,
         trace_scope(
@@ -20,12 +20,12 @@ void org::algo::Exporter<V, R>::visitField(
 }
 
 template <typename V, typename R>
-void org::algo::Exporter<V, R>::visitSubnode(R& tmp, int, sem::SemId<sem::Org> val) {
+void org::algo::Exporter<V, R>::visitSubnode(R& tmp, int, org::sem::OrgArg val) {
     _this()->visit(tmp, val);
 }
 
 template <typename V, typename R>
-void org::algo::Exporter<V, R>::visitDispatch(R& res, sem::SemId<sem::Org> arg) {
+void org::algo::Exporter<V, R>::visitDispatch(R& res, org::sem::OrgArgT<sem::Org> arg) {
     OP_TRACER_SCOPED_EXPR(this, trace(VisitReport::Kind::VisitDispatch).with_node(arg));
 
     if (arg.isNil()) { return; }
@@ -35,10 +35,10 @@ void org::algo::Exporter<V, R>::visitDispatch(R& res, sem::SemId<sem::Org> arg) 
 #define __case(__Kind)                                                                   \
     case org::sem::OrgSemKind::__Kind: {                                                 \
         In<sem::__Kind> tmp = arg.as<sem::__Kind>();                                     \
-        _this()->pushVisit(res, tmp);                                                    \
+        _this()->pushVisit(res, tmp.asOrg());                                            \
         _this()->visitDispatchHook(res, arg);                                            \
         _this()->visit##__Kind(res, tmp);                                                \
-        _this()->popVisit(res, tmp);                                                     \
+        _this()->popVisit(res, tmp.asOrg());                                             \
         break;                                                                           \
     }
 
@@ -50,7 +50,7 @@ void org::algo::Exporter<V, R>::visitDispatch(R& res, sem::SemId<sem::Org> arg) 
 }
 
 template <typename V, typename R>
-R org::algo::Exporter<V, R>::evalTop(sem::SemId<sem::Org> org) {
+R org::algo::Exporter<V, R>::evalTop(org::sem::OrgArgT<sem::Org> org) {
     OP_TRACER_SCOPED_EXPR(
         this, trace_scope(trace(VisitReport::Kind::VisitTop).with_node(org)));
     _this()->visitStart(org);
