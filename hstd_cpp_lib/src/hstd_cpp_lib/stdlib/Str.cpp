@@ -5,20 +5,6 @@
 
 using namespace hstd;
 
-template <typename Derived>
-Derived const& StrCommon<Derived>::self() const {
-    return static_cast<Derived const&>(*this);
-}
-
-template <typename Derived>
-std::string_view StrCommon<Derived>::toBase() const {
-    return self().asStdView();
-}
-
-template <typename Derived>
-int StrCommon<Derived>::size() const {
-    return static_cast<int>(toBase().size());
-}
 
 template <typename Derived>
 bool StrCommon<Derived>::contains(char ch) const {
@@ -195,8 +181,6 @@ StrView::StrView(char const* conv, int size)
 StrView::StrView(Str const& str)
     : std::string_view(str.data(), static_cast<size_t>(str.size())) {}
 
-std::string_view StrView::asStdView() const { return *this; }
-
 Str StrView::str() const { return Str(*this); }
 
 Str::Str(Span<char> view) : std::string(view.data(), view.size()) {}
@@ -252,8 +236,6 @@ void Str::append(char const* str) { std::string::append(str); }
 Span<char> Str::toSpan() const {
     return Span<char>(const_cast<char*>(this->data()), size());
 }
-
-std::string const& Str::toBase() const { return *this; }
 
 Str Str::operator+(Str const& other) const {
     Str res;
