@@ -16,6 +16,7 @@ from hstd_py_unidata.model_ir import (
     CppModelConfig,
     CppTypeConfig,
     CppVariantConfig,
+    DuckDbTypeConfig,
     EnumConfig,
     FieldConfig,
     MethodConfig,
@@ -24,7 +25,10 @@ from hstd_py_unidata.model_ir import (
     TypeConfig,
 )
 from repo_py_orchestrate.codegen_config.codegen_type_groups import OrgTypeGroup
-from repo_py_orchestrate.codegen_config.type_models.common_model import HstdModel
+from repo_py_orchestrate.codegen_config.type_models.common_model import (
+    USER_TIME_ANNOTATION,
+    HstdModel,
+)
 from repo_py_orchestrate.codegen_config.type_models.org_native_model import OrgNativeModel
 from repo_py_orchestrate.codegen_config.type_models.org_parse_model import OrgParseModel
 
@@ -864,18 +868,24 @@ class LispCode(OrgSharedModel.Class):
     ] = OrgSharedModel.Field(isVariant=True, kind=Kind)
 
 
+LISP_VALUE_ANNOTATION = TypeAnnotation(
+    config=TypeConfig(duckdb=DuckDbTypeConfig(schema_type_override="JSON"))
+)
+"Annotation object for all uses of the LispCode"
+
+
 class TimeValue(OrgSharedModel.Class):
     __config__(config=_CXX_SHARED_AGGREGATE)
 
     class FixedTime(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
-        time: Annotated[object, HstdModel._T["UserTime"]]
+        time: Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION]
 
     class DynamicTime(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
-        time: LispCode
+        time: Annotated[LispCode, LISP_VALUE_ANNOTATION]
 
     class Kind(OrgSharedModel.Enum): ...
 
@@ -1042,7 +1052,7 @@ class AttrValue(OrgSharedModel.Class):
     class LispValue(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
-        code: LispCode
+        code: Annotated[LispCode, LISP_VALUE_ANNOTATION]
 
     class Kind(OrgSharedModel.Enum): ...
 
@@ -1125,16 +1135,22 @@ class LinkTarget(OrgSharedModel.Class):
     __config__(config=_CXX_SHARED_AGGREGATE)
 
     class Raw(OrgSharedModel.Class):
+        "URL/URI link that does not fit org's built-in protocols, or HTTP(s) link"
+
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         text: str
 
     class Id(OrgSharedModel.Class):
+        "Subtree `ID` target"
+
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         text: str
 
     class CustomId(OrgSharedModel.Class):
+        "Link to the `CUSTOM_ID`"
+
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         text: str
@@ -1219,8 +1235,8 @@ class SubtreeLogHead(OrgSharedModel.Class):
         newPriority: Optional[str] = OrgSharedModel.Field(
             doc="New priority for change and addition"
         )
-        on: Annotated[object, HstdModel._T["UserTime"]] = OrgSharedModel.Field(
-            doc="When priority was changed"
+        on: Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION] = (
+            OrgSharedModel.Field(doc="When priority was changed")
         )
         action: Action = OrgSharedModel.Field(doc="Which action taken")
 
@@ -1229,8 +1245,8 @@ class SubtreeLogHead(OrgSharedModel.Class):
 
         __config__(config=_CXX_SHARED_AGGREGATE)
 
-        on: Annotated[object, HstdModel._T["UserTime"]] = OrgSharedModel.Field(
-            doc="Where log was taken"
+        on: Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION] = (
+            OrgSharedModel.Field(doc="Where log was taken")
         )
 
     class Refile(OrgSharedModel.Class):
@@ -1238,8 +1254,8 @@ class SubtreeLogHead(OrgSharedModel.Class):
 
         __config__(config=_CXX_SHARED_AGGREGATE)
 
-        on: Annotated[object, HstdModel._T["UserTime"]] = OrgSharedModel.Field(
-            doc="When the refiling happened"
+        on: Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION] = (
+            OrgSharedModel.Field(doc="When the refiling happened")
         )
         from_: LinkTarget = OrgSharedModel.Field(
             doc="Link to the original subtree",
@@ -1251,13 +1267,15 @@ class SubtreeLogHead(OrgSharedModel.Class):
 
         __config__(config=_CXX_SHARED_AGGREGATE)
 
-        from_: Annotated[object, HstdModel._T["UserTime"]] = OrgSharedModel.Field(
-            doc="Clock start time",
-            config=FieldConfig(cpp=CppFieldConfig(name="from")),
+        from_: Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION] = (
+            OrgSharedModel.Field(
+                doc="Clock start time",
+                config=FieldConfig(cpp=CppFieldConfig(name="from")),
+            )
         )
-        to: Optional[Annotated[object, HstdModel._T["UserTime"]]] = OrgSharedModel.Field(
-            doc="Optional end of the clock", default=None
-        )
+        to: Optional[
+            Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION]
+        ] = OrgSharedModel.Field(doc="Optional end of the clock", default=None)
 
     class State(OrgSharedModel.Class):
         """Change of the subtree state -- `- State "WIP" from "TODO" [2023-04-30 Sun 13:29:04]`"""
@@ -1268,45 +1286,50 @@ class SubtreeLogHead(OrgSharedModel.Class):
             config=FieldConfig(cpp=CppFieldConfig(name="from"))
         )
         to: str
-        on: Annotated[object, HstdModel._T["UserTime"]]
+        on: Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION]
 
     class Deadline(OrgSharedModel.Class):
         """Change of the subtree deadline"""
 
         __config__(config=_CXX_SHARED_AGGREGATE)
 
-        from_: Optional[Annotated[object, HstdModel._T["UserTime"]]] = (
-            OrgSharedModel.Field(
-                default=None,
-                config=FieldConfig(cpp=CppFieldConfig(name="from")),
-            )
+        from_: Optional[
+            Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION]
+        ] = OrgSharedModel.Field(
+            default=None,
+            config=FieldConfig(cpp=CppFieldConfig(name="from")),
         )
-        to: Annotated[object, HstdModel._T["UserTime"]]
-        on: Annotated[object, HstdModel._T["UserTime"]]
+        to: Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION]
+        on: Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION]
 
     class Schedule(OrgSharedModel.Class):
         """Change of the subtree Schedule"""
 
         __config__(config=_CXX_SHARED_AGGREGATE)
 
-        from_: Optional[Annotated[object, HstdModel._T["UserTime"]]] = (
-            OrgSharedModel.Field(
-                default=None,
-                config=FieldConfig(cpp=CppFieldConfig(name="from")),
-            )
+        from_: Optional[
+            Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION]
+        ] = OrgSharedModel.Field(
+            default=None,
+            config=FieldConfig(cpp=CppFieldConfig(name="from")),
         )
-        to: Annotated[object, HstdModel._T["UserTime"]]
-        on: Annotated[object, HstdModel._T["UserTime"]]
+        to: Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION]
+        on: Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION]
 
     class Tag(OrgSharedModel.Class):
         """Assign tag to the subtree `- Tag "project##haxorg" Added on [2023-04-30 Sun 13:29:06]`"""
 
         __config__(config=_CXX_SHARED_AGGREGATE)
 
-        on: Annotated[object, HstdModel._T["UserTime"]] = OrgSharedModel.Field(
-            doc="When the log was assigned"
+        on: Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION] = (
+            OrgSharedModel.Field(doc="When the log was assigned")
         )
-        tag: HashTagText = OrgSharedModel.Field(doc="Tag in question")
+        tag: Annotated[
+            HashTagText,
+            TypeAnnotation(
+                config=TypeConfig(duckdb=DuckDbTypeConfig(schema_type_override="INTEGER"))
+            ),
+        ] = OrgSharedModel.Field(doc="Tag in question")
         added: bool = OrgSharedModel.Field(doc="Added/removed?", default=False)
 
     class Unknown(OrgSharedModel.Class):
@@ -1342,7 +1365,7 @@ class SubtreeLogHead(OrgSharedModel.Class):
 
 
 class SubtreeCompletion(OrgSharedModel.Class):
-    """Completion status of the subtree list element"""
+    """Completion status of the subtree list element; Non-recursive"""
 
     __config__(config=_CXX_SHARED_AGGREGATE)
 
@@ -1421,7 +1444,7 @@ class OrgCodeEvalInput(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
         name: str
-        value: Annotated[object, OrgNativeModel._T["OrgJson"]]
+        value: Annotated[object, OrgNativeModel._T["OrgJson"], LISP_VALUE_ANNOTATION]
 
     class ResultType(OrgSharedModel.Enum):
         """What context to use for results"""
@@ -1784,12 +1807,14 @@ class SubtreePeriod(OrgSharedModel.Class):
     kind: Kind = OrgSharedModel.Field(
         doc="Time period kind -- not associated with point/range distinction"
     )
-    from_: Annotated[object, HstdModel._T["UserTime"]] = OrgSharedModel.Field(
-        doc="Clock start time",
-        config=FieldConfig(cpp=CppFieldConfig(name="from")),
+    from_: Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION] = (
+        OrgSharedModel.Field(
+            doc="Clock start time",
+            config=FieldConfig(cpp=CppFieldConfig(name="from")),
+        )
     )
-    to: Optional[Annotated[object, HstdModel._T["UserTime"]]] = OrgSharedModel.Field(
-        doc="Optional end of the clock", default=None
+    to: Optional[Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION]] = (
+        OrgSharedModel.Field(doc="Optional end of the clock", default=None)
     )
 
 
@@ -1806,7 +1831,7 @@ class NamedProperty(OrgSharedModel.Class):
     class ArchiveTime(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
-        time: Annotated[object, HstdModel._T["UserTime"]]
+        time: Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION]
 
     class ArchiveFile(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
@@ -1849,7 +1874,9 @@ class NamedProperty(OrgSharedModel.Class):
         __config__(config=_CXX_SHARED_AGGREGATE)
 
         isRecursive: bool
-        source: SubtreeTodoSource
+        source: SubtreeTodoSource = OrgSharedModel.Field(
+            default=SubtreeTodoSource.Checkbox
+        )
 
     class ExportLatexClassOptions(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
@@ -1920,7 +1947,14 @@ class NamedProperty(OrgSharedModel.Class):
 
         __config__(config=_CXX_BACKEND)
 
-        hashtag: HashTagText
+        hashtag: Annotated[
+            HashTagText,
+            TypeAnnotation(
+                config=TypeConfig(
+                    duckdb=DuckDbTypeConfig(schema_type_override="INTEGER[]")
+                )
+            ),
+        ]
 
     class CustomArgs(OrgSharedModel.Class):
         """Custom property with unparsed arguments"""
@@ -1954,7 +1988,7 @@ class NamedProperty(OrgSharedModel.Class):
         __config__(config=_CXX_BACKEND)
 
         name: str
-        value: Annotated[object, OrgNativeModel._T["OrgJson"]]
+        value: Annotated[object, OrgNativeModel._T["OrgJson"], LISP_VALUE_ANNOTATION]
 
     class CustomSubtreeFlags(OrgSharedModel.Class):
         """Free-form flags"""

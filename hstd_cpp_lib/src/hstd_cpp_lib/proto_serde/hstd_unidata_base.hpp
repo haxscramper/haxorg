@@ -80,7 +80,7 @@ struct UniAny {
     T const& Get() const {
         auto const* value = std::any_cast<T>(&storage);
         if (value == nullptr) {
-            throw std::invalid_argument(
+            throw hstd::invalid_argument::init(
                 hstd::fmt("Cannot unpack {} to {}", type_url(), T::unidata_id));
         } else {
             return *value;
@@ -103,10 +103,11 @@ struct UniAny {
         requires IsUnidataClass<T> && std::is_copy_assignable_v<T>
     bool UnpackTo(T* output) const {
         if (output == nullptr) {
-            throw std::invalid_argument{hstd::fmt(
-                "Cannot unpack payload '{}' as '{}': output pointer is null",
-                type_url(),
-                T::unidata_id)};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "Cannot unpack payload '{}' as '{}': output pointer is null",
+                    type_url(),
+                    T::unidata_id));
         }
 
         auto const* value = std::any_cast<T>(&storage);

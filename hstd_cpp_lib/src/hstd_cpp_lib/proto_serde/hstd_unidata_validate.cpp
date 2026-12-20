@@ -16,8 +16,8 @@ std::string op_name(OpId op) {
         case OpId::COUNT: break;
     }
 
-    throw std::invalid_argument{
-        fmt::format("Invalid operation identifier {}", static_cast<int>(op))};
+    throw hstd::invalid_argument::init(
+        hstd::fmt("Invalid operation identifier {}", static_cast<int>(op)));
 }
 
 std::string kind_name(TypeKind kind) {
@@ -40,8 +40,8 @@ std::string kind_name(TypeKind kind) {
         case TypeKind::Dyn: return "dyn";
     }
 
-    throw std::invalid_argument{
-        fmt::format("Invalid runtime type kind {}", static_cast<int>(kind))};
+    throw hstd::invalid_argument::init(
+        hstd::fmt("Invalid runtime type kind {}", static_cast<int>(kind)));
 }
 
 std::string format_type(UniType const& type) {
@@ -90,10 +90,11 @@ UniTypeMeta const& type_metadata(entt::meta_type type) {
 
     UniTypeMeta const* metadata = type.custom();
     if (metadata == nullptr) {
-        throw std::invalid_argument{fmt::format(
-            "EnTT type {} has no UniTypeMeta: "
-            "register_unidata_meta() must attach language metadata",
-            type.info().name())};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "EnTT type {} has no UniTypeMeta: "
+                "register_unidata_meta() must attach language metadata",
+                type.info().name()));
     }
 
     return *metadata;
@@ -113,11 +114,12 @@ std::vector<ReflectedField> direct_fields(entt::meta_type type) {
     for (auto const& [id, data] : type.data()) {
         UniFieldMeta const* metadata = data.custom();
         if (metadata == nullptr) {
-            throw std::invalid_argument{fmt::format(
-                "Field {} on EnTT type {} has no UniFieldMeta: "
-                "field names and declaration indices are required for traversal",
-                id,
-                type.info().name())};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "Field {} on EnTT type {} has no UniFieldMeta: "
+                    "field names and declaration indices are required for traversal",
+                    id,
+                    type.info().name()));
         }
 
         result.push_back(
@@ -141,13 +143,14 @@ std::vector<ReflectedField> direct_fields(entt::meta_type type) {
         auto const& current  = result.at(index);
 
         if (previous.metadata->index == current.metadata->index) {
-            throw std::invalid_argument{fmt::format(
-                "Fields '{}' and '{}' on {} share declaration index {}: "
-                "direct fields must have distinct indices",
-                previous.metadata->name,
-                current.metadata->name,
-                type.info().name(),
-                current.metadata->index)};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "Fields '{}' and '{}' on {} share declaration index {}: "
+                    "direct fields must have distinct indices",
+                    previous.metadata->name,
+                    current.metadata->name,
+                    type.info().name(),
+                    current.metadata->index));
         }
     }
 
@@ -163,35 +166,38 @@ Result invoke_adapter(
     auto const type = value.get().type();
 
     if (!type.func(id)) {
-        throw std::invalid_argument{fmt::format(
-            "Cannot access {} at {}: native type {} "
-            "has no registered '{}' adapter",
-            format_type(value.type),
-            value.path,
-            demangle(type.info().name().data()),
-            name)};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Cannot access {} at {}: native type {} "
+                "has no registered '{}' adapter",
+                format_type(value.type),
+                value.path,
+                demangle(type.info().name().data()),
+                name));
     }
 
     auto result = type.invoke(id, entt::meta_handle{}, std::forward<Args>(args)...);
 
     if (!result) {
-        throw std::invalid_argument{fmt::format(
-            "Adapter '{}' for {} at {} could not be invoked: "
-            "its registered argument types do not match the adapter contract",
-            name,
-            format_type(value.type),
-            value.path)};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Adapter '{}' for {} at {} could not be invoked: "
+                "its registered argument types do not match the adapter contract",
+                name,
+                format_type(value.type),
+                value.path));
     }
 
     auto const* pointer = result.template try_cast<Result>();
     if (pointer == nullptr) {
-        throw std::invalid_argument{fmt::format(
-            "Adapter '{}' for {} at {} returned native type {}, expected {}",
-            name,
-            format_type(value.type),
-            value.path,
-            result.type().info().name(),
-            typeid(Result).name())};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Adapter '{}' for {} at {} returned native type {}, expected {}",
+                name,
+                format_type(value.type),
+                value.path,
+                result.type().info().name(),
+                typeid(Result).name()));
     }
 
     return *pointer;
@@ -200,11 +206,12 @@ Result invoke_adapter(
 entt::meta_type resolve_named_type(UniType const& type) {
     auto result = entt::resolve(type.identity);
     if (!result) {
-        throw std::invalid_argument{fmt::format(
-            "Cannot resolve {} with identity {}: "
-            "register its EnTT type under entt::type_hash<T>::value()",
-            format_type(type),
-            type.identity)};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Cannot resolve {} with identity {}: "
+                "register its EnTT type under entt::type_hash<T>::value()",
+                format_type(type),
+                type.identity));
     }
     return result;
 }
@@ -268,11 +275,12 @@ bool reachable(
 
 void require_kind(UniValue const& value, TypeKind kind) {
     if (value.type.kind != kind) {
-        throw std::invalid_argument{fmt::format(
-            "Expected {} at {}, got {}",
-            kind_name(kind),
-            value.path,
-            format_type(value.type))};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Expected {} at {}, got {}",
+                kind_name(kind),
+                value.path,
+                format_type(value.type)));
     }
 }
 
@@ -281,11 +289,12 @@ void require_compatible(
     UniType const&  expected,
     UniValue const& value) {
     if (!accepts(runtime, expected, value.type)) {
-        throw std::invalid_argument{fmt::format(
-            "Expected {} at {}, got {}",
-            format_type(expected),
-            value.path,
-            format_type(value.type))};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Expected {} at {}, got {}",
+                format_type(expected),
+                value.path,
+                format_type(value.type)));
     }
 }
 
@@ -335,12 +344,13 @@ void append_record_fields(
     for (auto const& field : direct_fields(type)) {
         auto reflected = field.data.get(entt::meta_handle{value.get()});
         if (!reflected) {
-            throw std::invalid_argument{fmt::format(
-                "Cannot walk field '{}' on {} at {}: "
-                "EnTT could not invoke its registered getter",
-                field.metadata->name,
-                format_type(value.type),
-                value.path)};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "Cannot walk field '{}' on {} at {}: "
+                    "EnTT could not invoke its registered getter",
+                    field.metadata->name,
+                    format_type(value.type),
+                    value.path));
         }
 
         auto nested = runtime.View(
@@ -454,8 +464,11 @@ std::string string(Runtime const&, UniValue const& value) {
 
 Values sequence(Runtime const& runtime, UniValue const& value) {
     if (value.type.kind != TypeKind::List && value.type.kind != TypeKind::Array) {
-        throw std::invalid_argument{fmt::format(
-            "Expected list or array at {}, got {}", value.path, format_type(value.type))};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Expected list or array at {}, got {}",
+                value.path,
+                format_type(value.type)));
     }
 
     if (auto const* list = value.get().try_cast<ListValue>()) { return list->values; }
@@ -585,33 +598,36 @@ UniValue get_field(
             available += field;
         }
 
-        throw std::invalid_argument{fmt::format(
-            "Cannot access field '{}' on {} at {}: "
-            "available fields are [{}]",
-            name,
-            format_type(value.type),
-            value.path,
-            available)};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Cannot access field '{}' on {} at {}: "
+                "available fields are [{}]",
+                name,
+                format_type(value.type),
+                value.path,
+                available));
     }
 
     UniFieldMeta const* metadata = data.custom();
     if (metadata == nullptr || metadata->name != name) {
-        throw std::invalid_argument{fmt::format(
-            "Cannot access field '{}' on {} at {}: "
-            "the reflected field has missing or mismatched UniFieldMeta",
-            name,
-            format_type(value.type),
-            value.path)};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Cannot access field '{}' on {} at {}: "
+                "the reflected field has missing or mismatched UniFieldMeta",
+                name,
+                format_type(value.type),
+                value.path));
     }
 
     auto field = value.get().get(id);
     if (!field) {
-        throw std::invalid_argument{fmt::format(
-            "Cannot access field '{}' on {} at {}: "
-            "EnTT could not invoke its registered getter",
-            name,
-            format_type(value.type),
-            value.path)};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Cannot access field '{}' on {} at {}: "
+                "EnTT could not invoke its registered getter",
+                name,
+                format_type(value.type),
+                value.path));
     }
 
     return runtime.View(
@@ -631,10 +647,11 @@ UniAccessStep map_key_step(Runtime const& runtime, UniValue const& key) {
         case TypeKind::Float: return UniAccessStep::FromAnyKey(real(runtime, key));
         case TypeKind::Bool: return UniAccessStep::FromAnyKey(boolean(key));
         default:
-            throw std::invalid_argument{fmt::format(
-                "Cannot construct a map access path for key type {} at {}",
-                format_type(key.type),
-                key.path)};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "Cannot construct a map access path for key type {} at {}",
+                    format_type(key.type),
+                    key.path));
     }
 }
 
@@ -710,11 +727,12 @@ bool value_equal(Runtime const& runtime, UniValue const& lhs, UniValue const& rh
 
         default: {
             if (!runtime.Info(lhs).has_equal) {
-                throw std::invalid_argument{fmt::format(
-                    "Equality is not registered for {} at {}: "
-                    "UniTypeMeta::has_equal is false",
-                    format_type(lhs.type),
-                    lhs.path)};
+                throw hstd::invalid_argument::init(
+                    hstd::fmt(
+                        "Equality is not registered for {} at {}: "
+                        "UniTypeMeta::has_equal is false",
+                        format_type(lhs.type),
+                        lhs.path));
             }
 
             return lhs.get() == rhs.get();
@@ -724,10 +742,11 @@ bool value_equal(Runtime const& runtime, UniValue const& lhs, UniValue const& rh
 
 bool value_less(Runtime const& runtime, UniValue const& lhs, UniValue const& rhs) {
     if (!same_type(lhs.type, rhs.type)) {
-        throw std::invalid_argument{fmt::format(
-            "Cannot order {} and {}: operand types differ",
-            format_type(lhs.type),
-            format_type(rhs.type))};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Cannot order {} and {}: operand types differ",
+                format_type(lhs.type),
+                format_type(rhs.type)));
     }
 
     switch (lhs.type.kind) {
@@ -857,23 +876,25 @@ UniValue make_type(Runtime const& runtime, UniType value, UniValueAccessPath pat
 
 UniValue enum_from_index(UniType const& type, int index, UniValueAccessPath path) {
     if (type.kind != TypeKind::Enum) {
-        throw std::invalid_argument{fmt::format(
-            "Cannot construct enum index {} at {}: {} is not an enum type",
-            index,
-            path,
-            format_type(type))};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Cannot construct enum index {} at {}: {} is not an enum type",
+                index,
+                path,
+                format_type(type)));
     }
 
     auto reflected = resolve_named_type(type);
     auto value     = reflected.construct(index);
 
     if (!value || value.type() != reflected) {
-        throw std::invalid_argument{fmt::format(
-            "Cannot construct {} from index {} at {}: "
-            "register an EnTT constructor accepting int and returning this enum",
-            format_type(type),
-            index,
-            path)};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Cannot construct {} from index {} at {}: "
+                "register an EnTT constructor accepting int and returning this enum",
+                format_type(type),
+                index,
+                path));
     }
 
     return UniValue::Make(std::move(value), type, std::move(path));
@@ -885,11 +906,12 @@ UniValue numeric_binary(
     UniValue const& lhs,
     UniValue const& rhs) {
     if (lhs.type.kind != rhs.type.kind) {
-        throw std::invalid_argument{fmt::format(
-            "{} requires matching numeric types, got {} and {}",
-            op_name(op),
-            format_type(lhs.type),
-            format_type(rhs.type))};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "{} requires matching numeric types, got {} and {}",
+                op_name(op),
+                format_type(lhs.type),
+                format_type(rhs.type)));
     }
 
     if (lhs.type.kind == TypeKind::Float) {
@@ -902,8 +924,9 @@ UniValue numeric_binary(
             case OpId::MUL: return runtime.Own(left * right);
             case OpId::DIV:
                 if (right == 0.0) {
-                    throw std::domain_error{fmt::format(
-                        "Floating-point division by zero: {} / {}", left, right)};
+                    throw hstd::domain_error::init(
+                        hstd::fmt(
+                            "Floating-point division by zero: {} / {}", left, right));
                 }
                 return runtime.Own(left / right);
             default: break;
@@ -926,8 +949,8 @@ UniValue numeric_binary(
                 break;
             case OpId::DIV:
                 if (right == 0) {
-                    throw std::domain_error{
-                        fmt::format("Integer division by zero: {} / {}", left, right)};
+                    throw hstd::domain_error::init(
+                        hstd::fmt("Integer division by zero: {} / {}", left, right));
                 }
 
                 if (left == std::numeric_limits<std::int64_t>::min() && right == -1) {
@@ -938,23 +961,28 @@ UniValue numeric_binary(
                 break;
 
             default:
-                throw std::invalid_argument{
-                    fmt::format("{} is not an arithmetic operation", op_name(op))};
+                throw hstd::invalid_argument::init(
+                    hstd::fmt("{} is not an arithmetic operation", op_name(op)));
         }
 
         if (overflow) {
-            throw std::overflow_error{fmt::format(
-                "{} overflows int64 for operands {} and {}", op_name(op), left, right)};
+            throw hstd::overflow_error::init(
+                hstd::fmt(
+                    "{} overflows int64 for operands {} and {}",
+                    op_name(op),
+                    left,
+                    right));
         }
 
         return runtime.Own(result);
     }
 
-    throw std::invalid_argument{fmt::format(
-        "{} requires numeric operands, got {} and {}",
-        op_name(op),
-        format_type(lhs.type),
-        format_type(rhs.type))};
+    throw hstd::invalid_argument::init(
+        hstd::fmt(
+            "{} requires numeric operands, got {} and {}",
+            op_name(op),
+            format_type(lhs.type),
+            format_type(rhs.type)));
 }
 
 UniValue evaluate(Expr const& expression, EvalContext const& context) {

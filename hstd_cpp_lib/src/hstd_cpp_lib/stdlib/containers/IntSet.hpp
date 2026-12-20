@@ -1,6 +1,10 @@
 #pragma once
 
 #include <bitset>
+#include <iterator>
+#include <limits>
+
+#include <hstd_cpp_lib/system/reflection.hpp>
 
 #include <hstd_cpp_lib/stdlib/containers/SetCommon.hpp>
 #include <hstd_cpp_lib/stdlib/containers/Slice.hpp>
@@ -19,11 +23,15 @@ template <typename T, typename... U>
 concept AllConvertibleToSet = (ConvertibleToSet<T, U> && ...);
 
 template <typename T>
-T value_from_bitset_index(int index);
-
-template <typename T>
-T value_from_bitset_index(int index) {
-    return static_cast<T>(index);
+constexpr T value_from_bitset_index(int index) {
+    if constexpr (DescribedEnum<T>) {
+        return *std::next(std::begin(value_domain<T>::D), index);
+    } else if constexpr (std::same_as<T, char>) {
+        return static_cast<char>(static_cast<unsigned char>(index));
+    } else {
+        return static_cast<T>(
+            static_cast<long long>(std::numeric_limits<T>::lowest()) + index);
+    }
 }
 
 /*!
@@ -70,8 +78,34 @@ struct [[refl(R"({
     // depending on the size/type of the value, but for now this check is
     // added purely for footgun reasons.
   private:
-    constexpr static inline std::size_t toIdx(T const& value) {
-        return value_domain<T>::ord(value);
+    /// Number of representable set elements, independent of storage width.
+    static constexpr int domainSize = [] {
+        if constexpr (DescribedEnum<T>) {
+            return static_cast<int>(value_domain<T>::size);
+        } else {
+            static_assert(
+                std::integral<T>,
+                "IntSet<T> requires an integral type or a described enum");
+
+            if constexpr (std::same_as<T, char>) {
+                return 256;
+            } else {
+                return static_cast<int>(
+                    static_cast<long long>(std::numeric_limits<T>::max())
+                    - static_cast<long long>(std::numeric_limits<T>::lowest()) + 1);
+            }
+        }
+    }();
+
+    /// Convert a value to its zero-based position in the set domain.
+    static constexpr int toIdx(T const& value) {
+        if constexpr (DescribedEnum<T> || std::same_as<T, char>) {
+            return static_cast<int>(value_domain<T>::ord(value));
+        } else {
+            return static_cast<int>(
+                static_cast<long long>(value)
+                - static_cast<long long>(std::numeric_limits<T>::lowest()));
+        }
     }
 
     constexpr void buildSet(Ref<IntSet<T>> result) {}
@@ -103,7 +137,7 @@ struct [[refl(R"({
     using API::operator<;
     using API::operator<=;
 
-    using BitsetT = std::bitset<pow_v<2, 8 * sizeof(T)>::res>;
+    using BitsetT = std::bitset<domainSize>;
     BitsetT values;
 
     constexpr bool contains(T const& value) const { return values.test(toIdx(value)); }
@@ -135,7 +169,11 @@ struct [[refl(R"({
 
     /// Return complement of the set that contains all values that were not
     /// placed in the original set.
-    IntSet<T> operator~() { return {.values = ~values}; }
+    IntSet<T> operator~() const {
+        IntSet<T> result{};
+        result.values = ~values;
+        return result;
+    }
 
     int  size() const { return values.count(); }
     bool empty() const { return size() == 0; }

@@ -2,6 +2,7 @@
 
 #include <hstd_cpp_lib/stdlib/containers/Map.hpp>
 #include <hstd_cpp_lib/stdlib/serde/Json.hpp>
+#include <hstd_cpp_lib/stdlib/serde/JsonUse.hpp>
 
 namespace hstd {
 template <typename K, typename V>

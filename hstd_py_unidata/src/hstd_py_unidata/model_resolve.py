@@ -25,6 +25,7 @@ from beartype.typing import (
     get_origin,
 )
 from hstd_py_lib.indent_logging import (
+    IndentedCallLocation,
     IndentedConfigInit,
     IndentLogger,
     trace_indented_callbacks,
@@ -286,7 +287,17 @@ class AnnotationResolver(IndentLogger):
                 and (args := get_args(ann))
                 and isinstance(args[1], ExternalT)
             ):
-                return self.resolve(args[1], scope, globals_map, type_params)
+                result = self.resolve(args[1], scope, globals_map, type_params)
+                if 3 == len(args) and isinstance(args[2], TypeAnnotation):
+                    result = model_update(result, annotation=args[2])
+
+                elif 2 == len(args):
+                    pass
+
+                else:
+                    raise ValueError(f"{ann}")
+
+                return result
 
             case PrimT() | ExternalT() | TypeParamT():
                 return ann
@@ -330,8 +341,11 @@ class AnnotationResolver(IndentLogger):
         args = get_args(ann)
         if origin is Annotated or origin is NativeAnnotated:
             result = self.resolve(args[0], scope, globals_map, type_params)
-            if 1 < len(args) and isinstance(args[1], TypeAnnotation):
+            if 2 == len(args) and isinstance(args[1], TypeAnnotation):
                 result = result.model_copy(update={"annotation": args[1]})
+
+            else:
+                raise ValueError(f"{args}")
 
             return result
 
@@ -399,8 +413,9 @@ class AnnotationResolver(IndentLogger):
         return self.resolve(value, scope, module_globals, type_params)
 
     @trace_indented_callbacks(
-        lambda logger, args: logger.debug(f"mapped {ast.unparse(args['node'])}"),
-        lambda logger, args, result: logger.debug(f"-> {type_text_debug(result)}"),
+        lambda ctx: ctx.debug(f"expr to type {ast.unparse(ctx['node'])}"),
+        lambda ctx, result: ctx.debug(f"-> {type_text_debug(result)}"),
+        show_location=IndentedCallLocation.CalledAt,
     )
     def expr_to_type(
         self,
@@ -509,7 +524,7 @@ class AnnotationResolver(IndentLogger):
                     and elts[0].id == "object"
                     and (annotation_value := try_eval_as_annotation(elts[2]))
                 ):
-                    # self.debug(f"Found annotated type {ast.unparse(node)}")
+                    self.debug(f"Found annotated type {ast.unparse(node)}")
                     # Annotated[object, M.T_["Ext"], TypeAnnotation()] for external
                     # types that also need annotation at the usage location.
                     result = apply_annotation(
@@ -762,6 +777,9 @@ class ModelFinalizer(IndentLogger):
 
         return model
 
+    @trace_indented_callbacks(
+        lambda ctx: ctx.debug(f"resolve enum {ctx['raw'].qname.to_id()}"),
+    )
     def resolve_enum(
         self, raw: RawRecord, kind_values: Dict[QName, List[EnumValueDef]]
     ) -> EnumDef:
@@ -856,6 +874,9 @@ class ModelFinalizer(IndentLogger):
                 ]
         return result
 
+    @trace_indented_callbacks(
+        lambda ctx: ctx.debug(f"resolve record {ctx['raw'].qname.to_id()}"),
+    )
     def resolve_record(self, raw: RawRecord) -> RecordDef:
         from hstd_py_unidata.model_expr import to_node
 

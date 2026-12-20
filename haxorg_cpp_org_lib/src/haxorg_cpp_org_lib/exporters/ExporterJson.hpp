@@ -90,9 +90,9 @@ struct ExporterJson : public Exporter<ExporterJson, json> {
     /// \brief Replace multi-character space with a single one on export.
     bool normalizeSpaces = false;
 
-    virtual void visitDispatchHook(json&, sem::SemId<sem::Org>) {}
+    virtual void visitDispatchHook(json&, org::sem::OrgArgT<sem::Org>) {}
 
-    static json toJson(sem::SemId<sem::Org> node) {
+    static json toJson(org::sem::OrgArgT<sem::Org> node) {
         ExporterJson exp{};
         return exp.eval(node);
     }

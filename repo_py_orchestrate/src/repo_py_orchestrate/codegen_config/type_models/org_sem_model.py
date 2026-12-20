@@ -16,15 +16,24 @@ from hstd_py_unidata.model_ir import (
     CppModelConfig,
     CppSectionCode,
     CppVariantConfig,
+    DuckDbTypeConfig,
     FieldConfig,
     MethodConfig,
     ModelConfig,
     ModelDef,
+    TypeAnnotation,
+    TypeConfig,
 )
 from repo_py_orchestrate.codegen_config.codegen_type_groups import OrgTypeGroup
-from repo_py_orchestrate.codegen_config.type_models.common_model import HstdModel
+from repo_py_orchestrate.codegen_config.type_models.common_model import (
+    USER_TIME_ANNOTATION,
+    HstdModel,
+)
 from repo_py_orchestrate.codegen_config.type_models.org_parse_model import OrgParseModel
-from repo_py_orchestrate.codegen_config.type_models.org_shared_model import OrgSharedModel
+from repo_py_orchestrate.codegen_config.type_models.org_shared_model import (
+    LISP_VALUE_ANNOTATION,
+    OrgSharedModel,
+)
 
 OrgSemModel = get_dsl_model(
     "org.sem.model",
@@ -427,7 +436,13 @@ class BlockCode(Block, OrgSemModel.Class):
 
 
 class HashTag(Inline, OrgSemModel.Class):
-    text: Annotated[object, OrgSharedModel._T["HashTagText"]]
+    text: Annotated[
+        object,
+        OrgSharedModel._T["HashTagText"],
+        TypeAnnotation(
+            config=TypeConfig(duckdb=DuckDbTypeConfig(schema_type_override="INTEGER[]"))
+        ),
+    ]
 
     __config__(config=_SEM_NODE_CONFIG)
 
@@ -492,11 +507,11 @@ class Time(Org, OrgSemModel.Class):
     class Static(OrgSemModel.Class):
         repeat: ListType["Time.Repeat"]
         warn: Optional["Time.Repeat"] = None
-        time: Annotated[object, HstdModel._T["UserTime"]]
+        time: Annotated[object, HstdModel._T["UserTime"], USER_TIME_ANNOTATION]
         __config__(config=ClassConfig(cpp=CppClassConfig(default_constructor=True)))
 
     class Dynamic(OrgSemModel.Class):
-        expr: Annotated[object, OrgSharedModel._T["LispCode"]]
+        expr: Annotated[object, OrgSharedModel._T["LispCode"], LISP_VALUE_ANNOTATION]
         __config__(config=ClassConfig(cpp=CppClassConfig(default_constructor=True)))
 
     class TimeKind(OrgSemModel.Enum): ...

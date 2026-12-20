@@ -90,8 +90,11 @@ def _get_exporter_methods(
                     Body=cond(
                         forward,
                         None,
-                        "auto __scope = trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg()));\n{}".format(
+                        "OP_TRACER_SCOPED_EXPR(this, trace_scope(trace(VisitReport::Kind::VisitSpecificKind).with_node(object.asOrg())));\n{}".format(
                             "\n".join(
+                                # FIXME: Potential bug coming from the usage of the
+                                # `IsExposedForWrap` in the `fields` object -- need to
+                                # check if this is working as supposed.
                                 [f"__org_field(res, object, {a.Name});" for a in fields]
                             ),
                         ),
@@ -130,6 +133,7 @@ def gen_exporter_template(
         header=GenTu(
             out_file,
             [
+                codegen_ir.GenTuPass("#pragma once"),
                 *_get_exporter_methods(False, groups.shared_types, type_map=type_map),
                 *_get_exporter_methods(
                     False, groups.sem_node_definitions, type_map=type_map

@@ -13,12 +13,13 @@ namespace detail {
 inline void arity(Expr const& expression, int minimum, int maximum) {
     int const count = static_cast<int>(expression.args.size());
     if (count < minimum || maximum < count) {
-        throw std::invalid_argument{fmt::format(
-            "{} expects {}..{} operands, got {}",
-            op_name(expression.op),
-            minimum,
-            maximum,
-            count)};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "{} expects {}..{} operands, got {}",
+                op_name(expression.op),
+                minimum,
+                maximum,
+                count));
     }
 }
 
@@ -55,18 +56,19 @@ inline UniValue map_find(
     UniValue const& map,
     UniValue const& key) {
     if (!accepts(runtime, map.type.params.at(0), key.type)) {
-        throw std::invalid_argument{fmt::format(
-            "Map key has type {}, expected {}",
-            format_type(key.type),
-            format_type(map.type.params.at(0)))};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Map key has type {}, expected {}",
+                format_type(key.type),
+                format_type(map.type.params.at(0))));
     }
 
     for (auto const& [candidate, value] : map_entries(runtime, map)) {
         if (value_equal(runtime, candidate, key)) { return value; }
     }
 
-    throw std::out_of_range{
-        fmt::format("Map at {} has no key {}", map.path, format_value(runtime, key))};
+    throw hstd::out_of_range::init(
+        hstd::fmt("Map at {} has no key {}", map.path, format_value(runtime, key)));
 }
 
 inline bool map_contains(
@@ -74,10 +76,11 @@ inline bool map_contains(
     UniValue const& map,
     UniValue const& key) {
     if (!accepts(runtime, map.type.params.at(0), key.type)) {
-        throw std::invalid_argument{fmt::format(
-            "Map key has type {}, expected {}",
-            format_type(key.type),
-            format_type(map.type.params.at(0)))};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Map key has type {}, expected {}",
+                format_type(key.type),
+                format_type(map.type.params.at(0))));
     }
 
     for (auto const& [candidate, value] : map_entries(runtime, map)) {
@@ -97,8 +100,8 @@ inline UniValue at(
 
     int const size = static_cast<int>(values.size());
     if (index < 0 || size <= index) {
-        throw std::out_of_range{fmt::format(
-            "Index {} is outside [0, {}) at {}", index, size, collection.path)};
+        throw hstd::out_of_range::init(
+            hstd::fmt("Index {} is outside [0, {}) at {}", index, size, collection.path));
     }
 
     return values.at(static_cast<int>(index));
@@ -126,7 +129,8 @@ struct OpImpl<OpId::VAR> {
 
         auto const* value = context.bindings.find(name);
         if (value == nullptr) {
-            throw std::invalid_argument{fmt::format("Variable '{}' is not bound", name)};
+            throw hstd::invalid_argument::init(
+                hstd::fmt("Variable '{}' is not bound", name));
         }
 
         return *value;
@@ -139,8 +143,8 @@ struct ConstantOp {
         detail::arity(expression, 0, 0);
 
         if (!expression.literal) {
-            throw std::invalid_argument{
-                fmt::format("{} has no literal payload", op_name(Kind))};
+            throw hstd::invalid_argument::init(
+                hstd::fmt("{} has no literal payload", op_name(Kind)));
         }
 
         auto const& value = expression.literal.value();
@@ -152,11 +156,12 @@ struct ConstantOp {
                                                                 : TypeKind::Bool;
 
             if (value.type.kind != expected) {
-                throw std::invalid_argument{fmt::format(
-                    "{} contains {}, expected {}",
-                    op_name(Kind),
-                    format_type(value.type),
-                    kind_name(expected))};
+                throw hstd::invalid_argument::init(
+                    hstd::fmt(
+                        "{} contains {}, expected {}",
+                        op_name(Kind),
+                        format_type(value.type),
+                        kind_name(expected)));
             }
         }
 
@@ -202,12 +207,13 @@ struct BinaryOp {
         if constexpr (Kind == OpId::EQ || Kind == OpId::ENUM_IS) {
             if constexpr (Kind == OpId::ENUM_IS) {
                 if (lhs.type.kind != TypeKind::Enum || rhs.type.kind != TypeKind::Enum) {
-                    throw std::invalid_argument{fmt::format(
-                        "ENUM_IS requires two enum values, got {} ({}) and {} ({})",
-                        format_type(lhs.type),
-                        lhs.type.kind,
-                        format_type(rhs.type),
-                        rhs.type.kind)};
+                    throw hstd::invalid_argument::init(
+                        hstd::fmt(
+                            "ENUM_IS requires two enum values, got {} ({}) and {} ({})",
+                            format_type(lhs.type),
+                            lhs.type.kind,
+                            format_type(rhs.type),
+                            rhs.type.kind));
                 }
             }
             return runtime.Own(value_equal(runtime, lhs, rhs));
@@ -346,10 +352,11 @@ struct TransformOp {
         if constexpr (has_result_type) {
             auto type = detail::arg(expression, context, 3).get_as<UniType>();
             if (type.kind != TypeKind::List) {
-                throw std::invalid_argument{fmt::format(
-                    "{} requires a list result type, got {}",
-                    op_name(Kind),
-                    format_type(type))};
+                throw hstd::invalid_argument::init(
+                    hstd::fmt(
+                        "{} requires a list result type, got {}",
+                        op_name(Kind),
+                        format_type(type)));
             }
             result_element = type.params.at(0);
         }
@@ -439,15 +446,17 @@ struct OpImpl<OpId::GROUP_BY> {
 
         auto type = detail::arg(expression, context, 3).get_as<UniType>();
         if (type.kind != TypeKind::Map) {
-            throw std::invalid_argument{fmt::format(
-                "GROUP_BY requires a map result type, got {}", format_type(type))};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "GROUP_BY requires a map result type, got {}", format_type(type)));
         }
 
         auto const& bucket = type.params.at(1);
         if (bucket.kind != TypeKind::List) {
-            throw std::invalid_argument{fmt::format(
-                "GROUP_BY result type must be map<Key, list<Element>>, got {}",
-                format_type(type))};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "GROUP_BY result type must be map<Key, list<Element>>, got {}",
+                    format_type(type)));
         }
 
         UniType key_type = type.params.at(0);
@@ -486,10 +495,11 @@ struct OpImpl<OpId::FOLD> {
             result = evaluate(expression.args.at(4), state);
 
             if (!accepts(context.runtime, accumulator_type, result.type)) {
-                throw std::invalid_argument{fmt::format(
-                    "FOLD accumulator changed from {} to {}",
-                    format_type(accumulator_type),
-                    format_type(result.type))};
+                throw hstd::invalid_argument::init(
+                    hstd::fmt(
+                        "FOLD accumulator changed from {} to {}",
+                        format_type(accumulator_type),
+                        format_type(result.type)));
             }
         }
 
@@ -532,8 +542,8 @@ struct OpImpl<OpId::SUM> {
                             : context.runtime.Own(std::int64_t{0});
 
         if (element.kind != TypeKind::Int && element.kind != TypeKind::Float) {
-            throw std::invalid_argument{fmt::format(
-                "SUM requires numeric elements, got {}", format_type(element))};
+            throw hstd::invalid_argument::init(
+                hstd::fmt("SUM requires numeric elements, got {}", format_type(element)));
         }
 
         for (auto const& item : sequence(context.runtime, source)) {
@@ -553,8 +563,11 @@ struct ExtremumOp {
         auto values = sequence(context.runtime, source);
 
         if (values.empty()) {
-            throw std::invalid_argument{fmt::format(
-                "{} requires a nonempty collection at {}", op_name(Kind), source.path)};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "{} requires a nonempty collection at {}",
+                    op_name(Kind),
+                    source.path));
         }
 
         auto      result = values.at(0);
@@ -650,10 +663,11 @@ struct OpImpl<OpId::LIST_CONTAINS> {
         auto target = detail::arg(expression, context, 1);
 
         if (!accepts(context.runtime, source.type.params.at(0), target.type)) {
-            throw std::invalid_argument{fmt::format(
-                "LIST_CONTAINS expected {}, got {}",
-                format_type(source.type.params.at(0)),
-                format_type(target.type))};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "LIST_CONTAINS expected {}, got {}",
+                    format_type(source.type.params.at(0)),
+                    format_type(target.type)));
         }
 
         for (auto const& value : sequence(context.runtime, source)) {
@@ -878,8 +892,11 @@ struct OpImpl<OpId::OPT_VALUE> {
         auto value  = optional_value(context.runtime, source);
 
         if (!value) {
-            throw std::invalid_argument{fmt::format(
-                "Cannot unwrap empty {} at {}", format_type(source.type), source.path)};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "Cannot unwrap empty {} at {}",
+                    format_type(source.type),
+                    source.path));
         }
 
         return value.value();
@@ -917,9 +934,10 @@ struct OpImpl<OpId::CASE_WHICH> {
             return context.runtime.Own(static_cast<std::int64_t>(variant.index));
         }
 
-        throw std::invalid_argument{fmt::format(
-            "CASE_WHICH requires an enum or int result type, got {}",
-            format_type(result_type))};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "CASE_WHICH requires an enum or int result type, got {}",
+                format_type(result_type)));
     }
 };
 
@@ -976,10 +994,11 @@ struct OpImpl<OpId::TYPE_COND> {
             auto const& branch = expression.args.at(index);
 
             if (branch.op != OpId::TYPE_CASE) {
-                throw std::invalid_argument{fmt::format(
-                    "TYPE_COND branch {} is {}, expected TYPE_CASE",
-                    index,
-                    op_name(branch.op))};
+                throw hstd::invalid_argument::init(
+                    hstd::fmt(
+                        "TYPE_COND branch {} is {}, expected TYPE_CASE",
+                        index,
+                        op_name(branch.op)));
             }
 
             detail::arity(branch, 3, 3);
@@ -1010,10 +1029,11 @@ struct OpImpl<OpId::TYPE_COND> {
                 detail::path("type_cond"));
         }
 
-        throw std::invalid_argument{fmt::format(
-            "TYPE_COND has no branch accepting {} at {}",
-            format_type(subject.type),
-            subject.path)};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "TYPE_COND has no branch accepting {} at {}",
+                format_type(subject.type),
+                subject.path));
     }
 };
 
@@ -1040,8 +1060,8 @@ struct OpImpl<OpId::TYPE_TEXT> {
 
         auto type = detail::arg(expression, context, 0);
         if (type.type.kind != TypeKind::Type) {
-            throw std::invalid_argument{
-                fmt::format("TYPE_TEXT requires type, got {}", format_type(type.type))};
+            throw hstd::invalid_argument::init(
+                hstd::fmt("TYPE_TEXT requires type, got {}", format_type(type.type)));
         }
 
         return context.runtime.Own(format_type(type.get_as<UniType>()));

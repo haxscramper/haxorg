@@ -4,22 +4,27 @@ Org-mode parser with focus on scripting, structured data processing and ease of 
 
 * C++ CLI tool
 
+#+begin_src bash
+git clone --recursive https://github.com/haxscramper/haxorg.git
+#+end_src
+
 Export the local packages and diagram wrappers once:
 
-#+begin_src bash
-conan export haxorg_conan_base
-conan export hstd_cpp_lib
-conan export hstd_cpp_text_layout
-conan export haxorg_cpp_org_lib
-conan export repo_conan_wraps/graphviz
-conan export repo_conan_wraps/kiwi
-conan export repo_conan_wraps/adaptagrams
+#+begin_src sh
+conan export haxorg/haxorg_conan_base
+conan export haxorg/hstd_cpp_lib
+conan export haxorg/hstd_cpp_text_layout
+conan export haxorg/haxorg_cpp_org_lib
+conan export haxorg/haxorg_cpp_org_cli
+conan export haxorg/repo_conan_wraps/graphviz
+conan export haxorg/repo_conan_wraps/kiwi
+conan export haxorg/repo_conan_wraps/adaptagrams
 #+end_src
 
 Build the CLI with Conan. The default build enables diagram support and
 disables Perfetto instrumentation.
 
-#+begin_src bash
+#+begin_src sh
 conan install \
   --requires="haxorg_cpp_org_cli/[>=0.1.0]" \
   --build=missing \

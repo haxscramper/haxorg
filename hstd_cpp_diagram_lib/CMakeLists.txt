@@ -8,7 +8,6 @@ find_package(Protobuf CONFIG REQUIRED QUIET)
 find_package(kiwi CONFIG REQUIRED QUIET)
 find_package(graphviz CONFIG REQUIRED QUIET)
 find_package(Adaptagrams CONFIG REQUIRED QUIET)
-find_package(re2 CONFIG REQUIRED QUIET)
 
 if(NOT TARGET hstd::hstd_cpp_lib)
     find_package(hstd_cpp_lib CONFIG REQUIRED QUIET)

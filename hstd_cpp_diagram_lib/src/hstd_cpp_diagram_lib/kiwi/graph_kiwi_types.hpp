@@ -164,6 +164,6 @@ struct KiwiEvenGapConstraintPayloadBase {
 };
 
 void __unidata_register_hstd_ext_graph_kw(hstd::ext::unidata::UnidataRegistrationGuard& guard);
-HSTD_REGISTER_UNIDATA_INIT(__unidata_register_hstd_ext_graph_kw, "hstd.ext.graph.kw", {"builtins", "hstd.ext.geometry", "hstd.ext.graph.layout", "hstd.ext.kiwi_ir", "hstd.ext.graph"})
+HSTD_REGISTER_UNIDATA_INIT(__unidata_register_hstd_ext_graph_kw, "hstd.ext.graph.kw", {"builtins", "hstd.ext.geometry", "hstd.ext.graph", "hstd.ext.graph.layout", "hstd.ext.kiwi_ir"})
 }
 /* clang-format on */

@@ -40,9 +40,13 @@ class ExporterTree : public Exporter<ExporterTree, int> {
         }
     };
 
-    static hstd::ColText treeRepr(sem::SemId<sem::Org> org);
-    static void treeRepr(sem::SemId<sem::Org> org, std::filesystem::path const& path);
-    static hstd::ColText treeRepr(sem::SemId<sem::Org> org, TreeReprConf const& conf);
+    static hstd::ColText treeRepr(org::sem::OrgArgT<sem::Org> org);
+    static void          treeRepr(
+        org::sem::OrgArgT<sem::Org>  org,
+        std::filesystem::path const& path);
+    static hstd::ColText treeRepr(
+        org::sem::OrgArgT<sem::Org> org,
+        TreeReprConf const&         conf);
 
     struct TreeReprCtx {
         int level      = 0;
@@ -59,9 +63,9 @@ class ExporterTree : public Exporter<ExporterTree, int> {
     }
 
     void popIndent() { stack.pop_back(); }
-    void pushVisit(int&, sem::SemId<sem::Org> org) { pushIndent(); }
-    void popVisit(int&, sem::SemId<sem::Org> org) { popIndent(); }
-    void visitDispatchHook(int&, sem::SemId<sem::Org> org) { init(org); }
+    void pushVisit(int&, org::sem::OrgArgT<sem::Org> org) { pushIndent(); }
+    void popVisit(int&, org::sem::OrgArgT<sem::Org> org) { popIndent(); }
+    void visitDispatchHook(int&, org::sem::OrgArgT<sem::Org> org) { init(org); }
     void indent() {
         if (stack.back().level != 0) {
             hstd::Str value = hstd::Str("  ").repeated(stack.back().level);
@@ -81,7 +85,7 @@ class ExporterTree : public Exporter<ExporterTree, int> {
     }
 
 
-    void init(sem::SemId<sem::Org> org);
+    void init(org::sem::OrgArgT<sem::Org> org);
 
     bool skipAsTooNested() const;
 
@@ -129,13 +133,13 @@ class ExporterTree : public Exporter<ExporterTree, int> {
     template <typename T>
     void visitField(int& arg, char const* name, T const& value);
 
-    void visitField(int& arg, char const* name, sem::SemId<sem::Org> org);
+    void visitField(int& arg, char const* name, org::sem::OrgArgT<sem::Org> org);
 
     template <typename T>
-    void visitField(int& arg, char const* name, sem::SemId<T> org);
+    void visitField(int& arg, char const* name, org::sem::OrgArgT<T> org);
 
     template <typename T>
-    void visit(int& arg, sem::SemId<T> org);
+    void visit(int& arg, org::sem::OrgArgT<T> org);
 
     ExporterTree(hstd::ColStream& os) : os(os) {}
 };

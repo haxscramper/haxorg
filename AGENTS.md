@@ -1,0 +1,1 @@
+- Use `hstd::<exception_name>::init()` to create exception object instead of the `std::<exception_name>`. All C++ standard exceptions have counterparts in the `hstd::` namespace with the exactly the same name.

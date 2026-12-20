@@ -9,7 +9,7 @@
 template class org::algo::Exporter<ExporterSimpleSExpr, layout::BlockId>;
 
 
-void org::algo::ExporterSimpleSExpr::visit(Res& res, sem::SemId<sem::Org> org) {
+void org::algo::ExporterSimpleSExpr::visit(Res& res, org::sem::OrgArgT<sem::Org> org) {
     if (org.isNil()) {
         res = string("<nil>");
     } else {

@@ -1,8 +1,11 @@
 from collections.abc import Iterable
-from typing import TypeAliasType, overload
+from dataclasses import is_dataclass
+from inspect import isclass
+from typing import TypeAliasType, get_type_hints, overload
 
 import glom
 import glom.core
+from beartype import beartype
 from beartype.door import die_if_unbearable
 from beartype.typing import Any, Callable, Optional, cast
 from typing_extensions import TypeForm
@@ -74,3 +77,27 @@ def glom_check[T](
         result = glom.glom(value, path, default=default)
 
     return cast_check(target, result)
+
+
+def beartype_dataclasses(namespace: dict[str, object]) -> None:
+    """Resolve annotations and apply beartype to this module's dataclasses."""
+    resolved_namespace = {
+        name: value.__value__ if isinstance(value, TypeAliasType) else value
+        for name, value in namespace.copy().items()
+    }
+
+    for value in resolved_namespace.values():
+        if (
+            isclass(value)
+            and is_dataclass(value)
+            and value.__module__ == namespace["__name__"]
+        ):
+            value.__annotations__ = get_type_hints(
+                value,
+                globalns=resolved_namespace,
+            )
+            value.__init__.__annotations__ = get_type_hints(
+                value.__init__,
+                globalns=resolved_namespace,
+            )
+            beartype(value)

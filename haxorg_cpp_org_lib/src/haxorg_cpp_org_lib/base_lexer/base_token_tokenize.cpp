@@ -34,7 +34,7 @@ inline bool is_alnum_fast(char c) { return is_alpha_fast(c) || is_digit_fast(c);
 
 struct Cursor {
     char current() const {
-        if (pos < text.size()) {
+        if (pos < text_size) {
             return text[pos];
         } else {
             return '\0';
@@ -47,7 +47,7 @@ struct Cursor {
     }
 
     /// \brief Check if there is at least `offset` characters more to read
-    bool has_pos(int offset) const { return pos + offset < text.size(); }
+    bool has_pos(int offset) const { return pos + offset < text_size; }
     bool has_text() const { return has_pos(0); }
 
     void skip(
@@ -166,7 +166,7 @@ struct Cursor {
     }
 
     std::optional<char> peek(int offset = 1) const {
-        if (pos + offset < text.size()) {
+        if (pos + offset < text_size) {
             return text[pos + offset];
         } else {
             return std::nullopt;
@@ -202,7 +202,7 @@ struct Cursor {
     bool nextUnicode(
         int         code_line     = __builtin_LINE(),
         char const* code_function = __builtin_FUNCTION()) {
-        if (text.size() <= pos) { return false; }
+        if (text_size <= pos) { return false; }
 
         unsigned char firstByte = static_cast<unsigned char>(text[pos]);
 
@@ -221,7 +221,7 @@ struct Cursor {
             }
             pos++;
             char_pos++;
-            return pos < text.size();
+            return pos < text_size;
         }
 
         size_t charSize = 1;
@@ -236,15 +236,15 @@ struct Cursor {
         col++;
         char_pos++;
         pos += charSize;
-        if (text.size() < pos) { pos = text.size(); }
+        if (text_size < pos) { pos = text_size; }
 
-        return pos < text.size();
+        return pos < text_size;
     }
 
 
     std::string_view lexy_substr(int offset_start, int size) const {
         auto start = text.begin() + pos + offset_start;
-        if (pos + offset_start + size < this->text.size()) {
+        if (pos + offset_start + size < this->text_size) {
             auto end = text.begin() + pos + offset_start + size;
             return std::string_view{start, end};
         } else {
@@ -280,7 +280,7 @@ struct Cursor {
         int         line     = __builtin_LINE(),
         char const* function = __builtin_FUNCTION()) {
         if (p.canTrace()) {
-            auto               __scope = p.begin_scope(std::nullopt, "lexy");
+            OP_TRACER_SCOPED_EXPR(p, p.begin_scope(std::nullopt, "lexy"));
             std::string        str;
             lexy::string_input input = lexy_input(offset);
 
@@ -321,7 +321,7 @@ struct Cursor {
     template <typename Func>
     std::string_view readWhile(Func const& predicate) {
         int start = pos;
-        while (pos < text.size() && predicate(text[pos])) { next(); }
+        while (pos < text_size && predicate(text[pos])) { next(); }
         return text.substr(start, pos - start);
     }
 
@@ -330,7 +330,7 @@ struct Cursor {
         return readWhile([&predicate](char c) { return !predicate(c); });
     }
 
-    bool eof() const { return text.size() <= pos; }
+    bool eof() const { return text_size <= pos; }
 
     bool is_last_line_char() const { return !has_pos(+1) || is_at('\n', +1); }
 
@@ -347,12 +347,31 @@ struct Cursor {
     LexerParams              p;
     OrgTokenGroup*           group;
     StrView                  text;
-    int                      pos           = 0; // byte offset
-    int                      char_pos      = 0; // character offset
-    int                      line          = 0;
-    int                      col           = 0;
     org::parse::SourceFileId file_id       = org::parse::SourceFileId::Nil();
     bool                     enable_guards = true;
+    // the text size is guaranteed to never change during the iteration, cache it at the
+    // start and read it back.
+    int const text_size;
+
+    Cursor(
+        LexerParams              p,
+        OrgTokenGroup*           group,
+        StrView                  text,
+        org::parse::SourceFileId file_id,
+        bool                     enable_guards)
+        : p{p}
+        , group{group}
+        , text{text}
+        , file_id{file_id}
+        , enable_guards{enable_guards}
+        , text_size{text.size()} {}
+
+
+    int pos      = 0; // byte offset
+    int char_pos = 0; // character offset
+    int line     = 0;
+    int col      = 0;
+
 
     void unhandled(
         int         line     = __builtin_LINE(),
@@ -363,14 +382,14 @@ struct Cursor {
 
     std::string format(int ahead = 20) const {
         hstd::validate_utf8(text);
-        int  end    = std::min<int>(ahead, text.size() - pos);
+        int  end    = std::min<int>(ahead, text_size - pos);
         auto result = fmt::format(
             "col:{} line:{} pos:{}/{} text:{}",
             col,
             line,
             pos,
-            text.size(),
-            pos + end < text.size() ? escape_literal(text.substr(pos, end)) : "[EOL]");
+            text_size,
+            pos + end < text_size ? escape_literal(text.substr(pos, end)) : "[EOL]");
         hstd::validate_utf8(result);
         return result;
     }
@@ -690,7 +709,7 @@ struct org_ident {
 
 void switch_command(Cursor& c) {
     __perf_trace("tokens", "command");
-    auto __scope = c.p.begin_scope("switch command");
+    OP_TRACER_SCOPED_EXPR(c.p, c.p.begin_scope("switch command"));
     c.token1(otk::LineCommand, &advance_count, 2);
     c.token0(otk::Word, [](Cursor& c) {
         advance_ident(c);
@@ -1346,8 +1365,8 @@ static std::optional<int> find_monospace_close(Cursor& c, char delim) {
     return std::nullopt;
 }
 bool switch_start_of_the_line(Cursor& c) {
-    auto __scope = c.p.begin_scope("switch start of the line:");
-    int  skip    = 0;
+    OP_TRACER_SCOPED_EXPR(c.p, c.p.begin_scope("switch start of the line:"));
+    int skip = 0;
 
     auto leading_space = [&](int         line     = __builtin_LINE(),
                              char const* function = __builtin_FUNCTION()) {
@@ -1594,7 +1613,7 @@ void switch_regular_char(Cursor& c) {
         if (switch_start_of_the_line(c)) { return; }
     }
 
-    auto __scope = c.p.begin_scope("switch regular char");
+    OP_TRACER_SCOPED_EXPR(c.p, c.p.begin_scope("switch regular char"));
     switch (c.get()) {
         case '*': {
             if (c.col == 0
@@ -2002,8 +2021,8 @@ TokenAlignmentReport validateOrgFillTokens(
     int                                   maxFailures,
     org::parse::SourceFileId              file_id) {
     if (maxFailures <= 0) {
-        throw std::invalid_argument{
-            fmt::format("maxFailures must be positive, got {}", maxFailures)};
+        throw hstd::invalid_argument::init(
+            hstd::fmt("maxFailures must be positive, got {}", maxFailures));
     }
 
     TokenAlignmentReport report{
@@ -2260,11 +2279,11 @@ OrgTokenGroup org::parse::tokenize(
     if (text.empty()) { return result; }
 
     Cursor c{
-        .p             = params,
-        .group         = &result,
-        .text          = text,
-        .file_id       = file_id,
-        .enable_guards = params.validateTokens,
+        params,
+        &result,
+        text,
+        file_id,
+        params.validateTokens,
     };
 
     using SFC = hstd::OperationsTracer::ScopeFilter::FilterComponent;

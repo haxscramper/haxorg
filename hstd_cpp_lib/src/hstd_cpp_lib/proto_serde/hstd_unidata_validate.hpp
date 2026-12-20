@@ -502,10 +502,11 @@ struct UniValue {
         UniValueAccessPath path      = {},
         UniValue const*    enclosing = nullptr) {
         if (!value) {
-            throw std::invalid_argument{fmt::format(
-                "Cannot materialize {} at {}: meta_any is empty",
-                format_type(type),
-                path)};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "Cannot materialize {} at {}: meta_any is empty",
+                    format_type(type),
+                    path));
         }
 
         return UniValue{
@@ -524,11 +525,12 @@ struct UniValue {
     T const& get_as() const {
         auto const* result = get().template try_cast<T>();
         if (result == nullptr) {
-            throw std::invalid_argument{fmt::format(
-                "Cannot access {} at {} as native type {}",
-                format_type(type),
-                path,
-                typeid(T).name())};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "Cannot access {} at {} as native type {}",
+                    format_type(type),
+                    path,
+                    typeid(T).name()));
         }
         return *result;
     }
@@ -589,8 +591,9 @@ struct Runtime {
         UniValueAccessPath path,
         UniValue const*    enclosing = nullptr) const {
         if (!value) {
-            throw std::invalid_argument{fmt::format(
-                "Cannot create a reflected value at {}: meta_any is empty", path)};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "Cannot create a reflected value at {}: meta_any is empty", path));
         }
 
         auto type = type_metadata(value.type()).type;
@@ -640,11 +643,12 @@ struct Runtime {
                         }
                     }
 
-                    throw std::invalid_argument{fmt::format(
-                        "Dynamic type {} at {} is not registered: "
-                        "its EnTT type must have matching UniTypeMeta::cpp_type",
-                        typeid(value).name(),
-                        path)};
+                    throw hstd::invalid_argument::init(
+                        hstd::fmt(
+                            "Dynamic type {} at {} is not registered: "
+                            "its EnTT type must have matching UniTypeMeta::cpp_type",
+                            typeid(value).name(),
+                            path));
                 }
             }
 

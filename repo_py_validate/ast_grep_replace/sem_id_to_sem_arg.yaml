@@ -1,0 +1,19 @@
+id: sem-id-to-sem-arg-warning-style
+language: Cpp
+severity: warning
+rule:
+  any:
+    - pattern:
+        context: "void ast_grep_match(org::sem::SemId<$TARGET> const& $VARIABLE);"
+        selector: parameter_declaration
+        strictness: cst
+    - pattern:
+        context: "void ast_grep_match(sem::SemId<$TARGET> const& $VARIABLE);"
+        selector: parameter_declaration
+        strictness: cst
+    - pattern:
+        context: "void ast_grep_match(SemId<$TARGET> const& $VARIABLE);"
+        selector: parameter_declaration
+        strictness: cst
+
+fix: "org::sem::OrgArgT<$TARGET> $VARIABLE"

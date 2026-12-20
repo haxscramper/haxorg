@@ -1,3 +1,4 @@
+#include "haxorg_cpp_org_lib/exporters/ExporterJson.hpp"
 #include <haxorg_cpp_org_lib/lexbase/TraceStructured.hpp>
 #include <haxorg_cpp_org_lib/parse/OrgTypesFormatter.hpp>
 #include <haxorg_cpp_org_lib/sem/SemConvert.hpp>
@@ -163,6 +164,11 @@ void OrgConverter::report(OrgConverter::Report const& in) {
             }
 
             case ReportKind::Json: {
+                if (in.semResult.isNil()) {
+                    os << "JSON: null";
+                } else {
+                    os << "JSON: " << algo::ExporterJson::toJson(in.semResult).dump();
+                }
                 break;
             }
 
@@ -241,10 +247,10 @@ struct Builder : OperationsMsgBulder<Builder, OrgConverter::Report> {
 };
 
 finally_std OrgConverter::trace(
-    Opt<In>     adapter,
-    Opt<Str>    subname,
-    int         line,
-    char const* function) {
+    Opt<In> const&  adapter,
+    Opt<Str> const& subname,
+    int             line,
+    char const*     function) {
     if (canTrace()) {
         report(Builder(OrgConverter::ReportKind::Enter, nullptr, line, function)
                    .with_node(adapter)

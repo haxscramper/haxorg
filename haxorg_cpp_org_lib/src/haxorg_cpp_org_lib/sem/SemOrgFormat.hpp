@@ -16,7 +16,7 @@ struct Formatter {
     };
 
     Formatter() : store{&b} {}
-    Res  toString(org::sem::SemId<org::sem::Org> id, Context const& ctx);
+    Res  toString(org::sem::OrgArgT<org::sem::Org> id, Context const& ctx);
     Res  newRes(org::sem::SemId<org::sem::Org> const& id) { return Res::Nil(); }
     Res  str(std::string const& str) { return b.text(store.str(str)); }
     void add(Res id, Res other);

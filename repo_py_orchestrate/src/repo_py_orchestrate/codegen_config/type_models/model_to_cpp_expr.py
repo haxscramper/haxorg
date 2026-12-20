@@ -4,7 +4,7 @@ from typing import Sequence
 
 import hstd_py_codegen.lang_build.astbuilder_cpp as cpp
 from beartype import beartype
-from beartype.typing import Dict, List, Optional
+from beartype.typing import List, Optional
 from hstd_py_codegen.gen_cpp.codegen_ir import (
     GenTuFunction,
     GenTuIdent,
@@ -13,7 +13,6 @@ from hstd_py_codegen.gen_cpp.codegen_ir import (
 from hstd_py_lib.external_packages.rich_utils import render_rich
 from hstd_py_lib.indent_logging import hstd_py_global_logger as logger
 from hstd_py_text_layout.base.wrap import BlockId
-from hstd_py_unidata.model_index import ModelIndex
 from hstd_py_unidata.model_ir import (
     ArrayT,
     CheckDef,
@@ -37,6 +36,7 @@ from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import
     CPP_CONTEXT_T,
     CPP_RESULT_T,
     ExpressionEvaluation,
+    ModelBundle,
     TypeTranslation,
     cpp_config,
     enum_member_name,
@@ -61,12 +61,12 @@ class CheckGen:
         *,
         ast: cpp.ASTBuilder,
         model: ModelDef,
-        indexes: Dict[str, ModelIndex],
+        bundle: ModelBundle,
         type_map: TypeTranslation,
     ):
         self.ast = ast
         self.model = model
-        self.indexes = indexes
+        self.bundle = bundle
         self.type_map = type_map
 
     def _get_uni_value_ptr(self, value: BlockId) -> BlockId:
@@ -265,8 +265,7 @@ class CheckGen:
                     f"expected a named enum type, got {type_text(typ)}"
                 )
 
-        index = self.indexes[package]
-        enum = index.enums.get(qname)
+        enum = self.bundle.get_index(package).enum_by_qname(qname)
 
         if enum is None:
             raise ValueError(
@@ -502,7 +501,7 @@ class CheckGen:
                 return ret([*expr.args, str_val_arg()])
 
             case OpId.CASE_IS:
-                index = self.indexes[self.model.package]
+                index = self.bundle.get_index(self.model.package)
                 # logger.info(f"{render_rich(expr_tree_repr(expr))}")
                 # vardef = index.variant_case(expr.args[0].typed_as, expr.type_val)
                 return ret([*expr.args, from_type(expr.type_val)])

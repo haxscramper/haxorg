@@ -116,12 +116,13 @@ void AnyProtoRegistry::add(Entry entry) {
         auto const& existing = cpp_to_proto.at(entry.cpp_type);
 
         if (existing != entry.proto_name) {
-            throw std::logic_error{fmt::format(
-                "Cannot register native type '{}' as protobuf '{}': "
-                "it is already registered as '{}'",
-                entry.cpp_type.name(),
-                entry.proto_name,
-                existing)};
+            throw hstd::logic_error::init(
+                hstd::fmt(
+                    "Cannot register native type '{}' as protobuf '{}': "
+                    "it is already registered as '{}'",
+                    entry.cpp_type.name(),
+                    entry.proto_name,
+                    existing));
         }
 
         return;
@@ -130,12 +131,13 @@ void AnyProtoRegistry::add(Entry entry) {
     if (proto_entries.contains(entry.proto_name)) {
         auto const& existing = proto_entries.at(entry.proto_name);
 
-        throw std::logic_error{fmt::format(
-            "Cannot register protobuf '{}' for native type '{}': "
-            "it is already registered for native type '{}'",
-            entry.proto_name,
-            entry.cpp_type.name(),
-            existing.cpp_type.name())};
+        throw hstd::logic_error::init(
+            hstd::fmt(
+                "Cannot register protobuf '{}' for native type '{}': "
+                "it is already registered for native type '{}'",
+                entry.proto_name,
+                entry.cpp_type.name(),
+                existing.cpp_type.name()));
     }
 
     cpp_to_proto.emplace(entry.cpp_type, entry.proto_name);
@@ -147,10 +149,11 @@ std::any AnyProtoRegistry::read(google::protobuf::Any const& input) const {
 
     auto const separator = input.type_url().rfind('/');
     if (separator == std::string::npos) {
-        throw std::invalid_argument{fmt::format(
-            "Cannot deserialize Any with type URL '{}': "
-            "the URL must contain '/' before the protobuf message name",
-            input.type_url())};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Cannot deserialize Any with type URL '{}': "
+                "the URL must contain '/' before the protobuf message name",
+                input.type_url()));
     }
 
     auto const entry = entry_for(input.type_url().substr(separator + 1));
@@ -161,10 +164,11 @@ AnyProtoRegistry::Entry AnyProtoRegistry::entry_for(std::string const& name) con
     std::lock_guard lock{mutex};
 
     if (!proto_entries.contains(name)) {
-        throw std::invalid_argument{fmt::format(
-            "Cannot deserialize protobuf type '{}': "
-            "no std::any mapping is registered",
-            name)};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Cannot deserialize protobuf type '{}': "
+                "no std::any mapping is registered",
+                name));
     }
 
     return proto_entries.at(name);
@@ -174,10 +178,11 @@ AnyProtoRegistry::Entry AnyProtoRegistry::entry_for(std::type_index type) const 
     std::lock_guard lock{mutex};
 
     if (!cpp_to_proto.contains(type)) {
-        throw std::invalid_argument{fmt::format(
-            "Cannot serialize std::any containing native type '{}': "
-            "no protobuf mapping is registered",
-            type.name())};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Cannot serialize std::any containing native type '{}': "
+                "no protobuf mapping is registered",
+                type.name()));
     }
 
     return proto_entries.at(cpp_to_proto.at(type));

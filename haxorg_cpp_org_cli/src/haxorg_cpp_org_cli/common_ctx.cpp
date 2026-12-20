@@ -16,7 +16,7 @@ org::cli::SharedContext::SharedContext(CliOpts options)
 
         diagnosticsFile.open(path, std::ios::out | std::ios::trunc);
         if (!diagnosticsFile.is_open()) {
-            throw std::runtime_error(
+            throw hstd::runtime_error::init(
                 hstd::fmt("failed to open diagnostics file {}", path));
         }
 

@@ -122,13 +122,21 @@ def gen_tu(
     """
     with ExceptionContextNote(f"Path: {define.path}"):
         if define.entries:
+            match define.path.suffix:
+                case ".sql":
+                    prefix = "--"
+
+                case _:
+                    prefix = "//"
+
             result = builder.TranslationUnit(
                 [
+                    builder.string(f"{prefix} AUTOGEN FILE DO NOT EDIT MANUALLY"),
                     codegen_cpp.GenConverter(
                         builder,
                         isHeader=isHeader,
                         isSplitHeaderSource=isSplitHeaderSource,
-                    ).convertTu(define)
+                    ).convertTu(define),
                 ]
             )
 

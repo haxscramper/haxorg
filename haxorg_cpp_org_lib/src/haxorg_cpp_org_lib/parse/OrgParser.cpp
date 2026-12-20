@@ -2583,7 +2583,26 @@ OrgParser::ParseResult OrgParser::parseStmtListItem(OrgLexer& lex) {
         }
         default: {
             SubLexer sub{lex};
-            while (lex.can_search(ParagraphTerminator)) { sub.add(lex.pop()); }
+
+            auto is_at_footnote_start = [](OrgLexer& lex) {
+                // Multiple footnote paragraphs must be parsed into separate entries even
+                // if they are placed adjacent to each other. Footnote at the very start
+                // of the paragraph is a definition footnote, anywhere else it is a
+                // reference footnote.
+                //
+                // ```
+                // [fn:first] Definition of the first note
+                // [fn:second] Definition of the second note
+                // ```
+                return lex.at(otk::Newline)
+                    && (lex.at(otk::FootnoteLinked, +1)
+                        || (lex.at(otk::LeadingSpace, +1)
+                            && lex.at(otk::FootnoteLinked, +2)));
+            };
+
+            while (lex.can_search(ParagraphTerminator) && !is_at_footnote_start(lex)) {
+                sub.add(lex.pop());
+            }
 
             if (sub.empty()) {
                 lex.next();
@@ -2858,7 +2877,8 @@ OrgParser::ParseOk OrgParser::NodeGuard::end(
     char const*        function) {
     LOGIC_ASSERTION_CHECK_FMT(!startId.isNil(), "Trying to close nil tree");
     auto result = parser->end_impl(
-        desc + (debug.empty() ? "" : " for guard '" + debug + "'"), line, function);
+        (debug.empty() ? desc : desc + " for guard '" + debug + "'"), line, function);
+
     LOGIC_ASSERTION_CHECK_FMT(
         parser->treeDepth() == startingDepth,
         "{} != {} at {}:{}",

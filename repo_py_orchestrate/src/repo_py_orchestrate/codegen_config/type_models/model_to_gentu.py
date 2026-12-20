@@ -25,7 +25,7 @@ from hstd_py_lib.algorithm import maybe_splice_opt
 from hstd_py_lib.indent_logging import (
     IndentLogger,
     LoggingConfig,
-    read_logging_config,
+    parse_logging_config,
     trace_indented,
 )
 from hstd_py_lib.pydantic_utils import model_update
@@ -59,6 +59,7 @@ from hstd_py_unidata.model_ir import (
 from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import (
     DSL_CONFIG_ATTR,
     DSL_DEF_ATTR,
+    ModelBundle,
     TypeTranslation,
     cpp_config,
     enum_member_name,
@@ -69,26 +70,6 @@ AST_KIND_NAME = "org::sem::OrgSemKind"
 
 
 @beartype
-def _build_model_indexes(
-    model: ModelDef,
-    dependencies: Sequence[ModelDef],
-) -> dict[str, ModelIndex]:
-    indexes: dict[str, ModelIndex] = {}
-
-    for item in [*dependencies, model]:
-        if item.package in indexes:
-            raise ValueError(
-                f"Cannot generate package {model.package!r}: "
-                f"package {item.package!r} was supplied more than once "
-                "among the model and its dependencies."
-            )
-
-        indexes[item.package] = ModelIndex(item)
-
-    return indexes
-
-
-@beartype
 class ModelToGenTu(IndentLogger):
     def __init__(
         self,
@@ -96,23 +77,23 @@ class ModelToGenTu(IndentLogger):
         *,
         ast: cpp.ASTBuilder,
         type_translation_class: type[TypeTranslation] = TypeTranslation,
-        log_config: LoggingConfig = read_logging_config("HAXORG_REPO_MODEL_TO_GENTU_LOG"),
+        log_config: LoggingConfig = parse_logging_config(
+            None, "HAXORG_REPO_MODEL_TO_GENTU_LOG"
+        ),
         dependencies: Sequence[ModelDef] = (),
     ) -> None:
         super().__init__(log_config=log_config)
         self.info(f"Mapping package {model.package}")
         self.model = model
         self.ast = ast
-        self.indexes = _build_model_indexes(model, dependencies)
-        self.models = {package: index.model for package, index in self.indexes.items()}
+        self.bundle = ModelBundle([model, *dependencies])
 
         # print(log_config)
         # self.info(f"using log config {log_config}")
         # assert log_config.log_file is not None
 
         self.type_map = type_translation_class(
-            indexes=self.indexes,
-            models=self.models,
+            bundle=self.bundle,
             is_internal_codegen=False,
             log_config=self,
         )
@@ -121,8 +102,8 @@ class ModelToGenTu(IndentLogger):
         return item.config.cpp.name or item.name
 
     @trace_indented(
-        lambda logger, args: logger.info(
-            f"Converting field {args['item'].name!r} at {args['item'].loc.render()}"
+        lambda ctx: ctx.info(
+            f"Converting field {ctx['item'].name!r} at {ctx['item'].loc.render()}"
         )
     )
     def field(
@@ -168,7 +149,7 @@ class ModelToGenTu(IndentLogger):
             case PrimT():
                 return typ.prim in {PrimKind.STRING, PrimKind.PATH}
             case ExternalT():
-                return not self.type_map.is_enum(typ)
+                return not self.type_map.bundle.is_enum(typ)
             case TypeParamT():
                 return False
             case _:
@@ -271,22 +252,6 @@ class ModelToGenTu(IndentLogger):
             ],
         )
 
-    def _get_index(self, name: ExternalT) -> ModelIndex:
-        if name.package not in self.indexes:
-            raise KeyError(
-                f"Missing package index: type {name.qname.to_id()} "
-                f"with package {name.package!r} is not added to the indexes, "
-                f"known items are: {[i.model.package for i in self.indexes.values()]}."
-            )
-
-        return self.indexes[name.package]
-
-    def get_record(self, name: ExternalT) -> RecordDef:
-        return self._get_index(name).record(name.qname)
-
-    def get_enum(self, name: ExternalT) -> EnumDef:
-        return self._get_index(name).enum_by_id(name.qname.to_id())
-
     def variant(self, owner: RecordDef, item: FieldDef) -> GenTuTypeGroup:
         variant_type = cast(VariantT, item.type)
         options = item.config.cpp.variant
@@ -297,7 +262,7 @@ class ModelToGenTu(IndentLogger):
             # variant
             types=[self.type_map.get_cpp_type(case) for case in variant_type.cases],
             enumName=self.type_map.get_cpp_type(item.kind_enum),
-            enumNames=[f.name for f in self.get_enum(item.kind_enum).enum_values],
+            enumNames=[f.name for f in self.bundle.get_enum(item.kind_enum).enum_values],
             genEnum=False,
             variantName=self.type_map.variant_type(owner.qname, item.name),
             variantField=item.name,
@@ -349,12 +314,12 @@ class ModelToGenTu(IndentLogger):
         return functions, fields
 
     @trace_indented(
-        lambda logger, args: logger.info(
-            f"Converting record {args['item'].qname.qname.to_id()} at {args['item'].loc.render()}"
+        lambda ctx: ctx.info(
+            f"Converting record {ctx['item'].qname.qname.to_id()} at {ctx['item'].loc.render()}"
         )
     )
     def _gen_unidata_record(self, item: RecordDef) -> GenTuStruct:
-        index = self.indexes[item.qname.package]
+        index = self.bundle.get_index(item.qname.package)
         options = cpp_config(item)
         DeclClass = self.type_map.get_cpp_type(item.qname)
 
@@ -871,7 +836,7 @@ class ModelToGenTu(IndentLogger):
                         self.ast.StringLiteral(self.model.package),
                         self.ast.init_list(
                             [self.ast.StringLiteral("builtins")]
-                            + [self.ast.StringLiteral(d) for d in external_uses]
+                            + [self.ast.StringLiteral(d) for d in sorted(external_uses)]
                         ),
                     ],
                 ),
@@ -880,9 +845,7 @@ class ModelToGenTu(IndentLogger):
         ]
 
     @trace_indented(
-        lambda logger, args: logger.info(
-            f"Converting package {args['self'].model.package}"
-        )
+        lambda ctx: ctx.info(f"Converting package {ctx['self'].model.package}")
     )
     @exception_note(
         lambda args: f"Converting package {args['self'].model.package} to the C++ model"

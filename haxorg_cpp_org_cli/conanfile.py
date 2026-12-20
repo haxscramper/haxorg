@@ -48,6 +48,10 @@ class HaxorgCppOrgCliConan(ConanFile):
         )
         self.requires("abseil/[>=20250127.0 <20260000]")
         self.requires("argparse/[>=3.2 <4]")
+        self.requires("duckdb/[>=2 <3]")
+
+    def configure(self):
+        self.options["duckdb"].shared = True
 
     def haxorg_configure_toolchain(self, toolchain: CMakeToolchain):
         self.set_cmake_var(

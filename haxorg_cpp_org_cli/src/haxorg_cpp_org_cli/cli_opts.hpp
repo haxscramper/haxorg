@@ -117,6 +117,11 @@ struct CliOpts {
     };
 #endif
 
+    struct DbOpts {
+        OPT_FIELD(input, "input", std::string, "");
+        OPT_FIELD(output, "output", std::string, "");
+        DESC_FIELDS(DbOpts, (input, output));
+    };
 
     struct ParseOpts {
         /// \brief input file or directory
@@ -257,9 +262,9 @@ struct CliOpts {
     };
 
 #if HAXORG_CLI_WITH_DIAGRAM
-    using MainCmd = std::variant<ParseOpts, ExportOpts, DiagramOpts>;
+    using MainCmd = std::variant<ParseOpts, ExportOpts, DiagramOpts, DbOpts>;
 #else
-    using MainCmd = std::variant<ParseOpts, ExportOpts>;
+    using MainCmd = std::variant<ParseOpts, ExportOpts, DbOpts>;
 #endif
     MainCmd cmd;
     bool    withIncludes = true;

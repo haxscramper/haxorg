@@ -26,6 +26,7 @@ class HstdCppTextLayoutConan(ConanFile):
         # The package is consumed in editable/workspace mode, so Conan resolves
         # `includedirs` from the `layout()` info instead of the installed package.
         self.cpp.source.includedirs = ["src"]
+        self.cpp.build.libdirs = ["lib"]
 
     def generate(self):
         toolchain = CMakeToolchain(self)

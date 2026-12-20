@@ -14,7 +14,7 @@ class StrView;
 template <typename Derived>
 class StrCommon {
   public:
-    [[refl]] int     size() const;
+    [[refl]] int     size() const { return static_cast<int>(toBase().size()); }
     bool             contains(char ch) const;
     bool             contains(StrView const& ch) const;
     StrView          substr(int start, int count = -1) const [[clang::lifetimebound]];
@@ -34,10 +34,14 @@ class StrCommon {
     Str              replaceAll(StrView const& from, StrView const& to) const;
     Str              repeated(int N) const;
     int              runeLen() const;
-    std::string_view toBase() const [[clang::lifetimebound]];
+    std::string_view toBase() const [[clang::lifetimebound]] {
+        return self().asStdView();
+    }
 
   protected:
-    Derived const& self() const [[clang::lifetimebound]];
+    Derived const& self() const [[clang::lifetimebound]] {
+        return static_cast<Derived const&>(*this);
+    }
 };
 
 class [[gsl::Pointer]] StrView
@@ -57,7 +61,7 @@ class [[gsl::Pointer]] StrView
     StrView(char const* conv, int size);
     StrView(Str const& str [[clang::lifetimebound]]);
 
-    std::string_view asStdView() const [[clang::lifetimebound]];
+    std::string_view asStdView() const [[clang::lifetimebound]] { return *this; }
 
     template <typename A, typename B>
     StrView at(HSlice<A, B> const& s, bool checkRange = true) const
@@ -115,7 +119,7 @@ struct [[refl(R"({"backend": {"target-backends": ["c"]}})"), gsl::Owner]] Str
 
     Span<char> toSpan() const;
 
-    std::string const& toBase() const;
+    std::string const& toBase() const { return *this; }
 
     Str operator+(Str const& other) const;
     template <typename A, typename B>

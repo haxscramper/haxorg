@@ -448,21 +448,28 @@ struct [[refl(R"({"backend": {"target-backends": ["python"]}})")]] ExporterPytho
         org::sem::OrgSemKind kind = T::staticKind;
         auto                 ev   = trace(VK::VisitSpecificKind).with_node(node);
         if (visitAnyNodeIn) {
-            auto __scope = trace_scope(ev.with_loc().with_msg(
-                describe_use("has generic visitor callback", *visitAnyNodeIn)));
+            OP_TRACER_SCOPED_EXPR(
+                this,
+                trace_scope(ev.with_loc().with_msg(
+                    describe_use("has generic visitor callback", *visitAnyNodeIn))));
             visitAnyNodeIn->operator()(_self, res, node);
         } else if (visitIdInCb.contains(kind)) {
-            auto __scope = trace_scope(ev.with_loc().with_msg(
-                describe_use("has specifid visitor callback", visitIdInCb.at(kind))));
+            OP_TRACER_SCOPED_EXPR(
+                this,
+                trace_scope(ev.with_loc().with_msg(describe_use(
+                    "has specifid visitor callback", visitIdInCb.at(kind)))));
             visitIdInCb.at(kind)(_self, res, node);
         } else if (evalIdInCb.contains(kind)) {
-            auto __scope = trace_scope(ev.with_loc().with_msg(
-                describe_use("has specifid eval callback", evalIdInCb.at(kind))));
+            OP_TRACER_SCOPED_EXPR(
+                this,
+                trace_scope(ev.with_loc().with_msg(
+                    describe_use("has specifid eval callback", evalIdInCb.at(kind)))));
 
             res = evalIdInCb.at(kind)(_self, node);
         } else {
-            auto __scope = trace_scope(
-                ev.with_loc().with_msg("deferring to default visitor"));
+            OP_TRACER_SCOPED_EXPR(
+                this,
+                trace_scope(ev.with_loc().with_msg("deferring to default visitor")));
             switch (kind) {
 #define __case(__Kind)                                                                   \
     case org::sem::OrgSemKind::__Kind: {                                                 \
@@ -483,26 +490,36 @@ struct [[refl(R"({"backend": {"target-backends": ["python"]}})")]] ExporterPytho
         auto ev = trace(VK::VisitField).with_node(value.asOrg()).with_field(name);
 
         if (visitAnyField) {
-            auto __scope = trace_scope(
-                ev.with_loc().with_msg(describe_use("has universal CB", *visitAnyField)));
+            OP_TRACER_SCOPED_EXPR(
+                this,
+                trace_scope(ev.with_loc().with_msg(
+                    describe_use("has universal CB", *visitAnyField))));
             visitAnyField->operator()(_self, res, name, value);
         } else if (visitOrgFieldCb.contains(kind)) {
-            auto __scope = trace_scope(ev.with_loc().with_msg(
-                describe_use("has specific visitor CB", visitOrgFieldCb.at(kind))));
+            OP_TRACER_SCOPED_EXPR(
+                this,
+                trace_scope(ev.with_loc().with_msg(
+                    describe_use("has specific visitor CB", visitOrgFieldCb.at(kind)))));
             visitOrgFieldCb.at(kind)(_self, res, name, value);
         } else if (evalOrgFieldCb.contains(kind)) {
-            auto __scope = trace_scope(ev.with_loc().with_msg(
-                describe_use("has specific eval CB", evalOrgFieldCb.at(kind))));
+            OP_TRACER_SCOPED_EXPR(
+                this,
+                trace_scope(ev.with_loc().with_msg(
+                    describe_use("has specific eval CB", evalOrgFieldCb.at(kind)))));
 
             res = evalOrgFieldCb.at(kind)(_self, name, value);
         } else {
-            auto __scope = trace_scope(ev.with_loc().with_msg("using default visit"));
+            OP_TRACER_SCOPED_EXPR(
+                this, trace_scope(ev.with_loc().with_msg("using default visit")));
             visit(res, value);
         }
     }
 
 #define __fallback_visit(__msg)                                                          \
-    auto __scope = trace_scope(trace(VK::VisitField).with_field(name).with_msg(__msg));
+    OP_TRACER_SCOPED_EXPR_OR_NOP(                                                        \
+        this,                                                                            \
+        trace_scope(trace(VK::VisitField).with_field(name).with_msg(__msg)),             \
+        (VisitScope{this, VisitReport{}}));
 
 
     template <typename T>
@@ -549,13 +566,14 @@ struct [[refl(R"({"backend": {"target-backends": ["python"]}})")]] ExporterPytho
     }
 
     template <org::sem::IsOrg T>
-    void visitDispatchHook(Res& res, org::sem::SemId<T> id) {
+    void visitDispatchHook(Res& res, org::sem::OrgArgT<T> id) {
         if (visitAnyHookCb) {
             auto __scope = trace_scoped(
-                VK::VisitDispatchHook, id, "universal", *visitAnyHookCb);
+                VK::VisitDispatchHook, id.asOrg(), "universal", *visitAnyHookCb);
             visitAnyHookCb->operator()(_self, res, id);
         } else if (auto cb = visitIdHookCb.get(T::staticKind)) {
-            auto __scope = trace_scoped(VK::VisitDispatchHook, id, "cb for kind", *cb);
+            auto __scope = trace_scoped(
+                VK::VisitDispatchHook, id.asOrg(), "cb for kind", *cb);
             cb.value()(_self, res, id);
         } else {
             // trace_no_cb(VK::VisitDispatchHook, id);
@@ -565,25 +583,23 @@ struct [[refl(R"({"backend": {"target-backends": ["python"]}})")]] ExporterPytho
     void pushVisitImpl(Res& res, org::sem::OrgArg id);
 
     template <org::sem::IsOrg T>
-    void pushVisit(Res& res, org::sem::SemId<T> id) {
-        pushVisitImpl(res, id);
+    void pushVisit(Res& res, org::sem::OrgArgT<T> id) {
+        pushVisitImpl(res, id.asOrg());
     }
 
     void popVisitImpl(Res& res, org::sem::OrgArg id);
 
     template <org::sem::IsOrg T>
-    void popVisit(Res& res, org::sem::SemId<T> id) {
-        popVisitImpl(res, id);
+    void popVisit(Res& res, org::sem::OrgArgT<T> id) {
+        popVisitImpl(res, id.asOrg());
     }
 
     template <org::sem::IsOrg T>
-    void visit(Res& res, org::sem::SemId<T> node) {
+    void visit(Res& res, org::sem::OrgArgT<T> node) {
         visitOrgNodeAround(res, node);
     }
 
-    void visit(Res& res, org::sem::SemId<org::sem::Org> node) {
-        _this()->visitDispatch(res, node);
-    }
+    void visit(Res& res, org::sem::OrgArg node) { _this()->visitDispatch(res, node); }
 
     void visit(Res& res, org::sem::Symbol::Param const&) {}
     void visit(Res& res, org::sem::NamedProperty const&) {}
@@ -597,7 +613,7 @@ struct [[refl(R"({"backend": {"target-backends": ["python"]}})")]] ExporterPytho
     void visit(Res& res, org::sem::BlockVisibility const&) {}
 
     template <org::sem::IsOrg T>
-    void visitField(Res& res, char const* name, org::sem::SemId<T> value) {
+    void visitField(Res& res, char const* name, org::sem::OrgArgT<T> value) {
         visitOrgField(res, name, value);
     }
 
@@ -606,11 +622,11 @@ struct [[refl(R"({"backend": {"target-backends": ["python"]}})")]] ExporterPytho
         visitOrgField(res, name, value);
     }
 
-    void visitField(Res& res, char const* name, org::sem::SemId<org::sem::Org> value);
+    void visitField(Res& res, char const* name, org::sem::OrgArg value);
 
-    [[refl]] Res evalTop(org::sem::SemId<org::sem::Org> org);
+    [[refl]] Res evalTop(org::sem::OrgArg org);
 
-    [[refl]] Res eval(org::sem::SemId<org::sem::Org> org) {
+    [[refl]] Res eval(org::sem::OrgArg org) {
         Res tmp = _this()->newRes(org);
         _this()->visit(tmp, org);
         return tmp;

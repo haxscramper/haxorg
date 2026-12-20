@@ -63,10 +63,11 @@ struct Options : DataApi<OptionsBase> {
         if (self.data.is_null()) {
             self.data = json::object();
         } else if (!self.data.is_object()) {
-            throw std::invalid_argument{fmt::format(
-                "Cannot modify ELK options: expected a JSON object or null, "
-                "but received {}",
-                self.data.type_name())};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "Cannot modify ELK options: expected a JSON object or null, "
+                    "but received {}",
+                    self.data.type_name()));
         }
     }
 
@@ -148,20 +149,22 @@ struct NodeElkLayoutData : DataApi<NodeElkLayoutDataBase> {
         require("height", node.height);
 
         if (!missing.empty()) {
-            throw std::invalid_argument{fmt::format(
-                "ELK node {:?} has incomplete layout data: missing {}; "
-                "a placed node requires x, y, width, and height",
-                node.id,
-                missing)};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "ELK node {:?} has incomplete layout data: missing {}; "
+                    "a placed node requires x, y, width, and height",
+                    node.id,
+                    missing));
         }
 
         if (node.width.value() < 0.0 || node.height.value() < 0.0) {
-            throw std::invalid_argument{fmt::format(
-                "ELK node {:?} has negative layout dimensions: "
-                "width={}, height={}",
-                node.id,
-                node.width.value(),
-                node.height.value())};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "ELK node {:?} has negative layout dimensions: "
+                    "width={}, height={}",
+                    node.id,
+                    node.width.value(),
+                    node.height.value()));
         }
     }
 
@@ -264,18 +267,20 @@ struct ElkLayoutManager {
             elkEngine = std::make_unique<elk_jni::ElkLayoutEngine>();
 
             if (!elkEngine->initialize(classPath)) {
-                throw std::runtime_error{fmt::format(
-                    "Cannot initialize the ELK layout engine with "
-                    "class path {:?}",
-                    classPath)};
+                throw hstd::runtime_error::init(
+                    hstd::fmt(
+                        "Cannot initialize the ELK layout engine with "
+                        "class path {:?}",
+                        classPath));
             }
         }
 
         if (!elkEngine->isInitialized()) {
-            throw std::runtime_error{fmt::format(
-                "Cannot execute ELK layout: the engine for class path {:?} "
-                "is not initialized",
-                classPath)};
+            throw hstd::runtime_error::init(
+                hstd::fmt(
+                    "Cannot execute ELK layout: the engine for class path {:?} "
+                    "is not initialized",
+                    classPath));
         }
 
         return elkEngine->performLayout(graphJson);
@@ -546,10 +551,11 @@ struct ElkGroupVisualAttribute
                 getAlgorithm());
 
             if (elk_algorithm == nullptr) {
-                throw std::invalid_argument{fmt::format(
-                    "Cannot serialize ELK group {:?}: its placement "
-                    "algorithm is not an ElkLayoutAlgorithm",
-                    data.id)};
+                throw hstd::invalid_argument::init(
+                    hstd::fmt(
+                        "Cannot serialize ELK group {:?}: its placement "
+                        "algorithm is not an ElkLayoutAlgorithm",
+                        data.id));
             }
 
             payload.base
@@ -605,10 +611,11 @@ struct ElkGroupVisualAttribute
 
     SPtr<ElkEdgeVisualAttribute> addEdge(EdgeID const& edge) {
         if (!get_run()->getEdges()->hasEdge(edge)) {
-            throw std::invalid_argument{fmt::format(
-                "Cannot assign an ELK edge attribute to {}: "
-                "the edge does not exist in this layout run",
-                get_run()->getDebug(edge))};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "Cannot assign an ELK edge attribute to {}: "
+                    "the edge does not exist in this layout run",
+                    get_run()->getDebug(edge)));
         }
 
         auto attribute = std::make_shared<ElkEdgeVisualAttribute>();

@@ -33,8 +33,8 @@ std::string anchor_name(Anchor anchor) {
         case Anchor::BOTTOM: return "BOTTOM";
     }
 
-    throw std::invalid_argument{
-        fmt::format("Unknown anchor value {}", static_cast<int>(anchor))};
+    throw hstd::invalid_argument::init(
+        hstd::fmt("Unknown anchor value {}", static_cast<int>(anchor)));
 }
 
 std::string strength_name(Strength strength) {
@@ -45,8 +45,8 @@ std::string strength_name(Strength strength) {
         case Strength::WEAK: return "WEAK";
     }
 
-    throw std::invalid_argument{
-        fmt::format("Unknown constraint strength {}", static_cast<int>(strength))};
+    throw hstd::invalid_argument::init(
+        hstd::fmt("Unknown constraint strength {}", static_cast<int>(strength)));
 }
 
 double kiwi_value(Strength strength) {
@@ -57,8 +57,8 @@ double kiwi_value(Strength strength) {
         case Strength::WEAK: return kiwi::strength::weak;
     }
 
-    throw std::invalid_argument{
-        fmt::format("Unknown constraint strength {}", static_cast<int>(strength))};
+    throw hstd::invalid_argument::init(
+        hstd::fmt("Unknown constraint strength {}", static_cast<int>(strength)));
 }
 
 std::string relation_name(Relation relation) {
@@ -68,8 +68,8 @@ std::string relation_name(Relation relation) {
         case Relation::GE: return ">=";
     }
 
-    throw std::invalid_argument{
-        fmt::format("Unknown constraint relation {}", static_cast<int>(relation))};
+    throw hstd::invalid_argument::init(
+        hstd::fmt("Unknown constraint relation {}", static_cast<int>(relation)));
 }
 
 std::string kind_name(Kind kind) {
@@ -83,20 +83,21 @@ std::string kind_name(Kind kind) {
         case Kind::Neg: return "Neg";
     }
 
-    throw std::invalid_argument{
-        fmt::format("Unknown expression node kind {}", static_cast<int>(kind))};
+    throw hstd::invalid_argument::init(
+        hstd::fmt("Unknown expression node kind {}", static_cast<int>(kind)));
 }
 
 template <typename T>
 T const& require_field(Opt<T> const& value, Node const& node, char const* field) {
     if (!value.has_value()) {
-        throw std::invalid_argument{fmt::format(
-            "Cannot read {} expression at {}:{}: field {:?} is missing, "
-            "but this node kind requires it",
-            kind_name(node.kind),
-            node.origin_function,
-            node.origin_line,
-            field)};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Cannot read {} expression at {}:{}: field {:?} is missing, "
+                "but this node kind requires it",
+                kind_name(node.kind),
+                node.origin_function,
+                node.origin_line,
+                field));
     }
 
     return value.value();
@@ -152,8 +153,10 @@ Str flat_node(Node const& node) {
         case Kind::Neg: return Str{fmt::format("(-{})", flat_node(lhs_node(node)))};
     }
 
-    throw std::invalid_argument{fmt::format(
-        "Cannot format expression: unknown node kind {}", static_cast<int>(node.kind))};
+    throw hstd::invalid_argument::init(
+        hstd::fmt(
+            "Cannot format expression: unknown node kind {}",
+            static_cast<int>(node.kind)));
 }
 
 Str tree_node(Node const& node, int indent) {
@@ -285,20 +288,23 @@ KiwiExpressionBase linearize(Node const& node) {
             } else if (rhs.terms.empty()) {
                 return scale(std::move(lhs), rhs.constant);
             } else {
-                throw std::invalid_argument{fmt::format(
-                    "Cannot lower multiplication at {}:{}: both operands "
-                    "contain variables, but Kiwi accepts only linear "
-                    "expressions; left={}, right={}",
-                    node.origin_function,
-                    node.origin_line,
-                    linear_repr(lhs),
-                    linear_repr(rhs))};
+                throw hstd::invalid_argument::init(
+                    hstd::fmt(
+                        "Cannot lower multiplication at {}:{}: both operands "
+                        "contain variables, but Kiwi accepts only linear "
+                        "expressions; left={}, right={}",
+                        node.origin_function,
+                        node.origin_line,
+                        linear_repr(lhs),
+                        linear_repr(rhs)));
             }
         }
     }
 
-    throw std::invalid_argument{fmt::format(
-        "Cannot lower expression: unknown node kind {}", static_cast<int>(node.kind))};
+    throw hstd::invalid_argument::init(
+        hstd::fmt(
+            "Cannot lower expression: unknown node kind {}",
+            static_cast<int>(node.kind)));
 }
 
 Expr anchor_expression(Str const& rect_id, Anchor anchor) {
@@ -312,20 +318,22 @@ Expr side_expression(RectSpec1SideBase const& side) {
 void require_axis(Anchor anchor, Axis expected, std::string const& context) {
     Axis const actual = anchor_axis(anchor);
     if (actual != expected) {
-        throw std::invalid_argument{fmt::format(
-            "{}: anchor {} belongs to axis {}, but axis {} is required",
-            context,
-            anchor_name(anchor),
-            actual == Axis::X ? "X" : "Y",
-            expected == Axis::X ? "X" : "Y")};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "{}: anchor {} belongs to axis {}, but axis {} is required",
+                context,
+                anchor_name(anchor),
+                actual == Axis::X ? "X" : "Y",
+                expected == Axis::X ? "X" : "Y"));
     }
 }
 
 Vec<Constraint> build(AlignConstraintBase const& specification) {
     if (specification.items.size() < 2) {
-        throw std::invalid_argument{fmt::format(
-            "AlignConstraint requires at least two items, but received {}",
-            specification.items.size())};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "AlignConstraint requires at least two items, but received {}",
+                specification.items.size()));
     }
 
     auto const& first    = specification.items.at(0);
@@ -358,24 +366,26 @@ Vec<Constraint> build(MultiSeparateConstraintBase const& specification) {
         auto const& items = specification.groups.at(group).items;
 
         if (items.empty()) {
-            throw std::invalid_argument{fmt::format(
-                "MultiSeparateConstraint group {} is empty; each group "
-                "must contain a rectangle to define its anchor position",
-                group)};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "MultiSeparateConstraint group {} is empty; each group "
+                    "must contain a rectangle to define its anchor position",
+                    group));
         }
 
         for (int index = 0; index < items.size(); ++index) {
             auto const& item = items.at(index);
             if (positions.contains(item.rect_id)) {
                 auto const previous = positions.at(item.rect_id);
-                throw std::invalid_argument{fmt::format(
-                    "MultiSeparateConstraint reuses rectangle {:?} at "
-                    "[{}][{}]; it was already specified at [{}][{}]",
-                    item.rect_id,
-                    group,
-                    index,
-                    previous.first,
-                    previous.second)};
+                throw hstd::invalid_argument::init(
+                    hstd::fmt(
+                        "MultiSeparateConstraint reuses rectangle {:?} at "
+                        "[{}][{}]; it was already specified at [{}][{}]",
+                        item.rect_id,
+                        group,
+                        index,
+                        previous.first,
+                        previous.second));
             }
             positions.insert_or_assign(item.rect_id, std::pair<int, int>{group, index});
         }
@@ -541,12 +551,13 @@ Vec<Constraint> build(EvenGapConstraintBase const& specification) {
             fmt::format("EvenGapConstraint rectangle {:?}", rectangle.rect_id));
 
         if (common_axis.has_value() && common_axis.value() != axis) {
-            throw std::invalid_argument{fmt::format(
-                "EvenGapConstraint rectangle {:?} uses axis {}, but "
-                "the preceding rectangles use axis {}",
-                rectangle.rect_id,
-                axis == Axis::X ? "X" : "Y",
-                common_axis.value() == Axis::X ? "X" : "Y")};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "EvenGapConstraint rectangle {:?} uses axis {}, but "
+                    "the preceding rectangles use axis {}",
+                    rectangle.rect_id,
+                    axis == Axis::X ? "X" : "Y",
+                    common_axis.value() == Axis::X ? "X" : "Y"));
         }
         common_axis = axis;
     }
@@ -632,9 +643,10 @@ struct Runtime {
             case Relation::GE: return (rhs <= lhs) | strength;
         }
 
-        throw std::invalid_argument{fmt::format(
-            "Cannot construct Kiwi constraint: unknown relation {}",
-            static_cast<int>(source.op))};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Cannot construct Kiwi constraint: unknown relation {}",
+                static_cast<int>(source.op)));
     }
 
     void add(ConstraintBaseData const& source) {
@@ -717,8 +729,8 @@ Axis anchor_axis(Anchor anchor) {
         case Anchor::BOTTOM: return Axis::Y;
     }
 
-    throw std::invalid_argument{fmt::format(
-        "Cannot determine axis: unknown anchor {}", static_cast<int>(anchor))};
+    throw hstd::invalid_argument::init(
+        hstd::fmt("Cannot determine axis: unknown anchor {}", static_cast<int>(anchor)));
 }
 
 Anchor get_anchor(Axis axis, AnchorAxisRelative relative) {
@@ -740,11 +752,12 @@ Anchor get_anchor(Axis axis, AnchorAxisRelative relative) {
             break;
     }
 
-    throw std::invalid_argument{fmt::format(
-        "Cannot resolve relative anchor: axis {} or relative position {} "
-        "is not a declared enum value",
-        static_cast<int>(axis),
-        static_cast<int>(relative))};
+    throw hstd::invalid_argument::init(
+        hstd::fmt(
+            "Cannot resolve relative anchor: axis {} or relative position {} "
+            "is not a declared enum value",
+            static_cast<int>(axis),
+            static_cast<int>(relative)));
 }
 
 Str axis_color(Opt<Axis> axis) {
@@ -756,8 +769,10 @@ Str axis_color(Opt<Axis> axis) {
             case Axis::Y: return "blue";
         }
 
-        throw std::invalid_argument{fmt::format(
-            "Cannot select axis color: unknown axis {}", static_cast<int>(axis.value()))};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Cannot select axis color: unknown axis {}",
+                static_cast<int>(axis.value())));
     }
 }
 
@@ -785,16 +800,18 @@ Str flat_repr(Constraint const& constraint, bool full_flatten) {
 
 Str tree_repr(Expr const& expression, int indent) {
     if (indent < 0) {
-        throw std::invalid_argument{fmt::format(
-            "Cannot format expression tree: indentation {} is negative", indent)};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Cannot format expression tree: indentation {} is negative", indent));
     }
     return tree_node(expression.node, indent);
 }
 
 Str tree_repr(Constraint const& constraint, int indent) {
     if (indent < 0) {
-        throw std::invalid_argument{fmt::format(
-            "Cannot format constraint tree: indentation {} is negative", indent)};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Cannot format constraint tree: indentation {} is negative", indent));
     }
 
     std::string const padding(static_cast<std::string::size_type>(indent), ' ');
@@ -841,11 +858,12 @@ Str rectangle_variable(Str const& rect_id, RectAttr attribute) {
         case RectAttr::WIDTH: return Str{fmt::format("{}.width", rect_id)};
         case RectAttr::HEIGHT: return Str{fmt::format("{}.height", rect_id)};
         default:
-            throw std::invalid_argument{fmt::format(
-                "Cannot name a primitive variable for rectangle {:?}: "
-                "attribute {} is not X, Y, WIDTH, or HEIGHT",
-                rect_id,
-                static_cast<int>(attribute))};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "Cannot name a primitive variable for rectangle {:?}: "
+                    "attribute {} is not X, Y, WIDTH, or HEIGHT",
+                    rect_id,
+                    static_cast<int>(attribute)));
     }
 }
 
@@ -878,11 +896,12 @@ Expr rectangle_expression(Str const& rect_id, RectAttr attribute) {
         case RectAttr::BOTTOM: return variable(RectAttr::Y) + variable(RectAttr::HEIGHT);
     }
 
-    throw std::invalid_argument{fmt::format(
-        "Cannot construct expression for rectangle {:?}: unknown "
-        "rectangle attribute {}",
-        rect_id,
-        static_cast<int>(attribute))};
+    throw hstd::invalid_argument::init(
+        hstd::fmt(
+            "Cannot construct expression for rectangle {:?}: unknown "
+            "rectangle attribute {}",
+            rect_id,
+            static_cast<int>(attribute)));
 }
 
 Vec<Constraint> build_constraint(ConstraintSpecBase const& specification) {
@@ -1022,12 +1041,13 @@ Vec<ConstraintEntry> build_constraint_entries(
     for (int index = 0; index < rectangles.size(); ++index) {
         auto const& rectangle = rectangles.at(index);
         if (rectangle_indices.contains(rectangle.rect_id)) {
-            throw std::invalid_argument{fmt::format(
-                "Layout rectangle {:?} occurs at indices {} and {}; "
-                "rectangle IDs must be unique",
-                rectangle.rect_id,
-                rectangle_indices.at(rectangle.rect_id),
-                index)};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "Layout rectangle {:?} occurs at indices {} and {}; "
+                    "rectangle IDs must be unique",
+                    rectangle.rect_id,
+                    rectangle_indices.at(rectangle.rect_id),
+                    index));
         }
         rectangle_indices.insert_or_assign(rectangle.rect_id, index);
     }
@@ -1081,11 +1101,12 @@ Vec<ConstraintEntry> build_constraint_entries(
 
         for (auto const& edge : specification.describe_edges()) {
             if (!rectangle_indices.contains(edge.rect_id)) {
-                throw std::invalid_argument{fmt::format(
-                    "Layout constraint {} references rectangle {:?}, "
-                    "but no rectangle with that ID is declared",
-                    index,
-                    edge.rect_id)};
+                throw hstd::invalid_argument::init(
+                    hstd::fmt(
+                        "Layout constraint {} references rectangle {:?}, "
+                        "but no rectangle with that ID is declared",
+                        index,
+                        edge.rect_id));
             }
         }
 

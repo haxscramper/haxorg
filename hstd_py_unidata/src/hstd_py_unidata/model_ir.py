@@ -153,17 +153,66 @@ class KindEnumFieldConfig(FrozenModel):
 
 
 @beartype
+class DuckDbTypeConfig(FrozenModel):
+    comment: Optional[str] = None
+    "Additional comment generated for the type usage"
+    schema_type_override: Optional[str] = None
+    "Override the type of the generated duckdb column"
+    reference: Optional[tuple[ExternalT, str]] = None
+    """
+    Optional annotation on the type usage if it references other table. Duck DB does not
+    support REFERENCES annotation on the nested elements in the containers (e.g. lists),
+    but this field can be used for the documentation/semantic purposes.
+
+    On the top-level it translates to the `column REFERENCES Table(field)`.
+    """
+
+
+@beartype
 class TypeConfig(FrozenModel):
     cpp: CppTypeConfig = Field(default_factory=CppTypeConfig)
     proto: ProtoTypeConfig = Field(default_factory=ProtoTypeConfig)
+    duckdb: DuckDbTypeConfig = Field(default_factory=DuckDbTypeConfig)
     kind_enum_field: KindEnumFieldConfig = Field(default_factory=KindEnumFieldConfig)
 
 
 @beartype
 class TypeAnnotation(FrozenModel):
-    "Backend-specific annotations for the type usage"
+    """
+    Backend-specific annotations for the type usage. Each individual instance of type
+    usage must have its own annotation object -- there is no class-level configuration
+    field that will configure/replicate how each individual usage is done.
+
+    In case the same usage configuration is applied to all instances of the type, define
+    a global constant and use it in the `Annotated[Type, TYPE_NAME_ANNOTATION]` or
+    `Annotated[object, Model._T["Type"], TYPE_NAME_ANNOTATION]` for external usage.
+
+    .. code-block:: python
+
+        TYPE_NAME_ANNOTATION = TypeAnnotation()
+
+    """
 
     config: TypeConfig = Field(default_factory=TypeConfig)
+
+    def __hash__(self) -> int:
+        return hash(
+            tuple(
+                getattr(self, name)
+                for name in type(self).model_fields
+                if name != "annotation"
+            )
+        )
+
+    def __eq__(self, other: object) -> bool:
+        if type(self) is not type(other):
+            return NotImplemented
+
+        return all(
+            getattr(self, name) == getattr(other, name)
+            for name in type(self).model_fields
+            if name != "annotation"
+        )
 
 
 class BaseType(FrozenModel):
@@ -554,31 +603,56 @@ class CppClassConfig(FrozenModel):
 
 
 @beartype
+class DuckDbClassConfig(FrozenModel):
+    is_table: bool = False
+    table_name: Optional[str] = None
+    "Override the generated table name"
+
+    pre_table_extra: list[str] = Field(default_factory=list)
+    post_table_extra: list[str] = Field(default_factory=list)
+
+
+@beartype
 class ProtoFieldConfig(FrozenModel):
     oneof_switch_name: Optional[str] = None
     "Control `oneof <target-name> {` generated for the field if the field stores `Variant[]`"
 
 
 @beartype
+class DuckDbFieldConfig(FrozenModel):
+    """
+    Configuragion for field mapped to the duckdb table schema.
+
+    There is no "is not null" property for the field or configuration -- this is handled
+    at the top level; `T` is not null by default, `Optional[T]` can be null.
+
+    """
+
+    is_primary_key: bool = False
+    is_unique: bool = False
+
+
+@beartype
 class FieldConfig(FrozenModel):
     cpp: CppFieldConfig = Field(default_factory=CppFieldConfig)
     proto: ProtoFieldConfig = Field(default_factory=ProtoFieldConfig)
+    duckdb: DuckDbFieldConfig = Field(default_factory=DuckDbFieldConfig)
 
 
 @beartype
 class ClassConfig(FrozenModel):
     dynamic_subtyping: bool = False
     cpp: CppClassConfig = Field(default_factory=CppClassConfig)
+    duckdb: DuckDbClassConfig = Field(default_factory=DuckDbClassConfig)
     decl_type_config: Optional[TypeConfig] = None
     """
-    Configuration for the declared qualified name for the type. This
-    configuration field only applies to the `.qname` field in the
-    (Class|Enum)Def instances. *Each individual type usage will have
-    its own type config instance*.
+    Configuration for the declared qualified name for the type. This configuration field
+    only applies to the `.qname` field in the (Class|Enum)Def instances. *Each individual
+    type usage will have its own type config instance*.
 
-    This field exists only because there is no proper syntax to tack
-    annotation directly on the `class Annotated[ThingWeDeclare, TypeAnnotation()](M.Class)`
-    in a manner that I like.
+    This field exists only because there is no proper syntax to tack annotation directly
+    on the `class Annotated[ThingWeDeclare, TypeAnnotation()](M.Class)` in a manner that
+    I like.
     """
 
 
@@ -745,9 +819,17 @@ class ProtoModelConfig(FrozenModel):
 
 
 @beartype
+class DuckDbModelConfig(FrozenModel):
+    pre_schema_extra: list[str] = Field(default_factory=list)
+    post_schema_extra: list[str] = Field(default_factory=list)
+    "List of statements before/after the generated schema body"
+
+
+@beartype
 class ModelConfig(FrozenModel):
     cpp: CppModelConfig = Field(default_factory=CppModelConfig)
     proto: ProtoModelConfig = Field(default_factory=ProtoModelConfig)
+    duckdb: DuckDbModelConfig = Field(default_factory=DuckDbModelConfig)
 
 
 class ModelDef(FrozenModel):

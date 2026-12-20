@@ -51,6 +51,7 @@ SCOPES: dict[str, str] = {
     "export": "Export pipelines (HTML, Tex, Pandoc, etc.)",
     "gen": "General generation tasks (e.g., sources)",
     "gui": "GUI components (Qt/imgui examples)",
+    "db": "Database integration for CLI and codegen",
     "hstd": "hstd library (C++ utilities)",
     "js": "JavaScript bindings",
     "lex": "Lexer implementation",
@@ -207,7 +208,7 @@ def staged_files_error(commit_type: str | None) -> str | None:
     paths = changed_paths.removesuffix(b"\0").split(b"\0")
     regular_paths = set(paths) - generated_paths
     exempt_path = [
-        b"hstd_py_codegen/src/hstd_py_codegen/gen_cpp/codegen_cpp.py",
+        b"hstd_py_codegen/src/hstd_py_codegen/gen_cpp/codegen_write.py",
         b"repo_py_validate/validate_commit_message.py",
     ]
 

@@ -149,7 +149,28 @@ struct [[refl]] OperationsTracer {
     struct ScopeHandle {
         OperationsTracer* tracer;
         Opt<std::string>  scope_name = std::nullopt;
-        void              start(
+
+        explicit ScopeHandle(OperationsTracer* tracer) : tracer(tracer) {}
+
+        ScopeHandle(ScopeHandle const&)            = delete;
+        ScopeHandle& operator=(ScopeHandle const&) = delete;
+
+        ScopeHandle(ScopeHandle&& other) noexcept
+            : tracer(other.tracer), scope_name(std::move(other.scope_name)) {
+            other.tracer = nullptr;
+        }
+
+        ScopeHandle& operator=(ScopeHandle&& other) noexcept {
+            if (this != &other) {
+                if (tracer != nullptr) { end(std::nullopt, nullptr, -1, nullptr); }
+                tracer       = other.tracer;
+                scope_name   = std::move(other.scope_name);
+                other.tracer = nullptr;
+            }
+            return *this;
+        }
+
+        void start(
             Opt<std::string> const& value      = std::nullopt,
             Opt<std::string> const& scope_name = std::nullopt,
             char const*             function   = __builtin_FUNCTION(),
@@ -297,6 +318,21 @@ inline bool __can_trace(T const& t) {
 #define OP_TRACER_MESSAGE_SCOPE(__tracer, __format, ...)                                 \
     auto BOOST_PP_CAT(__scope, __COUNTER__) = OP_TRACER_MESSAGE_SCOPE_HANDLE(            \
         __tracer, __format __VA_OPT__(, ) __VA_ARGS__);
+
+
+/// \brief `auto <tmp variable> = <expr>` use for the non-message logger wrappers for the
+/// fast logger call exit.
+#define OP_TRACER_SCOPED_EXPR(__tracer, __expr)                                          \
+    auto BOOST_PP_CAT(                                                                   \
+        __scope, __COUNTER__) = ::hstd::tracer_detail::__can_trace(__tracer)             \
+                                  ? std::make_optional(__expr)                           \
+                                  : std::nullopt;
+
+#define OP_TRACER_SCOPED_EXPR_OR_NOP(__tracer, __expr, __no_expr)                        \
+    auto BOOST_PP_CAT(                                                                   \
+        __scope, __COUNTER__) = ::hstd::tracer_detail::__can_trace(__tracer)             \
+                                  ? __expr                                               \
+                                  : __no_expr;
 
 template <typename Derived, typename Msg>
 struct OperationsMsgBulder : CRTP_this_method<Derived> {

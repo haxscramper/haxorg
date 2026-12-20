@@ -15,7 +15,6 @@ from hstd_py_lib.indent_logging import IndentLogger, LoggingConfig
 from hstd_py_lib.pydantic_utils import model_update, model_update_glom
 from hstd_py_lib.script_logging import exception_note
 from hstd_py_lib.type_utils import filter_type
-from hstd_py_unidata.model_index import ModelIndex
 from hstd_py_unidata.model_ir import (
     BaseType,
     ExternalT,
@@ -29,6 +28,7 @@ from repo_py_orchestrate.codegen_config.type_models.model_to_cpp_validate import
 )
 from repo_py_orchestrate.codegen_config.type_models.model_to_gentu import ModelToGenTu
 from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import (
+    ModelBundle,
     TypeTranslation,
 )
 from repo_py_orchestrate.unidata_proto_config import (
@@ -134,8 +134,7 @@ class Translator(IndentLogger):
         )
 
         self.translation: TypeTranslation = type_translation_class(
-            indexes={m.model.package: ModelIndex(m.model) for m in mappings},
-            models={m.model.package: m.model for m in mappings},
+            bundle=ModelBundle([m.model for m in mappings])
         )
 
         for mapping in mappings:

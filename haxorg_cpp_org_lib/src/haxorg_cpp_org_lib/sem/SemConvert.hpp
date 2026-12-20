@@ -380,10 +380,10 @@ struct OrgConverter : public hstd::OperationsTracer {
     SemId<Org> convert(In);
 
     hstd::finally_std trace(
-        hstd::Opt<In>        adapter,
-        hstd::Opt<hstd::Str> subname  = std::nullopt,
-        int                  line     = __builtin_LINE(),
-        char const*          function = __builtin_FUNCTION());
+        hstd::Opt<In> const&        adapter,
+        hstd::Opt<hstd::Str> const& subname  = std::nullopt,
+        int                         line     = __builtin_LINE(),
+        char const*                 function = __builtin_FUNCTION());
 
     hstd::finally_std field(
         OrgSpecName          name,

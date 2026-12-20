@@ -32,8 +32,9 @@ inline void validate_axis(kiwi_ir::Axis axis, std::string const& context) {
         case kiwi_ir::Axis::Y: return;
     }
 
-    throw std::invalid_argument{fmt::format(
-        "{}: unknown axis {}; expected X or Y", context, static_cast<int>(axis))};
+    throw hstd::invalid_argument::init(
+        hstd::fmt(
+            "{}: unknown axis {}; expected X or Y", context, static_cast<int>(axis)));
 }
 
 inline void validate_strength(kiwi_ir::Strength strength) {
@@ -44,10 +45,11 @@ inline void validate_strength(kiwi_ir::Strength strength) {
         case kiwi_ir::Strength::WEAK: return;
     }
 
-    throw std::invalid_argument{fmt::format(
-        "Unknown Kiwi constraint strength {}; expected REQUIRED, "
-        "STRONG, MEDIUM, or WEAK",
-        static_cast<int>(strength))};
+    throw hstd::invalid_argument::init(
+        hstd::fmt(
+            "Unknown Kiwi constraint strength {}; expected REQUIRED, "
+            "STRONG, MEDIUM, or WEAK",
+            static_cast<int>(strength)));
 }
 
 inline kiwi_ir::AnchorAxisRelative relative_anchor(kiwi_ir::Anchor anchor) {
@@ -62,9 +64,10 @@ inline kiwi_ir::AnchorAxisRelative relative_anchor(kiwi_ir::Anchor anchor) {
         case kiwi_ir::Anchor::BOTTOM: return kiwi_ir::AnchorAxisRelative::MAX_POS;
     }
 
-    throw std::invalid_argument{fmt::format(
-        "Cannot convert unknown Kiwi anchor {} to an axis-relative anchor",
-        static_cast<int>(anchor))};
+    throw hstd::invalid_argument::init(
+        hstd::fmt(
+            "Cannot convert unknown Kiwi anchor {} to an axis-relative anchor",
+            static_cast<int>(anchor)));
 }
 
 inline void set_alignment_axis(
@@ -90,13 +93,14 @@ inline void add_alignment_vertex(
         kiwi_ir::get_anchor(alignment.dimension, kiwi_ir::AnchorAxisRelative::MID_POS));
 
     if (kiwi_ir::anchor_axis(selected) != alignment.dimension) {
-        throw std::invalid_argument{fmt::format(
-            "Cannot align vertex {:?}: anchor {} belongs to axis {}, "
-            "but the alignment uses axis {}",
-            stable_id,
-            static_cast<int>(selected),
-            static_cast<int>(kiwi_ir::anchor_axis(selected)),
-            static_cast<int>(alignment.dimension))};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "Cannot align vertex {:?}: anchor {} belongs to axis {}, "
+                "but the alignment uses axis {}",
+                stable_id,
+                static_cast<int>(selected),
+                static_cast<int>(kiwi_ir::anchor_axis(selected)),
+                static_cast<int>(alignment.dimension)));
     }
 
     kiwi_ir::AlignSpecBase const specification{
@@ -125,11 +129,12 @@ inline void validate_alignment(
     validate_axis(alignment.dimension, context);
 
     if (alignment.vertices.size() < minimum_count) {
-        throw std::invalid_argument{fmt::format(
-            "{} requires at least {} vertices, but received {}",
-            context,
-            minimum_count,
-            alignment.vertices.size())};
+        throw hstd::invalid_argument::init(
+            hstd::fmt(
+                "{} requires at least {} vertices, but received {}",
+                context,
+                minimum_count,
+                alignment.vertices.size()));
     }
 
     std::map<Str, int> positions;
@@ -138,26 +143,28 @@ inline void validate_alignment(
         auto const& item = alignment.vertices.at(index);
 
         if (positions.contains(item.id)) {
-            throw std::invalid_argument{fmt::format(
-                "{} repeats vertex {:?} at indices {} and {}; "
-                "each vertex may occur only once in an alignment",
-                context,
-                item.id,
-                positions.at(item.id),
-                index)};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "{} repeats vertex {:?} at indices {} and {}; "
+                    "each vertex may occur only once in an alignment",
+                    context,
+                    item.id,
+                    positions.at(item.id),
+                    index));
         }
 
         positions.insert_or_assign(item.id, index);
 
         if (kiwi_ir::anchor_axis(item.spec.anchor) != alignment.dimension) {
-            throw std::invalid_argument{fmt::format(
-                "{} vertex {:?} uses anchor {} on axis {}, "
-                "but the alignment dimension is {}",
-                context,
-                item.id,
-                static_cast<int>(item.spec.anchor),
-                static_cast<int>(kiwi_ir::anchor_axis(item.spec.anchor)),
-                static_cast<int>(alignment.dimension))};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "{} vertex {:?} uses anchor {} on axis {}, "
+                    "but the alignment dimension is {}",
+                    context,
+                    item.id,
+                    static_cast<int>(item.spec.anchor),
+                    static_cast<int>(kiwi_ir::anchor_axis(item.spec.anchor)),
+                    static_cast<int>(alignment.dimension)));
         }
     }
 }
@@ -664,10 +671,11 @@ struct ParentWrapConstraint : KiwiConstraintPayload<KiwiParentWrapConstraintPayl
         }
 
         if (nested.vertices.empty()) {
-            throw std::invalid_argument{fmt::format(
-                "ParentWrapConstraint for {:?} has no nested vertices; "
-                "at least one vertex is required to define its bounds",
-                parent_stable_id)};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "ParentWrapConstraint for {:?} has no nested vertices; "
+                    "at least one vertex is required to define its bounds",
+                    parent_stable_id));
         }
     }
 };
@@ -757,11 +765,12 @@ struct RelativeConstraint : KiwiConstraintPayload<KiwiRelativeConstraintPayloadB
 
     void validatePayload() const override {
         if (fixed.id.empty() || relative.id.empty()) {
-            throw std::invalid_argument{fmt::format(
-                "RelativeConstraint requires fixed and relative stable IDs; "
-                "received fixed={:?}, relative={:?}",
-                fixed.id,
-                relative.id)};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "RelativeConstraint requires fixed and relative stable IDs; "
+                    "received fixed={:?}, relative={:?}",
+                    fixed.id,
+                    relative.id));
         }
 
         kiwi_ir::AnchorSpec{fixed.anchor.x, fixed.anchor.y};
@@ -879,11 +888,12 @@ struct EqualSizeConstraint : KiwiConstraintPayload<KiwiEqualSizeConstraintPayloa
 
     void validatePayload() const override {
         if (rect_a_stable_id.empty() || rect_b_stable_id.empty()) {
-            throw std::invalid_argument{fmt::format(
-                "EqualSizeConstraint requires two stable IDs; "
-                "received first={:?}, second={:?}",
-                rect_a_stable_id,
-                rect_b_stable_id)};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "EqualSizeConstraint requires two stable IDs; "
+                    "received first={:?}, second={:?}",
+                    rect_a_stable_id,
+                    rect_b_stable_id));
         }
     }
 };
@@ -990,10 +1000,11 @@ struct LinearConstraint : KiwiConstraintPayload<KiwiLinearConstraintPayloadBase>
             case kiwi_ir::Relation::GE: break;
 
             default:
-                throw std::invalid_argument{fmt::format(
-                    "LinearConstraint has unknown relation {}; "
-                    "expected EQ, LE, or GE",
-                    static_cast<int>(op))};
+                throw hstd::invalid_argument::init(
+                    hstd::fmt(
+                        "LinearConstraint has unknown relation {}; "
+                        "expected EQ, LE, or GE",
+                        static_cast<int>(op)));
         }
 
         kiwi_ir::flat_repr(kiwi_ir::Expr{lhs}, true);
@@ -1140,12 +1151,13 @@ struct SeparateConstraint : KiwiConstraintPayload<KiwiSeparateConstraintPayloadB
         detail::validate_alignment(right, "SeparateConstraint second lane", 1);
 
         if (left.dimension != dimension || right.dimension != dimension) {
-            throw std::invalid_argument{fmt::format(
-                "SeparateConstraint dimension {} does not match its "
-                "lane dimensions {} and {}",
-                static_cast<int>(dimension),
-                static_cast<int>(left.dimension),
-                static_cast<int>(right.dimension))};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "SeparateConstraint dimension {} does not match its "
+                    "lane dimensions {} and {}",
+                    static_cast<int>(dimension),
+                    static_cast<int>(left.dimension),
+                    static_cast<int>(right.dimension)));
         }
     }
 };
@@ -1171,8 +1183,10 @@ struct MultiSeparateConstraint
 
     MultiSeparateConstraint* addMultiLane(int count) {
         if (count < 0) {
-            throw std::invalid_argument{fmt::format(
-                "Cannot add {} alignment lanes; lane count must be nonnegative", count)};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "Cannot add {} alignment lanes; lane count must be nonnegative",
+                    count));
         }
 
         for (int index = 0; index < count; ++index) { addLane(); }
@@ -1187,12 +1201,13 @@ struct MultiSeparateConstraint
         Opt<kiwi_ir::Anchor> anchor = std::nullopt,
         double               offset = 0.0) {
         if (lane < 0 || static_cast<int>(lines.size()) <= lane) {
-            throw std::out_of_range{fmt::format(
-                "Cannot add vertex {} to lane {}; only {} lanes exist. "
-                "Call addLane() before using a new lane",
-                id,
-                lane,
-                lines.size())};
+            throw hstd::out_of_range::init(
+                hstd::fmt(
+                    "Cannot add vertex {} to lane {}; only {} lanes exist. "
+                    "Call addLane() before using a new lane",
+                    id,
+                    lane,
+                    lines.size()));
         }
 
         detail::add_alignment_vertex(lines.at(lane), rectId(id), anchor, offset);
@@ -1269,10 +1284,11 @@ struct MultiSeparateConstraint
         detail::validate_axis(dimension, "MultiSeparateConstraint");
 
         if (lines.size() < 2) {
-            throw std::invalid_argument{fmt::format(
-                "MultiSeparateConstraint requires at least two lanes, "
-                "but received {}",
-                lines.size())};
+            throw hstd::invalid_argument::init(
+                hstd::fmt(
+                    "MultiSeparateConstraint requires at least two lanes, "
+                    "but received {}",
+                    lines.size()));
         }
 
         std::map<Str, std::pair<int, int>> positions;
@@ -1284,12 +1300,13 @@ struct MultiSeparateConstraint
                 lane, fmt::format("MultiSeparateConstraint lane {}", lane_index), 1);
 
             if (lane.dimension != dimension) {
-                throw std::invalid_argument{fmt::format(
-                    "MultiSeparateConstraint lane {} uses dimension {}, "
-                    "but the constraint uses dimension {}",
-                    lane_index,
-                    static_cast<int>(lane.dimension),
-                    static_cast<int>(dimension))};
+                throw hstd::invalid_argument::init(
+                    hstd::fmt(
+                        "MultiSeparateConstraint lane {} uses dimension {}, "
+                        "but the constraint uses dimension {}",
+                        lane_index,
+                        static_cast<int>(lane.dimension),
+                        static_cast<int>(dimension)));
             }
 
             for (int index = 0; index < lane.vertices.size(); ++index) {
@@ -1297,14 +1314,15 @@ struct MultiSeparateConstraint
 
                 if (positions.contains(item.id)) {
                     auto const previous = positions.at(item.id);
-                    throw std::invalid_argument{fmt::format(
-                        "MultiSeparateConstraint reuses vertex {:?} at "
-                        "[{}][{}]; it already occurs at [{}][{}]",
-                        item.id,
-                        lane_index,
-                        index,
-                        previous.first,
-                        previous.second)};
+                    throw hstd::invalid_argument::init(
+                        hstd::fmt(
+                            "MultiSeparateConstraint reuses vertex {:?} at "
+                            "[{}][{}]; it already occurs at [{}][{}]",
+                            item.id,
+                            lane_index,
+                            index,
+                            previous.first,
+                            previous.second));
                 }
 
                 positions.insert_or_assign(

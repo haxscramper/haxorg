@@ -1,0 +1,2 @@
+ruleDirs:
+  - repo_py_validate/ast_grep_replace

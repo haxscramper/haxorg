@@ -63,6 +63,22 @@ class ModelIndex:
             )
         return self.records[qname]
 
+    def record_or_enum(self, name: ExternalT | QName) -> RecordDef | EnumDef:
+        qname = name if isinstance(name, QName) else name.qname
+        if isinstance(name, ExternalT):
+            assert name.package == self.model.package, (
+                f"ExternalT lookup mismatch index for {self.model.package} does not have {name.package}"
+            )
+
+        if qname in self.records:
+            return self.records[qname]
+
+        elif qname in self.enums:
+            return self.enums[qname]
+
+        else:
+            raise KeyError(f"Cannot resolve {name.to_id()} to enum or record")
+
     def record_by_id(self, text: str) -> RecordDef:
         qname = self.by_id.get(text)
         if qname is None or qname not in self.records:
@@ -71,6 +87,9 @@ class ModelIndex:
                 f"Record id '{text}' is not a record in model '{self.model.package}'; known records: {known}"
             )
         return self.records[qname]
+
+    def enum_by_qname(self, name: QName) -> EnumDef:
+        return self.enums[name]
 
     def enum_by_id(self, text: str) -> EnumDef:
         qname = self.by_id.get(text)

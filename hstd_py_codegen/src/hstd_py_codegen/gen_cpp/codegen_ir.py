@@ -750,7 +750,7 @@ class GenTuTemplateTypename:
     "Name/definition of the template type, `typename N` -- this field will hold `N`"
     Variadic: bool = False
     "Whether template type parameter was declared as variadic"
-    Concept: Optional[str] = None
+    Concept: Optional[QualType] = None
     "Constraining concept for the template type"
     Default: Optional[QualType] = None
     "Default type for the parameter"
@@ -1069,7 +1069,7 @@ class GenTuIdent:
 @beartype
 @dataclass
 class GenTuDoc:
-    brief: str
+    brief: str = ""
     full: str = ""
 
 
@@ -1120,8 +1120,8 @@ class GenTuEnum:
     "IR for enum"
 
     Name: QualType
-    Doc: GenTuDoc
     Fields: List[GenTuEnumField]
+    Doc: GenTuDoc = field(default_factory=lambda: GenTuDoc())
     Base: Optional[str] = "short int"
     IsForwardDecl: bool = False
     OriginalPath: Optional[Path] = None
@@ -1219,7 +1219,8 @@ class GenTuFunction:
     ParentClass: Optional["QualType"] = None
     """
     Optional specification for the parent struct -- might be set up by the codegen, is
-    not set up by the reflection tool.
+    not set up by the reflection tool. The parent class must be explicitly set for the
+    methods of the class.
     """
     OriginalPath: Optional[Path] = None
     "Path to the file where function was declared"
@@ -1395,7 +1396,6 @@ class GenTuStruct:
     ```cpp
     template <>
     struct Something<P1> {};
-    ```
     ```
 
     """

@@ -1431,7 +1431,7 @@ class ASTBuilder(base.AstbuilderBase):
                 parts: List[BlockId] = []
 
                 if Param.Concept:
-                    parts.append(self.string(Param.Concept))
+                    parts.append(self.Type(Param.Concept))
                 else:
                     parts.append(self.string("typename"))
 

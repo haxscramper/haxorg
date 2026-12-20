@@ -158,7 +158,7 @@ void ExporterPython::popVisitImpl(Res& res, sem::OrgArg id) {
     }
 }
 
-void ExporterPython::visitField(Res& res, char const* name, sem::SemId<sem::Org> value) {
+void ExporterPython::visitField(Res& res, char const* name, org::sem::OrgArg value) {
     switch (value->getKind()) {
 #define __case(__Kind)                                                                   \
     case org::sem::OrgSemKind::__Kind: {                                                 \
@@ -173,7 +173,7 @@ void ExporterPython::visitField(Res& res, char const* name, sem::SemId<sem::Org>
     }
 }
 
-ExporterPython::Res ExporterPython::evalTop(sem::SemId<sem::Org> org) {
+ExporterPython::Res ExporterPython::evalTop(org::sem::OrgArg org) {
     auto __scope = trace_scope(trace(VisitReport::Kind::VisitTop).with_node(org));
 
     if (evalTopCb) {

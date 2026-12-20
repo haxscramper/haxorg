@@ -29,8 +29,20 @@ profile_perf_cli bin opts_path freq='3000':
 profile_heaptrack_cli bin opts_path:
     heaptrack {{bin}} {{opts_path}}
 
+# Call valgrind command with the CLI tool and the command list file, the actual command
+# arguments are stored in the @file.
+#
+# e.g. `callgrind <path/to/haxorg_cpp_org_cli> @/tmp/example/commands.txt`
 profile_valgrind tool bin opts_path:
-    valgrind --tool={{tool}}  --{{tool}}-out-file=build/{{tool}}.out.haxorg_cli {{bin}} {{opts_path}}
+    valgrind \
+      --tool={{tool}} \
+      --dump-instr=yes \
+      --collect-jumps=yes \
+      --{{tool}}-out-file=build/{{tool}}.out.haxorg_cli \
+      {{bin}} \
+      {{opts_path}}
+
+
 
 # by default, kcachegrind is incapable of properly reading the specified path verbatim -- it tries
 # to read everything around it, some things like `build/callgrind.out.haxorg_cli-2026-08-29T19:09:31+04:00`
@@ -45,7 +57,7 @@ profile_valgrind_view path:
     kcachegrind "$tmpdir/profile"
 
 profile_callgrind_annotate out_file *files:
-  callgrind_annotate --auto=no {{out_file}} {{files}} > build/haxorg_callgrind_annotate.txt
+  callgrind_annotate --auto=yes --show-percs=yes {{out_file}} {{files}} > build/haxorg_callgrind_annotate.txt
 
 profile_perf_view:
   hotspot perf.data
@@ -66,6 +78,7 @@ CONAN_PROFILE := env("CONAN_PROFILE")
 SUPPRESSION_FILE := HAXORG_ROOT / "repo_tool_configs/clang_suppressions.supp"
 CONAN_PYTHON_CONFIG := shell("uv run hstd_py_lib/src/hstd_py_lib/project_utils/get_python_config.py") \
     + " -c " + quote("user.haxorg:uv_project=" + HAXORG_ROOT)
+
 
 conan_info_package_path package:
   conan graph info {{package}} --format=html > /tmp/graph.html
@@ -149,6 +162,10 @@ conan_clean_total_validate target: conan_update_local_deps conan_update_external
 conan_clean_local_validate target: conan_update_local_deps
   just conan_validate {{target}} --no-editable
 
+HAXORG_CONAN_BUILD_TYPE := env("HAXORG_CONAN_BUILD_TYPE")
+
+# Run this command for the top-level cmake dependencies sync (qtcreator or other IDE)
+# NOTE: `HAXORG_CONAN_BUILD_TYPE` must match the intended build target. See `.envrc`
 # Conan workspace monolithic install
 conan_workspace_install_monorepo:
   conan workspace super-install \
@@ -156,7 +173,8 @@ conan_workspace_install_monorepo:
     --build=missing \
     {{CONAN_PYTHON_CONFIG}} \
     -c tools.build:skip_test=True \
-    --profile:all={{CONAN_PROFILE}}
+    --profile:all={{CONAN_PROFILE}} \
+    -s build_type={{HAXORG_CONAN_BUILD_TYPE}}
 
 # Run super-install to configure/create presets for the top-level monorepo
 # project CMakeLists.txt to run.
@@ -262,13 +280,17 @@ generate_haxorg_sources target_dir=HAXORG_ROOT:
 generate_haxorg_wrappers target_dir=HAXORG_ROOT:
   uv run repo_py_orchestrate/src/repo_py_orchestrate/gen_haxorg_wrappers.py {{HAXORG_ROOT}} {{target_dir}}
 
-gen_hstd_type_perf target_output:
+run_gen_script_perf gen_script target_output:
   uv run --no-sync py-spy record --rate 50 --format chrometrace -o /tmp/haxdex-perf-index.json -- \
-    python repo_py_orchestrate/src/repo_py_orchestrate/gen_hstd_types.py {{target_output}}
+    python {{gen_script}} {{target_output}}
+
+run_gen_script gen_script target_output:
+  uv run {{gen_script}} {{target_output}}
 
 # go install github.com/chrusty/protoc-gen-jsonschema/cmd/protoc-gen-jsonschema@latest
 
 gen_no_reflection_code target_output:
+  uv run repo_py_orchestrate/src/repo_py_orchestrate/gen_haxorg_db.py {{target_output}}
   uv run repo_py_orchestrate/src/repo_py_orchestrate/gen_haxorg_lib.py {{target_output}} --log_dir=/tmp/haxorg_tests/codegen_org
   uv run repo_py_orchestrate/src/repo_py_orchestrate/gen_hstd_types.py {{target_output}}
   uv run repo_py_orchestrate/src/repo_py_orchestrate/gen_hstd_unidata_test.py {{HAXORG_ROOT}}
@@ -287,3 +309,8 @@ test_dsl_unidata:
   set -e
   export GTEST_FILTER="UnidataLang.*:UnidataDSL.*:UnidataDSL/*"
   just conan_validate hstd_cpp_lib --editable
+
+
+# Build local python-only packages for external use
+uv_build_local_deps_fast:
+  uv build --wheel hstd_py_lib/

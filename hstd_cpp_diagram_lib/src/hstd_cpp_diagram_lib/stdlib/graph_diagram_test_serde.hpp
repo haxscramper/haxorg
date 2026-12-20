@@ -1,6 +1,7 @@
 // AUTOGEN FILE DO NOT EDIT MANUALLY
 /* clang-format off */
 /* Auto-generated file for model hstd.ext.graph.diagram_test */
+#pragma once
 #include <hstd_cpp_lib/proto_serde/hstd_serde.hpp>
 #include <hstd_cpp_diagram_lib/stdlib/graph_diagram_types.hpp>
 #include <hstd_cpp_lib/stdlib/containers/Vec.hpp>

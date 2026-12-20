@@ -69,8 +69,8 @@ std::unique_ptr<org::parse::OrgParser::NodeGuard> OrgParser::start(
                    .with_node(res)
                    .report);
     }
-    auto tmp   = std::make_unique<NodeGuard>(startingDepth, this, res);
-    tmp->debug = hstd::fmt("line:{}", line);
+    auto tmp = std::make_unique<NodeGuard>(startingDepth, this, res);
+    if (canTrace()) { tmp->debug = hstd::fmt("line:{}", line); }
     return tmp;
 }
 

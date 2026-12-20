@@ -6,7 +6,7 @@ from typing import overload
 import glom
 import icontract
 from beartype import beartype
-from beartype.typing import Any, Dict, List, Optional, cast
+from beartype.typing import Any, List, Optional, cast
 from hstd_py_codegen.gen_cpp.codegen_ir import (
     GenTuFunction,
     QualType,
@@ -198,17 +198,75 @@ def normalize_ident(text: str) -> str:
 
 
 @beartype
+def _build_model_indexes(models: Sequence[ModelDef]) -> dict[str, ModelIndex]:
+    indexes: dict[str, ModelIndex] = {}
+
+    for item in models:
+        if item.package in indexes:
+            raise ValueError(
+                f"Cannot generate package {item.package!r}: "
+                f"package {item.package!r} was supplied more than once "
+                "among the model and its dependencies."
+            )
+
+        indexes[item.package] = ModelIndex(item)
+
+    return indexes
+
+
+class ModelBundle:
+    "Indexed collection of multiple models wrapped together for use and access."
+
+    def __init__(self, models: Sequence[ModelDef]) -> None:
+        self.models = {m.package: m for m in models}
+        self.indexes = _build_model_indexes(models)
+
+    def get_model(self, package: str) -> ModelDef:
+        return self.models[package]
+
+    def get_index(self, name: ExternalT | str) -> ModelIndex:
+        package = name if isinstance(name, str) else name.package
+
+        if package not in self.indexes:
+            raise KeyError(
+                f"Missing package index: {name!r} is not added to the indexes, "
+                f"known items are: {[i.model.package for i in self.indexes.values()]}."
+            )
+
+        return self.indexes[package]
+
+    def get_record(self, name: ExternalT) -> RecordDef:
+        return self.get_index(name).record(name.qname)
+
+    def get_enum(self, name: ExternalT) -> EnumDef:
+        return self.get_index(name).enum_by_qname(name.qname)
+
+    def get_packages(self) -> list[str]:
+        return sorted(self.models.keys())
+
+    def is_enum(self, name: ExternalT) -> bool:
+        return self.indexes[name.package].is_enum(name.qname)
+
+    def field(self, name: ExternalT, field_name: str) -> FieldDef | None:
+        return self.indexes[name.package].field(name.qname, field_name)
+
+    def record_or_enum(self, name: ExternalT) -> EnumDef | RecordDef:
+        return self.get_index(name.package).record_or_enum(name)
+
+    def effective_fields(self, name: ExternalT) -> tuple[FieldDef, ...]:
+        return self.get_index(name).effective_fields(name.qname)
+
+
+@beartype
 class TypeTranslation(IndentLogger, icontract.DBC):
     def __init__(
         self,
-        indexes: Dict[str, ModelIndex],
-        models: dict[str, ModelDef],
+        bundle: ModelBundle,
         is_internal_codegen: bool = False,
         log_config: IndentedConfigInit = None,
     ) -> None:
         super().__init__(log_config=log_config)
-        self.indexes = indexes
-        self.models = models
+        self.bundle = bundle
         self.is_internal_codegen = is_internal_codegen
 
     def cpp_type_to_safe_ident(self, typ: QualType) -> str:
@@ -217,22 +275,19 @@ class TypeTranslation(IndentLogger, icontract.DBC):
     def get_cpp_namespace(self, package: str) -> tuple[str, ...]:
         if override := glom_check(
             tuple[str, ...] | None,
-            self.models,
-            glom.T[package].config.cpp.namespace,
+            self.bundle,
+            glom.T.get_model(package).config.cpp.namespace,
             format_on_error=lambda it: (
                 "Failed checking for the model configuration when translating "
                 f"package {package!r} to the namespace. All dependency models must "
                 "be fully specified for the correct translation, checked package is "
-                f"missing. Provided models: {sorted(self.models.keys())!r}."
+                f"missing. Provided models: {sorted(self.bundle.get_packages())!r}."
             ),
         ):
             return override
 
         else:
             return tuple(package.split("."))
-
-    def is_enum(self, name: ExternalT) -> bool:
-        return self.indexes[name.package].is_enum(name.qname)
 
     @icontract.ensure(
         lambda result: bool(result.Meta) and DSL_CONFIG_ATTR in result.Meta,
@@ -249,17 +304,14 @@ class TypeTranslation(IndentLogger, icontract.DBC):
         return self.get_cpp_type(name)
 
     def variant_config(self, name: ExternalT, field_name: str) -> CppVariantConfig:
-        field = self.field(name, field_name)
+        field = self.bundle.field(name, field_name)
         return field.config.cpp.variant if field is not None else CppVariantConfig()
-
-    def field(self, name: ExternalT, field_name: str) -> FieldDef | None:
-        return self.indexes[name.package].field(name.qname, field_name)
 
     def variant_type(self, name: ExternalT, field_name: str) -> QualType:
         options = self.variant_config(name, field_name)
         result = self.get_type_usage(name.nested(options.variant_name))
         result.Meta = result.Meta | {
-            DSL_CONFIG_ATTR: self.field(name, field_name).variant_type_config
+            DSL_CONFIG_ATTR: self.bundle.field(name, field_name).variant_type_config
         }
         return result
 
@@ -478,7 +530,7 @@ class TypeTranslation(IndentLogger, icontract.DBC):
     ) -> str:
         # TODO: Refactor the `self.index[typ.package]` pattern into the
         # commonly used method.
-        enum_def = self.indexes[typ.package].enums[typ.qname]
+        enum_def = self.bundle.get_enum(typ)
         cpp_name = cpp_type_text(self.get_cpp_type(typ))
 
         if value is None:
@@ -498,7 +550,7 @@ class TypeTranslation(IndentLogger, icontract.DBC):
             case OptT():
                 return "std::nullopt"
 
-            case ExternalT() if self.is_enum(typ):
+            case ExternalT() if self.bundle.is_enum(typ):
                 return self.enum_default(typ, None)
 
             case _:
@@ -529,7 +581,7 @@ class TypeTranslation(IndentLogger, icontract.DBC):
                 )
                 return f"{cpp_type_text(self.get_type_usage(typ))}{{{inner}}}"
 
-            case ExternalT() if self.is_enum(typ):
+            case ExternalT() if self.bundle.is_enum(typ):
                 return self.enum_default(typ, value)
 
             case PrimT():

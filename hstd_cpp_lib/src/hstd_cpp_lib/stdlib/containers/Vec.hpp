@@ -39,22 +39,35 @@ bool itemwise_less_than(
 
 template <typename T, typename Container>
 struct IndexedBase : public CRTP_this_method<Container> {
+  protected:
+    [[gnu::noinline, noreturn]] void raiseEmptyVector() const {
+        throw hstd::range_error::init("Operation does not work with an empty vector");
+    }
+
+    [[gnu::noinline, noreturn]] void raiseNegativeIndices() const {
+        throw hstd::range_error::init("Operation does not support negative indices");
+    }
+
+    [[gnu::noinline, noreturn]] void raiseOutOfRange(int idx) const {
+        throw hstd::range_error::init(
+            std::string("Value out of range. idx < size(): ") + std::to_string(idx)
+            + std::string(" !< ") + std::to_string(_this()->size()));
+    }
+
+  public:
     using CRTP_this_method<Container>::_this;
 
     /// \brief helper assertion to fail if the vector is empty.
     void failEmpty() const {
-        if (_this()->empty()) {
-            throw hstd::range_error::init("Operation does not work with an empty vector");
-        }
+        if (_this()->empty()) { raiseEmptyVector(); }
     }
+
 
     void checkIdx(int idx) const {
         if (idx < 0) {
-            throw hstd::range_error::init("Operation does not support negative indices");
+            raiseNegativeIndices();
         } else if (!(idx < _this()->size())) {
-            throw hstd::range_error::init(
-                std::string("Value out of range. idx < size(): ") + std::to_string(idx)
-                + std::string(" !< ") + std::to_string(_this()->size()));
+            raiseOutOfRange(idx);
         }
     }
 

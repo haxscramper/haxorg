@@ -20,6 +20,7 @@ def topological_sort_entries(
     use_api: bool = False,
     is_forward_declared: Callable[[QualType], bool] = lambda it: False,
 ) -> List[codegen_ir.GenTuUnion]:
+    "Topologically sort the entries so the dependencies would come before the user"
     entry_by_hash: Dict[int, codegen_ir.GenTuUnion] = {}
     put_last: List[codegen_ir.GenTuUnion] = []
     put_first: List[codegen_ir.GenTuUnion] = []

@@ -12,7 +12,7 @@ from hstd_py_codegen.gen_cpp.codegen_ir import (
 from hstd_py_lib.indent_logging import (
     IndentLogger,
     LoggingConfig,
-    read_logging_config,
+    parse_logging_config,
     trace_indented,
 )
 from hstd_py_lib.script_logging import exception_note
@@ -23,15 +23,13 @@ from hstd_py_unidata.model_ir import (
 from repo_py_orchestrate.codegen_config.type_models.model_to_cpp_expr import (
     CheckGen,
 )
-from repo_py_orchestrate.codegen_config.type_models.model_to_gentu import (
-    _build_model_indexes,
-)
 from repo_py_orchestrate.codegen_config.type_models.model_to_gentu_common import (
     CPP_CB_LIST_T,
     CPP_CB_T,
     CPP_KEY_T,
     CPP_VERIFY_COLLECTION_T,
     CheckFunction,
+    ModelBundle,
     TypeTranslation,
 )
 
@@ -44,19 +42,19 @@ class UnidataValidationGenerator(IndentLogger):
         *,
         ast: cpp.ASTBuilder,
         type_translation_class: type[TypeTranslation] = TypeTranslation,
-        log_config: LoggingConfig = read_logging_config("HAXORG_REPO_MODEL_TO_GENTU_LOG"),
+        log_config: LoggingConfig = parse_logging_config(
+            None, "HAXORG_REPO_MODEL_TO_GENTU_LOG"
+        ),
         dependencies: Sequence[ModelDef] = (),
     ) -> None:
         super().__init__(log_config=log_config)
         self.info(f"Mapping validation for package {model.package}")
         self.model = model
         self.ast = ast
-        self.indexes = _build_model_indexes(model, dependencies)
-        self.models = {package: index.model for package, index in self.indexes.items()}
+        self.bundle = ModelBundle([model, *dependencies])
 
         self.type_map = type_translation_class(
-            indexes=self.indexes,
-            models=self.models,
+            bundle=self.bundle,
             is_internal_codegen=False,
             log_config=self,
         )
@@ -64,10 +62,9 @@ class UnidataValidationGenerator(IndentLogger):
         self.check_gen = CheckGen(
             ast=self.ast,
             model=self.model,
-            indexes=self.indexes,
+            bundle=self.bundle,
             type_map=type_translation_class(
-                indexes=self.type_map.indexes,
-                models=self.type_map.models,
+                bundle=self.type_map.bundle,
                 is_internal_codegen=True,
                 log_config=self,
             ),
@@ -81,7 +78,7 @@ class UnidataValidationGenerator(IndentLogger):
         if scope is None:
             spaces = list(data_type.Spaces)
         else:
-            index = self.indexes[item.qname.package]
+            index = self.bundle.get_index(item.qname.package)
             enclosing_record = index.record(scope)
             spaces = [self.validation_type(enclosing_record)]
 
@@ -209,10 +206,10 @@ class UnidataValidationGenerator(IndentLogger):
         return impl_functions
 
     @trace_indented(
-        lambda logger, args: logger.info(
+        lambda ctx: ctx.info(
             f"Converting validation for record "
-            f"{args['item'].qname.qname.to_id()} "
-            f"at {args['item'].loc.render()}"
+            f"{ctx['item'].qname.qname.to_id()} "
+            f"at {ctx['item'].loc.render()}"
         )
     )
     @exception_note(
@@ -255,8 +252,8 @@ class UnidataValidationGenerator(IndentLogger):
         )
 
     @trace_indented(
-        lambda logger, args: logger.info(
-            f"Converting validation for package {args['self'].model.package}"
+        lambda ctx: ctx.info(
+            f"Converting validation for package {ctx['self'].model.package}"
         )
     )
     @exception_note(

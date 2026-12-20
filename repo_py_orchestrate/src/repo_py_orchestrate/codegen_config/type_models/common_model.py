@@ -10,6 +10,7 @@ from hstd_py_unidata.model_ir import (
     CppFieldConfig,
     CppModelConfig,
     CppTypeConfig,
+    DuckDbTypeConfig,
     FieldConfig,
     ModelConfig,
     ProtoModelConfig,
@@ -167,3 +168,17 @@ class ColText(HstdModel.Class):
     runes: list[ColRune] = HstdModel.Field(
         config=FieldConfig(cpp=CppFieldConfig(getter="getRunes", setter="setRunes"))
     )
+
+
+class UserTime(HstdModel.Class):
+    pass
+
+
+USER_TIME_ANNOTATION = TypeAnnotation(
+    config=TypeConfig(
+        duckdb=DuckDbTypeConfig(
+            comment="UTC timestamp + optional zone",
+            schema_type_override="STRUCT(time TIMESTAMP_S, zone VARCHAR)",
+        )
+    )
+)

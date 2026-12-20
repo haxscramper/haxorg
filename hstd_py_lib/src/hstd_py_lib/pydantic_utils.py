@@ -10,16 +10,32 @@ from collections.abc import Sequence
 from dataclasses import dataclass, is_dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Annotated, Any, Callable, Iterable, Literal, Optional, TypeVar
+from typing import (
+    Annotated,
+    Any,
+    Callable,
+    Iterable,
+    Literal,
+    Optional,
+    TypeAliasType,
+    TypeVar,
+)
 
 import pandas as pd
 import plumbum
 from beartype import beartype
 from beartype.typing import Iterator, Union, get_args, get_origin
-from pydantic import AfterValidator, BaseModel, ConfigDict, TypeAdapter
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    PlainSerializer,
+    TypeAdapter,
+    WrapSerializer,
+)
 from pydantic_core import PydanticSerializationError
 
-from hstd_py_lib.script_logging import ExceptionContextNote
+from hstd_py_lib.script_logging import ExceptionContextNote, exception_note
 
 T = TypeVar("T")
 
@@ -31,7 +47,7 @@ _PYDANTIC_TYPE_TAG = "__pydantic_type__"
 
 
 class FrozenModel(BaseModel):
-    """Immutable, structurally comparable and hashable IR node."""
+    """Immutable, structurally comparable and hashable base for the pydantic"""
 
     model_config = ConfigDict(
         frozen=True,
@@ -200,6 +216,41 @@ def _wrap(name: str, payload: Any, wrap_type_mapping: bool) -> dict[str, Any] | 
 
 
 @beartype
+def _has_pydantic_serializer(annotation: Any) -> bool:
+    pending: list[Any] = [annotation]
+    visited: set[int] = set()
+
+    while pending:
+        current = pending.pop()
+        identity = id(current)
+        if identity in visited:
+            continue
+
+        visited.add(identity)
+
+        if isinstance(current, TypeAliasType):
+            pending.append(current.__value__)
+
+        elif get_origin(current) is Annotated:
+            inner, *metadata = get_args(current)
+            if any(
+                isinstance(item, (PlainSerializer, WrapSerializer)) for item in metadata
+            ):
+                return True
+
+            pending.append(inner)
+
+        else:
+            pending.extend(get_args(current))
+
+    return False
+
+
+@beartype
+@exception_note(
+    lambda args: f"Converting the value {type(args['value'])}",
+    use_location=False,
+)
 def to_json_safe(value: Any, wrap_type_mapping: bool = True) -> Any:
     match value:
         case None | bool() | int() | str():
@@ -219,11 +270,24 @@ def to_json_safe(value: Any, wrap_type_mapping: bool = True) -> Any:
 
         case BaseModel():
             result: dict[str, Any] = {}
-            for field_name in type(value).model_fields:
-                result[field_name] = to_json_safe(
-                    getattr(value, field_name),
-                    wrap_type_mapping=wrap_type_mapping,
-                )
+            for field_name, field in type(value).model_fields.items():
+                with ExceptionContextNote(
+                    lambda field_name=field_name: f"Converting field {field_name}"
+                ):
+                    field_value = getattr(value, field_name)
+                    annotation = field.rebuild_annotation()
+
+                    if _has_pydantic_serializer(annotation):
+                        result[field_name] = TypeAdapter(annotation).dump_python(
+                            field_value,
+                            mode="json",
+                        )
+
+                    else:
+                        result[field_name] = to_json_safe(
+                            field_value,
+                            wrap_type_mapping=wrap_type_mapping,
+                        )
 
             model_path = _get_importable_model_path(value)
             if model_path is not None:
@@ -233,7 +297,7 @@ def to_json_safe(value: Any, wrap_type_mapping: bool = True) -> Any:
 
         case dict():
             return {
-                k: to_json_safe(
+                to_json_safe(k): to_json_safe(
                     v,
                     wrap_type_mapping=wrap_type_mapping,
                 )
@@ -251,6 +315,9 @@ def to_json_safe(value: Any, wrap_type_mapping: bool = True) -> Any:
 
         case enum.Enum():
             return value.value
+
+        case type():
+            return str(value.__qualname__)
 
         case _:
             entry = _DUMPERS.get(type(value))
@@ -272,7 +339,10 @@ def to_json_safe(value: Any, wrap_type_mapping: bool = True) -> Any:
                 )
 
             raise PydanticSerializationError(
-                f"no serializer registered for type {type(value)!r}"
+                f"Cannot serialize value {value!r}: no serializer is registered "
+                f"for its runtime type {type(value)!r}. "
+                "Pass a serializable instance or register serialization "
+                "and deserialization for this value type."
             )
 
 
@@ -477,11 +547,73 @@ def _existing_path(p: Path) -> Path:
     return p
 
 
-ExistingPath = Annotated[Path, AfterValidator(_existing_path)]
-ExistingFile = Annotated[Path, AfterValidator(_existing_file)]
-ExistingDir = Annotated[Path, AfterValidator(_existing_dir)]
-OutputFile = Annotated[Path, AfterValidator(_output_file)]
-OutputDir = Annotated[Path, AfterValidator(_output_dir)]
+# TODO: Consider validating whether the path is relative or absolute
+# or adding some sort of validation traits to enforce this. Alternatively
+# consider subclassing the Path with the necessary generic parametrizations
+# this way ruff/mypy will catch the mismatches better -- validation does not trigger
+# the static checks in any way.
+#
+# Current taxonomy does not provide a sufficient flexibility as it is a mix of the info
+# about the file itself and the policy encoded in the path. The information about entry
+# is whether it is a file/dir/any, and the policy is the read/write configuration and this
+# needs another state, "can be created". Right now it is not clear whether "output file"
+# is something that can exist and will be overwritten, or it is something that must not
+# exist and will be created afterwards. There should be another axis, with the values for
+# "must not exist", "must exist", "can be created".
+#
+# Policy decisions can be encoded by the validator as they are only relevant when the
+# configuration state is created, in this context, and then additional aliases added.
+# "AbsolutePath" must be a subclass to ensure correct by construction operations, expand
+# all the tildas, absolute paths etc, and provide type-checked overrides to disallow
+# things like "AbsolutePath().joinpath(AbsolutePath())" for example.
+#
+# Design not finalized, but it probably does not make any sense to have "absolute file
+# that must not exist" encoded as a type. "absolute file" is a data trait and it can be
+# encorced using type checking, constructor and operator overloading. The "must exist" is
+# a configuration policy decision, it loses most of its use after the configuration object
+# is constructed;
+#
+# There might be an issue with e.g. long list of the "ExistingPath" that is re-created
+# from the json dump, if at least one of these paths does not exist the whole validation
+# will fail. But on the other hand, the user should use the "MayExistPath" (or whatever
+# the 'can be created' type is named after).
+#
+# Also derived classes must have automatic integration for pydantic and stdlib json dump
+# if the latter one is possible, I'm tired of having to write dumper for the JSON each
+# time.
+#
+# The question is; when the policy enforcement is useful enough and where it is nothing
+# but an impediment to the development. Subclassing for absolute/relative path makes sense
+# as it can unlock some additional API elements and simplify patterns. Maybe. But the rest
+# of the handling is more in the "policy" area, "design by contract" type of situation or
+# something similar.
+#
+# Also this set of properties does not actually provide enough useful information. The
+# "Existing path" is good, but what about "writable path", "readable path" -- the fact the
+# path itself exists is not very useful for most applications, it must exists AND be
+# readable/writable.
+#
+# Also there is a difference between "specific file can be created" and the "file and
+# whole parent directory chain can be created" -- the latter one is a sensible default
+# for most operations, the latter one invites potential bugs where the dir is not
+# properly configured and logger writes in some random path that nobody can figure
+# out, creating 15 layers of directory around it
+#
+# > Yes, you can use typing.Annotated alongside beartype's built-in validator API
+# > (beartype.vale) to enforce custom runtime value validation on function arguments.
+# > Static type checkers (like mypy or pyright) will safely ignore the metadata and see
+# > only the base type, while @beartype executes the validation check whenever the
+# > function is called.
+#
+#
+type ExistingPath = Annotated[Path, AfterValidator(_existing_path)]
+"Path exists and refers to a file/dir"
+type ExistingFile = Annotated[Path, AfterValidator(_existing_file)]
+"Path exists and refers to the file"
+type ExistingDir = Annotated[Path, AfterValidator(_existing_dir)]
+"Path exists and refers to the directory"
+type OutputFile = Annotated[Path, AfterValidator(_output_file)]
+type OutputDir = Annotated[Path, AfterValidator(_output_dir)]
 
 
 @beartype
@@ -552,13 +684,28 @@ def format_json_with_fjson(
 
 @beartype
 def model_update[T](__value: T, **kwargs) -> T:
+    """
+    Create a value copy with updated fields, providing uniform handling
+    for both dataclasses and pydantic elements. In both cases the function
+    will reject unknown fields -- this is different from pydantic model
+    update which just silently ignores the error.
+    """
     from dataclasses import replace
 
     if is_dataclass(__value):
         return replace(__value, **kwargs)
 
     else:
-        return __value.model_copy(update=dict(**kwargs))
+        fields = type(__value).model_fields
+        unknown = kwargs.keys() - fields.keys()
+        if unknown:
+            raise TypeError(
+                f"Cannot update {type(__value).__name__}: "
+                f"unknown fields {sorted(unknown)!r}; "
+                f"declared fields are {sorted(fields)!r}"
+            )
+
+        return __value.model_copy(update=kwargs)
 
 
 @beartype

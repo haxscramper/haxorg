@@ -124,4 +124,9 @@ haxorg_py_lib/src/haxorg_py_lib/pyhaxorg.pyi
 haxorg_wasm_lib_wrap/src/haxorg_wasm_lib_wrap/haxorg_wasm.cpp
 haxorg_wasm_lib_wrap/src/haxorg_wasm_lib_wrap/haxorg_wasm_types.d.ts
 # end haxorg wrappers
+# begin sem db
+haxorg_cpp_org_cli/src/haxorg_cpp_org_cli/db_schema.sql
+haxorg_cpp_org_cli/src/haxorg_cpp_org_cli/db_sem_appender.cpp
+haxorg_cpp_org_cli/src/haxorg_cpp_org_cli/db_sem_appender.hpp
+# end sem db
 # END AUTO IGNORE SECTION

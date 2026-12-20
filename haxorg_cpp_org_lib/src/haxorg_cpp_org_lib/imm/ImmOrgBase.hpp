@@ -249,7 +249,7 @@ struct [[refl]] ImmId : ImmIdBase {
     ImmIdT<T> as() const {
         if constexpr (!std::is_abstract_v<T>) {
             if (T::staticKind != getKind()) {
-                throw std::logic_error(
+                throw hstd::logic_error::init(
                     hstd::fmt(
                         "Kind for type T '{}' != ID kind '{}'",
                         T::staticKind,

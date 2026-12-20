@@ -1097,6 +1097,7 @@ OrgConverter::ConvResult<Time> OrgConverter::convertTime(__args) {
                 for (auto const& r : one(a, N::Repeater)) {
                     Time::Repeat r_out;
                     auto         spec = get_text(r.at(0));
+                    OP_TRACER_MESSAGE(this, "Spec {}", spec);
                     if (spec == "++") {
                         r_out.mode = M::FirstMatch;
                     } else if (spec == ".+") {
@@ -1111,6 +1112,8 @@ OrgConverter::ConvResult<Time> OrgConverter::convertTime(__args) {
 
                     s.repeat.push_back(r_out);
                 }
+
+                OP_TRACER_MESSAGE(this, "Has repeater {}", s.repeat);
             }
 
             if (one(a, N::Warn).kind() != onk::Empty) {

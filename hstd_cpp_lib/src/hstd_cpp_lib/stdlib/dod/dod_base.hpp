@@ -90,10 +90,10 @@ struct [[nodiscard]] Id {
 
 
     /// \brief Start position of the least significant bit of the mask
-    static const inline int mask_offset = (8 * sizeof(IdType)) - MaskSizeT::value;
+    static const constexpr int mask_offset = (8 * sizeof(IdType)) - MaskSizeT::value;
 
     /// \brief Number of bits allotted for the mask value
-    static const inline int mask_size = MaskSizeT::value;
+    static const constexpr int mask_size = MaskSizeT::value;
 
     static Id FromIndex(IdType id) { return Id{id}; }
 
@@ -157,6 +157,15 @@ struct [[nodiscard]] Id {
 
     /// \brief Check whether provided value is nil or not
     auto isNil() const noexcept -> bool { return getUnmasked() == 0; }
+
+    [[gnu::noinline, gnu::cold, noreturn]] void raiseNil() const {
+        throw hstd::range_error::init("Cannot perform operation for Nil ID");
+    }
+
+    void checkNotNil(IdType const& value) const {
+        if (value == 0) { raiseNil(); }
+    }
+
     /// Get value stored in the ID  - this one should be used in cases
     /// where ID is converted in some different format (for example printed
     /// out or stored in the database)
@@ -171,11 +180,9 @@ struct [[nodiscard]] Id {
     /// computated while accounting for masked bits so it can be different
     /// from the `getValue()`
     auto getIndex() const -> IdType {
-        if (isNil()) {
-            throw hstd::range_error::init("Cannot get index for nil value of DOD ID");
-        } else {
-            return (getUnmasked() - 1);
-        }
+        auto result = getUnmasked();
+        checkNotNil(result);
+        return result - 1;
     }
 
     int           getIntIndex() const { return static_cast<int>(getIndex()); }

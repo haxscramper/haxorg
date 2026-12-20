@@ -26,6 +26,7 @@ endif()
 
 find_package(absl CONFIG REQUIRED QUIET)
 find_package(argparse CONFIG REQUIRED QUIET)
+find_package(DuckDB CONFIG REQUIRED QUIET)
 
 add_executable(haxorg_cpp_org_cli)
 
@@ -56,6 +57,7 @@ target_link_libraries(
     PRIVATE
         haxorg::haxorg_cpp_org_lib
         argparse::argparse
+        duckdb::duckdb
 )
 
 if(HAXORG_CLI_WITH_DIAGRAM)

@@ -83,8 +83,8 @@ DistanceCheck getDistanceCheck(test::GeometryDistanceCheck value) {
         case DISTANCE_Y_ONLY: return DistanceCheck::YOnly;
     }
 
-    throw std::logic_error{
-        fmt::format("Unhandled GeometryDistanceCheck value {}", enumName(value))};
+    throw hstd::logic_error::init(
+        hstd::fmt("Unhandled GeometryDistanceCheck value {}", enumName(value)));
 }
 
 ElementIndex makeElementIndex(GeometryElementList const& elements) {
@@ -282,8 +282,8 @@ Point pointAnchor(Rect const& bounds, test::GeometryPointAnchor anchor) {
         case POINT_ANCHOR_LOWER_RIGHT: return Point{right, lower};
     }
 
-    throw std::logic_error{
-        fmt::format("Unhandled GeometryPointAnchor value {}", enumName(anchor))};
+    throw hstd::logic_error::init(
+        hstd::fmt("Unhandled GeometryPointAnchor value {}", enumName(anchor)));
 }
 
 Path sideAnchor(Rect const& bounds, test::GeometrySideAnchor anchor) {
@@ -301,8 +301,8 @@ Path sideAnchor(Rect const& bounds, test::GeometrySideAnchor anchor) {
         case SIDE_ANCHOR_LEFT: return Path::FromPolyline({upperLeft, lowerLeft});
     }
 
-    throw std::logic_error{
-        fmt::format("Unhandled GeometrySideAnchor value {}", enumName(anchor))};
+    throw hstd::logic_error::init(
+        hstd::fmt("Unhandled GeometrySideAnchor value {}", enumName(anchor)));
 }
 
 double measureLength(ExpressionValue const& value) {
@@ -337,8 +337,8 @@ double measureBounds(Rect const& bounds, test::GeometryMeasureKind kind) {
         case MEASURE_LENGTH: break;
     }
 
-    throw std::logic_error{
-        fmt::format("Cannot measure bounds with kind {}", enumName(kind))};
+    throw hstd::logic_error::init(
+        hstd::fmt("Cannot measure bounds with kind {}", enumName(kind)));
 }
 
 Point scalePoint(Point const& point, double scalar) {

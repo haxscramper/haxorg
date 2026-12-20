@@ -13,6 +13,7 @@ dependencies = [
   "betterproto2",
   "commentjson",
   "more-itertools",
+  "duckdb",
 ]
 
 [dependency-groups]

@@ -92,6 +92,8 @@ struct logic_assertion_error : CRTP_hexception<logic_assertion_error, logic_erro
 struct logic_unreachable_error : CRTP_hexception<logic_unreachable_error, logic_error> {};
 
 struct range_error : CRTP_hexception<range_error> {};
+struct out_of_range : CRTP_hexception<out_of_range> {};
+struct overflow_error : CRTP_hexception<overflow_error> {};
 
 struct runtime_error : CRTP_hexception<runtime_error> {};
 

@@ -82,18 +82,32 @@ struct ExporterEventBase : hstd::OperationsTracer {
     struct VisitScope {
         ExporterEventBase* exp;
         VisitReport        event;
+        bool               active = false;
+
         VisitScope(ExporterEventBase* exporter, VisitReport event)
             : exp(exporter), event(event) {
             if (exp->canTrace()) {
-                event.level   = exp->getLevel();
-                event.isStart = true;
-                exp->report(event);
+                active              = true;
+                this->event.level   = exp->getLevel();
+                this->event.isStart = true;
+                exp->report(this->event);
                 exp->incLevel();
             }
         }
 
+        VisitScope(VisitScope const&)            = delete;
+        VisitScope& operator=(VisitScope const&) = delete;
+
+        VisitScope(VisitScope&& other) noexcept
+            : exp(other.exp), event(other.event), active(other.active) {
+            other.exp    = nullptr;
+            other.active = false;
+        }
+
+        VisitScope& operator=(VisitScope&&) = delete;
+
         ~VisitScope() {
-            if (exp->canTrace()) {
+            if (active && exp != nullptr) {
                 exp->decLevel();
                 if (!event.instant) {
                     event.level   = exp->getLevel();
@@ -103,6 +117,7 @@ struct ExporterEventBase : hstd::OperationsTracer {
             }
         }
     };
+
 
     VisitScope trace_instant(VisitReport report) {
         report.instant = true;
@@ -168,30 +183,32 @@ struct Exporter : ExporterEventBase {
     using __ExporterBase::crtp_type;                                                     \
     EACH_SEM_ORG_KIND(__EXPORTER_USING_DEFINE)
 
-    void visitField(R& arg, char const* name, sem::SemId<sem::Org> org);
+    void visitField(R& arg, char const* name, org::sem::OrgArgT<sem::Org> org);
 
-    void visitSubnode(R& tmp, int, sem::SemId<sem::Org> val);
+    void visitSubnode(R& tmp, int, org::sem::OrgArgT<sem::Org> val);
 
     /// \brief Create default instance of the new result type
-    R newRes(sem::SemId<sem::Org>) { return hstd::SerdeDefaultProvider<R>::get(); }
+    R newRes(org::sem::OrgArgT<sem::Org>) { return hstd::SerdeDefaultProvider<R>::get(); }
 
 
     /// \brief Additional hook that is called for each node before
     /// descending into specifically named overload
-    void visitDispatchHook(R&, sem::SemId<sem::Org>) {}
+    void visitDispatchHook(R&, org::sem::OrgArgT<sem::Org>) {}
     /// \brief Start of the top-level visit, triggered in `visitTop`
-    void visitStart(sem::SemId<sem::Org> node) {
-        trace_instant(trace(VisitReport::Kind::VisitStart).with_node(node));
+    void visitStart(org::sem::OrgArgT<sem::Org> node) {
+        OP_TRACER_SCOPED_EXPR(
+            this, trace_instant(trace(VisitReport::Kind::VisitStart).with_node(node)));
     }
     /// \brief End of the top-level visit, triggered in the `visitTop`
-    void visitEnd(sem::SemId<sem::Org> node) {
-        trace_instant(trace(VisitReport::Kind::VisitEnd).with_node(node));
+    void visitEnd(org::sem::OrgArgT<sem::Org> node) {
+        OP_TRACER_SCOPED_EXPR(
+            this, trace_instant(trace(VisitReport::Kind::VisitEnd).with_node(node)));
     }
 
     /// \brief Main dispatch implementation for all sem types. Dispatch
     /// happens based on the kind of the provided sem node and not it's
     /// RTTI type.
-    void visitDispatch(R& res, sem::SemId<sem::Org> arg);
+    void visitDispatch(R& res, org::sem::OrgArgT<sem::Org> arg);
 
     template <org::sem::NotOrg T>
     void visitDescribedOrgFields(R& res, T const& value);
@@ -206,12 +223,14 @@ struct Exporter : ExporterEventBase {
     /// \brief Pop visit after sem visit dispatch completed
 
 
-    void pushVisit(R& res, sem::SemId<sem::Org> arg) {
-        trace_instant(trace(VisitReport::Kind::PushVisit).with_node(arg));
+    void pushVisit(R& res, org::sem::OrgArgT<sem::Org> arg) {
+        OP_TRACER_SCOPED_EXPR(
+            this, trace_instant(trace(VisitReport::Kind::PushVisit).with_node(arg)));
     }
 
-    void popVisit(R& res, sem::SemId<sem::Org> arg) {
-        trace_instant(trace(VisitReport::Kind::PopVisit).with_node(arg));
+    void popVisit(R& res, org::sem::OrgArgT<sem::Org> arg) {
+        OP_TRACER_SCOPED_EXPR(
+            this, trace_instant(trace(VisitReport::Kind::PopVisit).with_node(arg)));
     }
 
     /// \brief Default implementation of the visitation function for sem
@@ -222,21 +241,23 @@ struct Exporter : ExporterEventBase {
     /// `visitMoreSpecificNodeType`. Former will also bypass all push/pop
     /// hooks while the latter will only override core functionality of the
     /// dispatch.
-    void visit(R& res, sem::SemId<sem::Org> arg) { visitDispatch(res, arg); }
+    void visit(R& res, org::sem::OrgArgT<sem::Org> arg) { visitDispatch(res, arg); }
 
     /// \brief Default implementation of the top visit
     ///
     /// User can redefined this function as well, or provided it's own
     /// implementation.
-    R evalTop(sem::SemId<sem::Org> org);
+    R evalTop(org::sem::OrgArgT<sem::Org> org);
 
 
     V* _this() { return static_cast<V*>(this); }
 
     template <typename T>
     void visitFieldRedirect(R& res, char const* name, T const& value) {
-        auto __scope = trace_scope(
-            trace(VisitReport::Kind::VisitField).with_field(name).with_value(value));
+        OP_TRACER_SCOPED_EXPR(
+            this,
+            trace_scope(
+                trace(VisitReport::Kind::VisitField).with_field(name).with_value(value)));
         _this()->visitField(res, name, value);
     }
 

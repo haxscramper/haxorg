@@ -306,7 +306,7 @@ struct LexerCommon {
     }
 
 
-    TokenId<K, V> pop(hstd::IntSet<K> kind) {
+    TokenId<K, V> pop(hstd::IntSet<K> const& kind) {
         TokenId<K, V> result = get();
         skip(kind);
         return result;
@@ -350,7 +350,7 @@ struct LexerCommon {
             return false;
         }
     }
-    bool can_search(hstd::IntSet<K> kind) {
+    bool can_search(hstd::IntSet<K> const& kind) {
         if (hasNext()) {
             return !kind.contains(tok().kind);
         } else {
@@ -360,7 +360,7 @@ struct LexerCommon {
 
     /// \brief Check if the lexer has enough tokens going forward, and that the lexer has
     /// not found the target pattern already.
-    bool can_search(hstd::Vec<K> kind) {
+    bool can_search(hstd::Vec<K> const& kind) {
         if (hasNext(kind.size())) {
             for (auto const& [idx, expected] : enumerate(kind)) {
                 if (tok(idx).kind != expected) { return true; }
@@ -372,7 +372,7 @@ struct LexerCommon {
         }
     }
 
-    bool at(hstd::IntSet<K> kind, int offset = 0) const {
+    bool at(hstd::IntSet<K> const& kind, int offset = 0) const {
         return hasNext(offset) && kind.contains(tok(offset).kind);
     }
 

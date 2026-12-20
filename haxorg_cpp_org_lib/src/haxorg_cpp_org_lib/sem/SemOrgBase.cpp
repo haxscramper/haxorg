@@ -1,25 +1,6 @@
 #include <haxorg_cpp_org_lib/sem/SemOrg.hpp>
 #include <haxorg_cpp_org_lib/sem/SemOrgBase.hpp>
 
-template <typename O>
-O* org::sem::SemId<O>::get() {
-    return value.get();
-}
-
-template <typename O>
-const O* org::sem::SemId<O>::get() const {
-    return value.get();
-}
-
-template <typename O>
-const O* org::sem::SemId<O>::operator->() const {
-    return get();
-}
-
-template <typename O>
-const O& org::sem::SemId<O>::operator*() const {
-    return *value;
-}
 
 template <typename O>
 org::sem::OrgSemKind org::sem::SemId<O>::getNodeKind() const {
@@ -70,21 +51,6 @@ org::sem::SemId<org::sem::Org> org::sem::SemId<O>::at(hstd::BackwardsIndex idx) 
 template <typename O>
 org::sem::SemId<org::sem::Org> org::sem::SemId<O>::at(int idx) {
     return value->at(idx);
-}
-
-template <typename O>
-org::sem::SemId<org::sem::Org> org::sem::SemId<O>::asOrg() const {
-    return as<sem::Org>();
-}
-
-template <typename O>
-O& org::sem::SemId<O>::operator*() {
-    return *value;
-}
-
-template <typename O>
-O* org::sem::SemId<O>::operator->() {
-    return get();
 }
 
 int org::sem::Org::size() const { return subnodes.size(); }

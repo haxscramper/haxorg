@@ -1,3 +1,5 @@
+#pragma once
+
 #include <gtest/gtest.h>
 
 #include <hstd_cpp_diagram_lib/avoid/graph_avoid.hpp>

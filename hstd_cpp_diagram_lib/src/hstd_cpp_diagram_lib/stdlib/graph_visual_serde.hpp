@@ -1,6 +1,7 @@
 // AUTOGEN FILE DO NOT EDIT MANUALLY
 /* clang-format off */
 /* Auto-generated file for model hstd.ext.graph.layout */
+#pragma once
 #include <hstd_cpp_lib/proto_serde/hstd_serde.hpp>
 #include <hstd_cpp_lib/geometry/hstd_geometry.hpp>
 #include <hstd_cpp_lib/geometry/hstd_visual.hpp>
